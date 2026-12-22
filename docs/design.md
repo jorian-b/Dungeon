@@ -162,7 +162,7 @@ Checked on 2026-12-22, all rooms ("moves" is the shortest solution):
 | Room | Moves | Enemy (column, row, counted from 1 at the top left) | What it does | Without it |
 |---|---|---|---|---|
 | 1 | 10 | Guard (4, 3) | Watches the straight way up | 6 moves |
-| 2 | 13 | Guard (4, 5) | Stands in the only way through | 9 moves |
+| 2 | 13 | Guard (3, 5) | Watches the only way through, so you have to go around and backstab it | 9 moves |
 | 3 | 17 | Patrol (4, 2) | Walks the corridor to the exit | 9 moves |
 | 5 | 14 | Hunter (4, 4) | Watches the middle row | 8 moves |
 | 6 | 14 | Hunter (3, 4) | Watches the crossing on the right | 8 moves |
