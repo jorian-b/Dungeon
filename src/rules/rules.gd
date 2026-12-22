@@ -28,12 +28,11 @@ static func is_in_stealth(state: RoomState) -> bool:
 			return enemy.mode != EnemyState.Mode.CHASING and not state.hero in watched_tiles(state, enemy))
 
 
-## Where a shadow step to this enemy lands, or null if it is not possible.
+## Where a shadow step to this enemy lands, or null if it is not possible. Raised spikes are
+## possible too, and deadly.
 static func shadow_step_target(state: RoomState, enemy: EnemyState) -> Variant:
 	var to := enemy.pos - enemy.facing
 	if _is_wall(state, to) or to == state.exit or to == state.hero or _enemy_at(state, to) != null:
-		return null
-	if state.spikes_up() and state.spikes.has(to):
 		return null
 	return to
 
@@ -72,6 +71,8 @@ static func _shadow_step(state: RoomState, enemy_id: int) -> RoomState:
 			var next := state.copy()
 			next.hero = to
 			next.shadow_steps -= 1
+			if next.spikes_up() and next.spikes.has(to):
+				next.status = RoomState.Status.DEAD
 			return next
 	return null
 

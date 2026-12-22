@@ -81,7 +81,7 @@ Each level gives you one hero. Later levels add shrine tiles where you swap to a
 
 | Ability | What it does | Details (Proposed) |
 |---|---|---|
-| Shadow step | Puts the rogue right behind an enemy | Works on any enemy in the room if the tile behind it is free and has no raised spikes. Does not use a turn, so the rogue can backstab straight away. |
+| Shadow step | Puts the rogue right behind an enemy | Works on any enemy in the room if the tile behind it is free. Raised spikes there are allowed, but they knock you out. (Decided) Does not use a turn, so the rogue can backstab straight away. |
 | Distract | Makes every enemy look in one direction | You choose the direction. Uses a turn. **Decided:** enemies stand still and count down: "!!!", "!", "...", one turn each. Then they look back the way they did before, and a hunter has forgotten you. While the mark shows they can't knock you out, and their square is orange. If you stand where one looks back to, it strikes at once, so one turn ahead that square turns dashed orange with a skull. Stepping on the orange square doesn't catch you, but it spots you and starts chasing. It is too slow to follow at first, but it keeps watching which way you go. On the red square of an enemy that isn't distracted, you lose at once. |
 | Fireball | Explodes over 3 by 3 tiles | Aimed at a tile in a clear straight line. Uses a turn. Kills everything in the blast, including the mage if too close. |
 
@@ -334,13 +334,13 @@ Proposed:
 **Decided:** the torchlit crypt (mood B in `docs/art/concept.png`): soft, rounded shapes, cool stone and warm torches. The exit is a stone arch with a black doorway that the hero walks into.
 
 - Enemies are skeletons, told apart by shape as well as colour: guard with helmet, shield and spear; patrol with feathered cap, sword and lantern; hunter with horns and an axe.
-- Floor markings differ in pattern as well as colour: red with a skull is caught, dashed orange is spotted, dashed orange with a skull is caught at the end of this turn, plain green is where shadow step lands.
+- Floor markings differ in pattern as well as colour: red with a skull is caught, dashed orange is spotted, dashed orange with a skull is caught at the end of this turn, plain green is where shadow step lands (red with a skull if that is deadly).
 - Undo is a return arrow at the top left, as in Snakebird. Reset is behind the settings cog at the top right.
 - The room is alive while you think: everyone breathes and blinks, the patrol's lantern swings, dust drifts and the torches flicker. Standing still never turns a body, because facing is part of the puzzle. Only a hunter that lost you looks around, and only with its head.
 - Small creatures live in the walls: mice peek out of crevices and hide when someone stands in front, beetles walk the walls, a spider hangs from the back wall. They never come onto the floor, so nothing there can be taken for a piece.
 - Where the hero starts at the bottom or a side edge, stairs come down to that tile from outside the room and fade into the dark. They stay low, so they never hide the hero.
 - See-through things are drawn in a fixed order: floor markings first, then the shape of each see-through piece, then its colours, then dust. That keeps the parts of a piece from showing through each other. Dithering was tried for the rogue in stealth and looked worse.
-- Shadow step: while aiming, every enemy you can step behind has four arrows pointing in at it from the corners of its tile. Hovering one (a mouse over it, or a finger held on it) slides the arrows out and lights the square you would land on in green. Lifting the finger there takes the step. The rogue vanishes in a puff of dark smoke and grows out of a second puff behind the enemy.
+- Shadow step: while aiming, every enemy you can step behind has four arrows pointing in at it from the corners of its tile. Hovering one (a mouse over it, or a finger held on it) slides the arrows out and lights the square you would land on in green, or in red with a skull if raised spikes are there. Lifting the finger there takes the step. The rogue vanishes in a puff of dark smoke and grows out of a second puff behind the enemy.
 - Where the tile in front of the exit is shut and only one side is open, the exit stairs start at that side and turn a quarter to go down through the arch: three wedge-shaped steps round the corner, then straight on.
 - Cracks, moss, litter and the shades of the stones are scattered from the room's layout: every room is dressed differently, and a room looks the same each time you come back to it.
 

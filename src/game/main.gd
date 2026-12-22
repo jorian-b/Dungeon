@@ -232,7 +232,8 @@ func _set_aim(kind: HeroAction.Kind) -> void:
 	var targets: Dictionary[int, Vector2i] = {}
 	if kind == HeroAction.Kind.SHADOW_STEP:
 		targets = _targets()
-	view.show_targets(targets)
+	var state := session.state if session != null else RoomState.new()
+	view.show_targets(targets, state.spikes if state.spikes_up() else {})
 	_message.text = {
 		HeroAction.Kind.MOVE: "",
 		HeroAction.Kind.SHADOW_STEP: "Tap an enemy",

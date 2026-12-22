@@ -253,6 +253,22 @@ func test_switch_to_the_hero_who_dashes(t) -> void:
 	game.free()
 
 
+func test_shadow_step_onto_raised_spikes(t) -> void:
+	var game := await open(t, "S...E\n..Lx." + KIT)
+	await game.act(Rules.WAIT)
+	await game.act(Rules.WAIT)
+	t.check(not game.shadow_button.disabled, "you can try it")
+	game.toggle_aim(HeroAction.Kind.SHADOW_STEP)
+	var landing: MeshInstance3D = game.view._targets[0].landing
+	t.check(landing.material_override == RoomView._mark_material(RoomView.Mark.CAUGHT), "marked as deadly")
+	await game.perform(HeroAction.shadow_step(0))
+	t.check(game.fallen.visible and stands_on(game, Vector2i(3, 1)), "you fall there")
+	game.undo()
+	await settle(t, game)
+	t.check(not game.fallen.visible and game.session.state.shadow_steps == 1, "undo gives it back")
+	game.free()
+
+
 func test_when_the_skill_buttons_work(t) -> void:
 	var game := await open(t, "S....\n...<.\n....E" + KIT)
 	t.check(not game.shadow_button.disabled and not game.distract_button.disabled, "from stealth")

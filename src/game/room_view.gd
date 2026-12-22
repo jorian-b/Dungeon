@@ -154,13 +154,15 @@ func animate_to(state: RoomState) -> void:
 		var move := _tween.tween_property(spike, "position:y", height, STEP_TIME).set_delay(STEP_TIME)
 		if state.spikes_up():
 			move.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	# After a shadow step, the hero first has to appear again.
+	var arrival := STEP_TIME * 3.5 if state.shadow_steps < _shadow_steps else STEP_TIME
 	_shadow_steps = state.shadow_steps
 	match state.status:
 		RoomState.Status.PLAYING:
 			_hero.set_faded(_is_hidden(state), _tween)
 		RoomState.Status.DEAD:
 			_hero.set_faded(false, _tween)
-			_fall(state, striker)
+			_fall(state, striker, arrival)
 		RoomState.Status.WON:
 			_leave(_to_world(state.hero))
 	_tween.chain().tween_callback(func() -> void: busy = false)
@@ -281,8 +283,8 @@ func enemy_screen_position(id: int) -> Vector2:
 
 ## Marks the enemies a shadow step can reach: four arrows pointing in at each, from the corners
 ## of its tile. Give the tile you would land on for each enemy id. Nothing shows where you
-## would land until one of them is hovered.
-func show_targets(landings: Dictionary[int, Vector2i]) -> void:
+## would land until one of them is hovered. Landing on one of the deadly tiles shows the skull.
+func show_targets(landings: Dictionary[int, Vector2i], deadly: Dictionary = {}) -> void:
 	if not landings.is_empty():
 		_finish_rewind()
 	for child in _landings.get_children():
@@ -298,7 +300,8 @@ func show_targets(landings: Dictionary[int, Vector2i]) -> void:
 			arrow.rotation.y = PI / 4 + corner * PI / 2 + PI
 			ring.add_child(arrow)
 		_landings.add_child(ring)
-		var landing := _make_marker(landings[id], Mark.LANDING, 0.045)
+		var landing := _make_marker(landings[id],
+			Mark.CAUGHT if deadly.has(landings[id]) else Mark.LANDING, 0.045)
 		landing.hide()
 		_landings.add_child(landing)
 		_targets[id] = {ring = ring, landing = landing, reach = ARROWS_IN}
@@ -306,7 +309,7 @@ func show_targets(landings: Dictionary[int, Vector2i]) -> void:
 
 
 ## The target under the finger or the mouse, or -1 for none. Its arrows open up and the square
-## you would land on lights up green.
+## you would land on lights up: green, or red if it is deadly.
 func hover_target(id: int) -> void:
 	_hovered = id if _targets.has(id) else -1
 	for target: int in _targets:
@@ -380,8 +383,8 @@ func _is_hidden(state: RoomState) -> bool:
 	return Rules.is_in_stealth(state) and not state.enemies.is_empty()
 
 
-func _fall(state: RoomState, striker: PieceView) -> void:
-	var impact := STEP_TIME
+func _fall(state: RoomState, striker: PieceView, arrival: float) -> void:
+	var impact := arrival
 	if striker != null:
 		# A patrol that turned around to strike needs time to finish turning.
 		impact = striker.strike(STEP_TIME * 1.6)

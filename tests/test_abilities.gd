@@ -25,7 +25,9 @@ func test_shadow_step_refused(t) -> void:
 	var spikes := room("S...E\n..Lx.")
 	t.check(Rules.perform(spikes, HeroAction.shadow_step(0)) != null, "fine onto flat spikes")
 	spikes = Rules.step(Rules.step(spikes, Rules.WAIT), Rules.WAIT)
-	t.check(Rules.perform(spikes, HeroAction.shadow_step(0)) == null, "not onto raised spikes")
+	var spiked := Rules.perform(spikes, HeroAction.shadow_step(0))
+	t.check(spiked != null and spiked.status == RoomState.Status.DEAD, "onto raised spikes is allowed, and deadly")
+	t.check(spiked != null and spiked.hero == Vector2i(3, 1) and spiked.caught_by == -1, "nobody caught it")
 
 
 func test_skills_only_from_stealth(t) -> void:
