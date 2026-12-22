@@ -151,11 +151,12 @@ This lets the player lure a guard away from a door. The rogue has some form of s
 
 1. **It guards something:** the exit, a corridor or crossing you have to pass, or the tile another enemy has to be beaten from. No enemies in a corner you never need to visit.
 2. **It matters:** without it the room gets shorter or has more solutions. If removing it changes nothing, move it or leave it out.
-3. **It doesn't stare at a wall.**
+3. **It doesn't stare at a wall,** and a guard doesn't watch a corner you never need. With the guard gone, you should want to walk on the square it was watching.
 4. **It doesn't walk into spikes by itself.** Luring it there is up to you.
 5. **It doesn't see you at the start.**
+6. **It doesn't block the start.** You can always take a step or use a skill right away; having to wait first because an enemy stands in the only way out adds nothing.
 
-The tests check 3, 4 and 5 for every room. Check 1 and 2 when you add or change a room.
+The tests check 3, 4 and 5 for every room. Check 1 and 2 when you add or change a room. `tools/check_rooms.gd` checks all six.
 
 Checked on 2026-12-22, all rooms ("moves" is the shortest solution):
 
@@ -179,7 +180,7 @@ Checked on 2026-12-22, all rooms ("moves" is the shortest solution):
 | 11 | 9 | Hunter (5, 1) | Stands in the corner and watches the whole path up the right side | The path is free once you are past the patrol |
 | 11 | 9 | Patrol (4, 7) | Walks the bottom row, so you can't follow the path | Can also be won with distract alone, in 24 moves |
 | 12 | 7 | Guard (3, 4) | The only way across: shadow step behind it | Can't be solved |
-| 12 | 7 | Guard (1, 6) | Watches the way right | 6 moves |
+| 12 | 7 | Guard (1, 6) | Watches the way right. You never need that square, but the guard stays on purpose: it teaches you something | 6 moves |
 | 12 | 7 | Guard (3, 7) | Watches the way right from the start | Six shortest solutions instead of three |
 | 13 | 6 | Guard (4, 4) | The way over the double spikes | Can't be solved |
 | 14 | 12 | Guard (5, 5) | The way over the double spikes, once lured | Can't be solved |
