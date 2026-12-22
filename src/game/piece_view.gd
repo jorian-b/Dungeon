@@ -5,6 +5,9 @@ extends Node3D
 const CROSS_COLOR := Color("fff0c8")
 ## The camera looks down, so heads look up a little to show their faces.
 const HEAD_TILT := -0.35
+## How long a skeleton holds its skull to one side, and how much of that its bones rattle.
+const COCK_TIME := 1.3
+const RATTLE_TIME := 0.3
 
 ## How the hero looks in stealth: a bit see-through and bluish.
 const STEALTH_TINT := Color(0.75, 0.9, 1.0, 0.7)
@@ -24,6 +27,9 @@ var _out := false
 var _time := randf() * 20.0
 var _speed := randf_range(0.8, 1.2)
 var _blink_in := randf_range(1.0, 5.0)
+## Counts down to the next time a skeleton cocks its skull; below zero while it holds it there.
+var _cock_in := randf_range(1.0, 6.0)
+var _cock_side := 1.0
 var _eyes := Node3D.new()
 var _eye_meshes: Array[MeshInstance3D] = []
 var _crosses := Node3D.new()
@@ -100,6 +106,18 @@ func idle(delta: float) -> void:
 	var look := 0.6 * sin(_time * 1.9) if _mode == EnemyState.Mode.LOST else 0.0
 	_head.rotation.y = move_toward(_head.rotation.y, look, delta * 3.0)
 	_head.rotation.x = HEAD_TILT + 0.03 * sway * sin(_time * 2.3 - 0.8)
+	if _art.rattles:
+		_cock_in -= delta
+		if _cock_in < -COCK_TIME:
+			_cock_in = randf_range(3.0, 8.0)
+			_cock_side = -1.0 if randf() < 0.5 else 1.0
+		# The skull tips to one side, never round: where it looks stays plain to see.
+		var cocked := 0.24 * _cock_side if _cock_in < 0.0 else 0.0
+		_head.rotation.z = move_toward(_head.rotation.z, cocked, delta * 2.2)
+		# Its bones rattle as it does.
+		var rattling := _cock_in < 0.0 and _cock_in > -RATTLE_TIME
+		_idle.position.x = 0.008 * sin(_time * 55.0) if rattling else 0.0
+		_head.position.y = _art.neck + (0.008 * absf(sin(_time * 40.0)) if rattling else 0.0)
 	if _dangle != null:
 		_dangle.rotation = Vector3(_art.dangle_lean + 0.22 * sin(_time * 2.1), 0, 0.14 * sin(_time * 1.6 + 1.0)) * sway
 	if _art.blinks:
@@ -203,6 +221,7 @@ func _show_crosses() -> void:
 	set_process(false)
 	_idle.transform = Transform3D.IDENTITY
 	_head.rotation = Vector3(HEAD_TILT, 0, 0)
+	_head.position.y = _art.neck
 	_eyes.hide()
 	_crosses.show()
 	_mark.text = ""
