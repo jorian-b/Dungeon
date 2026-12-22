@@ -17,7 +17,7 @@ func test_solver_can_get_stuck(t) -> void:
 
 
 func test_nobody_stares_at_a_wall(t) -> void:
-	for number in range(1, 13):
+	for number in range(1, 14):
 		var room := load_room(t, number)
 		for enemy in room.enemies:
 			var to := enemy.pos + enemy.facing
@@ -99,7 +99,7 @@ func check_danger_matters(t, room: RoomState) -> void:
 
 ## Skills only ever grow: none, then distract, then distract and shadow step.
 func test_skills_are_never_taken_away(t) -> void:
-	for number in range(1, 13):
+	for number in range(1, 14):
 		var room := load_room(t, number)
 		t.check(room.distracts == (1 if number >= 7 else 0), "distract in room %d" % number)
 		t.check(room.shadow_steps == (1 if number >= 10 else 0), "shadow step in room %d" % number)
@@ -135,15 +135,42 @@ func test_room_11_turn_the_corner(t) -> void:
 		room = Rules.perform(room, action)
 
 
-func test_room_12_finale(t) -> void:
-	check_ability_room(t, 12, 20, 26)
+func test_room_12_lure_a_guard(t) -> void:
+	check_ability_room(t, 12)
 	check_doomed(t, 12)
+	var room := load_room(t, 12)
+	t.check(count(room, GUARD) == 1 and room.enemies.size() == 1, "one guard")
+	t.check(not can_win_unnoticed(room), "the guard has to chase you")
+
+
+func test_room_13_finale(t) -> void:
+	check_ability_room(t, 13, 20, 26)
+	check_doomed(t, 13)
 	var uses: Array[int] = []
-	var solution := Solver.solve(load_room(t, 12))
+	var solution := Solver.solve(load_room(t, 13))
 	for i in solution.size():
 		if solution[i].kind != HeroAction.Kind.MOVE:
 			uses.append(i)
 	t.check(uses.size() == 2 and uses[0] >= 5 and uses[1] - uses[0] >= 5, "skills at different moments")
+
+
+## Tries every way to play that never makes an enemy leave its calm state.
+func can_win_unnoticed(start: RoomState) -> bool:
+	var seen := {start.key(): true}
+	var queue: Array[RoomState] = [start]
+	while not queue.is_empty():
+		var state: RoomState = queue.pop_back()
+		for action in Solver._actions(state):
+			var next := Rules.perform(state, action)
+			if next == null or seen.has(next.key()):
+				continue
+			seen[next.key()] = true
+			if next.status == RoomState.Status.WON:
+				return true
+			if next.status == RoomState.Status.PLAYING and next.enemies.all(
+					func(e: EnemyState) -> bool: return e.mode == EnemyState.Mode.CALM):
+				queue.append(next)
+	return false
 
 
 func check_doomed(t, number: int) -> void:

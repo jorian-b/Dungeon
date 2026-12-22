@@ -66,7 +66,7 @@ Each level gives you one hero. Later levels add shrine tiles where you swap to a
 
 **Fixed kit:** each room decides which hero and abilities you have. Unlocking an ability opens new rooms built around it, and never changes the old ones. So old rooms can be replayed without becoming easier.
 
-**Decided:** you play through the rooms as one character whose skills only grow. A skill is never taken away or swapped. For the rogue: rooms 1 to 6 without skills, 7 to 9 with distract, 10 to 12 with distract and shadow step.
+**Decided:** you play through the rooms as one character whose skills only grow. A skill is never taken away or swapped. For the rogue: rooms 1 to 6 without skills, 7 to 9 with distract, 10 to 13 with distract and shadow step. Room 12 introduces luring a guard away from its post, which the finale in room 13 builds on.
 
 | Hero | Basic rule | Abilities |
 |---|---|---|
@@ -201,7 +201,7 @@ Proposed:
 ## Build order (Proposed)
 
 1. **Prove the fun:** six rogue rooms with guards, patrols, hunters that chase, and spikes, using plain shapes. No abilities. Includes undo and restart, playable on the PC and then on an Android phone. Stop here and decide whether it is fun.
-2. **Add stealth and abilities** (built, with rooms 7 to 12)**:** hunters that return to their post, the rogue's stealth, shadow step and distract, with rooms built around them.
+2. **Add stealth and abilities** (built, with rooms 7 to 13)**:** hunters that return to their post, the rogue's stealth, shadow step and distract, with rooms built around them.
 3. **Add variety:** the knight, the mage with fireball, and the slime, with a few rooms each.
 4. **Add the look:** Tunic-style models, colours, animation and sound.
 5. **Add swapping:** shrine tiles, and rooms that need more than one hero.

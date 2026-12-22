@@ -1,7 +1,7 @@
 extends Node3D
 ## Turns input into actions and moves from room to room.
 
-const ROOM_COUNT := 12
+const ROOM_COUNT := 13
 const CHOSEN := preload("res://scenes/chosen_button.tres")
 const TAP_RADIUS := 110.0
 const KEYS := {
