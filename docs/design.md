@@ -132,7 +132,7 @@ The call described a slime that copies your moves. One that copies them exactly 
 
 ### Chasing and stealth
 
-**Stealth (decided):** enemies detect the rogue only on the tinted squares they are looking at. As soon as you are off those squares, you are in stealth. The rogue is see-through whenever nobody is chasing it or looking at it. After you turn a corner the hunter still knows which way you went, so this usually lasts one turn. Shadow step and distract only work from stealth.
+**Stealth (decided):** enemies detect the rogue only on the tinted squares they are looking at. As soon as you are off those squares, you are in stealth. The rogue is see-through whenever nobody is chasing it or looking at it. After you turn a corner the hunter still knows which way you went, so this usually lasts one turn. Shadow step and distract only work from stealth. So neither works while an enemy looks straight at the rogue, even if it has not noticed anything yet.
 
 The enemy that chases is the **hunter**:
 
@@ -184,9 +184,8 @@ Checked on 2026-12-22, all rooms ("moves" is the shortest solution):
 | 12 | 7 | Guard (3, 7) | Watches the way right from the start | Six shortest solutions instead of three |
 | 13 | 6 | Guard (4, 4) | The way over the double spikes | Can't be solved |
 | 14 | 12 | Guard (5, 5) | The way over the double spikes, once lured | Can't be solved |
-| 15 | 21 | Hunter (2, 3) | A red herring, on purpose: you can lure it to the tile below the double spikes, but there it is always chasing you, so you can't shadow step to it | The same |
-| 15 | 21 | Guard (5, 6) | The way over the double spikes | Can't be solved |
-| 15 | 21 | Patrol (1, 7) | Walks the bottom row, the only way out of the start | Many more solutions |
+| 15 | 17 | Guard (1, 5) | The way over the double spikes, once lured. The square it watches at the start is one you never need, on purpose | 29 moves |
+| 15 | 17 | Hunter (4, 5) | A red herring, on purpose: you can lure it below the double spikes too, but a shadow step to it never gets you out | More solutions |
 
 Room 4 has only spikes.
 

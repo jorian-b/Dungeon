@@ -39,6 +39,15 @@ func test_skills_only_from_stealth(t) -> void:
 	t.check(Rules.perform(s, HeroAction.shadow_step(0)) == null, "seen again a turn later")
 
 
+func test_no_skills_in_front_of_an_enemy(t) -> void:
+	# As when a guard turns to walk back to its post and finds the hero in its way.
+	var s := room(".SL.E")
+	t.check(not Rules.is_in_stealth(s), "it looks straight at the hero")
+	t.check(Rules.perform(s, HeroAction.shadow_step(0)) == null, "no shadow step")
+	t.check(Rules.perform(s, HeroAction.distract(Vector2i.UP)) == null, "no distract")
+	t.check(Rules.is_in_stealth(room("S.L.E")), "a tile further away it does not see the hero")
+
+
 func test_distract_turns_everyone_for_three_turns(t) -> void:
 	var s := Rules.perform(room("S...E\n..#..\nR.#.l\n.....\n.#..<"), HeroAction.distract(Vector2i.UP))
 	t.check(s.distracts == 0 and s.turn == 1, "uses one and a turn")

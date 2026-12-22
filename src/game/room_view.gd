@@ -373,9 +373,7 @@ func _smoke(at: Vector3, delay: float) -> void:
 
 ## In a room with enemies, the hero is see-through whenever nobody is after it or looking at it.
 func _is_hidden(state: RoomState) -> bool:
-	return (Rules.is_in_stealth(state) and not state.enemies.is_empty()
-		and not state.enemies.any(func(enemy: EnemyState) -> bool:
-			return state.hero in Rules.watched_tiles(state, enemy)))
+	return Rules.is_in_stealth(state) and not state.enemies.is_empty()
 
 
 func _fall(state: RoomState, striker: PieceView) -> void:

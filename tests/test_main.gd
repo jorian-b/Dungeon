@@ -196,10 +196,12 @@ func test_settings_menu(t) -> void:
 
 
 func test_when_the_skill_buttons_work(t) -> void:
-	var game := await open(t, "S..<.\n....E" + KIT)
+	var game := await open(t, "S....\n...<.\n....E" + KIT)
 	t.check(not game.shadow_button.disabled and not game.distract_button.disabled, "from stealth")
-	await game.act(Rules.WAIT)
+	await game.act(Vector2i.DOWN)
 	t.check(game.shadow_button.disabled and game.distract_button.disabled, "not while chased")
+	game.start_room(RoomParser.parse("S..<.\n....E" + KIT))
+	t.check(game.shadow_button.disabled and game.distract_button.disabled, "not while an enemy looks at you")
 	game.start_room(RoomParser.parse("S.L#E\n....." + KIT))
 	t.check(game.shadow_button.disabled, "not with a wall behind the only enemy")
 	game.start_room(RoomParser.parse("S.L.E"))

@@ -20,11 +20,12 @@ static func perform(state: RoomState, action: HeroAction) -> RoomState:
 	return step(state, action.direction)
 
 
-## Nobody has the hero in view. A hunter that lost the hero may still be on its way.
+## Nobody chases the hero or looks at it. A hunter that lost the hero may still be on its way.
 ## Shadow step and distract only work from stealth.
 static func is_in_stealth(state: RoomState) -> bool:
 	return state.status == RoomState.Status.PLAYING and state.enemies.all(
-		func(enemy: EnemyState) -> bool: return enemy.mode != EnemyState.Mode.CHASING)
+		func(enemy: EnemyState) -> bool:
+			return enemy.mode != EnemyState.Mode.CHASING and not state.hero in watched_tiles(state, enemy))
 
 
 ## Where a shadow step to this enemy lands, or null if it is not possible.
