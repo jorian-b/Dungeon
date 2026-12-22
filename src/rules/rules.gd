@@ -121,11 +121,11 @@ static func is_away(enemy: EnemyState) -> bool:
 		or (enemy.kind != EnemyState.Kind.PATROL and enemy.pos != enemy.post))
 
 
-## The tile where an enemy strikes because it looks back or turns around this coming turn, or null
-## if it does not.
+## The tile where an enemy strikes after it has looked back, turned around or walked on this coming
+## turn, or null if there is none.
 static func next_danger(room: RoomState, enemy: EnemyState) -> Variant:
 	if enemy.kind == EnemyState.Kind.PATROL and enemy.mode == EnemyState.Mode.CALM and room.distracted == 0:
-		return _turning_danger(room, enemy)
+		return _patrol_danger(room, enemy)
 	var tile := enemy.pos + enemy.facing_before
 	if (room.distracted != 1 or enemy.mode != EnemyState.Mode.CALM or enemy.facing == enemy.facing_before
 			or tile == room.exit or _is_wall(room, tile)):
@@ -133,16 +133,18 @@ static func next_danger(room: RoomState, enemy: EnemyState) -> Variant:
 	return tile
 
 
-## Behind a patrol that has no room to walk on, once the enemies before it have had their turn.
-static func _turning_danger(room: RoomState, patrol: EnemyState) -> Variant:
+## In front of a patrol once it has walked on, or turned around because it can't. The enemies before
+## it have their turn first.
+static func _patrol_danger(room: RoomState, patrol: EnemyState) -> Variant:
 	var next := room.copy()
 	next.hero = NOWHERE
 	for enemy in next.enemies:
 		if enemy.id == patrol.id:
-			var tile := enemy.pos - enemy.facing
-			if _advance(next, enemy) or tile == next.exit or _is_wall(next, tile) or _enemy_at(next, tile) != null:
-				return null
-			return tile
+			if not _advance(next, enemy):
+				enemy.facing = -enemy.facing
+			var tile := enemy.pos + enemy.facing
+			var blocked := tile == next.exit or _is_wall(next, tile) or _enemy_at(next, tile) != null
+			return null if blocked else tile
 		_act(next, enemy)
 	return null
 

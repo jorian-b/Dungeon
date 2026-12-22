@@ -549,7 +549,7 @@ func _make_marker(tile: Vector2i, mark: Mark, height: float) -> MeshInstance3D:
 
 
 ## Red with a cross: you get caught here. Dashed orange: you get seen here.
-## Dashed orange with a skull: an enemy looks back or turns around to here this turn,
+## Dashed orange with a skull: an enemy looks back, turns around or walks up to here this turn,
 ## or stands before you while it chases you or walks back. Move away, or it catches you.
 static func _mark_material(mark: Mark) -> ShaderMaterial:
 	if not _mark_materials.has(mark):
