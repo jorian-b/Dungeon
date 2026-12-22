@@ -3,15 +3,13 @@ extends Node3D
 ## Shows a RoomState and animates the change to the next one. Knows no rules.
 
 const STEP_TIME := 0.12
-const FLOOR_COLORS: Array[Color] = [Color("8a7ca8"), Color("7f719d")]
-const WALL_COLOR := Color("4d4468")
-const EXIT_COLOR := Color("ffd24a")
-const SPIKE_COLOR := Color("d8dce6")
+const LEAVE_TIME := 0.25
 const SPIKES_DOWN := -0.3
-## Red: stepping here gets you caught. Orange: stepping here gets you seen.
-const CAUGHT_COLOR := Color(0.95, 0.2, 0.2, 0.5)
-const SEEN_COLOR := Color(1.0, 0.65, 0.2, 0.35)
-const LANDING_COLOR := Color(0.3, 1.0, 0.6, 0.6)
+const MARKER := preload("res://src/art/marker.gdshader")
+
+enum Mark {CAUGHT, SEEN, LANDING}
+
+static var _mark_materials: Dictionary[Mark, ShaderMaterial] = {}
 
 var busy := false
 
@@ -21,6 +19,8 @@ var _spikes: Array[Node3D] = []
 var _watched: Node3D
 var _landings: Node3D
 var _pieces := Node3D.new()
+var _dungeon: Node3D
+var _dungeon_plan: Array
 var _size: Vector2i
 var _shadow_steps: int
 var _tween: Tween
@@ -44,7 +44,7 @@ func show_room(state: RoomState) -> void:
 		child.free()
 	_enemies.clear()
 	_spikes.clear()
-	_build_tiles(state)
+	_build_dungeon(state)
 	_watched = Node3D.new()
 	_pieces.add_child(_watched)
 	_landings = Node3D.new()
@@ -94,6 +94,8 @@ func animate_to(state: RoomState) -> void:
 		var height := 0.0 if state.spikes_up() else SPIKES_DOWN
 		_tween.tween_property(spike, "position:y", height, STEP_TIME).set_delay(STEP_TIME)
 	_shadow_steps = state.shadow_steps
+	if state.status == RoomState.Status.WON:
+		_leave(target)
 	_tween.chain().tween_callback(_finish.bind(state))
 
 
@@ -110,7 +112,7 @@ func show_landings(tiles: Array[Vector2i]) -> void:
 	for child in _landings.get_children():
 		child.free()
 	for tile in tiles:
-		_landings.add_child(_make_marker(tile, LANDING_COLOR, 0.04))
+		_landings.add_child(_make_marker(tile, Mark.LANDING, 0.045))
 
 
 func _vanish_and_appear(target: Vector3, state: RoomState) -> void:
@@ -153,46 +155,28 @@ func _remove_enemy(piece: PieceView) -> void:
 	fade.tween_callback(piece.queue_free)
 
 
-func _build_tiles(state: RoomState) -> void:
-	for y in state.size.y:
-		for x in state.size.x:
-			var pos := Vector2i(x, y)
-			var at := _to_world(pos)
-			if state.walls.has(pos):
-				_add_box(Vector3(0.96, 0.45, 0.96), WALL_COLOR, at + Vector3(0, 0.125, 0))
-				continue
-			var color := EXIT_COLOR if pos == state.exit else FLOOR_COLORS[(x + y) % 2]
-			_add_box(Vector3(0.96, 0.2, 0.96), color, at + Vector3(0, -0.1, 0))
-			if state.spikes.has(pos):
-				_add_spikes(at, state.spikes_up())
+## Building it takes a moment, so undo and retry keep the one that is there.
+func _build_dungeon(state: RoomState) -> void:
+	var plan := [state.size, state.walls.duplicate(), state.spikes.duplicate(), state.exit]
+	if _dungeon == null or plan != _dungeon_plan:
+		if _dungeon != null:
+			_dungeon.free()
+		_dungeon = DungeonArt.build(state)
+		_dungeon_plan = plan
+		add_child(_dungeon)
+	for tile: Vector2i in state.spikes:
+		var spike := DungeonArt.make_spikes()
+		spike.position = _to_world(tile) + Vector3(0, 0.0 if state.spikes_up() else SPIKES_DOWN, 0)
+		_pieces.add_child(spike)
+		_spikes.append(spike)
 
 
-func _add_spikes(at: Vector3, up: bool) -> void:
-	_add_box(Vector3(0.8, 0.02, 0.8), WALL_COLOR, at)
-	var holder := Node3D.new()
-	holder.position = at + Vector3(0, 0.0 if up else SPIKES_DOWN, 0)
-	_pieces.add_child(holder)
-	_spikes.append(holder)
-	for offset in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1), Vector2.ZERO]:
-		var cone := CylinderMesh.new()
-		cone.top_radius = 0.0
-		cone.bottom_radius = 0.1
-		cone.height = 0.36
-		var spike := MeshInstance3D.new()
-		spike.mesh = cone
-		spike.material_override = PieceView.matte(SPIKE_COLOR)
-		spike.position = Vector3(offset.x * 0.23, 0.18, offset.y * 0.23)
-		holder.add_child(spike)
-
-
-func _add_box(size: Vector3, color: Color, at: Vector3) -> void:
-	var mesh := BoxMesh.new()
-	mesh.size = size
-	var box := MeshInstance3D.new()
-	box.mesh = mesh
-	box.material_override = PieceView.matte(color)
-	box.position = at
-	_pieces.add_child(box)
+## The hero walks on into the dark doorway.
+func _leave(door: Vector3) -> void:
+	_tween.chain().tween_property(_hero, "quaternion", PieceView.rotation_for(Vector2i.UP), LEAVE_TIME / 3)
+	_tween.tween_property(_hero, "position", door + Vector3(0, 0, -0.62), LEAVE_TIME)
+	_tween.tween_property(_hero, "scale", Vector3.ONE * 0.75, LEAVE_TIME)
+	_tween.chain().tween_callback(_hero.hide)
 
 
 func _show_watched(state: RoomState) -> void:
@@ -203,23 +187,40 @@ func _show_watched(state: RoomState) -> void:
 	for enemy in state.enemies:
 		for tile in Rules.watched_tiles(state, enemy):
 			if tile == enemy.pos + enemy.facing and state.distracted == 0:
-				tiles[tile] = CAUGHT_COLOR
+				tiles[tile] = Mark.CAUGHT
 			else:
-				tiles.get_or_add(tile, SEEN_COLOR)
+				tiles.get_or_add(tile, Mark.SEEN)
 	for tile: Vector2i in tiles:
-		_watched.add_child(_make_marker(tile, tiles[tile], 0.02))
+		_watched.add_child(_make_marker(tile, tiles[tile], 0.03))
 
 
-func _make_marker(tile: Vector2i, color: Color, height: float) -> MeshInstance3D:
+func _make_marker(tile: Vector2i, mark: Mark, height: float) -> MeshInstance3D:
 	var mesh := PlaneMesh.new()
-	mesh.size = Vector2(0.9, 0.9)
-	var material := PieceView.matte(color)
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mesh.size = Vector2(0.92, 0.92)
 	var marker := MeshInstance3D.new()
 	marker.mesh = mesh
-	marker.material_override = material
+	marker.material_override = _mark_material(mark)
+	marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	marker.position = _to_world(tile) + Vector3(0, height, 0)
 	return marker
+
+
+## Red with a cross: you get caught here. Dashed orange: you get seen here.
+static func _mark_material(mark: Mark) -> ShaderMaterial:
+	if not _mark_materials.has(mark):
+		var material := ShaderMaterial.new()
+		material.shader = MARKER
+		var colors: Array = {
+			Mark.CAUGHT: [Color("e8433f", 0.7), Color("ffd3c6")],
+			Mark.SEEN: [Color("f0a13a", 0.35), Color("ffd08a")],
+			Mark.LANDING: [Color("48d19a", 0.6), Color("c4ffe4")],
+		}[mark]
+		material.set_shader_parameter("fill", colors[0])
+		material.set_shader_parameter("edge", colors[1])
+		material.set_shader_parameter("crossed", mark == Mark.CAUGHT)
+		material.set_shader_parameter("dashed", mark == Mark.SEEN)
+		_mark_materials[mark] = material
+	return _mark_materials[mark]
 
 
 func _clear_watched() -> void:

@@ -1,38 +1,65 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://src/game/main.gd" id="1"]
 [ext_resource type="Script" path="res://src/game/room_view.gd" id="2"]
+[ext_resource type="Texture2D" path="res://src/art/icons/undo.svg" id="3"]
+[ext_resource type="Texture2D" path="res://src/art/icons/cog.svg" id="4"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
-background_color = Color(0.14, 0.12, 0.2, 1)
+background_color = Color(0.1, 0.095, 0.18, 1)
 ambient_light_source = 2
-ambient_light_color = Color(0.78, 0.76, 0.95, 1)
-ambient_light_energy = 0.6
+ambient_light_color = Color(0.86, 0.86, 1, 1)
+ambient_light_energy = 0.62
 
 [sub_resource type="StyleBoxFlat" id="normal"]
-bg_color = Color(0.36, 0.31, 0.52, 1)
+bg_color = Color(0.32, 0.36, 0.6, 1)
+border_width_bottom = 12
+border_color = Color(0.2, 0.23, 0.42, 1)
 corner_radius_top_left = 28
 corner_radius_top_right = 28
 corner_radius_bottom_right = 28
 corner_radius_bottom_left = 28
 
 [sub_resource type="StyleBoxFlat" id="pressed"]
-bg_color = Color(0.27, 0.23, 0.4, 1)
+bg_color = Color(0.24, 0.27, 0.47, 1)
+border_width_bottom = 12
+border_color = Color(0.16, 0.18, 0.34, 1)
 corner_radius_top_left = 28
 corner_radius_top_right = 28
 corner_radius_bottom_right = 28
 corner_radius_bottom_left = 28
 
 [sub_resource type="StyleBoxFlat" id="disabled"]
-bg_color = Color(0.2, 0.18, 0.28, 1)
+bg_color = Color(0.17, 0.18, 0.3, 1)
+border_width_bottom = 12
+border_color = Color(0.13, 0.14, 0.24, 1)
 corner_radius_top_left = 28
 corner_radius_top_right = 28
 corner_radius_bottom_right = 28
 corner_radius_bottom_left = 28
 
+[sub_resource type="StyleBoxFlat" id="panel"]
+content_margin_left = 60.0
+content_margin_top = 50.0
+content_margin_right = 60.0
+content_margin_bottom = 60.0
+bg_color = Color(0.17, 0.18, 0.32, 1)
+corner_radius_top_left = 44
+corner_radius_top_right = 44
+corner_radius_bottom_right = 44
+corner_radius_bottom_left = 44
+
+[sub_resource type="FontVariation" id="font"]
+variation_embolden = 0.7
+
 [sub_resource type="Theme" id="theme"]
+default_font = SubResource("font")
 default_font_size = 52
+Button/colors/font_color = Color(1, 0.96, 0.87, 1)
+Button/colors/font_hover_color = Color(1, 0.96, 0.87, 1)
+PanelContainer/styles/panel = SubResource("panel")
+Label/colors/font_color = Color(1, 0.95, 0.85, 1)
 Button/styles/normal = SubResource("normal")
 Button/styles/hover = SubResource("normal")
 Button/styles/pressed = SubResource("pressed")
@@ -46,7 +73,9 @@ environment = SubResource("env")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
 rotation_degrees = Vector3(-55, -35, 0)
-light_energy = 0.9
+light_color = Color(1, 0.96, 0.9, 1)
+light_energy = 0.75
+shadow_blur = 1.5
 shadow_enabled = true
 
 [node name="RoomView" type="Node3D" parent="."]
@@ -58,7 +87,7 @@ rotation_degrees = Vector3(-55, 0, 0)
 projection = 1
 keep_aspect = 0
 size = 6.0
-v_offset = -0.35
+v_offset = 0.16
 
 [node name="UI" type="CanvasLayer" parent="."]
 
@@ -76,40 +105,63 @@ theme_override_constants/margin_right = 50
 layout_mode = 2
 mouse_filter = 2
 
-[node name="Title" type="Label" parent="UI/Screen/Rows"]
+[node name="Top" type="HBoxContainer" parent="UI/Screen/Rows"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Undo" type="Button" parent="UI/Screen/Rows/Top"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(140, 140)
+layout_mode = 2
+focus_mode = 0
+icon = ExtResource("3")
+icon_alignment = 1
+expand_icon = true
+
+[node name="Title" type="Label" parent="UI/Screen/Rows/Top"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 horizontal_alignment = 1
 
-[node name="Message" type="Label" parent="UI/Screen/Rows"]
+[node name="Settings" type="Button" parent="UI/Screen/Rows/Top"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(140, 140)
 layout_mode = 2
-theme_override_font_sizes/font_size = 90
-horizontal_alignment = 1
+focus_mode = 0
+icon = ExtResource("4")
+icon_alignment = 1
+expand_icon = true
 
 [node name="Gap" type="Control" parent="UI/Screen/Rows"]
 layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 2
 
+[node name="Message" type="Label" parent="UI/Screen/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 64
+horizontal_alignment = 1
+
 [node name="BigRetry" type="Button" parent="UI/Screen/Rows"]
 unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(500, 170)
+custom_minimum_size = Vector2(500, 136)
 layout_mode = 2
 size_flags_horizontal = 4
 focus_mode = 0
-theme_override_font_sizes/font_size = 80
+theme_override_font_sizes/font_size = 64
 text = "Retry"
 
 [node name="PlayAgain" type="Button" parent="UI/Screen/Rows"]
 unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(500, 170)
+custom_minimum_size = Vector2(500, 136)
 layout_mode = 2
 size_flags_horizontal = 4
 focus_mode = 0
-theme_override_font_sizes/font_size = 70
+theme_override_font_sizes/font_size = 60
 text = "Play again"
 
 [node name="Space" type="Control" parent="UI/Screen/Rows"]
@@ -143,28 +195,44 @@ theme_override_font_sizes/font_size = 46
 toggle_mode = true
 text = "Distract"
 
-[node name="AbilitySpace" type="Control" parent="UI/Screen/Rows"]
-custom_minimum_size = Vector2(0, 14)
-layout_mode = 2
+[node name="Menu" type="ColorRect" parent="UI"]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme = SubResource("theme")
+color = Color(0.04, 0.04, 0.1, 0.7)
+
+[node name="Center" type="CenterContainer" parent="UI/Menu"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
 mouse_filter = 2
 
-[node name="Buttons" type="HBoxContainer" parent="UI/Screen/Rows"]
+[node name="Panel" type="PanelContainer" parent="UI/Menu/Center"]
 layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 40
 
-[node name="Undo" type="Button" parent="UI/Screen/Rows/Buttons"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 140)
+[node name="Options" type="VBoxContainer" parent="UI/Menu/Center/Panel"]
 layout_mode = 2
-size_flags_horizontal = 3
-focus_mode = 0
-text = "Undo"
+theme_override_constants/separation = 34
 
-[node name="Retry" type="Button" parent="UI/Screen/Rows/Buttons"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 140)
+[node name="Heading" type="Label" parent="UI/Menu/Center/Panel/Options"]
 layout_mode = 2
-size_flags_horizontal = 3
+text = "Settings"
+horizontal_alignment = 1
+
+[node name="Retry" type="Button" parent="UI/Menu/Center/Panel/Options"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(560, 140)
+layout_mode = 2
 focus_mode = 0
-text = "Retry"
+text = "Reset room"
+
+[node name="CloseMenu" type="Button" parent="UI/Menu/Center/Panel/Options"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(560, 140)
+layout_mode = 2
+focus_mode = 0
+text = "Close"

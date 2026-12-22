@@ -1,0 +1,161 @@
+class_name CharacterArt
+extends RefCounted
+## The models of the rogue and the skeletons. Their front points along +Z.
+## Each model is made once and then shared.
+
+const BONE := Color("ece0c4")
+const SOCKET := Color("2a2138")
+const STEEL := Color("dfe6ee")
+const ARMOR := Color("8f9bb0")
+const GOLD := Color("e0a83c")
+const WOOD := Color("8a6140")
+const GREEN := Color("3f9b74")
+const BLUE := Color("4a7fc4")
+const RED := Color("c94a45")
+const GLOW := Color("ffc63d")
+const HERO := -1
+
+static var _made: Dictionary[int, CharacterArt] = {}
+
+var body: ArrayMesh
+var head: ArrayMesh
+## Height of the neck, around which the head tilts.
+var neck: float
+var eye_color: Color
+## Where the right eye is, on the head.
+var eye: Vector3
+var eye_size: Vector3
+
+
+static func hero() -> CharacterArt:
+	return _get_or_make(HERO)
+
+
+static func enemy(kind: EnemyState.Kind) -> CharacterArt:
+	return _get_or_make(kind)
+
+
+static func _get_or_make(kind: int) -> CharacterArt:
+	if not _made.has(kind):
+		var art := CharacterArt.new()
+		match kind:
+			HERO: art._make_rogue()
+			EnemyState.Kind.GUARD: art._make_guard()
+			EnemyState.Kind.PATROL: art._make_patrol()
+			EnemyState.Kind.HUNTER: art._make_hunter()
+		_made[kind] = art
+	return _made[kind]
+
+
+func _make_rogue() -> void:
+	var kit := MeshKit.new()
+	kit.ball(Vector3(0.3, 0.09, 0.28), GREEN.darkened(0.35), Vector3(0, 0.09, 0))
+	kit.cone(0.3, 0.14, 0.44, GREEN, Vector3(0, 0.31, 0), Vector3.ZERO, 0.4)
+	kit.ball(Vector3(0.2, 0.075, 0.19), GOLD, Vector3(0, 0.52, 0))
+	kit.box(Vector3(0.12, 0.3, 0.05), 0.02, GOLD, Vector3(-0.13, 0.4, -0.23), Vector3(0.35, 0, -0.25))
+	kit.ball(Vector3.ONE * 0.07, GREEN, Vector3(0.27, 0.32, 0.08))
+	kit.box(Vector3(0.05, 0.05, 0.12), 0.02, WOOD, Vector3(0.27, 0.33, 0.14))
+	kit.box(Vector3(0.13, 0.04, 0.04), 0.015, GOLD, Vector3(0.27, 0.33, 0.2))
+	kit.cone(0.045, 0.0, 0.26, STEEL, Vector3(0.27, 0.33, 0.34), Vector3(PI / 2, 0, 0), 0.0)
+	body = kit.build()
+
+	kit = MeshKit.new()
+	var hood := GREEN.lightened(0.12)
+	kit.ball(Vector3(0.28, 0.27, 0.27), hood, Vector3(0, 0.2, 0))
+	kit.cone(0.2, 0.09, 0.2, hood, Vector3(0, 0.37, -0.14), Vector3(-0.9, 0, 0), 0.0)
+	kit.cone(0.09, 0.02, 0.18, hood, Vector3(0, 0.42, -0.31), Vector3(-1.7, 0, 0), 0.0)
+	kit.ball(Vector3(0.2, 0.18, 0.1), Color("1d1830"), Vector3(0, 0.18, 0.2), Vector3.ZERO, 0.0)
+	head = kit.build()
+	neck = 0.52
+	eye_color = Color("fff0c8")
+	eye = Vector3(0.08, 0.19, 0.29)
+	eye_size = Vector3(0.036, 0.055, 0.02)
+
+
+func _make_guard() -> void:
+	var kit := MeshKit.new()
+	_add_legs(kit)
+	kit.cone(0.22, 0.15, 0.32, Color("cbbd9c"), Vector3(0, 0.32, 0), Vector3.ZERO, 0.35)
+	kit.cone(0.215, 0.205, 0.06, Color("7a5a3e"), Vector3(0, 0.27, 0))
+	kit.cone(0.18, 0.18, 0.05, ARMOR, Vector3(-0.19, 0.32, 0.23), Vector3(PI / 2 - 0.25, -0.2, 0), 0.1)
+	kit.ball(Vector3(0.06, 0.06, 0.05), GOLD, Vector3(-0.195, 0.33, 0.26))
+	kit.ball(Vector3.ONE * 0.06, BONE, Vector3(0.27, 0.36, 0.1))
+	kit.cone(0.024, 0.024, 0.74, WOOD, Vector3(0.27, 0.38, 0.02), Vector3(PI / 2, 0, 0), 0.0)
+	kit.cone(0.075, 0.0, 0.18, STEEL, Vector3(0.27, 0.38, 0.48), Vector3(PI / 2, 0, 0), 0.0)
+	body = kit.build()
+
+	kit = MeshKit.new()
+	_add_skull(kit)
+	kit.ball(Vector3(0.265, 0.2, 0.26), ARMOR, Vector3(0, 0.32, -0.04))
+	kit.cone(0.28, 0.27, 0.05, ARMOR.lightened(0.15), Vector3(0, 0.31, -0.04), Vector3(-0.12, 0, 0))
+	kit.ball(Vector3(0.045, 0.06, 0.045), ARMOR.lightened(0.25), Vector3(0, 0.53, -0.04))
+	head = kit.build()
+
+
+func _make_patrol() -> void:
+	var kit := MeshKit.new()
+	_add_legs(kit)
+	kit.cone(0.25, 0.15, 0.36, BLUE, Vector3(0, 0.31, 0), Vector3.ZERO, 0.4)
+	kit.cone(0.225, 0.21, 0.05, GOLD, Vector3(0, 0.28, 0))
+	kit.ball(Vector3.ONE * 0.06, BONE, Vector3(-0.27, 0.36, 0.1))
+	kit.cone(0.024, 0.024, 0.14, WOOD, Vector3(-0.27, 0.37, 0.1), Vector3(PI / 2, 0, 0), 0.0)
+	kit.box(Vector3(0.16, 0.04, 0.04), 0.015, GOLD, Vector3(-0.27, 0.37, 0.18))
+	kit.box(Vector3(0.07, 0.025, 0.3), 0.01, STEEL, Vector3(-0.27, 0.37, 0.34), Vector3.ZERO, 0.0)
+	kit.ball(Vector3.ONE * 0.06, BONE, Vector3(0.27, 0.42, 0.12))
+	kit.cone(0.075, 0.075, 0.03, Color("5b4636"), Vector3(0.27, 0.39, 0.24))
+	kit.cone(0.06, 0.06, 0.13, Color("ffe08a"), Vector3(0.27, 0.31, 0.24), Vector3.ZERO, 0.0)
+	kit.cone(0.075, 0.075, 0.03, Color("5b4636"), Vector3(0.27, 0.23, 0.24))
+	body = kit.build()
+
+	kit = MeshKit.new()
+	_add_skull(kit)
+	kit.ball(Vector3(0.265, 0.18, 0.26), BLUE, Vector3(0, 0.32, -0.04))
+	kit.cone(0.275, 0.265, 0.05, BLUE.darkened(0.2), Vector3(0, 0.31, -0.04), Vector3(-0.12, 0, 0))
+	for i in 6:
+		var along := i / 5.0
+		kit.ball(Vector3(0.05, 0.06, 0.07) * (1.25 - along * 0.6), Color("f1f0ea"),
+			Vector3(-0.12 - 0.12 * along, 0.48 + 0.14 * sin(along * 2.4), 0.02 - 0.3 * along))
+	head = kit.build()
+
+
+func _make_hunter() -> void:
+	var kit := MeshKit.new()
+	kit.ball(Vector3(0.31, 0.09, 0.29), RED.darkened(0.4), Vector3(0, 0.09, 0))
+	kit.cone(0.31, 0.15, 0.44, RED, Vector3(0, 0.31, 0), Vector3.ZERO, 0.45)
+	kit.ball(Vector3.ONE * 0.07, BONE, Vector3(0.28, 0.36, 0.12))
+	kit.cone(0.028, 0.028, 0.66, WOOD, Vector3(0.28, 0.38, 0.12), Vector3(PI / 2, 0, 0), 0.0)
+	kit.ball(Vector3(0.1, 0.022, 0.15), STEEL, Vector3(0.36, 0.38, 0.35), Vector3.ZERO, 0.0)
+	kit.ball(Vector3(0.05, 0.024, 0.07), STEEL.darkened(0.15), Vector3(0.22, 0.38, 0.35), Vector3.ZERO, 0.0)
+	kit.cone(0.06, 0.06, 0.05, ARMOR, Vector3(0.28, 0.38, 0.36))
+	body = kit.build()
+
+	kit = MeshKit.new()
+	_add_skull(kit)
+	kit.ball(Vector3(0.28, 0.25, 0.25), RED, Vector3(0, 0.24, -0.08))
+	kit.ball(Vector3(0.25, 0.1, 0.16), RED.lightened(0.1), Vector3(0, 0.37, 0.06))
+	for side in [-1.0, 1.0]:
+		for i in 9:
+			var along := i / 8.0
+			kit.ball(Vector3.ONE * lerpf(0.075, 0.02, along), BONE.lightened(0.3 * along),
+				Vector3(side * (0.22 + 0.13 * sin(along * 2.2)), 0.34 + 0.3 * along, -0.02), Vector3.ZERO, 0.1)
+	head = kit.build()
+	eye_color = GLOW
+	eye_size = Vector3(0.035, 0.04, 0.02)
+	eye.z += 0.02
+
+
+func _add_legs(kit: MeshKit) -> void:
+	for side in [-1, 1]:
+		kit.box(Vector3(0.11, 0.2, 0.14), 0.04, BONE, Vector3(side * 0.09, 0.1, 0.01))
+
+
+func _add_skull(kit: MeshKit) -> void:
+	kit.box(Vector3(0.24, 0.13, 0.2), 0.05, BONE.darkened(0.08), Vector3(0, 0.05, 0.07))
+	kit.ball(Vector3(0.24, 0.21, 0.22), BONE, Vector3(0, 0.21, 0))
+	for side in [-1, 1]:
+		kit.ball(Vector3(0.062, 0.07, 0.04), SOCKET, Vector3(side * 0.09, 0.2, 0.19), Vector3.ZERO, 0.0)
+	kit.ball(Vector3(0.022, 0.03, 0.02), SOCKET, Vector3(0, 0.12, 0.2), Vector3.ZERO, 0.0)
+	neck = 0.47
+	eye_color = SOCKET
+	eye = Vector3(0.09, 0.2, 0.215)
+	eye_size = Vector3(0.03, 0.035, 0.02)

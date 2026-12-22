@@ -203,3 +203,59 @@ func test_hero_fades_while_a_hunter_has_lost_it(t) -> void:
 	game.undo()
 	t.check(not game.view._hero.faded, "seen again after undo")
 	game.free()
+
+
+func test_hero_walks_into_the_dark_doorway(t) -> void:
+	var game := await open_with_kit(t, "E....\nS....")
+	t.check(game.view._hero.visible, "visible before")
+	game.act(Vector2i.UP)
+	while game.view.busy:
+		await game.get_tree().process_frame
+	t.check(not game.view._hero.visible, "gone through the door")
+	game.free()
+
+
+func test_undo_keeps_the_dungeon_and_a_new_room_replaces_it(t) -> void:
+	var game := await open_with_kit(t, "S...E\n.....")
+	var dungeon: Node3D = game.view._dungeon
+	await game.act(Vector2i.DOWN)
+	game.undo()
+	t.check(game.view._dungeon == dungeon, "not rebuilt")
+	game.start_room(RoomParser.parse("S..#E\n....."))
+	t.check(game.view._dungeon != dungeon, "rebuilt")
+	game.free()
+
+
+func test_undo_is_top_left_and_settings_top_right(t) -> void:
+	var game := await open_with_kit(t, "S...E\n.....")
+	var screen: Vector2 = game.get_viewport().get_visible_rect().size
+	var undo_at := center_of(game.undo_button)
+	var settings_at := center_of(game.settings_button)
+	t.check(undo_at.x < screen.x * 0.2 and undo_at.y < screen.y * 0.15, "undo")
+	t.check(settings_at.x > screen.x * 0.8 and settings_at.y < screen.y * 0.15, "settings")
+	game.free()
+
+
+func test_reset_is_behind_the_settings_cog(t) -> void:
+	var game := await open_with_kit(t, "S...E\n.....")
+	await game.act(Vector2i.DOWN)
+	t.check(not game.retry_button.is_visible_in_tree(), "hidden at first")
+	tap(t, center_of(game.settings_button))
+	await t.process_frame
+	t.check(game.retry_button.is_visible_in_tree(), "shown in the menu")
+	var turn: int = game.session.state.turn
+	drag(t, Vector2(500, 1500), Vector2(800, 1500))
+	press_key(t, KEY_RIGHT)
+	t.check(game.session.state.turn == turn, "no moves behind the menu")
+	tap(t, center_of(game.retry_button))
+	await t.process_frame
+	t.check(game.session.state.turn == 0, "room is reset")
+	t.check(not game.menu.visible, "menu is closed")
+	game.free()
+
+
+func press_key(t, key: Key) -> void:
+	var event := InputEventKey.new()
+	event.keycode = key
+	event.pressed = true
+	t.root.push_input(event, true)

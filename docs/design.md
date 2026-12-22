@@ -209,3 +209,11 @@ Proposed:
 1. What do you earn between levels? Direction: new heroes and abilities, never stronger stats, because those would break hand-made puzzles. The fixed kit keeps new abilities from breaking old rooms. Optional treasure for bonus rooms or outfits is a possible extra. Nothing in the first version.
 2. How long should a room take? **Proposed:** under a minute once you know the solution.
 3. What is the final name? "Dungeon" is a placeholder.
+
+## Look
+
+**Decided:** the torchlit crypt (mood B in `docs/art/concept.png`): soft, rounded shapes, cool stone and warm torches. The exit is a stone arch with a black doorway that the hero walks into.
+
+- Enemies are skeletons, told apart by shape as well as colour: guard with helmet, shield and spear; patrol with feathered cap, sword and lantern; hunter with horns and an axe.
+- Floor markings differ in pattern as well as colour: red with a cross is caught, dashed orange is spotted, plain green is where shadow step lands.
+- Undo is a return arrow at the top left, as in Snakebird. Reset is behind the settings cog at the top right.

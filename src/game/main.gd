@@ -17,6 +17,8 @@ var _aiming := HeroAction.Kind.MOVE
 
 @onready var view: RoomView = $RoomView
 @onready var undo_button: Button = %Undo
+@onready var settings_button: Button = %Settings
+@onready var menu: Control = %Menu
 @onready var retry_button: Button = %Retry
 @onready var big_retry_button: Button = %BigRetry
 @onready var play_again_button: Button = %PlayAgain
@@ -30,6 +32,8 @@ var _aiming := HeroAction.Kind.MOVE
 
 func _ready() -> void:
 	undo_button.pressed.connect(undo)
+	settings_button.pressed.connect(menu.show)
+	%CloseMenu.pressed.connect(menu.hide)
 	retry_button.pressed.connect(retry)
 	big_retry_button.pressed.connect(retry)
 	shadow_button.pressed.connect(toggle_aim.bind(HeroAction.Kind.SHADOW_STEP))
@@ -143,6 +147,7 @@ func retry() -> void:
 
 
 func _refresh() -> void:
+	menu.hide()
 	_show_message("")
 	undo_button.disabled = false
 	retry_button.disabled = false
@@ -167,7 +172,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_pressing = false
 			if not event.canceled:
 				_release(event.position)
-	elif event is InputEventKey and event.pressed and not event.echo:
+	elif event is InputEventKey and event.pressed and not event.echo and not menu.visible:
 		if KEYS.has(event.keycode):
 			_use_direction(KEYS[event.keycode])
 		elif event.keycode == KEY_1 and not shadow_button.disabled:
