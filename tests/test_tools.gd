@@ -64,6 +64,15 @@ func test_it_sees_a_guard_that_watches_nothing_useful(t) -> void:
 		"guard (3, 6) watches a square you never need"] as Array[String]), "two of the three: %s" % [idle])
 
 
+func test_it_sees_an_enemy_that_blocks_the_start(t) -> void:
+	var blocked := RoomParser.parse("E....\n.....\n.....\n.....\n#....\nS#...\nr....")
+	var free := RoomParser.parse("E....\n.....\n.....\n.....\n#....\nS#...\n.r...")
+	var skill := RoomParser.parse(FileAccess.get_file_as_string("res://rooms/12.txt"))
+	t.check(RoomCheck.has_to_wait_first(blocked, RoomCheck.best(blocked)), "the patrol stands in the only way out")
+	t.check(not RoomCheck.has_to_wait_first(free, RoomCheck.best(free)), "the way out is free")
+	t.check(not RoomCheck.has_to_wait_first(skill, RoomCheck.best(skill)), "no step in room 12, but you can distract")
+
+
 func test_a_mirrored_room_is_the_same_room(t) -> void:
 	t.check(RoomMaker.difference("E#...\n...#.\n.....\n###..\n..R..\n..#.#\n#..S.",
 		"...#E\n.#...\n.....\n..###\n..L..\n#.#..\n.S..#") == 0, "no difference")

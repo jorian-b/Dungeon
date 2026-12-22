@@ -80,10 +80,13 @@ func _process(delta: float) -> void:
 	var still := view != null and not view.busy
 	# Tiles and buttons stay where they are, so an arrow at one can stay too.
 	var fixed := _cue.point in [Tutorial.Point.TILES, Tutorial.Point.BUTTON]
+	var was_shown := shown > 0.0
 	shown = _fade(shown, _cue.point != Tutorial.Point.NOTHING and (still or fixed), delta)
 	darkened = _fade(darkened, _cue.dim and still, delta)
 	_light_spots()
-	queue_redraw()
+	# Once more after it is gone, to wipe it off the screen.
+	if shown > 0.0 or was_shown:
+		queue_redraw()
 
 
 func _fade(from: float, visible_now: bool, delta: float) -> float:

@@ -2,6 +2,12 @@ extends Node3D
 ## Turns input into actions and moves from room to room.
 
 const UNDO_TAPS_TIME := 400
+## Frames per second while nothing happens, to spare the battery. Only breathing, torches and
+## dust move then. 0 is as many as the screen can show.
+const IDLE_FPS := 30
+## How long after the last touch or move the full speed stays on, in ms. Covers the smoke, sparks
+## and falling pieces that go on after a move.
+const LIVELY_TIME := 1200
 const ROOM_COUNT := 15
 const CHOSEN := preload("res://scenes/chosen_button.tres")
 const TAP_RADIUS := 110.0
@@ -23,6 +29,8 @@ var _pressing := false
 var _press_start: Vector2
 ## Until this moment (in ms) a tap still means undo, for whoever keeps tapping the big undo button.
 var _undo_taps_until := 0
+## Until this moment (in ms) the game runs at full speed.
+var _lively_until := 0
 ## The ability waiting for a target. MOVE means none.
 var _aiming := HeroAction.Kind.MOVE
 ## What you did while a move was still being shown. It plays right after that move.
@@ -73,6 +81,27 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_avoid_cutout)
 	_avoid_cutout()
 	load_room(1)
+
+
+func _process(_delta: float) -> void:
+	if view.busy or view.is_rewinding() or view.is_entering() or _pressing:
+		_stay_lively()
+	# Computers are plugged in, and the tests want to run as fast as they can.
+	if OS.has_feature("mobile"):
+		Engine.max_fps = wanted_fps()
+
+
+## Everything that is touched wakes the game up, also buttons.
+func _input(_event: InputEvent) -> void:
+	_stay_lively()
+
+
+func _stay_lively() -> void:
+	_lively_until = Time.get_ticks_msec() + LIVELY_TIME
+
+
+func wanted_fps() -> int:
+	return 0 if Time.get_ticks_msec() < _lively_until else IDLE_FPS
 
 
 func _add_room_buttons() -> void:

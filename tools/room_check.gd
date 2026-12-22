@@ -122,9 +122,29 @@ static func quick_problems(room: RoomState) -> Array[String]:
 	return problems
 
 
+## An enemy leaves you no step, and starting with a skill is no use either.
+static func has_to_wait_first(room: RoomState, whole: Dictionary) -> bool:
+	if whole.length == 0 or can_move(room):
+		return false
+	var first: HeroAction = whole.actions[0]
+	return first.kind == HeroAction.Kind.MOVE and first.direction == Vector2i.ZERO
+
+
+## Whether you can take a step right away, without an enemy standing in the way or killing you.
+static func can_move(room: RoomState) -> bool:
+	for direction: Vector2i in [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]:
+		if is_open(room, room.hero + direction):
+			var to := Rules.perform(room, HeroAction.move(direction))
+			if to != null and to.status != RoomState.Status.DEAD:
+				return true
+	return false
+
+
 ## Enemies that guard nothing, or that make no difference. `whole` is best(room), `needed` is needs(room).
 static func idle_enemies(room: RoomState, whole: Dictionary, needed: Array[String]) -> Array[String]:
 	var problems: Array[String] = []
+	if has_to_wait_first(room, whole):
+		problems.append("all you can do at the start is wait")
 	var route := tiles_on_a_route(room)
 	for enemy in room.enemies:
 		var seen := beat(room, enemy.id)

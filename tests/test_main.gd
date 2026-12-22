@@ -426,3 +426,23 @@ func test_an_arrow_at_a_tile_stays_while_you_move(t) -> void:
 	t.check(least == 1.0 and game.cues.cue().point == Tutorial.Point.TILES, "it does not fade")
 	t.check(game.cues.darkened < 1.0, "but the dark does make way")
 	game.free()
+
+
+func test_slows_down_only_while_nothing_happens(t) -> void:
+	var game := await open(t)
+	game._lively_until = 0
+	t.check(game.wanted_fps() == game.IDLE_FPS, "fewer frames while the player thinks")
+	mouse(t, NOWHERE, true)
+	t.check(game.wanted_fps() == 0, "a finger on the screen brings back full speed at once")
+	await t.process_frame
+	game._lively_until = 0
+	await t.process_frame
+	t.check(game.wanted_fps() == 0, "which stays for as long as it is down")
+	mouse(t, NOWHERE, false, true)
+	game._lively_until = 0
+	game.act(Vector2i.RIGHT)
+	await t.process_frame
+	t.check(game.view.busy and game.wanted_fps() == 0, "and a move is shown at full speed")
+	await settle(t, game)
+	t.check(game.wanted_fps() == 0, "with what comes just after it")
+	game.free()
