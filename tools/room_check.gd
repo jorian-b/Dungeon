@@ -112,8 +112,6 @@ static func quick_problems(room: RoomState) -> Array[String]:
 			problems.append("%s stares at a wall" % describe(enemy))
 		if room.hero in Rules.watched_tiles(room, enemy):
 			problems.append("%s sees you at the start" % describe(enemy))
-	if not can_move(room):
-		problems.append("all you can do at the start is wait")
 	var later := room
 	for i in WATCH_TURNS:
 		later = Rules.step(later, Rules.WAIT) if later != null else null
@@ -122,6 +120,14 @@ static func quick_problems(room: RoomState) -> Array[String]:
 	elif later.enemies.size() < room.enemies.size():
 		problems.append("an enemy walks into spikes by itself")
 	return problems
+
+
+## An enemy leaves you no step, and starting with a skill is no use either.
+static func has_to_wait_first(room: RoomState, whole: Dictionary) -> bool:
+	if whole.length == 0 or can_move(room):
+		return false
+	var first: HeroAction = whole.actions[0]
+	return first.kind == HeroAction.Kind.MOVE and first.direction == Vector2i.ZERO
 
 
 ## Whether you can take a step right away, without an enemy standing in the way or killing you.
@@ -137,6 +143,8 @@ static func can_move(room: RoomState) -> bool:
 ## Enemies that guard nothing, or that make no difference. `whole` is best(room), `needed` is needs(room).
 static func idle_enemies(room: RoomState, whole: Dictionary, needed: Array[String]) -> Array[String]:
 	var problems: Array[String] = []
+	if has_to_wait_first(room, whole):
+		problems.append("all you can do at the start is wait")
 	var route := tiles_on_a_route(room)
 	for enemy in room.enemies:
 		var seen := beat(room, enemy.id)
