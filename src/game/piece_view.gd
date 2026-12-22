@@ -250,6 +250,9 @@ func _init(art: CharacterArt) -> void:
 		var eye := SphereMesh.new()
 		eye.radius = 1.0
 		eye.height = 2.0
+		# An eye is only some 15 pixels wide. The usual 64 by 32 made two eyes heavier than the body.
+		eye.radial_segments = 16
+		eye.rings = 8
 		_eye_meshes.append(_add_flat(_eyes, eye, art.eye_color, at))
 		_eye_meshes.back().scale = art.eye_size
 		for tilt in [-1, 1]:
