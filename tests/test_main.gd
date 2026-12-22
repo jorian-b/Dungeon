@@ -149,6 +149,19 @@ func test_after_being_caught(t) -> void:
 	game.free()
 
 
+func test_tapping_the_big_undo_twice_undoes_twice(t) -> void:
+	var game := await open_caught(t)
+	var at := center_of(game.big_undo_button)
+	tap(t, at)
+	tap(t, at)
+	t.check(game.session.state.hero == Vector2i(0, 0) and game.session.state.turn == 0, "the second is no wait")
+	await t.create_timer(0.5, true, false, true).timeout
+	tap(t, at)
+	t.check(game.session.state.turn == 1, "but later a tap waits again")
+	await settle(t, game)
+	game.free()
+
+
 func test_settings_menu(t) -> void:
 	var game := await open(t)
 	await game.act(Vector2i.DOWN)
@@ -264,6 +277,27 @@ func test_undo_plays_the_move_backwards(t) -> void:
 	game.undo()
 	await settle(t, game)
 	t.check(view._enemies[0].scale.is_equal_approx(Vector3.ONE), "a beaten enemy is whole again")
+	game.free()
+
+
+func test_undoing_quickly_keeps_to_the_path(t) -> void:
+	var game := await open(t, "S..#E\n##..#\nr....")
+	for direction: Vector2i in [Vector2i.RIGHT, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.DOWN]:
+		await game.act(direction)
+	var corner: Vector3 = game.view._to_world(Vector2i(2, 0))
+	var furthest := 0.0
+	for undone in 4:
+		game.undo()
+		for i in 3:
+			var at: Vector3 = game.view._hero.position
+			furthest = maxf(furthest, minf(absf(at.x - corner.x), absf(at.z - corner.z)))
+			await t.process_frame
+	while game.view.is_rewinding():
+		var at: Vector3 = game.view._hero.position
+		furthest = maxf(furthest, minf(absf(at.x - corner.x), absf(at.z - corner.z)))
+		await t.process_frame
+	t.check(furthest < 0.01, "back around the corner, not through the wall: %.2f off" % furthest)
+	t.check(stands_on(game, Vector2i(0, 0)), "all the way to the start")
 	game.free()
 
 

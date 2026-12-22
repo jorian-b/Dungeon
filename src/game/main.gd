@@ -1,6 +1,7 @@
 extends Node3D
 ## Turns input into actions and moves from room to room.
 
+const UNDO_TAPS_TIME := 400
 const ROOM_COUNT := 15
 const CHOSEN := preload("res://scenes/chosen_button.tres")
 const TAP_RADIUS := 110.0
@@ -20,6 +21,8 @@ var room_buttons: Array[Button] = []
 var _room_number := 1
 var _pressing := false
 var _press_start: Vector2
+## Until this moment (in ms) a tap still means undo, for whoever keeps tapping the big undo button.
+var _undo_taps_until := 0
 ## The ability waiting for a target. MOVE means none.
 var _aiming := HeroAction.Kind.MOVE
 ## What you did while a move was still being shown. It plays right after that move.
@@ -245,6 +248,8 @@ func _update_abilities() -> void:
 
 
 func undo() -> void:
+	if fallen.visible:
+		_undo_taps_until = Time.get_ticks_msec() + UNDO_TAPS_TIME
 	if session != null and session.undo():
 		_refresh(true)
 
@@ -323,6 +328,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _release(at: Vector2) -> void:
+	if Time.get_ticks_msec() < _undo_taps_until and SwipeInput.classify(_press_start, at) == Vector2i.ZERO:
+		_undo_taps_until = Time.get_ticks_msec() + UNDO_TAPS_TIME
+		undo()
+		return
 	if _turn_page():
 		return
 	if _aiming == HeroAction.Kind.SHADOW_STEP:
