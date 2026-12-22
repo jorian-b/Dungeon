@@ -365,3 +365,18 @@ func test_a_new_ability_gets_its_own_screen(t) -> void:
 	t.check(not game.learned.visible and game.cues.cue().point == Tutorial.Point.NOTHING, "nothing in other rooms")
 	t.check(game.cues.caption.text == "", "and no text")
 	game.free()
+
+
+func test_an_arrow_at_a_tile_stays_while_you_move(t) -> void:
+	var game := await open(t)
+	game.load_room(2)
+	while game.cues.shown < 1.0:
+		await t.process_frame
+	game.act(Vector2i.LEFT)
+	var least := 1.0
+	while game.view.busy:
+		await t.process_frame
+		least = minf(least, game.cues.shown)
+	t.check(least == 1.0 and game.cues.cue().point == Tutorial.Point.TILES, "it does not fade")
+	t.check(game.cues.darkened < 1.0, "but the dark does make way")
+	game.free()

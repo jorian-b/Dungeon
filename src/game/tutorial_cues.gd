@@ -17,12 +17,15 @@ const FINGERTIP := Vector2(111, 11)
 const HAND_SCALE := 0.85
 const DARKNESS := 0.68
 const MAX_SPOTS := 4
+const OUTLINE := 8.0
 
 var view: RoomView
 ## The button of each ability.
 var buttons: Dictionary[HeroAction.Kind, Control] = {}
-## 0 is hidden, 1 is fully shown. It fades out while pieces move.
+## 0 is hidden, 1 is fully shown. What points at a piece fades out while pieces move.
 var shown := 0.0
+## The same for the darkness and the words, which always make way for a move.
+var darkened := 0.0
 ## Says what to do, next to the lit spot. Only while the screen is darkened.
 var caption := Label.new()
 
@@ -51,10 +54,10 @@ func _ready() -> void:
 
 
 func show_cue(cue: Tutorial.Cue) -> void:
-	if (cue.point != _cue.point or cue.direction != _cue.direction or cue.dim != _cue.dim
-			or cue.tiles != _cue.tiles):
+	if cue.point != _cue.point or cue.direction != _cue.direction or cue.tiles != _cue.tiles:
 		_time = 0.0
 		shown = 0.0
+		darkened = 0.0
 	_cue = cue
 	caption.text = cue.text if cue.dim else ""
 	if cue.confirm and cue.text != "":
@@ -74,10 +77,17 @@ func nudge() -> void:
 func _process(delta: float) -> void:
 	_time += delta
 	_nudge = maxf(0.0, _nudge - delta * 3.0)
-	var visible_now := _cue.point != Tutorial.Point.NOTHING and view != null and not view.busy
-	shown = move_toward(shown, 1.0 if visible_now else 0.0, delta * (2.5 if visible_now else 8.0))
+	var still := view != null and not view.busy
+	# Tiles and buttons stay where they are, so an arrow at one can stay too.
+	var fixed := _cue.point in [Tutorial.Point.TILES, Tutorial.Point.BUTTON]
+	shown = _fade(shown, _cue.point != Tutorial.Point.NOTHING and (still or fixed), delta)
+	darkened = _fade(darkened, _cue.dim and still, delta)
 	_light_spots()
 	queue_redraw()
+
+
+func _fade(from: float, visible_now: bool, delta: float) -> float:
+	return move_toward(from, 1.0 if visible_now else 0.0, delta * (2.5 if visible_now else 8.0))
 
 
 ## The lit places of the current cue: each a line from xy to zw, and how far around it is lit.
@@ -111,8 +121,8 @@ func spots() -> Array[Array]:
 
 
 func _light_spots() -> void:
-	var lit := spots() if _cue.dim else ([] as Array[Array])
-	var dark := DARKNESS * shown if _cue.dim and not lit.is_empty() else 0.0
+	var lit := spots()
+	var dark := DARKNESS * darkened if not lit.is_empty() else 0.0
 	_shade.visible = dark > 0.0
 	caption.visible = dark > 0.0
 	if dark <= 0.0:
@@ -140,7 +150,7 @@ func _light_spots() -> void:
 	# On whole pixels, also in a window half the size, so the letters stay sharp.
 	caption.position = Vector2(90.0, snappedf(clampf(top, 220.0, size.y - high - 120.0), 2.0))
 	caption.size = Vector2(size.x - 180.0, high)
-	caption.modulate.a = shown
+	caption.modulate.a = darkened
 
 
 func _draw() -> void:
@@ -206,16 +216,20 @@ func _draw_pointer(tip: Vector2) -> void:
 	_draw_arrow(at + Vector2(0, -110), at, shown, true)
 
 
+## The shaft and the head are one shape, and the outline runs around it, not under it. Otherwise
+## the pieces show through each other while it fades.
 func _draw_arrow(from: Vector2, to: Vector2, alpha: float, outlined := false) -> void:
 	var way := (to - from).normalized()
 	var side := way.orthogonal()
 	var neck := to - way * 54.0
-	var head := PackedVector2Array([to, neck + side * 46.0, neck - side * 46.0])
+	var shape := PackedVector2Array([neck + side * 14.0, neck + side * 46.0, to, neck - side * 46.0, neck - side * 14.0])
+	for i in 13:
+		shape.append(from + (-side).rotated((-side).angle_to(-way) * 2.0 * i / 12.0) * 14.0)
+	draw_colored_polygon(shape, Color(LIGHT, alpha))
 	if outlined:
-		_draw_round_line(from, neck, 44.0, Color(DARK, alpha))
-		draw_polyline(PackedVector2Array([head[0], head[1], head[2], head[0]]), Color(DARK, alpha), 16.0, true)
-	_draw_round_line(from, neck + way, 28.0, Color(LIGHT, alpha))
-	draw_colored_polygon(head, Color(LIGHT, alpha))
+		var edge := Geometry2D.offset_polygon(shape, OUTLINE / 2.0, Geometry2D.JOIN_ROUND)[0]
+		edge.append(edge[0])
+		draw_polyline(edge, Color(DARK, alpha), OUTLINE, true)
 
 
 ## A line with round ends, as one shape, so a see-through one has no darker patches.
