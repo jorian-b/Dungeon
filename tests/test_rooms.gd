@@ -1,6 +1,8 @@
 extends RefCounted
 ## Every numbered room, checked with the solver. To add a room, add a row to LENGTHS.
 
+const RoomCheck := preload("res://tools/room_check.gd")
+
 ## Room number: the least and most moves its shortest solution may take.
 const LENGTHS: Dictionary[int, Array] = {
 	1: [5, 10], 2: [6, 14], 3: [7, 18], 4: [7, 18], 5: [7, 16], 6: [10, 22], 7: [8, 20], 8: [8, 20],
@@ -61,7 +63,7 @@ func test_every_room_can_be_solved(t) -> void:
 				without.set(skill, 0)
 				t.check(Solver.solve(without).is_empty(), name + "needs its " + skill)
 		if not number in FORGIVING:
-			t.check(can_be_doomed(room), name + "a bad plan can doom you")
+			t.check(RoomCheck.can_be_doomed(room), name + "a bad plan can doom you")
 
 
 func test_room_02_needs_the_backstab(t) -> void:
@@ -90,17 +92,6 @@ func test_room_13_crosses_the_double_spikes(t) -> void:
 		room = Rules.perform(room, action)
 		if action.kind == HeroAction.Kind.SHADOW_STEP:
 			t.check(room.spikes.has(room.hero), "shadow steps onto the first spikes")
-
-
-## Searching every way to play is slow, so in rooms with distract it looks for a direction to waste it in.
-func can_be_doomed(room: RoomState) -> bool:
-	if room.distracts == 0:
-		return Solver.can_get_stuck(room)
-	for direction: Vector2i in [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]:
-		var wasted := Rules.perform(room, HeroAction.distract(direction))
-		if wasted.status == RoomState.Status.PLAYING and Solver.solve(wasted).is_empty():
-			return true
-	return false
 
 
 ## Tries every way to play that never makes an enemy leave its calm state.

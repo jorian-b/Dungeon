@@ -1,0 +1,325 @@
+extends RefCounted
+## Judges a room by what docs/design.md says about levels ("Placing enemies" and "What a room
+## teaches"). Used by the generator and the tests. Not part of the game.
+
+const DIRECTIONS := Solver.DIRECTIONS
+## Turns to watch the enemies while nobody moves. Patrols repeat themselves well within this.
+const WATCH_TURNS := 48
+## Give up on a room with more different situations than this: too open to be a puzzle.
+const MOST_STATES := 40000
+
+## What a room can ask of the player. A room needs a principle if it can't be won without it.
+## Each is a question about one action: the state before, the action, the state after.
+## A new ability gets its own line here.
+static var PRINCIPLES: Dictionary[String, Callable] = {
+	"wait": func(_from: RoomState, action: HeroAction, _to: RoomState) -> bool:
+		return action.kind == HeroAction.Kind.MOVE and action.direction == Rules.WAIT,
+	"backstab": func(_from: RoomState, action: HeroAction, to: RoomState) -> bool:
+		return action.kind == HeroAction.Kind.MOVE and to.beaten.values().has(to.hero),
+	"cross spikes": func(_from: RoomState, _action: HeroAction, to: RoomState) -> bool:
+		return to.spikes.has(to.hero),
+	"lure": func(_from: RoomState, _action: HeroAction, to: RoomState) -> bool:
+		return to.enemies.any(func(e: EnemyState) -> bool: return e.mode != EnemyState.Mode.CALM),
+	"spike trap": func(_from: RoomState, _action: HeroAction, to: RoomState) -> bool:
+		return to.beaten.values().any(func(at: Vector2i) -> bool: return to.spikes.has(at) and at != to.hero),
+	"distract": func(_from: RoomState, action: HeroAction, _to: RoomState) -> bool:
+		return action.kind == HeroAction.Kind.DISTRACT,
+	"shadow step": func(_from: RoomState, action: HeroAction, _to: RoomState) -> bool:
+		return action.kind == HeroAction.Kind.SHADOW_STEP,
+	"shadow step while distracted": func(from: RoomState, action: HeroAction, _to: RoomState) -> bool:
+		return action.kind == HeroAction.Kind.SHADOW_STEP and from.distracted > 0,
+	"shadow step onto spikes": func(_from: RoomState, action: HeroAction, to: RoomState) -> bool:
+		return action.kind == HeroAction.Kind.SHADOW_STEP and to.spikes.has(to.hero),
+	"shadow step to a lured enemy": func(from: RoomState, action: HeroAction, _to: RoomState) -> bool:
+		if action.kind != HeroAction.Kind.SHADOW_STEP:
+			return false
+		return from.enemies.any(func(e: EnemyState) -> bool:
+			return e.id == action.enemy_id and e.kind != EnemyState.Kind.PATROL and e.pos != e.post),
+}
+
+
+## The room that teaches each principle. Room 3 has its lesson in the tutorial: you could do without.
+const TAUGHT_IN: Dictionary[String, int] = {
+	"backstab": 2, "wait": 3, "cross spikes": 4, "lure": 5, "distract": 7, "spike trap": 9,
+	"shadow step": 11, "shadow step while distracted": 12, "shadow step onto spikes": 13,
+	"shadow step to a lured enemy": 14,
+}
+
+
+## The shortest way out: "length" (0 if there is none), "count" (how many are that short),
+## "actions" (one of them) and "states" (how many situations it went through).
+## Anything `forbidden` says yes to is not allowed.
+static func best(start: RoomState, forbidden := Callable(), most_states := MOST_STATES) -> Dictionary:
+	var seen := {start.key(): true}
+	# Key to [state, ways to get here, key before, action].
+	var level := {start.key(): [start, 1]}
+	var came := {}
+	for length in range(1, 41):
+		var next := {}
+		var wins := 0
+		var won: Array[HeroAction] = []
+		for key: String in level:
+			var from: RoomState = level[key][0]
+			for action in Solver._actions(from):
+				# Rules says no to this too, but only after copying the whole room.
+				if action.kind == HeroAction.Kind.MOVE and not is_open(from, from.hero + action.direction):
+					continue
+				var to := Rules.perform(from, action)
+				if to == null or to.status == RoomState.Status.DEAD:
+					continue
+				if forbidden.is_valid() and forbidden.call(from, action, to):
+					continue
+				if to.status == RoomState.Status.WON:
+					if wins == 0:
+						won = _way(came, key, action)
+					wins += level[key][1]
+					continue
+				var to_key := to.key()
+				if next.has(to_key):
+					next[to_key][1] += level[key][1]
+				elif not seen.has(to_key):
+					seen[to_key] = true
+					next[to_key] = [to, level[key][1]]
+					came[to_key] = [key, action]
+		if wins > 0:
+			return {"length": length, "count": wins, "actions": won, "states": seen.size()}
+		if next.is_empty() or seen.size() > most_states:
+			break
+		level = next
+	return {"length": 0, "count": 0, "actions": [] as Array[HeroAction], "states": seen.size()}
+
+
+static func _way(came: Dictionary, key: String, last: HeroAction) -> Array[HeroAction]:
+	var way: Array[HeroAction] = [last]
+	while came.has(key):
+		way.push_front(came[key][1])
+		key = came[key][0]
+	return way
+
+
+## Rules that are quick to check, before solving anything. Empty if the room keeps to all of them.
+static func quick_problems(room: RoomState) -> Array[String]:
+	var problems: Array[String] = []
+	if room.size != RoomParser.MAX_SIZE:
+		problems.append("not 5 by 7")
+	if room.exit.y != 0:
+		problems.append("the exit is not in the top row")
+	var reached := reachable(room, room.hero)
+	if not reached.has(room.exit):
+		# A shadow step can cross a gap.
+		if room.shadow_steps == 0:
+			problems.append("no path to the exit")
+		reached.merge(reachable(room, room.exit))
+	for tile in open_tiles(room):
+		if not reached.has(tile):
+			problems.append("floor nobody can reach")
+			break
+	for enemy in room.enemies:
+		if not is_open(room, enemy.pos + enemy.facing):
+			problems.append("%s stares at a wall" % describe(enemy))
+		if room.hero in Rules.watched_tiles(room, enemy):
+			problems.append("%s sees you at the start" % describe(enemy))
+	var later := room
+	for i in WATCH_TURNS:
+		later = Rules.step(later, Rules.WAIT) if later != null else null
+	if later == null or later.status != RoomState.Status.PLAYING:
+		problems.append("you get caught standing still at the start")
+	elif later.enemies.size() < room.enemies.size():
+		problems.append("an enemy walks into spikes by itself")
+	return problems
+
+
+## Enemies that guard nothing, or that make no difference. `whole` is best(room), `needed` is needs(room).
+static func idle_enemies(room: RoomState, whole: Dictionary, needed: Array[String]) -> Array[String]:
+	var problems: Array[String] = []
+	var route := tiles_on_a_route(room)
+	for enemy in room.enemies:
+		var seen := beat(room, enemy.id)
+		if not seen.watched.keys().any(func(tile: Vector2i) -> bool: return route.has(tile)):
+			problems.append("%s guards nothing on the way" % describe(enemy))
+		elif enemy.kind == EnemyState.Kind.PATROL and seen.walked.size() < 3:
+			problems.append("%s bounces about in a corner" % describe(enemy))
+		elif not matters(whole, needed, without(room, enemy.id)):
+			problems.append("%s makes no difference" % describe(enemy))
+	return problems
+
+
+## Without it the room gets shorter, has clearly more shortest solutions, can't be won, or asks less.
+static func matters(whole: Dictionary, needed: Array[String], less_room: RoomState) -> bool:
+	var less := best(less_room)
+	if less.length != whole.length or less.count >= whole.count * 2:
+		return true
+	return needs(less_room, less, needed).size() < needed.size()
+
+
+## The names of the principles without which the room can't be won, out of `names`.
+static func needs(room: RoomState, whole: Dictionary, names: Array = PRINCIPLES.keys()) -> Array[String]:
+	var needed: Array[String] = []
+	for name: String in names:
+		# If the shortest solution does without it, so can you.
+		if uses(room, whole.actions, PRINCIPLES[name]) and best(room, PRINCIPLES[name]).length == 0:
+			needed.append(name)
+	return needed
+
+
+static func uses(room: RoomState, actions: Array[HeroAction], principle: Callable) -> bool:
+	var state := room
+	for action in actions:
+		var next := Rules.perform(state, action)
+		if principle.call(state, action, next):
+			return true
+		state = next
+	return false
+
+
+## How a solution plays:
+## "waits": turns spent waiting, also by stepping away and back while nobody is after you.
+## "opening": moves before the first backstab or ability.
+## "ending": moves left after the last thing that takes any thought.
+static func pace(room: RoomState, actions: Array[HeroAction]) -> Dictionary:
+	var waits := 0
+	var opening := -1
+	var ending := 0
+	var state := room
+	var before := Vector2i(-1, -1)
+	for i in actions.size():
+		var next := Rules.perform(state, actions[i])
+		var calm := next.enemies.all(func(e: EnemyState) -> bool: return e.mode == EnemyState.Mode.CALM)
+		var moved := actions[i].kind == HeroAction.Kind.MOVE
+		if moved and (actions[i].direction == Rules.WAIT or (next.hero == before and calm)):
+			waits += 1
+		if (not moved or not next.beaten.is_empty()) and opening < 0:
+			opening = i
+		ending += 1
+		# Next to a watched square, on spikes or with someone after you, you still have to think.
+		if (not moved or not next.beaten.is_empty() or not calm or next.spikes.has(next.hero)
+				or _near_danger(next)):
+			ending = 0
+		before = state.hero
+		state = next
+	return {"waits": waits, "opening": opening if opening >= 0 else actions.size(), "ending": ending}
+
+
+static func _near_danger(room: RoomState) -> bool:
+	for enemy in room.enemies:
+		for tile in Rules.watched_tiles(room, enemy):
+			var away := (tile - room.hero).abs()
+			if away.x + away.y <= 1:
+				return true
+	return false
+
+
+## Spikes that could as well be floor.
+static func idle_spikes(room: RoomState, whole: Dictionary) -> int:
+	var idle := 0
+	for spike: Vector2i in room.spikes:
+		var other := room.copy()
+		other.spikes = room.spikes.duplicate()
+		other.spikes.erase(spike)
+		var less := best(other)
+		if less.length == whole.length and less.count == whole.count:
+			idle += 1
+	return idle
+
+
+## Whether a bad plan can leave you alive but without a way out. Searching every way to play is
+## slow, so in rooms with distract it looks for a direction to waste it in.
+static func can_be_doomed(room: RoomState) -> bool:
+	if room.distracts == 0:
+		return Solver.can_get_stuck(room)
+	for direction in DIRECTIONS:
+		var wasted := Rules.perform(room, HeroAction.distract(direction))
+		if (wasted != null and wasted.status == RoomState.Status.PLAYING
+				and best(wasted).length == 0):
+			return true
+	return false
+
+
+static func without(room: RoomState, id: int) -> RoomState:
+	var other := room.copy()
+	other.enemies = other.enemies.filter(func(e: EnemyState) -> bool: return e.id != id)
+	return other
+
+
+## What an enemy does while nobody disturbs it: the tiles it has "walked" and "watched".
+static func beat(room: RoomState, id: int) -> Dictionary:
+	var state := room.copy()
+	state.hero = Vector2i(-9, -9)
+	var walked := {}
+	var watched := {}
+	for i in WATCH_TURNS / 2:
+		for enemy in state.enemies:
+			if enemy.id == id:
+				walked[enemy.pos] = true
+				for tile in Rules.watched_tiles(state, enemy):
+					watched[tile] = true
+		state = Rules.step(state, Rules.WAIT)
+	return {"walked": walked, "watched": watched}
+
+
+static func is_open(room: RoomState, tile: Vector2i) -> bool:
+	return Rect2i(Vector2i.ZERO, room.size).has_point(tile) and not room.walls.has(tile)
+
+
+static func open_tiles(room: RoomState) -> Array[Vector2i]:
+	var tiles: Array[Vector2i] = []
+	for y in room.size.y:
+		for x in room.size.x:
+			if not room.walls.has(Vector2i(x, y)):
+				tiles.append(Vector2i(x, y))
+	return tiles
+
+
+static func reachable(room: RoomState, from: Vector2i, blocked := Vector2i(-1, -1)) -> Dictionary:
+	var reached := {}
+	if not is_open(room, from) or from == blocked:
+		return reached
+	reached[from] = true
+	var queue: Array[Vector2i] = [from]
+	while not queue.is_empty():
+		var tile: Vector2i = queue.pop_back()
+		for direction in DIRECTIONS:
+			var to := tile + direction
+			if to != blocked and is_open(room, to) and not reached.has(to):
+				reached[to] = true
+				queue.append(to)
+	return reached
+
+
+## Tiles you can pass on the way to the exit without having to turn back: no dead ends.
+static func tiles_on_a_route(room: RoomState) -> Dictionary:
+	var route := reachable(room, room.hero)
+	if not route.has(room.exit):
+		# The way leads over a gap, so any tile can matter.
+		route.merge(reachable(room, room.exit))
+		return route
+	for cut in open_tiles(room):
+		# What this one tile shuts off from both the start and the exit is a dead end behind it.
+		var from_start := reachable(room, room.hero, cut)
+		var from_exit := reachable(room, room.exit, cut)
+		for tile: Vector2i in route.keys():
+			if tile != cut and not from_start.has(tile) and not from_exit.has(tile):
+				route.erase(tile)
+	return route
+
+
+static func describe(enemy: EnemyState) -> String:
+	return "%s (%d, %d)" % [["guard", "patrol", "hunter"][enemy.kind], enemy.pos.x + 1, enemy.pos.y + 1]
+
+
+## A solution to read, such as "up up distract left shadow step to guard (3, 4)".
+static func tell(room: RoomState, actions: Array[HeroAction]) -> String:
+	const NAMES := {Vector2i.UP: "up", Vector2i.RIGHT: "right", Vector2i.DOWN: "down", Vector2i.LEFT: "left",
+		Vector2i.ZERO: "wait"}
+	var words: Array[String] = []
+	for action in actions:
+		match action.kind:
+			HeroAction.Kind.DISTRACT:
+				words.append("DISTRACT %s" % NAMES[action.direction])
+			HeroAction.Kind.SHADOW_STEP:
+				for enemy in room.enemies:
+					if enemy.id == action.enemy_id:
+						words.append("SHADOW STEP to the %s" % describe(enemy))
+			_:
+				words.append(NAMES[action.direction])
+	return ", ".join(words)
