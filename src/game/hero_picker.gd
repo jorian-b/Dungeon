@@ -4,6 +4,8 @@ extends ColorRect
 ## the right.
 
 signal picked(hero_id: String)
+## Someone wants to know what this ability does.
+signal asked(ability: String)
 
 const CHOSEN := preload("res://scenes/chosen_button.tres")
 const SQUARES := 8
@@ -80,7 +82,10 @@ func _show_hero(index: int) -> void:
 	for ability: String in hero.abilities:
 		_add_ability(ability)
 	if hero.abilities.is_empty():
-		%HeroAbilities.add_child(_text("None."))
+		var none := Label.new()
+		none.text = "None"
+		none.add_theme_font_size_override("font_size", 38)
+		%HeroAbilities.add_child(none)
 
 
 func _icon(ability: String, wide: int) -> TextureRect:
@@ -92,25 +97,15 @@ func _icon(ability: String, wide: int) -> TextureRect:
 	return icon
 
 
-func _text(words: String) -> Label:
-	var text := Label.new()
-	text.text = words
-	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	text.add_theme_font_size_override("font_size", 38)
-	return text
-
-
 func _add_ability(ability: String) -> void:
-	var about := Tutorial.about(ability)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 14)
-	row.add_child(_icon(ability, 60))
-	var title := Label.new()
-	title.text = about.name
-	title.add_theme_font_size_override("font_size", 44)
-	row.add_child(title)
-	%HeroAbilities.add_child(row)
-	%HeroAbilities.add_child(_text(about.short))
+	var button := Button.new()
+	button.icon = load("res://src/art/icons/%s.svg" % ability)
+	button.expand_icon = true
+	button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	button.custom_minimum_size = Vector2(140, 140)
+	button.focus_mode = Control.FOCUS_NONE
+	button.pressed.connect(asked.emit.bind(ability))
+	%HeroAbilities.add_child(button)
 
 
 ## One small stage with the rogue on it, shown in the squares and in the big picture.

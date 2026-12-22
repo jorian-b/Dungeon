@@ -75,6 +75,7 @@ func _ready() -> void:
 	retry_button.pressed.connect(retry)
 	hero_button.pressed.connect(_open_heroes)
 	heroes.picked.connect(choose_hero)
+	heroes.asked.connect(_explain)
 	big_undo_button.pressed.connect(undo)
 	big_retry_button.pressed.connect(retry)
 	fallen.gui_input.connect(_tap_outside)
@@ -283,10 +284,18 @@ func _show_cue() -> void:
 	cues.show_cue(cue)
 
 
+## What an ability on the character screen does.
+func _explain(ability: String) -> void:
+	_cards = [ability]
+	_next_card()
+	%LearnedHeading.text = "Ability"
+
+
 ## Explains the next ability of this character, or goes on to the room after the last one.
 func _next_card() -> void:
 	learned.visible = not _cards.is_empty()
 	if learned.visible:
+		%LearnedHeading.text = "New ability"
 		var ability := Tutorial.about(_cards.pop_front())
 		%LearnedIcon.texture = ICONS[ability.kind]
 		%LearnedName.text = ability.name
@@ -398,12 +407,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		# A mouse hovers. A finger does too, for as long as it is down.
 		_hover(event.position)
 	elif event is InputEventKey and event.pressed and not event.echo and not menu.visible:
-		if heroes.visible:
-			if event.keycode in [KEY_SPACE, KEY_ENTER]:
-				heroes.pick()
-		elif learned.visible:
+		if learned.visible:
 			if event.keycode in [KEY_SPACE, KEY_ENTER]:
 				_next_card()
+		elif heroes.visible:
+			if event.keycode in [KEY_SPACE, KEY_ENTER]:
+				heroes.pick()
 		elif fallen.visible and event.keycode == KEY_SPACE:
 			undo()
 		elif _turn_page():

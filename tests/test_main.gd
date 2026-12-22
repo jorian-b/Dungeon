@@ -268,6 +268,28 @@ func test_every_character_has_its_own_abilities_and_rooms(t) -> void:
 	game.free()
 
 
+func test_an_ability_icon_explains_itself(t) -> void:
+	var game := await open(t)
+	game._open_heroes("rogue")
+	await t.process_frame
+	await t.process_frame
+	var icons: Array = game.heroes.get_node("%HeroAbilities").get_children()
+	t.check(icons.size() == 2 and icons.all(func(icon: Control) -> bool: return icon is Button), "two icons")
+	tap(t, center_of(icons[1]))
+	await t.process_frame
+	t.check(game.learned.is_visible_in_tree() and game.get_node("%LearnedName").text == "Shadow step", "a pop-up")
+	t.check(game.get_node("%LearnedHeading").text == "Ability", "that does not call it new")
+	press_key(t, KEY_SPACE)
+	t.check(not game.learned.visible and game.heroes.visible, "a key closes only the pop-up")
+	tap(t, center_of(icons[0]))
+	await t.process_frame
+	tap(t, center_of(game.get_node("%CloseLearned")))
+	t.check(not game.learned.visible and game.heroes.visible, "and so does its button")
+	game.choose_hero("trickster")
+	t.check(game.get_node("%LearnedHeading").text == "New ability", "in his first room it is new")
+	game.free()
+
+
 func test_the_rogue_starts_with_both_abilities_explained(t) -> void:
 	var game := await open(t)
 	game.choose_hero("rogue")
