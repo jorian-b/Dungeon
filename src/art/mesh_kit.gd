@@ -96,12 +96,12 @@ func box(size: Vector3, radius: float, color: Color, at := Vector3.ZERO, turn :=
 
 
 func ball(radii: Vector3, color: Color, at := Vector3.ZERO, turn := Vector3.ZERO,
-		shade := 0.25) -> void:
+		shade := 0.25, segments := 20) -> void:
 	var mesh := SphereMesh.new()
 	mesh.radius = 1.0
 	mesh.height = 2.0
-	mesh.radial_segments = 20
-	mesh.rings = 10
+	mesh.radial_segments = segments
+	mesh.rings = segments / 2
 	_add_primitive(mesh, color, at, turn, shade, radii)
 
 

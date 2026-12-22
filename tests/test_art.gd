@@ -67,3 +67,28 @@ func test_beetles_never_walk_on_the_floor(t) -> void:
 				# The back wall stands right behind the top row, so its face counts as that row.
 				var on_back_wall := point.z < -room.size.y / 2.0 + 0.05 and point.y >= 0.5
 				t.check(outside or on_back_wall or room.walls.has(tile), "on a wall")
+
+
+func test_every_room_has_its_own_cracks_and_moss(t) -> void:
+	var seen := {}
+	for room in numbered_rooms():
+		seen[DungeonArt.look(room)] = true
+	t.check(seen.size() == numbered_rooms().size(), "no two rooms are dressed from the same number")
+	var room := numbered_rooms()[0]
+	t.check(DungeonArt.look(room) == DungeonArt.look(room.copy()), "a room looks the same each time")
+	t.check(_points(room) == _points(room.copy()), "and is built the same each time")
+	var other := room.copy()
+	other.walls = room.walls.duplicate()
+	var spare: Vector2i = other.walls.keys()[0]
+	other.walls.erase(spare)
+	t.check(DungeonArt.look(other) != DungeonArt.look(room), "another layout gets another look")
+
+
+func _points(room: RoomState) -> PackedVector3Array:
+	var built := DungeonArt.build(room)
+	var points := PackedVector3Array()
+	for mesh: MeshInstance3D in built.find_children("*", "MeshInstance3D", true, false):
+		if mesh.mesh is ArrayMesh:
+			points.append_array(mesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX])
+	built.free()
+	return points
