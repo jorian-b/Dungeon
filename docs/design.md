@@ -68,7 +68,7 @@ Each level gives you one hero. Later levels add shrine tiles where you swap to a
 
 **Fixed kit:** each room decides which hero and abilities you have. Unlocking an ability opens new rooms built around it, and never changes the old ones. So old rooms can be replayed without becoming easier.
 
-**Decided:** you play through the rooms as one character whose skills only grow. A skill is never taken away or swapped. For the rogue: rooms 1 to 6 without skills, 7 to 10 with distract, 11 to 15 with distract and shadow step. Room 10 is about luring a hunter away from its post, around a pillar, and running past. Room 13 introduces crossing two spikes in a row: turn the guard next to them and shadow step onto the first one. In room 14 you have to lure the guard there first, and the finale in room 15 brings it all together. You never start a room on a square an enemy is watching.
+**Decided:** you play through the rooms as one character whose skills only grow. A skill is never taken away or swapped. For the rogue: rooms 1 to 6 without skills, 7 to 10 with distract, 11 to 15 with distract and shadow step. In room 11 the path along the bottom and up the right side is a trap: a patrol walks the first part and a hunter looks down the second. If you spend the distraction on beating the patrol, the hunter catches you on the way up. So you distract the hunter and shadow step to it. The only other way, past the patrol and luring the hunter down, takes 22 moves instead of 9. Room 10 is about luring a hunter away from its post, around a pillar, and running past. Room 13 introduces crossing two spikes in a row: turn the guard next to them and shadow step onto the first one. In room 14 you have to lure the guard there first, and the finale in room 15 brings it all together. You never start a room on a square an enemy is watching.
 
 | Hero | Basic rule | Abilities |
 |---|---|---|
@@ -176,7 +176,8 @@ Checked on 2026-12-22, all rooms ("moves" is the shortest solution):
 | 9 | 21 | Hunter (4, 5) | Watches the row above the start | Many more solutions |
 | 10 | 20 | Hunter (1, 1) | Watches the whole left corridor | 12 moves |
 | 10 | 20 | Guard (4, 1) | Watches the corridor to the exit | 14 moves |
-| 11 | 10 | Hunter (3, 5) | The only way across: shadow step behind it | Can't be solved |
+| 11 | 9 | Hunter (5, 1) | Stands in the corner and watches the whole path up the right side | The path is free once you are past the patrol |
+| 11 | 9 | Patrol (4, 7) | Walks the bottom row, so you can't follow the path | Can also be won with distract alone, in 24 moves |
 | 12 | 8 | Guard (3, 4) | The only way across: shadow step behind it | Can't be solved |
 | 12 | 8 | Guard (1, 6) | Watches the way right | 6 moves |
 | 12 | 8 | Guard (3, 7) | Watches the way right from the start | 7 moves |
