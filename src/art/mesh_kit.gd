@@ -3,6 +3,12 @@ extends RefCounted
 ## Builds one mesh out of many soft, rounded shapes. The colours and a gentle darkening
 ## towards the bottom are stored in the mesh, so everything shares one matte material.
 
+## See-through things are drawn back to front, judged by their middles. That goes wrong between
+## a piece and what lies flat under or behind it, so those are given a fixed order instead:
+## first what lies on the floor, then the pieces, then what floats in the air.
+const DRAWN_FIRST := -1
+const DRAWN_LAST := 1
+
 static var _solid: StandardMaterial3D
 
 var _points := PackedVector3Array()
@@ -17,7 +23,8 @@ static func solid_material() -> StandardMaterial3D:
 	return _solid
 
 
-## A new material whose tint can be see-through, for the hero in stealth.
+## A new material whose tint can be see-through, for the hero in stealth. It writes its depth
+## before its colour, so the parts of one model never show through each other.
 static func ghost_material() -> StandardMaterial3D:
 	var material := _make_material()
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS

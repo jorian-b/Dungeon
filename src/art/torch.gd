@@ -29,10 +29,21 @@ func _init() -> void:
 	_light.omni_range = 3.4
 	_light.position = Vector3(0, 0.35, 0.5)
 	add_child(_light)
+	var embers := AirArt.embers()
+	embers.position = _flame.position + Vector3(0, 0.2, 0)
+	add_child(embers)
+
+
+## How bright the torch burns. Never quite repeats, and now and then a draught pulls it down.
+static func energy_at(time: float) -> float:
+	var flicker := sin(time * 9.0) * 0.35 + sin(time * 14.3) * 0.3 + sin(time * 23.7) * 0.2
+	var draught := pow(maxf(0.0, sin(time * 0.83) * sin(time * 1.31 + 1.0)), 6.0)
+	return 1.05 + flicker * 0.14 - draught * 0.12
 
 
 func _process(delta: float) -> void:
 	_time += delta
-	var flicker := sin(_time * 9.0) * 0.5 + sin(_time * 14.3) * 0.5
+	_light.light_energy = energy_at(_time)
+	var flicker := (_light.light_energy - 1.05) / 0.14
 	_flame.scale = Vector3(1.0 - flicker * 0.05, 1.0 + flicker * 0.12, 1.0)
-	_light.light_energy = 1.05 + flicker * 0.12
+	_flame.rotation.z = sin(_time * 3.1) * 0.06

@@ -1,0 +1,77 @@
+class_name CritterPlan
+extends RefCounted
+## Decides where the small creatures of a room live. No nodes, so it can be tested.
+## The same room always gets the same plan. Nothing here ever sets foot on the floor.
+
+const MOST_CREVICES := 3
+const MOST_WALL_BEETLES := 2
+
+## Wall tiles with a crevice at the foot of their front face.
+var crevices: Array[Vector2i] = []
+## Closed loops for beetles, as points in room space (the space DungeonArt builds in).
+var beetle_routes: Array[PackedVector3Array] = []
+## For each route, the way up from the surface it runs over.
+var beetle_ups: Array[Vector3] = []
+## Where the spider's thread hangs from the back wall, or Vector3.INF if there is no room for it.
+var spider := Vector3.INF
+
+
+static func make(room: RoomState) -> CritterPlan:
+	var plan := CritterPlan.new()
+	var walls: Array[Vector2i] = []
+	walls.assign(room.walls.keys())
+	walls.sort()
+	var random := RandomNumberGenerator.new()
+	random.seed = hash([room.size, walls, room.exit])
+
+	var facing_floor := walls.filter(func(tile: Vector2i) -> bool:
+		var below := tile + Vector2i.DOWN
+		return below.y < room.size.y and not room.walls.has(below) and below != room.exit)
+	_shuffle(facing_floor, random)
+	plan.crevices.assign(facing_floor.slice(0, clampi(ceili(facing_floor.size() / 3.0), 0, MOST_CREVICES)))
+	plan.crevices.sort()
+
+	var tops := walls.duplicate()
+	_shuffle(tops, random)
+	for tile: Vector2i in tops.slice(0, MOST_WALL_BEETLES):
+		var at := tile_center(tile, room.size) + Vector3(0, DungeonArt.WALL_TOP + 0.085, 0)
+		plan._add_route(at, Vector3(0.3, 0, 0), Vector3(0, 0, 0.3), Vector3.UP)
+
+	# The back wall, away from the doorway and its torches.
+	var columns: Array[int] = []
+	for x in room.size.x:
+		if absi(x - room.exit.x) >= 2:
+			columns.append(x)
+	_shuffle(columns, random)
+	var face := -room.size.y / 2.0 + 0.012
+	if columns.size() > 0:
+		var x := tile_center(Vector2i(columns[0], 0), room.size).x
+		plan.spider = Vector3(x, DungeonArt.BACK_TOP - 0.06, face + 0.07)
+	if columns.size() > 1:
+		var x := tile_center(Vector2i(columns[1], 0), room.size).x
+		# Low enough to stay clear of a cobweb in the corner above.
+		plan._add_route(Vector3(x, 0.64, face), Vector3(0.3, 0, 0), Vector3(0, 0.12, 0), Vector3.BACK)
+	return plan
+
+
+static func tile_center(tile: Vector2i, size: Vector2i) -> Vector3:
+	return Vector3(tile.x - (size.x - 1) / 2.0, 0, tile.y - (size.y - 1) / 2.0)
+
+
+## The middle of the hole in the front of this wall, a little left or right of centre.
+static func crevice_center(tile: Vector2i, size: Vector2i) -> Vector3:
+	return tile_center(tile, size) + Vector3((posmod(hash(tile), 3) - 1) * 0.2, 0.06, 0.5)
+
+
+func _add_route(middle: Vector3, right: Vector3, forward: Vector3, up: Vector3) -> void:
+	beetle_routes.append(PackedVector3Array([middle - right - forward, middle + right - forward,
+		middle + right + forward, middle - right + forward]))
+	beetle_ups.append(up)
+
+
+static func _shuffle(items: Array, random: RandomNumberGenerator) -> void:
+	for i in range(items.size() - 1, 0, -1):
+		var j := random.randi_range(0, i)
+		var kept: Variant = items[i]
+		items[i] = items[j]
+		items[j] = kept

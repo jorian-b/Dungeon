@@ -11,9 +11,21 @@ const STEALTH_TINT := Color(0.75, 0.9, 1.0, 0.7)
 
 var faded := false
 
+var _art: CharacterArt
 var _meshes: Array[MeshInstance3D] = []
+## Standing still moves this one. The tweens for turning, striking and falling move the body
+## inside it, so the two never fight.
+var _idle := Node3D.new()
 var _body := Node3D.new()
+var _head := Node3D.new()
+var _dangle: MeshInstance3D
+var _mode := EnemyState.Mode.CALM
+var _out := false
+var _time := randf() * 20.0
+var _speed := randf_range(0.8, 1.2)
+var _blink_in := randf_range(1.0, 5.0)
 var _eyes := Node3D.new()
+var _eye_meshes: Array[MeshInstance3D] = []
 var _crosses := Node3D.new()
 var _mark := Label3D.new()
 ## Only made when the piece needs a tint of its own.
@@ -63,7 +75,68 @@ func swallow(tween: Tween, delay: float, time: float) -> void:
 		tween.tween_property(eye.material_override, "albedo_color", Color.BLACK, time * 0.7).set_delay(delay)
 
 
+## Squashes for a moment, as its feet touch the floor.
+func land(tween: Tween, delay: float) -> void:
+	tween.tween_property(_body, "scale", Vector3(1.1, 0.86, 1.1), 0.04).set_delay(delay)
+	tween.tween_property(_body, "scale", Vector3.ONE, 0.1).set_delay(delay + 0.04)
+
+
+func _process(delta: float) -> void:
+	idle(delta)
+
+
+## One frame of standing still: breathing, blinking and whatever hangs loose. It never turns the
+## body, because where a piece faces is part of the puzzle.
+func idle(delta: float) -> void:
+	if _out:
+		return
+	_time += delta * _speed
+	var sway := _art.sway
+	_idle.position.y = 0.015 * sway * (0.5 + 0.5 * sin(_time * 2.3))
+	_idle.rotation.z = 0.03 * sway * sin(_time * 1.3)
+	var lean := 0.18 if _mode == EnemyState.Mode.CHASING else 0.0
+	_idle.rotation.x = move_toward(_idle.rotation.x, lean + 0.02 * sway * sin(_time * 1.7), delta * 1.5)
+	# A hunter that lost you looks left and right. Its body stays as it was.
+	var look := 0.6 * sin(_time * 1.9) if _mode == EnemyState.Mode.LOST else 0.0
+	_head.rotation.y = move_toward(_head.rotation.y, look, delta * 3.0)
+	_head.rotation.x = HEAD_TILT + 0.03 * sway * sin(_time * 2.3 - 0.8)
+	if _dangle != null:
+		_dangle.rotation = Vector3(0.22 * sin(_time * 2.1), 0, 0.14 * sin(_time * 1.6 + 1.0)) * sway
+	if _art.blinks:
+		_blink_in -= delta
+		if _blink_in < -0.1:
+			_blink_in = randf_range(2.0, 6.0)
+		_squint(0.1 if _blink_in < 0.0 else 1.0)
+	else:
+		var bright := 0.5 + 0.5 * sin(_time * 3.1)
+		for eye in _eye_meshes:
+			eye.material_override.albedo_color = _art.eye_color.lightened(0.4 * bright)
+		_squint(1.0 + 0.12 * bright)
+
+
+func _squint(open: float) -> void:
+	for eye in _eye_meshes:
+		eye.scale = _art.eye_size * Vector3(1, open, 1)
+
+
+## The other way round: comes out of the dark, into its usual colours.
+func emerge(tween: Tween, time: float) -> void:
+	_tint(Color.BLACK, 0.0, null)
+	_tint(_usual_tint(), time, tween)
+
+
+## Its usual colours at once, for when coming out of the dark is cut short.
+func stop_emerging() -> void:
+	if _skin != null:
+		_tint(_usual_tint(), 0.0, null)
+
+
+func _usual_tint() -> Color:
+	return STEALTH_TINT if faded else Color.WHITE
+
+
 func set_mark(enemy: EnemyState, distracted: bool) -> void:
+	_mode = enemy.mode
 	_mark.text = "..." if distracted and enemy.mode == EnemyState.Mode.CALM else {
 		EnemyState.Mode.CALM: "", EnemyState.Mode.CHASING: "!", EnemyState.Mode.LOST: "?",
 	}[enemy.mode]
@@ -122,6 +195,10 @@ func _hop(tween: Tween, delay: float, high: float, end: float, time: float) -> v
 
 
 func _show_crosses() -> void:
+	_out = true
+	set_process(false)
+	_idle.transform = Transform3D.IDENTITY
+	_head.rotation = Vector3(HEAD_TILT, 0, 0)
 	_eyes.hide()
 	_crosses.show()
 	_mark.text = ""
@@ -140,9 +217,22 @@ func _tint(color: Color, time: float, tween: Tween, delay := 0.0) -> void:
 
 
 func _init(art: CharacterArt) -> void:
-	add_child(_body)
+	_art = art
+	add_child(_idle)
+	_idle.add_child(_body)
 	_add_mesh(_body, art.body)
-	var head := Node3D.new()
+	if art.dangle != null:
+		_add_mesh(_body, art.dangle)
+		_dangle = _meshes.back()
+		_dangle.position = art.dangle_at
+		if art.glow.a > 0.0:
+			var light := OmniLight3D.new()
+			light.light_color = art.glow
+			light.light_energy = 0.6
+			light.omni_range = 1.6
+			light.position = Vector3(0, -0.1, 0.05)
+			_dangle.add_child(light)
+	var head := _head
 	head.position.y = art.neck
 	head.rotation.x = HEAD_TILT
 	_body.add_child(head)
@@ -155,7 +245,8 @@ func _init(art: CharacterArt) -> void:
 		var eye := SphereMesh.new()
 		eye.radius = 1.0
 		eye.height = 2.0
-		_add_flat(_eyes, eye, art.eye_color, at).scale = art.eye_size
+		_eye_meshes.append(_add_flat(_eyes, eye, art.eye_color, at))
+		_eye_meshes.back().scale = art.eye_size
 		for tilt in [-1, 1]:
 			var bar := BoxMesh.new()
 			bar.size = Vector3(0.13, 0.035, 0.03)

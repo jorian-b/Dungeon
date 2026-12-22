@@ -1,0 +1,137 @@
+extends RefCounted
+
+
+func test_torchlight_stays_within_bounds(t) -> void:
+	var low := INF
+	var high := -INF
+	var repeats := 0
+	for i in 6000:
+		var energy := Torch.energy_at(i * 0.01)
+		low = minf(low, energy)
+		high = maxf(high, energy)
+		if is_equal_approx(energy, Torch.energy_at(i * 0.01 + 2.0)):
+			repeats += 1
+	t.check(low >= 0.8, "never darker than 0.8, was %.2f" % low)
+	t.check(high <= 1.3, "never brighter than 1.3, was %.2f" % high)
+	t.check(high - low > 0.2, "it does flicker")
+	t.check(repeats < 600, "does not repeat every two seconds")
+
+
+func count(node: Node, type: String, name := "*") -> int:
+	return node.find_children(name, type, true, false).size()
+
+
+func test_a_room_builds_with_any_exit(t) -> void:
+	var rooms := {"exit in the middle": "..E..\n.....\nS....", "exit in the corner": "E....\n.....\nS....",
+		"small room": "S..\n...\n..E", "one row": "S...E"}
+	for name: String in rooms:
+		var dungeon := DungeonArt.build(RoomParser.parse(rooms[name]))
+		t.check(count(dungeon, "CPUParticles3D", "Dust*") == 1, name + ": dust in the air")
+		t.check(count(dungeon, "DoorFog") == 1, name + ": fog in the doorway")
+		var torches := count(dungeon, "Torch")
+		t.check(torches >= 1, name + ": at least one torch")
+		t.check(count(dungeon, "CPUParticles3D", "Embers*") == torches, name + ": embers over every torch")
+		dungeon.free()
+
+
+
+func test_only_the_red_marking_throbs(t) -> void:
+	t.check(RoomView._mark_material(RoomView.Mark.CAUGHT).get_shader_parameter("throb") > 0.0, "caught")
+	t.check(RoomView._mark_material(RoomView.Mark.SEEN).get_shader_parameter("throb") == 0.0, "seen")
+	t.check(RoomView._mark_material(RoomView.Mark.LANDING).get_shader_parameter("throb") == 0.0, "landing")
+
+
+func test_a_step_kicks_up_dust(t) -> void:
+	var game: Node = load("res://scenes/main.tscn").instantiate()
+	t.root.add_child(game)
+	await t.process_frame
+	game.start_room(RoomParser.parse("S...E\nr...."))
+	var squashed := false
+	game.act(Vector2i.RIGHT)
+	var puffs := 0
+	while game.view.busy:
+		await t.process_frame
+		puffs = maxi(puffs, count(game.view._pieces, "CPUParticles3D"))
+		squashed = squashed or game.view._hero._body.scale.y < 0.97
+	t.check(puffs == 2, "one under the hero and one under the patrol, saw %d" % puffs)
+	t.check(squashed, "the hero squashes as it lands")
+	t.check(game.view._hero._body.scale == Vector3.ONE, "and ends at full size")
+	game.free()
+
+
+func test_stairs_lead_down_to_a_start_at_the_edge(t) -> void:
+	var sides := {"bottom": ["E..\n...\n.S.", Vector2i.DOWN], "left": ["..E\nS..\n...", Vector2i.LEFT],
+		"right": ["E..\n..S\n...", Vector2i.RIGHT], "bottom corner": ["E..\n...\nS..", Vector2i.DOWN],
+		"middle": ["E..\n.S.\n...", Vector2i.ZERO], "top": ["S.E\n...\n...", Vector2i.ZERO]}
+	for name: String in sides:
+		var room := RoomParser.parse(sides[name][0])
+		var side: Vector2i = sides[name][1]
+		t.check(DungeonArt.entrance_side(room) == side, name + ": which side the stairs are on")
+		var dungeon := DungeonArt.build(room)
+		var box := AABB()
+		for mesh: MeshInstance3D in dungeon.find_children("*", "MeshInstance3D", false, false):
+			if mesh.mesh is ArrayMesh:
+				box = box.merge(mesh.get_aabb())
+		# Without stairs, nothing reaches more than 0.3 past the edge of the room.
+		t.check((box.end.z > 2.2) == (side == Vector2i.DOWN), name + ": stairs in front")
+		t.check((box.position.x < -2.2) == (side == Vector2i.LEFT), name + ": stairs on the left")
+		t.check((box.end.x > 2.2) == (side == Vector2i.RIGHT), name + ": stairs on the right")
+		dungeon.free()
+	var bottom_row := 0
+	for number in range(1, 15):
+		var room := RoomParser.parse(FileAccess.get_file_as_string("res://rooms/%02d.txt" % number))
+		if DungeonArt.entrance_side(room) != Vector2i.ZERO:
+			bottom_row += 1
+	t.check(bottom_row == 13, "every numbered room but 13 starts at an edge, found %d" % bottom_row)
+
+
+func open_game(t) -> Node:
+	var game: Node = load("res://scenes/main.tscn").instantiate()
+	t.root.add_child(game)
+	await t.process_frame
+	await t.process_frame
+	return game
+
+
+func test_the_hero_walks_in_down_the_stairs(t) -> void:
+	var game := await open_game(t)
+	game.load_room(1)
+	var view: RoomView = game.view
+	var home: Vector3 = view._to_world(game.session.state.hero)
+	t.check(view.is_entering() and not view.busy, "walking in, without holding up the game")
+	t.check(view._hero.position.z > home.z + 1.0 and view._hero.position.y > 0.4, "from the top of the stairs")
+	t.check(view.hero_screen_position() == view._camera.unproject_position(home + Vector3(0, 0.4, 0)),
+		"a tap on its tile already counts as a tap on the hero")
+	var until := Time.get_ticks_msec() + 2000
+	while view.is_entering() and Time.get_ticks_msec() < until:
+		await t.process_frame
+	t.check(not view.is_entering(), "arrives")
+	t.check(view._hero.position.is_equal_approx(home), "on its tile")
+	t.check(is_zero_approx(angle_difference(view._hero.rotation.y, 0.0)), "facing the camera")
+	t.check(view._hero._skin.albedo_color == view._hero._usual_tint(), "in its usual colours")
+	game.retry()
+	t.check(not view.is_entering() and view._hero.position.is_equal_approx(home), "retry is instant")
+	game.free()
+
+
+func test_a_move_cuts_the_walk_in_short(t) -> void:
+	var game := await open_game(t)
+	game.load_room(1)
+	var view: RoomView = game.view
+	var start: Vector2i = game.session.state.hero
+	game.act(Vector2i.UP)
+	t.check(game.session.state.hero == start + Vector2i.UP, "the move counts at once")
+	t.check(not view.is_entering(), "the walk-in is over")
+	while view.busy:
+		await t.process_frame
+	t.check(view._hero.position.is_equal_approx(view._to_world(start + Vector2i.UP)), "and ends on the right tile")
+	t.check(view._hero._skin.albedo_color == view._hero._usual_tint(), "in its usual colours")
+	game.free()
+
+
+func test_no_walk_in_without_an_entrance(t) -> void:
+	var game := await open_game(t)
+	game.load_room(13)
+	t.check(not game.view.is_entering(), "room 13 starts in the middle")
+	t.check(game.view._hero.position.is_equal_approx(game.view._to_world(game.session.state.hero)), "already there")
+	game.free()

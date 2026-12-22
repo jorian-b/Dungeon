@@ -6,6 +6,8 @@ uniform vec4 fill : source_color;
 uniform vec4 edge : source_color;
 uniform bool dashed;
 uniform bool crossed;
+// How much the brightness goes up and down. The pattern and the colour stay as they are.
+uniform float throb = 0.0;
 instance uniform float strength = 1.0;
 
 float cover(float distance_to_shape) {
@@ -28,6 +30,6 @@ void fragment() {
 		line = max(line, cover(bar));
 	}
 	vec4 color = mix(fill, edge, line);
-	ALBEDO = color.rgb;
+	ALBEDO = color.rgb * (1.0 + throb * sin(TIME * 3.0));
 	ALPHA = color.a * cover(outside) * strength;
 }

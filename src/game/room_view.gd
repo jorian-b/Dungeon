@@ -4,6 +4,7 @@ extends Node3D
 
 const STEP_TIME := 0.12
 const LEAVE_TIME := 0.55
+const ENTER_TIME := 0.5
 const SPIKE_HEIGHTS := {
 	RoomState.Spikes.FLAT: -0.42, RoomState.Spikes.TIPS: -0.2, RoomState.Spikes.UP: 0.06,
 }
@@ -27,6 +28,9 @@ var _dungeon_plan: Array
 var _size: Vector2i
 var _shadow_steps: int
 var _tween: Tween
+## The hero's walk down the entrance stairs. Only for show: a move cuts it short.
+var _entry: Tween
+var _entry_end: Vector3
 
 @onready var _camera: Camera3D = $Camera
 
@@ -40,6 +44,8 @@ func _ready() -> void:
 func show_room(state: RoomState) -> void:
 	if _tween != null:
 		_tween.kill()
+	if _entry != null:
+		_entry.kill()
 	busy = false
 	_camera.h_offset = 0.0
 	_size = state.size
@@ -68,14 +74,17 @@ func show_room(state: RoomState) -> void:
 	_hero.set_faded(_is_hidden(state))
 	if state.status == RoomState.Status.DEAD:
 		_hero.knock_out()
+	_tell_critters(state)
 	_fit_camera()
 
 
 ## The hero moves first, then the enemies and spikes, the same order as the rules.
 func animate_to(state: RoomState) -> void:
 	busy = true
+	_stop_entering()
 	_tween = create_tween().set_parallel()
 	_show_watched(state, true)
+	_tell_critters(state)
 	var target := _to_world(state.hero)
 	if state.status == RoomState.Status.WON:
 		# The first step down is already a little lower than the floor.
@@ -86,10 +95,14 @@ func animate_to(state: RoomState) -> void:
 		var step := target - _hero.position
 		_hero.turn(Vector2i(roundi(step.x), roundi(step.z)), _tween)
 		_tween.tween_property(_hero, "position", target, STEP_TIME)
+		if state.status == RoomState.Status.PLAYING:
+			_touch_down(_hero, target, STEP_TIME)
 	var left := {}
 	for enemy in state.enemies:
 		left[enemy.id] = true
 		var piece := _enemies[enemy.id]
+		if not piece.position.is_equal_approx(_to_world(enemy.pos)):
+			_touch_down(piece, _to_world(enemy.pos), STEP_TIME * 2)
 		_tween.tween_property(piece, "position", _to_world(enemy.pos), STEP_TIME).set_delay(STEP_TIME)
 		piece.turn(enemy.facing, _tween, STEP_TIME)
 		_tween.tween_callback(piece.set_mark.bind(enemy, state.distracted > 0)).set_delay(STEP_TIME * 2)
@@ -114,7 +127,40 @@ func animate_to(state: RoomState) -> void:
 	_tween.chain().tween_callback(func() -> void: busy = false)
 
 
+## Shows the hero coming down the entrance stairs, out of the dark. Call it after show_room, with
+## the room at its start. It never holds up the game: whoever moves first just cuts it short.
+func enter(state: RoomState) -> void:
+	var side := DungeonArt.entrance_side(state)
+	if side == Vector2i.ZERO:
+		return
+	_entry_end = _hero.position
+	_hero.position += Vector3(side.x, 0, side.y) * (0.5 + 0.17 * DungeonArt.ENTRANCE_STEPS) + Vector3(0, 0.6, 0)
+	_hero.face(-side)
+	_entry = create_tween().set_parallel()
+	_entry.tween_property(_hero, "position", _entry_end, ENTER_TIME)
+	_hero.emerge(_entry, ENTER_TIME * 0.6)
+	_hero.land(_entry, ENTER_TIME)
+	# Then turns to show its face, as it stands at the start of every room.
+	_hero.turn(Vector2i.DOWN, _entry, ENTER_TIME)
+
+
+func is_entering() -> bool:
+	return _entry != null and _entry.is_running()
+
+
+func _stop_entering() -> void:
+	if not is_entering():
+		return
+	_entry.kill()
+	_hero.position = _entry_end
+	_hero.face(Vector2i.DOWN)
+	_hero.stop_emerging()
+	_hero.land(create_tween().set_parallel(), 0.0)
+
+
 func hero_screen_position() -> Vector2:
+	if is_entering():
+		return _camera.unproject_position(_entry_end + Vector3(0, 0.4, 0))
 	return _camera.unproject_position(_hero.position + Vector3(0, 0.4, 0))
 
 
@@ -128,6 +174,25 @@ func show_landings(tiles: Array[Vector2i]) -> void:
 		child.free()
 	for tile in tiles:
 		_landings.add_child(_make_marker(tile, Mark.LANDING, 0.045))
+
+
+## The mice want to know who is standing in front of their hole.
+func _tell_critters(state: RoomState) -> void:
+	var taken: Array[Vector2i] = [state.hero]
+	for enemy in state.enemies:
+		taken.append(enemy.pos)
+	var critters: Critters = _dungeon.get_node("Critters")
+	critters.set_occupied(taken)
+
+
+## The end of a step: a puff of dust as it arrives, and a small squash once the hop of a turn
+## is over, so nobody squashes in mid-air.
+func _touch_down(piece: PieceView, at: Vector3, delay: float) -> void:
+	piece.land(_tween, delay + 0.08)
+	_tween.tween_callback(func() -> void:
+		var puff := AirArt.puff()
+		puff.position = at + Vector3(0, 0.04, 0)
+		_pieces.add_child(puff)).set_delay(delay)
 
 
 func _vanish_and_appear(target: Vector3, state: RoomState) -> void:
@@ -306,6 +371,8 @@ static func _mark_material(mark: Mark) -> ShaderMaterial:
 	if not _mark_materials.has(mark):
 		var material := ShaderMaterial.new()
 		material.shader = MARKER
+		# Always before the see-through hero, or the marking would be missing behind it.
+		material.render_priority = MeshKit.DRAWN_FIRST
 		var colors: Array = {
 			Mark.CAUGHT: [Color("e8433f", 0.7), Color("ffd3c6")],
 			Mark.SEEN: [Color("f0a13a", 0.35), Color("ffd08a")],
@@ -315,6 +382,7 @@ static func _mark_material(mark: Mark) -> ShaderMaterial:
 		material.set_shader_parameter("edge", colors[1])
 		material.set_shader_parameter("crossed", mark == Mark.CAUGHT)
 		material.set_shader_parameter("dashed", mark == Mark.SEEN)
+		material.set_shader_parameter("throb", 0.12 if mark == Mark.CAUGHT else 0.0)
 		_mark_materials[mark] = material
 	return _mark_materials[mark]
 

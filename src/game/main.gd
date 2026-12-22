@@ -79,6 +79,7 @@ func load_room(number: int) -> void:
 		room_buttons[i].set_pressed_no_signal(i == number - 1)
 	_title.text = "Room %d" % number
 	start_room(room)
+	view.enter(room)
 
 
 func start_room(room: RoomState) -> void:

@@ -221,3 +221,7 @@ Proposed:
 - Enemies are skeletons, told apart by shape as well as colour: guard with helmet, shield and spear; patrol with feathered cap, sword and lantern; hunter with horns and an axe.
 - Floor markings differ in pattern as well as colour: red with a cross is caught, dashed orange is spotted, plain green is where shadow step lands.
 - Undo is a return arrow at the top left, as in Snakebird. Reset is behind the settings cog at the top right.
+- The room is alive while you think: everyone breathes and blinks, the patrol's lantern swings, dust drifts and the torches flicker. Standing still never turns a body, because facing is part of the puzzle. Only a hunter that lost you looks around, and only with its head.
+- Small creatures live in the walls: mice peek out of crevices and hide when someone stands in front, beetles walk the walls, a spider hangs from the back wall. They never come onto the floor, so nothing there can be taken for a piece.
+- Where the hero starts at the bottom or a side edge, stairs come down to that tile from outside the room and fade into the dark. They stay low, so they never hide the hero.
+- See-through things are drawn in a fixed order: floor markings first, then the pieces, then dust. Dithering was tried for the rogue in stealth and looked worse.

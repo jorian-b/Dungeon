@@ -18,13 +18,32 @@ const DOOR_BACK := -0.95
 const STAIR_HALF := 0.3
 const SPRING := 0.8
 const STEPS := 7
+## What the entrance stairs fade into as they climb out of the light.
+const VOID := Color("1a1830")
+const ENTRANCE_STEPS := 5
 
 var _kit := MeshKit.new()
 var _room: RoomState
+var _critters: CritterPlan
 var _random := RandomNumberGenerator.new()
 
 
-## All of it is one mesh, apart from the torches.
+## Which way out of the room the entrance stairs lead from the hero's tile, or ZERO if the hero
+## does not start at an edge. The back wall has no entrance: the doorway there is the way out.
+static func entrance_side(room: RoomState) -> Vector2i:
+	if room.hero.y == room.size.y - 1:
+		return Vector2i.DOWN
+	if room.hero.y == 0:
+		return Vector2i.ZERO
+	if room.hero.x == 0:
+		return Vector2i.LEFT
+	if room.hero.x == room.size.x - 1:
+		return Vector2i.RIGHT
+	return Vector2i.ZERO
+
+
+## All of it is one mesh, apart from the torches. Give it the room as it is at the start, because
+## the entrance is built where the hero stands.
 static func build(room: RoomState) -> Node3D:
 	return DungeonArt.new()._build(room)
 
@@ -43,6 +62,7 @@ static func _spike_offsets() -> Array[Vector2]:
 
 func _build(room: RoomState) -> Node3D:
 	_room = room
+	_critters = CritterPlan.make(room)
 	var root := Node3D.new()
 	_add_surroundings()
 	for y in room.size.y:
@@ -58,8 +78,13 @@ func _build(room: RoomState) -> Node3D:
 				_add_wall(tile, at)
 			else:
 				_add_floor(tile, at)
+	_add_entrance()
 	root.add_child(_kit.build_node())
 	_add_torches(root)
+	root.add_child(AirArt.dust(room.size))
+	var critters := Critters.new(_critters, room.size)
+	critters.name = "Critters"
+	root.add_child(critters)
 	return root
 
 
@@ -88,6 +113,38 @@ func _add_surroundings() -> void:
 	else:
 		_add_back_wall(-wide / 2 - 0.25, wide / 2 + 0.25, wide / 2 + 0.25, back)
 	_kit.box(Vector3(wide + 0.54, 0.12, 0.36), 0.05, CAP, Vector3(0, BACK_TOP, back))
+	for side in [-1, 1]:
+		# Not over the doorway, and a torch would have burnt it away.
+		var column := 0 if side < 0 else _room.size.x - 1
+		if absi(column - _room.exit.x) > 1:
+			_add_cobweb(Vector3(side * (wide / 2 + 0.2), BACK_TOP - 0.07, back + 0.19), -side)
+
+
+## A quarter web in a top corner of the back wall, opening towards the middle of the room.
+func _add_cobweb(corner: Vector3, inward: float) -> void:
+	var silk := STONE.lightened(0.35)
+	var spokes := 4
+	var ends: Array[Vector3] = []
+	for i in spokes:
+		var angle := (PI / 2) * i / (spokes - 1.0)
+		var reach := Vector3(inward * cos(angle), -sin(angle), 0) * _random.randf_range(0.42, 0.55)
+		ends.append(reach)
+		_add_strand(corner, corner + reach, silk)
+	for ring: float in [0.45, 0.8]:
+		for i in spokes - 1:
+			# The threads between the spokes sag towards the corner.
+			var from: Vector3 = corner + ends[i] * ring
+			var to: Vector3 = corner + ends[i + 1] * ring
+			var middle: Vector3 = (from + to) / 2
+			middle = middle.lerp(corner, 0.12)
+			_add_strand(from, middle, silk)
+			_add_strand(middle, to, silk)
+
+
+func _add_strand(from: Vector3, to: Vector3, color: Color) -> void:
+	var step := to - from
+	_kit.box(Vector3(step.length(), 0.008, 0.004), 0.001, color, (from + to) / 2,
+		Vector3(0, 0, atan2(step.y, step.x)), 0.0)
 
 
 ## One stretch of the back wall. The bricks stop at the arch.
@@ -144,11 +201,40 @@ func _add_wall(tile: Vector2i, at: Vector3) -> void:
 		at + Vector3(0, WALL_TOP, 0), Vector3.ZERO, 0.3)
 	_kit.box(Vector3(0.82, 0.04, 0.8), 0.018, CAP.lightened(0.05 + _random.randf() * 0.05),
 		at + Vector3(0, WALL_TOP + 0.06, 0), Vector3.ZERO, 0.2)
+	_add_litter(tile, at + Vector3(0, WALL_TOP + 0.08, 0))
 	if _room.walls.has(tile + Vector2i.DOWN):
 		return
 	_add_bricks(at + Vector3(0, 0, 0.48), 0.94, WALL_TOP - 0.06)
+	if _critters.crevices.has(tile):
+		# A dark hole at the foot of the wall. Something lives in it.
+		var hole := CritterPlan.crevice_center(tile, _room.size)
+		_kit.box(Vector3(0.26, 0.19, 0.05), 0.09, Color("0d0b18"), hole + Vector3(0, 0.015, 0.0), Vector3.ZERO, 0.0)
+		_kit.box(Vector3(0.3, 0.035, 0.03), 0.014, WALL.lightened(0.22), hole + Vector3(0, 0.125, 0.01))
 	if _random.randf() < 0.35:
 		_add_moss(at + Vector3(0, WALL_TOP + 0.05, 0.42), 0.8, 9)
+
+
+## On the odd wall top: a few loose stones, or a bone. Has its own dice, so adding it left the
+## cracks and moss where they were.
+func _add_litter(tile: Vector2i, at: Vector3) -> void:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = hash([tile, "litter"])
+	if dice.randf() > 0.22:
+		return
+	var spot := at + Vector3(dice.randf_range(-0.12, 0.12), 0, dice.randf_range(-0.12, 0.1))
+	if dice.randf() < 0.4:
+		var turn := Vector3(0, dice.randf() * PI, PI / 2)
+		var bone := CharacterArt.BONE.darkened(0.15)
+		_kit.cone(0.012, 0.012, 0.13, bone, spot + Vector3(0, 0.014, 0), turn, 0.0)
+		for end in [-1, 1]:
+			_kit.ball(Vector3.ONE * 0.02, bone, spot + Basis.from_euler(turn) * Vector3(0, end * 0.065, 0)
+				+ Vector3(0, 0.016, 0))
+		return
+	for i in dice.randi_range(2, 3):
+		var size := dice.randf_range(0.03, 0.055)
+		_kit.ball(Vector3(size, size * 0.7, size * 0.85), STONE.darkened(dice.randf_range(0.25, 0.4)),
+			spot + Vector3(dice.randf_range(-0.09, 0.09), size * 0.5, dice.randf_range(-0.07, 0.07)),
+			Vector3(0, dice.randf() * PI, 0))
 
 
 func _add_bricks(at: Vector3, width: float, top: float) -> void:
@@ -191,6 +277,34 @@ func _add_stairs(at: Vector3) -> void:
 			middle + Vector3(0, 0.001, -deep * 0.42), Vector3.ZERO, 0.0)
 
 
+## Where the hero came in: stairs that come down to its tile from outside the room, and fade
+## into the dark as they climb. Low, so that they never hide the hero.
+func _add_entrance() -> void:
+	var side := entrance_side(_room)
+	if side == Vector2i.ZERO:
+		return
+	var turn := Vector3(0, atan2(side.x, side.y), 0)
+	# Built as if the stairs lead towards the camera, then turned to the right side.
+	var place := Transform3D(Basis.from_euler(turn), CritterPlan.tile_center(_room.hero, _room.size))
+	var deep := 0.17
+	for i in ENTRANCE_STEPS:
+		var top := 0.12 + 0.11 * i
+		var fade := 0.08 + 0.85 * i / (ENTRANCE_STEPS - 1.0)
+		var middle := Vector3(0, 0, 0.5 + deep * (i + 0.5))
+		_kit.box(Vector3(STAIR_HALF * 2, top + 0.3, deep), 0.012, STONE.lerp(VOID, fade),
+			place * (middle + Vector3(0, (top - 0.3) / 2, 0)), turn, 0.0)
+		# The front edge of every step catches the light.
+		_kit.box(Vector3(STAIR_HALF * 2, 0.014, deep * 0.16), 0.002, STONE.lightened(0.12).lerp(VOID, fade),
+			place * (middle + Vector3(0, top + 0.001, -deep * 0.42)), turn, 0.0)
+		for flank in [-1, 1]:
+			_kit.box(Vector3(0.12, top + 0.4, deep + 0.01), 0.02, WALL.lightened(0.1).lerp(VOID, fade),
+				place * (middle + Vector3(flank * (STAIR_HALF + 0.06), (top - 0.2) / 2, 0)), turn, 0.0)
+	for flank in [-1, 1]:
+		var post := Vector3(flank * (STAIR_HALF + 0.09), 0, 0.56)
+		_kit.box(Vector3(0.18, 0.5, 0.18), 0.03, STONE.darkened(0.3), place * (post + Vector3(0, 0.15, 0)), turn)
+		_kit.box(Vector3(0.22, 0.07, 0.22), 0.03, STONE.lightened(0.1), place * (post + Vector3(0, 0.42, 0)), turn, 0.1)
+
+
 ## A stone arch over the stairs, open to the dark behind it.
 func _add_doorway(at: Vector3) -> void:
 	var front := at + Vector3(0, 0, DOOR_FRONT)
@@ -221,15 +335,17 @@ func _add_doorway(at: Vector3) -> void:
 ## Thin layers of darkness, so whoever walks in fades away bit by bit.
 func _add_fog(root: Node3D, at: Vector3) -> void:
 	var layers := 9
+	var fog := DoorFog.new()
+	fog.name = "DoorFog"
+	root.add_child(fog)
 	for i in layers:
 		var mesh := QuadMesh.new()
 		mesh.size = Vector2(STAIR_HALF * 2, 2.1)
 		var layer := MeshInstance3D.new()
 		layer.mesh = mesh
-		layer.material_override = MeshKit.flat_material(Color(0.0, 0.0, 0.0, 0.22))
 		layer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		layer.position = at + Vector3(0, 0.02, lerpf(DOOR_FRONT - 0.04, DOOR_BACK + 0.04, i / (layers - 1.0)))
-		root.add_child(layer)
+		fog.add_layer(layer)
 
 
 ## One on each side of the doorway, where there is room.

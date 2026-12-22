@@ -25,6 +25,14 @@ var eye_color: Color
 ## Where the right eye is, on the head.
 var eye: Vector3
 var eye_size: Vector3
+## A loose part that swings while its owner stands still, or null. Drawn around `dangle_at`.
+var dangle: ArrayMesh
+var dangle_at: Vector3
+## The light the loose part gives off. See-through means none.
+var glow := Color(0, 0, 0, 0)
+## How much it moves while standing still.
+var sway := 1.0
+var blinks := true
 
 
 static func hero() -> CharacterArt:
@@ -52,12 +60,17 @@ func _make_rogue() -> void:
 	kit.ball(Vector3(0.3, 0.09, 0.28), GREEN.darkened(0.35), Vector3(0, 0.09, 0))
 	kit.cone(0.3, 0.14, 0.44, GREEN, Vector3(0, 0.31, 0), Vector3.ZERO, 0.4)
 	kit.ball(Vector3(0.2, 0.075, 0.19), GOLD, Vector3(0, 0.52, 0))
-	kit.box(Vector3(0.12, 0.3, 0.05), 0.02, GOLD, Vector3(-0.13, 0.4, -0.23), Vector3(0.35, 0, -0.25))
 	kit.ball(Vector3.ONE * 0.07, GREEN, Vector3(0.27, 0.32, 0.08))
 	kit.box(Vector3(0.05, 0.05, 0.12), 0.02, WOOD, Vector3(0.27, 0.33, 0.14))
 	kit.box(Vector3(0.13, 0.04, 0.04), 0.015, GOLD, Vector3(0.27, 0.33, 0.2))
 	kit.cone(0.045, 0.0, 0.26, STEEL, Vector3(0.27, 0.33, 0.34), Vector3(PI / 2, 0, 0), 0.0)
 	body = kit.build()
+
+	# The tail of the scarf hangs from the back of the neck.
+	kit = MeshKit.new()
+	kit.box(Vector3(0.12, 0.3, 0.05), 0.02, GOLD, Vector3(-0.03, -0.13, -0.05), Vector3(0.35, 0, -0.25))
+	dangle = kit.build()
+	dangle_at = Vector3(-0.1, 0.53, -0.18)
 
 	kit = MeshKit.new()
 	var hood := GREEN.lightened(0.12)
@@ -90,6 +103,7 @@ func _make_guard() -> void:
 	kit.cone(0.28, 0.27, 0.05, ARMOR.lightened(0.15), Vector3(0, 0.31, -0.04), Vector3(-0.12, 0, 0))
 	kit.ball(Vector3(0.045, 0.06, 0.045), ARMOR.lightened(0.25), Vector3(0, 0.53, -0.04))
 	head = kit.build()
+	sway = 0.35
 
 
 func _make_patrol() -> void:
@@ -102,10 +116,17 @@ func _make_patrol() -> void:
 	kit.box(Vector3(0.16, 0.04, 0.04), 0.015, GOLD, Vector3(-0.27, 0.37, 0.18))
 	kit.box(Vector3(0.07, 0.025, 0.3), 0.01, STEEL, Vector3(-0.27, 0.37, 0.34), Vector3.ZERO, 0.0)
 	kit.ball(Vector3.ONE * 0.06, BONE, Vector3(0.27, 0.42, 0.12))
-	kit.cone(0.075, 0.075, 0.03, Color("5b4636"), Vector3(0.27, 0.39, 0.24))
-	kit.cone(0.06, 0.06, 0.13, Color("ffe08a"), Vector3(0.27, 0.31, 0.24), Vector3.ZERO, 0.0)
-	kit.cone(0.075, 0.075, 0.03, Color("5b4636"), Vector3(0.27, 0.23, 0.24))
 	body = kit.build()
+
+	# The lantern hangs from the hand.
+	kit = MeshKit.new()
+	kit.cone(0.075, 0.075, 0.03, Color("5b4636"), Vector3(0, -0.03, 0))
+	kit.cone(0.06, 0.06, 0.13, Color("ffe08a"), Vector3(0, -0.11, 0), Vector3.ZERO, 0.0)
+	kit.cone(0.075, 0.075, 0.03, Color("5b4636"), Vector3(0, -0.19, 0))
+	dangle = kit.build()
+	dangle_at = Vector3(0.27, 0.42, 0.24)
+	glow = Color("ffcf7a")
+	sway = 0.8
 
 	kit = MeshKit.new()
 	_add_skull(kit)
@@ -141,6 +162,8 @@ func _make_hunter() -> void:
 	head = kit.build()
 	eye_color = GLOW
 	eye_size = Vector3(0.035, 0.04, 0.02)
+	sway = 0.7
+	blinks = false
 	eye.z += 0.02
 
 
