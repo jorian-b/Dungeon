@@ -141,6 +141,21 @@ This lets the player lure a guard away from a door. The rogue has some form of s
 
 **Later:** an enemy that charges in a straight line, levers and pushable blocks.
 
+## Progress between rooms (later, not in the first version)
+
+- Every room is rated with stars.
+- Collecting enough stars unlocks a new hero, with different abilities.
+- You then play a couple of rooms with that hero.
+
+Proposed:
+
+- One star for finishing, one for an optional treasure in a risky spot, one for finishing in few moves.
+- The number of moves is only shown after you finish, so there is still no move counter during play.
+- Using undo never costs a star.
+- Finishing rooms gives enough stars to unlock every hero, so nobody gets stuck on the optional ones.
+
+Still open: what earns the stars, and whether each hero gets a separate path. Heroes are not mixed for now.
+
 ## Look
 
 The style reference is **Tunic**: soft, rounded 3D shapes with matte colours, seen from an angle above. The Link's Awakening remake was close but too plastic, and Lara Croft GO was too sharp.
