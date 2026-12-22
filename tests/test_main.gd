@@ -210,6 +210,7 @@ func test_a_new_player_starts_with_the_tutorial(t) -> void:
 	game.start_room(RoomParser.parse("SE"))
 	await game.act(Vector2i.RIGHT)
 	t.check(game.heroes.visible and game.hero_button.visible, "after room 6 you choose a character")
+	t.check(game.heroes.squares[2].button_pressed, "and can go on as the rogue, now with abilities")
 	t.check(Progress.is_tutorial_done(), "which is remembered")
 	game.free()
 
@@ -267,12 +268,26 @@ func test_every_character_has_its_own_abilities_and_rooms(t) -> void:
 	game.free()
 
 
+func test_the_rogue_starts_with_both_abilities_explained(t) -> void:
+	var game := await open(t)
+	game.choose_hero("rogue")
+	var names: Array[String] = []
+	while game.learned.visible and names.size() < 5:
+		names.append(game.get_node("%LearnedName").text)
+		press_key(t, KEY_SPACE)
+	t.check(names == (["Distract", "Shadow step"] as Array[String]), "one after the other: %s" % [names])
+	t.check(game.session.state.turn == 0, "without using a turn")
+	game.load_room(12)
+	t.check(not game.learned.visible, "only in the first room")
+	game.free()
+
+
 func test_after_the_last_room_comes_the_next_character(t) -> void:
 	var game := await open(t, "SE")
 	game._room_number = 6
 	await game.act(Vector2i.RIGHT)
 	t.check(game.heroes.visible, "back to the characters")
-	t.check(game.heroes.squares[1].button_pressed, "with the next one chosen")
+	t.check(game.heroes.squares[2].button_pressed, "with the rogue chosen")
 	game.choose_hero("novice")
 	t.check(game._title.text == "Room 1" and game.session.state.turn == 0, "or the same one again")
 	game.free()
@@ -547,7 +562,9 @@ func test_a_new_ability_gets_its_own_screen(t) -> void:
 	tap(t, center_of(game.distract_button))
 	t.check(game.cues.cue().point == Tutorial.Point.NOTHING, "which goes away once it is pressed")
 	game.load_room(11)
-	t.check(game.get_node("%LearnedName").text == "Shadow step", "shadow step in room 11")
+	await t.process_frame
+	tap(t, center_of(game.get_node("%CloseLearned")))
+	t.check(game.get_node("%LearnedName").text == "Shadow step", "shadow step in room 11, after distract")
 	game.start_room(RoomParser.parse("S...E"))
 	t.check(not game.learned.visible and game.cues.cue().point == Tutorial.Point.NOTHING, "nothing in other rooms")
 	t.check(game.cues.caption.text == "", "and no text")

@@ -24,6 +24,8 @@ var session: RoomSession
 ## Which way the hero looked before each move, for undo.
 var _facings: Array[Vector2i] = []
 var room_buttons: Array[Button] = []
+## The abilities that still have to be explained before the room starts.
+var _cards: Array[String] = []
 var _room_number := 1
 ## The chosen character, from Heroes.
 var _hero_id := "novice"
@@ -79,7 +81,7 @@ func _ready() -> void:
 	shadow_button.pressed.connect(toggle_aim.bind(HeroAction.Kind.SHADOW_STEP))
 	distract_button.pressed.connect(toggle_aim.bind(HeroAction.Kind.DISTRACT))
 	play_again_button.pressed.connect(load_room.bind(1))
-	%CloseLearned.pressed.connect(learned.hide)
+	%CloseLearned.pressed.connect(_next_card)
 	cues.view = view
 	cues.buttons = {
 		HeroAction.Kind.SHADOW_STEP: shadow_button, HeroAction.Kind.DISTRACT: distract_button,
@@ -156,8 +158,10 @@ func _begin(room: RoomState) -> void:
 	if lessons and Tutorial.teaches(_room_number):
 		_tutorial = Tutorial.new(_room_number)
 		_show_cue()
-	if lessons:
-		_show_learned(_room_number)
+	_cards.clear()
+	if lessons and _room_number == Heroes.ALL[_hero_id].rooms[0]:
+		_cards.append_array(Heroes.ALL[_hero_id].abilities)
+	_next_card()
 	view.enter(room)
 
 
@@ -216,7 +220,7 @@ func perform(action: HeroAction) -> void:
 			undo_button.disabled = true
 			retry_button.disabled = true
 			var rooms: Array = Heroes.ALL[_hero_id].rooms
-			var next_hero := Heroes.after(_hero_id)
+			var next_hero: String = Heroes.ALL[_hero_id].next
 			# A room without a number has nothing after it.
 			if not _room_number in rooms or (_room_number == rooms.back() and next_hero == ""):
 				_show_message("All rooms done")
@@ -279,10 +283,11 @@ func _show_cue() -> void:
 	cues.show_cue(cue)
 
 
-func _show_learned(number: int) -> void:
-	learned.visible = Tutorial.LEARNED.has(number)
+## Explains the next ability of this character, or goes on to the room after the last one.
+func _next_card() -> void:
+	learned.visible = not _cards.is_empty()
 	if learned.visible:
-		var ability: Dictionary = Tutorial.LEARNED[number]
+		var ability := Tutorial.about(_cards.pop_front())
 		%LearnedIcon.texture = ICONS[ability.kind]
 		%LearnedName.text = ability.name
 		%LearnedText.text = ability.text
@@ -398,7 +403,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				heroes.pick()
 		elif learned.visible:
 			if event.keycode in [KEY_SPACE, KEY_ENTER]:
-				learned.hide()
+				_next_card()
 		elif fallen.visible and event.keycode == KEY_SPACE:
 			undo()
 		elif _turn_page():

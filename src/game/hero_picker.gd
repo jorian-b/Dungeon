@@ -101,8 +101,7 @@ func _text(words: String) -> Label:
 
 
 func _add_ability(ability: String) -> void:
-	var about: Dictionary = Tutorial.LEARNED.values().filter(
-		func(one: Dictionary) -> bool: return one.name.to_snake_case() == ability)[0]
+	var about := Tutorial.about(ability)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)
 	row.add_child(_icon(ability, 60))
