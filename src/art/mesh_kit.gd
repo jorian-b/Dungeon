@@ -82,6 +82,9 @@ func box(size: Vector3, radius: float, color: Color, at := Vector3.ZERO, turn :=
 					on_cube[v] = b
 					var center := on_cube.clamp(-inner, inner)
 					var normal := (on_cube - center).normalized()
+					if r <= 0.0:
+						normal = Vector3.ZERO
+						normal[axis] = side
 					points.append(center + normal * r)
 					normals.append(normal)
 			var row := steps_v.size()
@@ -219,6 +222,9 @@ static func _make_material() -> StandardMaterial3D:
 
 
 static func _steps(half: float, r: float) -> PackedFloat32Array:
+	if r <= 0.0:
+		# Square corners: one flat face a side.
+		return PackedFloat32Array([-half, half])
 	if r < SMALL_EDGE:
 		return PackedFloat32Array([-half, -half + r, half - r, half])
 	return PackedFloat32Array([-half, -half + r * 0.4, -half + r, half - r, half - r * 0.4, half])
