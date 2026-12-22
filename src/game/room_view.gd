@@ -69,7 +69,7 @@ func show_room(state: RoomState) -> void:
 		var piece := PieceView.make_enemy(enemy)
 		piece.position = _to_world(enemy.pos)
 		piece.face(enemy.facing)
-		piece.set_mark(enemy, state.distracted > 0)
+		piece.set_mark(enemy, state.distracted)
 		_pieces.add_child(piece)
 		_enemies[enemy.id] = piece
 	_show_watched(state, false)
@@ -91,6 +91,8 @@ func animate_to(state: RoomState) -> void:
 	if state.status == RoomState.Status.WON:
 		# The first step down is already a little lower than the floor.
 		target += Vector3(0, -0.05, 0.12)
+	if state.distracted == Rules.DISTRACTION - 1:
+		_shake(0.0, 0.4)
 	if state.shadow_steps < _shadow_steps:
 		_vanish_and_appear(target, state)
 	elif not target.is_equal_approx(_hero.position):
@@ -107,7 +109,7 @@ func animate_to(state: RoomState) -> void:
 			_touch_down(piece, _to_world(enemy.pos), STEP_TIME * 2)
 		_tween.tween_property(piece, "position", _to_world(enemy.pos), STEP_TIME).set_delay(STEP_TIME)
 		piece.turn(enemy.facing, _tween, STEP_TIME)
-		_tween.tween_callback(piece.set_mark.bind(enemy, state.distracted > 0)).set_delay(STEP_TIME * 2)
+		_tween.tween_callback(piece.set_mark.bind(enemy, state.distracted)).set_delay(STEP_TIME * 2)
 	for id: int in _enemies.keys():
 		if not left.has(id):
 			_beat_enemy(_enemies[id], state.beaten[id], state.hero)
@@ -266,9 +268,9 @@ func _burst(at: Vector3, delay: float) -> void:
 	tween.chain().tween_callback(burst.queue_free)
 
 
-func _shake(delay: float) -> void:
+func _shake(delay: float, strength := 1.0) -> void:
 	for i in 4:
-		var side := 0.0 if i == 3 else 0.07 * (1 - i % 2 * 2) / (i + 1)
+		var side := 0.0 if i == 3 else 0.07 * strength * (1 - i % 2 * 2) / (i + 1)
 		_tween.tween_property(_camera, "h_offset", side, 0.04).set_delay(delay + i * 0.04)
 
 
@@ -354,10 +356,13 @@ static func _marks(state: RoomState) -> Dictionary[Vector3i, bool]:
 		return marks
 	for enemy in state.enemies:
 		for tile in Rules.watched_tiles(state, enemy):
-			if tile == enemy.pos + enemy.facing and state.distracted == 0:
+			if tile == enemy.pos + enemy.facing and not Rules.is_dazed(state, enemy):
 				tiles[tile] = Mark.CAUGHT
 			else:
 				tiles.get_or_add(tile, Mark.SEEN)
+		var danger: Variant = Rules.next_danger(state, enemy)
+		if danger != null:
+			tiles[danger] = Mark.CAUGHT
 	for tile in tiles:
 		marks[Vector3i(tile.x, tile.y, tiles[tile])] = true
 	return marks

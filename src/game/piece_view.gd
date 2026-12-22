@@ -135,11 +135,15 @@ func _usual_tint() -> Color:
 	return STEALTH_TINT if faded else Color.WHITE
 
 
-func set_mark(enemy: EnemyState, distracted: bool) -> void:
+## `distracted` is how many turns the distraction still lasts. The marks count it down.
+func set_mark(enemy: EnemyState, distracted: int) -> void:
 	_mode = enemy.mode
-	_mark.text = "..." if distracted and enemy.mode == EnemyState.Mode.CALM else {
-		EnemyState.Mode.CALM: "", EnemyState.Mode.CHASING: "!", EnemyState.Mode.LOST: "?",
+	_mark.text = {
+		EnemyState.Mode.CALM: ["", "...", "!", "!!!"][mini(distracted, 3)],
+		EnemyState.Mode.CHASING: "!", EnemyState.Mode.LOST: "?",
 	}[enemy.mode]
+	# A chase has the same mark as a fading distraction, so it gets the colour of danger.
+	_mark.modulate = Color("ff5a4a") if enemy.mode == EnemyState.Mode.CHASING else Color("ffd24a")
 
 
 ## Crosses for eyes, turned to the camera and leaning back.

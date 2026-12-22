@@ -377,6 +377,27 @@ func press_key(t, key: Key) -> void:
 	t.root.push_input(event, true)
 
 
+func test_a_distraction_shows_how_long_it_lasts(t) -> void:
+	var game := await open_with_kit(t, "S....\n...LE")
+	var piece: PieceView = game.view._enemies[0]
+	var shown: Array[String] = []
+	await game.perform(HeroAction.distract(Vector2i.UP))
+	for i in 4:
+		shown.append(piece._mark.text)
+		await game.act(Rules.WAIT)
+	t.check(shown == (["!!!", "!", "...", ""] as Array[String]), "shows %s" % [shown])
+	game.free()
+
+
+func test_the_square_an_enemy_turns_back_to_is_red(t) -> void:
+	var s := Rules.perform(RoomParser.parse("S....\n...LE\n\ndistract 1"), HeroAction.distract(Vector2i.UP))
+	var red := Vector3i(2, 1, RoomView.Mark.CAUGHT)
+	s = Rules.step(s, Rules.WAIT)
+	t.check(not RoomView._marks(s).has(red), "not yet")
+	s = Rules.step(s, Rules.WAIT)
+	t.check(RoomView._marks(s).has(red), "one turn ahead")
+
+
 func test_markings_stay_while_nothing_changes(t) -> void:
 	var game := await open_with_kit(t, "S....\n...LE")
 	var marker: Node = game.view._watched.get_child(0)

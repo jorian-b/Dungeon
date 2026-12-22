@@ -19,7 +19,7 @@ var turn: int = 0
 ## Ability uses left.
 var shadow_steps: int = 0
 var distracts: int = 0
-## How many more enemy turns the distraction lasts.
+## How many more enemy turns the distraction lasts. Everyone looks back at the end of the last one.
 var distracted: int = 0
 var status: Status = Status.PLAYING
 ## The enemy that caught the hero. -1 if nobody did, or if it was the spikes.
@@ -58,4 +58,6 @@ func key() -> String:
 	var parts := [hero, spike_phase(), status, shadow_steps, distracts, distracted]
 	for enemy in enemies:
 		parts.append_array([enemy.id, enemy.pos, enemy.facing, enemy.mode, enemy.target, enemy.heading])
+		if distracted > 0:
+			parts.append(enemy.facing_before)
 	return str(parts)

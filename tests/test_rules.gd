@@ -214,9 +214,9 @@ func test_hunter_returns_to_its_post(t) -> void:
 	t.check(s.enemies[0].facing == Vector2i.LEFT, "looks the way it did")
 
 
-func test_distracted_hunter_at_its_post_stays_turned(t) -> void:
+func test_distracted_hunter_at_its_post_looks_back(t) -> void:
 	var s := RoomParser.parse("S#..<\n....E\n\ndistract 1")
 	s = Rules.perform(s, HeroAction.distract(Vector2i.UP))
 	for i in 3:
 		s = Rules.step(s, Rules.WAIT)
-	t.check(s.enemies[0].facing == Vector2i.UP, "still looks up")
+	t.check(s.enemies[0].facing == Vector2i.LEFT, "looks the way it did")

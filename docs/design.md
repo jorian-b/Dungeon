@@ -68,7 +68,7 @@ Each level gives you one hero. Later levels add shrine tiles where you swap to a
 
 **Fixed kit:** each room decides which hero and abilities you have. Unlocking an ability opens new rooms built around it, and never changes the old ones. So old rooms can be replayed without becoming easier.
 
-**Decided:** you play through the rooms as one character whose skills only grow. A skill is never taken away or swapped. For the rogue: rooms 1 to 6 without skills, 7 to 10 with distract, 11 to 15 with distract and shadow step. Room 10 introduces luring a guard away from its post with distract alone. Room 13 introduces crossing two spikes in a row: turn the guard next to them and shadow step onto the first one. In room 14 you have to lure the guard there first, and the finale in room 15 brings it all together. You never start a room on a square an enemy is watching.
+**Decided:** you play through the rooms as one character whose skills only grow. A skill is never taken away or swapped. For the rogue: rooms 1 to 6 without skills, 7 to 10 with distract, 11 to 15 with distract and shadow step. Room 10 is about luring a hunter away from its post, around a pillar, and running past. Room 13 introduces crossing two spikes in a row: turn the guard next to them and shadow step onto the first one. In room 14 you have to lure the guard there first, and the finale in room 15 brings it all together. You never start a room on a square an enemy is watching.
 
 | Hero | Basic rule | Abilities |
 |---|---|---|
@@ -81,7 +81,7 @@ Each level gives you one hero. Later levels add shrine tiles where you swap to a
 | Ability | What it does | Details (Proposed) |
 |---|---|---|
 | Shadow step | Puts the rogue right behind an enemy | Works on any enemy in the room if the tile behind it is free and has no raised spikes. Does not use a turn, so the rogue can backstab straight away. |
-| Distract | Makes every enemy look in one direction | You choose the direction. Uses a turn. Enemies stand still for that turn and the next, so you can take one step and then backstab. After that they carry on from the direction they were turned to, and a hunter has forgotten you. **Decided:** a distracted enemy shows "..." and its square turns orange. Stepping there doesn't catch you, but it spots you and starts chasing. On the red square of an enemy that isn't distracted, you lose at once. |
+| Distract | Makes every enemy look in one direction | You choose the direction. Uses a turn. **Decided:** enemies stand still and count down: "!!!", "!", "...", one turn each. Then they look back the way they did before, and a hunter has forgotten you. While the mark shows they can't knock you out, and their square is orange. If you stand where one looks back to, it strikes at once, so that square turns red one turn ahead. Stepping on the orange square doesn't catch you, but it spots you and starts chasing. On the red square of an enemy that isn't distracted, you lose at once. |
 | Fireball | Explodes over 3 by 3 tiles | Aimed at a tile in a clear straight line. Uses a turn. Kills everything in the blast, including the mage if too close. |
 
 **Proposed:** each room gives a fixed number of uses per ability, shown on its button. Without a limit, shadow step and fireball would solve every room.

@@ -34,7 +34,7 @@ func everyone() -> Dictionary[String, PieceView]:
 			enemy.kind = kind
 			enemy.mode = mode
 			var piece := PieceView.make_enemy(enemy)
-			piece.set_mark(enemy, false)
+			piece.set_mark(enemy, 0)
 			pieces["%s %s" % [EnemyState.Kind.keys()[kind], EnemyState.Mode.keys()[mode]]] = piece
 	return pieces
 

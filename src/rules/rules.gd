@@ -3,6 +3,10 @@ extends RefCounted
 ## The rules of a turn. No randomness: the same moves always give the same result.
 
 const WAIT := Vector2i.ZERO
+## Enemy turns a distraction lasts, counting the one in which it happens.
+const DISTRACTION := 4
+## While at least this many are left, even an enemy that spotted the hero is too slow to follow.
+const STUNNED := 3
 const LOOK_ORDER: Array[Vector2i] = [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]
 
 
@@ -67,18 +71,20 @@ static func _shadow_step(state: RoomState, enemy_id: int) -> RoomState:
 	return null
 
 
-## Every enemy looks one way and stands still for this turn and the next.
+## Every enemy looks one way and stands still, until it wears off and they look back.
 static func _distract(state: RoomState, direction: Vector2i) -> RoomState:
 	if state.distracts < 1 or state.enemies.is_empty() or not is_in_stealth(state):
 		return null
 	var next := state.copy()
 	next.distracts -= 1
-	next.distracted = 2
 	for enemy in next.enemies:
+		if next.distracted == 0 or enemy.mode != EnemyState.Mode.CALM:
+			enemy.facing_before = enemy.facing
 		enemy.facing = direction
 		enemy.mode = EnemyState.Mode.CALM
 		enemy.target = enemy.pos
 		enemy.heading = Vector2i.ZERO
+	next.distracted = DISTRACTION
 	_end_turn(next)
 	return next
 
@@ -95,6 +101,20 @@ static func _end_turn(room: RoomState) -> void:
 		_trigger_spikes(room)
 
 
+## Too distracted to catch the hero. It can still spot the hero right in front and start a chase.
+static func is_dazed(room: RoomState, enemy: EnemyState) -> bool:
+	return room.distracted >= STUNNED or (room.distracted > 0 and enemy.mode == EnemyState.Mode.CALM)
+
+
+## The tile where an enemy strikes when it looks back this coming turn, or null if it does not.
+static func next_danger(room: RoomState, enemy: EnemyState) -> Variant:
+	var tile := enemy.pos + enemy.facing_before
+	if (room.distracted != 1 or enemy.mode != EnemyState.Mode.CALM or enemy.facing == enemy.facing_before
+			or tile == room.exit or _is_wall(room, tile)):
+		return null
+	return tile
+
+
 ## The tiles an enemy is watching, nearest first, so the game can show them.
 ## Leaves out the exit, because reaching it always wins.
 static func watched_tiles(room: RoomState, enemy: EnemyState) -> Array[Vector2i]:
@@ -103,7 +123,7 @@ static func watched_tiles(room: RoomState, enemy: EnemyState) -> Array[Vector2i]
 	while not _is_wall(room, pos) and _enemy_at(room, pos) == null:
 		if pos != room.exit:
 			tiles.append(pos)
-		if room.distracted > 0 or not _sees_far(enemy):
+		if is_dazed(room, enemy) or not _sees_far(enemy):
 			break
 		pos += enemy.facing
 	return tiles
@@ -125,10 +145,11 @@ static func _move_hero(room: RoomState, direction: Vector2i) -> bool:
 
 static func _act(room: RoomState, enemy: EnemyState) -> void:
 	var in_front := enemy.pos + enemy.facing == room.hero
-	if room.distracted > 0:
-		# A distracted enemy is too slow to catch the hero, but does start a chase.
+	if is_dazed(room, enemy):
 		if in_front:
 			_notice(room, enemy)
+		elif room.distracted == 1:
+			_look_back(room, enemy)
 		return
 	if in_front:
 		_catch_hero(room, enemy)
@@ -142,6 +163,15 @@ static func _act(room: RoomState, enemy: EnemyState) -> void:
 			enemy.facing = -enemy.facing
 		if enemy.pos + enemy.facing == room.hero:
 			_catch_hero(room, enemy)
+
+
+## The distraction wears off. Like a patrol that turns around, it strikes at once.
+static func _look_back(room: RoomState, enemy: EnemyState) -> void:
+	enemy.facing = enemy.facing_before
+	if enemy.pos + enemy.facing == room.hero:
+		_catch_hero(room, enemy)
+	elif _sees_far(enemy):
+		_notice(room, enemy)
 
 
 static func _catch_hero(room: RoomState, enemy: EnemyState) -> void:

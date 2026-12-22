@@ -9,6 +9,8 @@ var id: int
 var kind: Kind
 var pos: Vector2i
 var facing: Vector2i
+## The way it looked before a distraction, and looks again when that wears off.
+var facing_before: Vector2i
 var mode: Mode = Mode.CALM
 ## Where a hunter last saw the hero.
 var target: Vector2i
@@ -25,6 +27,7 @@ func copy() -> EnemyState:
 	other.kind = kind
 	other.pos = pos
 	other.facing = facing
+	other.facing_before = facing_before
 	other.mode = mode
 	other.target = target
 	other.heading = heading

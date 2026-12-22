@@ -2,9 +2,9 @@ E...#
 x#.x#
 #.#x.
 #D...
-#.v.#
-.#..D
-...S.
+#.^.#
+S#..D
+.....
 
 shadow_step 1
 distract 1

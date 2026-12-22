@@ -41,12 +41,39 @@ func test_distract_turns_everyone(t) -> void:
 	t.check(s.distracts == 0 and s.turn == 1, "uses one and a turn")
 
 
-func test_distract_lasts_two_turns(t) -> void:
+func test_distract_wears_off(t) -> void:
 	var s := Rules.perform(room("....E\nr..S."), HeroAction.distract(Vector2i.RIGHT))
-	s = Rules.step(s, Vector2i.UP)
-	t.check(s.enemies[0].pos == Vector2i(0, 1), "still there after your next step")
-	s = Rules.step(s, Vector2i.LEFT)
-	t.check(s.enemies[0].pos == Vector2i(1, 1), "then moves again")
+	for left in [3, 2, 1]:
+		t.check(s.distracted == left, "%d turns to go" % left)
+		t.check(s.enemies[0].pos == Vector2i(0, 1), "stands still")
+		s = Rules.step(s, Rules.WAIT if left < 3 else Vector2i.UP)
+	t.check(s.distracted == 0 and s.enemies[0].pos == Vector2i(0, 1), "comes to its senses")
+	t.check(Rules.step(s, Rules.WAIT).enemies[0].pos == Vector2i(1, 1), "then walks again")
+
+
+func test_everyone_looks_back_after_a_distraction(t) -> void:
+	var s := Rules.perform(room("S...E\n..#..\nR.#.l\n....."), HeroAction.distract(Vector2i.UP))
+	for i in 2:
+		s = Rules.step(s, Rules.WAIT)
+		t.check(s.enemies.all(func(e: EnemyState) -> bool: return e.facing == Vector2i.UP), "still turned")
+	s = Rules.step(s, Rules.WAIT)
+	t.check(s.enemies[0].facing == Vector2i.RIGHT and s.enemies[1].facing == Vector2i.LEFT, "as before")
+
+
+func test_looking_back_at_the_hero_catches(t) -> void:
+	var s := Rules.perform(room("S.L.E\n....."), HeroAction.distract(Vector2i.UP))
+	s = Rules.step(Rules.step(s, Vector2i.RIGHT), Rules.WAIT)
+	t.check(s.status == RoomState.Status.PLAYING, "harmless until then")
+	t.check(Rules.next_danger(s, s.enemies[0]) == Vector2i(1, 0), "and the game can warn for it")
+	t.check(Rules.step(s, Rules.WAIT).status == DEAD, "caught if you stay")
+	t.check(Rules.step(s, Vector2i.DOWN).status == RoomState.Status.PLAYING, "fine if you leave")
+
+
+func test_a_chaser_does_not_look_back(t) -> void:
+	var s := Rules.perform(room("S.U.E\n....."), HeroAction.distract(Vector2i.LEFT))
+	s = Rules.step(Rules.step(s, Vector2i.RIGHT), Vector2i.LEFT)
+	t.check(s.enemies[0].pos == Vector2i(1, 0), "comes after you while the others are still dazed")
+	t.check(s.enemies[0].facing == Vector2i.LEFT, "and keeps looking at you")
 
 
 func test_distract_sets_up_backstab(t) -> void:
@@ -79,8 +106,9 @@ func test_distracted_guard_chases_instead_of_catching(t) -> void:
 
 
 func test_guard_is_deadly_again_after_the_distraction(t) -> void:
-	var s := Rules.perform(room("S..U.\n....E"), HeroAction.distract(Vector2i.LEFT))
-	s = Rules.step(s, Rules.WAIT)
+	var s := Rules.perform(room("S..L.\n....E"), HeroAction.distract(Vector2i.UP))
+	for i in 3:
+		s = Rules.step(s, Rules.WAIT)
 	s = Rules.step(Rules.step(s, Vector2i.RIGHT), Vector2i.RIGHT)
 	t.check(s.status == DEAD, "caught as in room 1")
 

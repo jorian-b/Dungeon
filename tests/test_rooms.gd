@@ -126,12 +126,18 @@ func test_room_09_distract_hunters(t) -> void:
 	check_doomed(t, 9)
 
 
-func test_room_10_lure_a_guard(t) -> void:
+func test_room_10_lure_the_hunter(t) -> void:
 	check_ability_room(t, 10)
 	check_doomed(t, 10)
 	var room := load_room(t, 10)
-	t.check(room.spikes.is_empty() and count(room, GUARD) == room.enemies.size(), "only guards")
-	t.check(not can_win_unnoticed(room), "a guard has to chase you")
+	t.check(room.spikes.is_empty(), "no spikes")
+	t.check(not can_win_unnoticed(room), "the hunter has to chase you")
+	var past_its_post := false
+	for action in Solver.solve(room):
+		room = Rules.perform(room, action)
+		past_its_post = past_its_post or room.enemies.any(
+			func(e: EnemyState) -> bool: return e.kind == EnemyState.Kind.HUNTER and e.post == room.hero)
+	t.check(past_its_post, "you run past the place it left")
 
 
 func test_room_11_both(t) -> void:
