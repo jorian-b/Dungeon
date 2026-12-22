@@ -273,3 +273,13 @@ Proposed:
 - Shadow step: while aiming, every enemy you can step behind has four arrows pointing in at it from the corners of its tile. Hovering one (a mouse over it, or a finger held on it) slides the arrows out and lights the square you would land on in green. Lifting the finger there takes the step. The rogue vanishes in a puff of dark smoke and grows out of a second puff behind the enemy.
 - Where the tile in front of the exit is shut and only one side is open, the exit stairs start at that side and turn a quarter to go down through the arch: three wedge-shaped steps round the corner, then straight on.
 - Cracks, moss, litter and the shades of the stones are scattered from the room's layout: every room is dressed differently, and a room looks the same each time you come back to it.
+
+## Tutorial
+
+**Decided:** rooms teach by showing, in the room where an idea first matters. A step darkens the screen except for what it is about, with one or two lines of text next to the light, and stays until the player has done it.
+
+- Room 1: a hand swipes up from the hero until the player moves. Then the guard and its red square are lit with the stealth rule at the bottom, and after a tap the exit. Each of these two waits for a tap, and that tap is no move.
+- Room 2: the tile behind the guard is lit until the first move, and keeps an arrow after that. Standing there, the hand swipes into the guard's back.
+- Room 3: the hand taps, and nothing but waiting a turn is accepted until the player has waited once. This is the only place where a move is refused.
+- Rooms 7 and 11 open with a "New ability" screen for distract and shadow step. The ability's button is only lit at a moment when the shortest way out starts with it: used earlier it is wasted and the room can no longer be won.
+- The tutorial plays every time one of these rooms is loaded. Undo and reset do not bring a finished step back.

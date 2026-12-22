@@ -4,6 +4,10 @@ extends Node3D
 const ROOM_COUNT := 15
 const CHOSEN := preload("res://scenes/chosen_button.tres")
 const TAP_RADIUS := 110.0
+const ICONS := {
+	HeroAction.Kind.SHADOW_STEP: preload("res://src/art/icons/shadow_step.svg"),
+	HeroAction.Kind.DISTRACT: preload("res://src/art/icons/distract.svg"),
+}
 const KEYS := {
 	KEY_UP: Vector2i.UP, KEY_RIGHT: Vector2i.RIGHT, KEY_DOWN: Vector2i.DOWN,
 	KEY_LEFT: Vector2i.LEFT, KEY_SPACE: Rules.WAIT,
@@ -22,6 +26,8 @@ var _aiming := HeroAction.Kind.MOVE
 var _next: HeroAction
 ## Goes up when something new is shown, so a move that waits for its animation knows it is outdated.
 var _shown := 0
+## Teaches what is new in this room. Null in a room that has nothing new.
+var _tutorial: Tutorial
 
 @onready var view: RoomView = $RoomView
 @onready var undo_button: Button = %Undo
@@ -38,6 +44,9 @@ var _shown := 0
 @onready var _abilities: Control = %Abilities
 @onready var _title: Label = %Title
 @onready var _message: Label = %Message
+@onready var cues: TutorialCues = %Cues
+## Shows the ability a room hands out, before that room starts.
+@onready var learned: Control = %Learned
 @onready var _screen: MarginContainer = %Screen
 
 
@@ -52,6 +61,11 @@ func _ready() -> void:
 	shadow_button.pressed.connect(toggle_aim.bind(HeroAction.Kind.SHADOW_STEP))
 	distract_button.pressed.connect(toggle_aim.bind(HeroAction.Kind.DISTRACT))
 	play_again_button.pressed.connect(load_room.bind(1))
+	%CloseLearned.pressed.connect(learned.hide)
+	cues.view = view
+	cues.buttons = {
+		HeroAction.Kind.SHADOW_STEP: shadow_button, HeroAction.Kind.DISTRACT: distract_button,
+	}
 	_add_room_buttons()
 	get_viewport().size_changed.connect(_avoid_cutout)
 	_avoid_cutout()
@@ -86,11 +100,16 @@ func load_room(number: int) -> void:
 		room_buttons[i].set_pressed_no_signal(i == number - 1)
 	_title.text = "Room %d" % number
 	start_room(room)
+	if Tutorial.teaches(number):
+		_tutorial = Tutorial.new(number)
+		_show_cue()
+	_show_learned(number)
 	view.enter(room)
 
 
 func start_room(room: RoomState) -> void:
 	session = RoomSession.new(room)
+	_tutorial = null
 	_facings.clear()
 	shadow_button.visible = room.shadow_steps > 0
 	distract_button.visible = room.distracts > 0
@@ -102,13 +121,22 @@ func act(direction: Vector2i) -> void:
 
 
 func perform(action: HeroAction) -> void:
+	if _turn_page():
+		return
 	if session != null and view.busy:
 		_next = action
 		if session.state.status == RoomState.Status.PLAYING:
 			view.hurry()
 		return
-	if session == null or not session.perform(action):
+	if session == null:
 		return
+	if _tutorial != null and not _tutorial.allows(session.state, action):
+		cues.nudge()
+		return
+	if not session.perform(action):
+		return
+	if _tutorial != null:
+		_tutorial.saw(action)
 	_set_aim(HeroAction.Kind.MOVE)
 	_facings.append(view.hero_facing)
 	_shown += 1
@@ -163,6 +191,36 @@ func _set_aim(kind: HeroAction.Kind) -> void:
 		HeroAction.Kind.SHADOW_STEP: "Tap an enemy",
 		HeroAction.Kind.DISTRACT: "Swipe a direction",
 	}[kind]
+	_show_cue()
+
+
+## Goes on from a step of the tutorial that only waits for a tap. True if there was one: then
+## whatever the player did counts as that tap and as nothing else.
+func _turn_page() -> bool:
+	if _tutorial == null or session == null or not _tutorial.cue(session.state, _aiming).confirm:
+		return false
+	# Not before it can be seen, so a quick second swipe does not skip it.
+	if cues.shown > 0.6:
+		_tutorial.acknowledge()
+		_show_cue()
+	return true
+
+
+## Shows the step of the tutorial that the player is at.
+func _show_cue() -> void:
+	var cue := Tutorial.Cue.new()
+	if _tutorial != null and session != null:
+		cue = _tutorial.cue(session.state, _aiming)
+	cues.show_cue(cue)
+
+
+func _show_learned(number: int) -> void:
+	learned.visible = Tutorial.LEARNED.has(number)
+	if learned.visible:
+		var ability: Dictionary = Tutorial.LEARNED[number]
+		%LearnedIcon.texture = ICONS[ability.kind]
+		%LearnedName.text = ability.name
+		%LearnedText.text = ability.text
 
 
 ## The enemies a shadow step can reach, each with the tile you would land on.
@@ -203,6 +261,7 @@ func _refresh(undone := false) -> void:
 	_next = null
 	menu.hide()
 	fallen.hide()
+	learned.hide()
 	play_again_button.hide()
 	_show_message("")
 	undo_button.disabled = false
@@ -244,8 +303,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		# A mouse hovers. A finger does too, for as long as it is down.
 		_hover(event.position)
 	elif event is InputEventKey and event.pressed and not event.echo and not menu.visible:
-		if fallen.visible and event.keycode == KEY_SPACE:
+		if learned.visible:
+			if event.keycode in [KEY_SPACE, KEY_ENTER]:
+				learned.hide()
+		elif fallen.visible and event.keycode == KEY_SPACE:
 			undo()
+		elif _turn_page():
+			pass
 		elif KEYS.has(event.keycode):
 			_use_direction(KEYS[event.keycode])
 		elif event.keycode == KEY_1 and not shadow_button.disabled:
@@ -259,6 +323,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _release(at: Vector2) -> void:
+	if _turn_page():
+		return
 	if _aiming == HeroAction.Kind.SHADOW_STEP:
 		# Wherever the finger went down: it steps to the target it is lifted from.
 		var target := _target_near(at)
