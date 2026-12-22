@@ -195,6 +195,26 @@ func test_settings_menu(t) -> void:
 	game.free()
 
 
+func test_switch_to_the_hero_who_dashes(t) -> void:
+	var game := await open(t, "S.R.E\n.....\n.R...")
+	tap(t, center_of(game.settings_button))
+	await t.process_frame
+	tap(t, center_of(game.hero_button))
+	await t.process_frame
+	t.check(not game.menu.visible and "2 tiles" in game.hero_button.text, "chosen in the settings")
+	await game.act(Vector2i.DOWN)
+	t.check(stands_on(game, Vector2i(0, 2)) and looks(game.view._hero, Vector2i.DOWN), "two tiles down")
+	await game.act(Vector2i.RIGHT)
+	t.check(stands_on(game, Vector2i(2, 2)) and game.view._enemies.keys() == [0], "through the guard on the way")
+	game.undo()
+	await settle(t, game)
+	t.check(stands_on(game, Vector2i(0, 2)) and game.view._enemies.size() == 2, "undo brings both back")
+	game.switch_hero()
+	await game.act(Vector2i.DOWN)
+	t.check(stands_on(game, Vector2i(0, 1)), "and back to the rogue")
+	game.free()
+
+
 func test_when_the_skill_buttons_work(t) -> void:
 	var game := await open(t, "S....\n...<.\n....E" + KIT)
 	t.check(not game.shadow_button.disabled and not game.distract_button.disabled, "from stealth")

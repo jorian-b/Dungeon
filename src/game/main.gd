@@ -25,6 +25,8 @@ var session: RoomSession
 var _facings: Array[Vector2i] = []
 var room_buttons: Array[Button] = []
 var _room_number := 1
+## How many tiles the chosen character moves at once.
+var _stride := 1
 var _pressing := false
 var _press_start: Vector2
 ## Until this moment (in ms) a tap still means undo, for whoever keeps tapping the big undo button.
@@ -45,6 +47,7 @@ var _tutorial: Tutorial
 @onready var settings_button: Button = %Settings
 @onready var menu: Control = %Menu
 @onready var retry_button: Button = %Retry
+@onready var hero_button: Button = %Hero
 ## Covers the game after you are caught, with undo and reset in the middle.
 @onready var fallen: Control = %Fallen
 @onready var big_undo_button: Button = %BigUndo
@@ -66,6 +69,7 @@ func _ready() -> void:
 	settings_button.pressed.connect(menu.show)
 	%CloseMenu.pressed.connect(menu.hide)
 	retry_button.pressed.connect(retry)
+	hero_button.pressed.connect(switch_hero)
 	big_undo_button.pressed.connect(undo)
 	big_retry_button.pressed.connect(retry)
 	fallen.gui_input.connect(_tap_outside)
@@ -132,7 +136,8 @@ func load_room(number: int) -> void:
 		room_buttons[i].set_pressed_no_signal(i == number - 1)
 	_title.text = "Room %d" % number
 	start_room(room)
-	if Tutorial.teaches(number):
+	# The lessons are about the rogue.
+	if Tutorial.teaches(number) and _stride == 1:
 		_tutorial = Tutorial.new(number)
 		_show_cue()
 	_show_learned(number)
@@ -140,6 +145,7 @@ func load_room(number: int) -> void:
 
 
 func start_room(room: RoomState) -> void:
+	room.stride = _stride
 	session = RoomSession.new(room)
 	_tutorial = null
 	_facings.clear()
@@ -288,6 +294,14 @@ func retry() -> void:
 		session.restart()
 		_facings.clear()
 		_refresh()
+
+
+## Starts the room again with the other character. A test: he looks like the rogue for now.
+func switch_hero() -> void:
+	_stride = 3 - _stride
+	hero_button.text = "Hero: moves %d tile%s" % [_stride, "s" if _stride > 1 else ""]
+	session.restart()
+	start_room(session.state.copy())
 
 
 func _refresh(undone := false) -> void:

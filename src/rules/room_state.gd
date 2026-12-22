@@ -12,6 +12,8 @@ var walls: Dictionary = {}
 var spikes: Dictionary = {}
 var exit: Vector2i
 var hero: Vector2i
+## How many tiles the hero moves at once: 1 for the rogue.
+var stride: int = 1
 var enemies: Array[EnemyState] = []
 ## Enemies beaten in the last turn: id to the tile where it happened.
 var beaten: Dictionary = {}
@@ -42,6 +44,7 @@ func copy() -> RoomState:
 	other.spikes = spikes
 	other.exit = exit
 	other.hero = hero
+	other.stride = stride
 	for enemy in enemies:
 		other.enemies.append(enemy.copy())
 	other.turn = turn
@@ -56,7 +59,7 @@ func copy() -> RoomState:
 ## Two states with the same key play out the same way from here on. It leaves out what no longer
 ## matters, so the solver has fewer states to try.
 func key() -> String:
-	var parts := [hero, status, shadow_steps, distracts, distracted]
+	var parts := [hero, stride, status, shadow_steps, distracts, distracted]
 	if not spikes.is_empty():
 		parts.append(spike_phase())
 	for enemy in enemies:

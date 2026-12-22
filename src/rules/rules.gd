@@ -44,8 +44,12 @@ static func step(state: RoomState, action: Vector2i) -> RoomState:
 	if state.status != RoomState.Status.PLAYING:
 		return null
 	var next := state.copy()
-	if action != WAIT and not _move_hero(next, action):
-		return null
+	if action != WAIT:
+		if not _move_hero(next, action):
+			return null
+		_run_on(next, action)
+		if next.status == RoomState.Status.DEAD:
+			return next
 	if next.hero == next.exit:
 		next.status = RoomState.Status.WON
 		return next
@@ -142,6 +146,26 @@ static func _move_hero(room: RoomState, direction: Vector2i) -> bool:
 		room.beaten[enemy.id] = enemy.pos
 	room.hero = to
 	return true
+
+
+## The rest of a dash. Every tile on the way counts, and it ends early at the exit, a wall, or the
+## front or side of an enemy.
+static func _run_on(room: RoomState, direction: Vector2i) -> void:
+	for i in room.stride - 1:
+		var enemy := _enemy_at(room, room.hero + direction)
+		if (room.hero == room.exit or _is_wall(room, room.hero + direction)
+				or (enemy != null and enemy.facing != direction)):
+			return
+		if room.spikes_up() and room.spikes.has(room.hero):
+			room.status = RoomState.Status.DEAD
+			return
+		for other in room.enemies:
+			if other.pos + other.facing == room.hero and not is_dazed(room, other):
+				_catch_hero(room, other)
+				return
+			if other.pos + other.facing == room.hero or _sees_far(other):
+				_notice(room, other)
+		_move_hero(room, direction)
 
 
 static func _act(room: RoomState, enemy: EnemyState) -> void:

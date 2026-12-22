@@ -344,6 +344,13 @@ layout_mode = 2
 focus_mode = 0
 text = "Reset room"
 
+[node name="Hero" type="Button" parent="UI/Menu/Center/Panel/Options"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(560, 140)
+layout_mode = 2
+focus_mode = 0
+text = "Hero: moves 1 tile"
+
 [node name="RoomsHeading" type="Label" parent="UI/Menu/Center/Panel/Options"]
 layout_mode = 2
 text = "Go to room"

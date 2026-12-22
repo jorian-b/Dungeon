@@ -16,7 +16,8 @@ static var PRINCIPLES: Dictionary[String, Callable] = {
 	"wait": func(_from: RoomState, action: HeroAction, _to: RoomState) -> bool:
 		return action.kind == HeroAction.Kind.MOVE and action.direction == Rules.WAIT,
 	"backstab": func(_from: RoomState, action: HeroAction, to: RoomState) -> bool:
-		return action.kind == HeroAction.Kind.MOVE and to.beaten.values().has(to.hero),
+		return action.kind == HeroAction.Kind.MOVE and (to.beaten.values().has(to.hero)
+			or to.stride > 1 and to.beaten.values().has(to.hero - action.direction)),
 	"cross spikes": func(_from: RoomState, _action: HeroAction, to: RoomState) -> bool:
 		return to.spikes.has(to.hero),
 	"lure": func(_from: RoomState, _action: HeroAction, to: RoomState) -> bool:

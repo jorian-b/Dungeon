@@ -93,7 +93,7 @@ Ideas for later movement abilities: a **blink** for the mage and a **dash** for 
 
 ### A quirk for each character (later)
 
-**Decided as a direction, not built:** every character has its own quirk that changes how a room plays. The same room then needs a different solution with another character.
+**Decided as a direction:** every character has its own quirk that changes how a room plays. The same room then needs a different solution with another character.
 
 **Decided:** the characters, in this order:
 
@@ -104,10 +104,19 @@ Ideas for later movement abilities: a **blink** for the mage and a **dash** for 
 
 Variations on these may follow later.
 
+**How the two-tile character moves** (built as a test, switch to him in the settings):
+
+- He moves two tiles in one turn. If a wall is in the way he moves one, so walls let him turn into corridors he would otherwise run past. (Decided)
+- He can't pass an enemy from the front or side. From behind he dashes straight through it and knocks it out. (Decided)
+- The tile he runs over counts too. (Decided) So raised spikes and the red square of an enemy stop him there, and a hunter whose line he crosses spots him. (Proposed)
+- He can pass spikes with the tips showing, because he is off them before they rise. (Proposed)
+
+In the first 15 rooms he can win all but room 6, mostly in fewer moves and more easily. Rooms 14 and 15 fall apart, because he jumps their double spikes in one move. So most of his rooms have to be made for him.
+
 Still open:
 
 - The name and the look of the two-tile character.
-- What happens on the tile he passes over: spikes, an enemy, a watched square. And what he does when only one tile is free.
+- Whether he gets abilities.
 - The quirks of the knight and the mage. The knight's front block could be his.
 
 ### Knight details
