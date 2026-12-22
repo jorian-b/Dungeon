@@ -1,0 +1,149 @@
+extends RefCounted
+
+const MOVES := {
+	"u": Vector2i.UP, "r": Vector2i.RIGHT, "d": Vector2i.DOWN, "l": Vector2i.LEFT, "w": Vector2i.ZERO,
+}
+const PLAYING := RoomState.Status.PLAYING
+const WON := RoomState.Status.WON
+const DEAD := RoomState.Status.DEAD
+
+
+func play(t, room: String, moves: String) -> RoomState:
+	var state := RoomParser.parse(room)
+	for move in moves:
+		var next := Rules.step(state, MOVES[move])
+		t.check(next != null, "move '%s' of '%s' is allowed" % [move, moves])
+		if next == null:
+			return state
+		state = next
+	return state
+
+
+func refused(t, room: String, move: String) -> void:
+	t.check(Rules.step(RoomParser.parse(room), MOVES[move]) == null, "refuses '%s'" % move)
+
+
+func test_exit_wins(t) -> void:
+	t.check(play(t, "SE", "r").status == WON, "won")
+
+
+func test_exit_beats_guard(t) -> void:
+	t.check(play(t, "SEL", "r").status == WON, "won")
+
+
+func test_wall_refused(t) -> void:
+	refused(t, "S#E", "r")
+
+
+func test_edge_refused(t) -> void:
+	refused(t, "S.E", "u")
+	refused(t, "S.E", "l")
+
+
+func test_backstab(t) -> void:
+	var s := play(t, "SR.E", "r")
+	t.check(s.enemies.is_empty(), "enemy gone")
+	t.check(s.hero == Vector2i(1, 0), "hero took its tile")
+	t.check(s.status == PLAYING, "still playing")
+
+
+func test_no_front_stab(t) -> void:
+	refused(t, "SLE", "r")
+
+
+func test_no_side_stab(t) -> void:
+	refused(t, "SU.E", "r")
+
+
+func test_guard_catches(t) -> void:
+	t.check(play(t, "S.LE", "r").status == DEAD, "caught")
+
+
+func test_guard_ignores_side(t) -> void:
+	t.check(play(t, "S.UE", "r").status == PLAYING, "safe beside a guard")
+
+
+func test_patrol_walks(t) -> void:
+	t.check(play(t, "r..#\nS..E", "w").enemies[0].pos == Vector2i(1, 0), "one tile on")
+
+
+func test_patrol_turns(t) -> void:
+	var s := play(t, "r#\nSE", "w")
+	t.check(s.enemies[0].pos == Vector2i(0, 0), "stays")
+	t.check(s.enemies[0].facing == Vector2i.LEFT, "faces back")
+
+
+func test_patrol_catches(t) -> void:
+	t.check(play(t, "S.l.E", "w").status == PLAYING, "steps up first")
+	t.check(play(t, "S.l.E", "ww").status == DEAD, "then attacks")
+
+
+func test_spikes_catch(t) -> void:
+	t.check(play(t, "Sx.E", "r").status == DEAD, "spikes came up")
+
+
+func test_spikes_timed(t) -> void:
+	var s := play(t, "Sx.E", "wr")
+	t.check(s.status == PLAYING and s.hero == Vector2i(1, 0), "safe on spikes that went down")
+
+
+func test_spikes_catch_enemy(t) -> void:
+	t.check(play(t, "rx..\nS..E", "w").enemies.is_empty(), "patrol walked onto spikes")
+
+
+func test_hunter_chases(t) -> void:
+	var s := play(t, "S..<E", "w")
+	t.check(s.enemies[0].pos == Vector2i(2, 0), "one tile closer")
+	t.check(s.enemies[0].mode == EnemyState.Mode.CHASING, "chasing")
+
+
+func test_hunter_catches(t) -> void:
+	t.check(play(t, "S.<E", "ww").status == DEAD, "caught")
+
+
+func test_hunter_wall(t) -> void:
+	var s := play(t, "S#<E", "w")
+	t.check(s.enemies[0].pos == Vector2i(2, 0), "stays")
+	t.check(s.enemies[0].mode == EnemyState.Mode.CALM, "calm")
+
+
+func test_hunter_view_blocked_by_enemy(t) -> void:
+	t.check(play(t, "S.U<E", "w").enemies[1].mode == EnemyState.Mode.CALM, "calm")
+
+
+func test_hunter_blind_behind(t) -> void:
+	var s := play(t, "S.>.E", "w")
+	t.check(s.enemies[0].pos == Vector2i(2, 0), "stays")
+	t.check(s.enemies[0].mode == EnemyState.Mode.CALM, "calm")
+
+
+func test_hunter_finds_again(t) -> void:
+	t.check(play(t, "S..<\n.##E", "wd").enemies[0].mode == EnemyState.Mode.LOST, "lost sight")
+	var s := play(t, "S..<\n.##E", "wdww")
+	t.check(s.enemies[0].pos == Vector2i(0, 0), "went to where it last saw the hero")
+	t.check(s.enemies[0].facing == Vector2i.DOWN, "turned to the hero")
+	t.check(s.enemies[0].mode == EnemyState.Mode.CHASING, "chasing again")
+
+
+func test_hunter_gives_up(t) -> void:
+	var s := play(t, "S..<\n.###\n..E#", "wddr")
+	t.check(s.enemies[0].pos == Vector2i(0, 0), "at the last seen tile")
+	t.check(s.enemies[0].mode == EnemyState.Mode.CALM, "gave up")
+	t.check(s.status == PLAYING, "still playing")
+
+
+func test_hunter_lured(t) -> void:
+	var s := play(t, "Sx<E", "w")
+	t.check(s.enemies.is_empty() and s.status == PLAYING, "walked onto spikes")
+
+
+func test_finished_room(t) -> void:
+	t.check(Rules.step(play(t, "SE", "r"), Vector2i.LEFT) == null, "nothing after winning")
+	t.check(Rules.step(play(t, "S.LE", "r"), Vector2i.LEFT) == null, "nothing after being caught")
+
+
+func test_input_unchanged(t) -> void:
+	var s := RoomParser.parse("S..<E")
+	var before := s.key()
+	Rules.step(s, Vector2i.RIGHT)
+	t.check(s.key() == before and s.turn == 0, "original state untouched")
