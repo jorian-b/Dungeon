@@ -349,6 +349,23 @@ func test_danger_squares(t) -> void:
 				"a warning the turn before a guard looks back, then red")
 
 
+func test_the_skull_of_an_enemy_away_from_its_post_is_orange(t) -> void:
+	var room := RoomParser.parse(".....\nS.<..\n....E")
+	var front := func(state: RoomState) -> Array:
+		var enemy := state.enemies[0]
+		var tile := enemy.pos + enemy.facing
+		return [RoomView.Mark.CAUGHT, RoomView.Mark.WARNING].filter(func(mark: RoomView.Mark) -> bool:
+			return RoomView._marks(state).has(Vector3i(tile.x, tile.y, mark)))
+	t.check(front.call(room) == [RoomView.Mark.CAUGHT], "red at its post")
+	room.enemies[0].mode = EnemyState.Mode.CHASING
+	t.check(front.call(room) == [RoomView.Mark.WARNING], "orange while it chases you")
+	room.enemies[0].mode = EnemyState.Mode.CALM
+	room.enemies[0].post = Vector2i(4, 1)
+	t.check(front.call(room) == [RoomView.Mark.WARNING], "orange on the way back to its post")
+	room.enemies[0].kind = EnemyState.Kind.PATROL
+	t.check(front.call(room) == [RoomView.Mark.CAUGHT], "a patrol is never away from its post")
+
+
 func test_undo_plays_the_move_backwards(t) -> void:
 	var game := await open(t, "S...E\n.....\nr....")
 	var view: RoomView = game.view

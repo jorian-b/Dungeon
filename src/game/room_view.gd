@@ -523,7 +523,10 @@ static func _marks(state: RoomState) -> Dictionary[Vector3i, bool]:
 	for enemy in state.enemies:
 		for tile in Rules.watched_tiles(state, enemy):
 			if tile == enemy.pos + enemy.facing and not Rules.is_dazed(state, enemy):
-				tiles[tile] = Mark.CAUGHT
+				if not Rules.is_away(enemy):
+					tiles[tile] = Mark.CAUGHT
+				elif tiles.get(tile) != Mark.CAUGHT:
+					tiles[tile] = Mark.WARNING
 			else:
 				tiles.get_or_add(tile, Mark.SEEN)
 		var danger: Variant = Rules.next_danger(state, enemy)
@@ -546,7 +549,8 @@ func _make_marker(tile: Vector2i, mark: Mark, height: float) -> MeshInstance3D:
 
 
 ## Red with a cross: you get caught here. Dashed orange: you get seen here.
-## Dashed orange with a skull: an enemy looks back here at the end of the turn, and catches you.
+## Dashed orange with a skull: an enemy looks back or turns around to here this turn,
+## or stands before you while it chases you or walks back. Move away, or it catches you.
 static func _mark_material(mark: Mark) -> ShaderMaterial:
 	if not _mark_materials.has(mark):
 		var material := ShaderMaterial.new()
