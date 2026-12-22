@@ -8,14 +8,16 @@ const WALL_COLOR := Color("4d4468")
 const EXIT_COLOR := Color("ffd24a")
 const SPIKE_COLOR := Color("d8dce6")
 const SPIKES_DOWN := -0.3
-const WATCHED_COLOR := Color(0.95, 0.25, 0.2, 0.4)
+## Red: stepping here gets you caught. Orange: stepping here gets you seen.
+const CAUGHT_COLOR := Color(0.95, 0.2, 0.2, 0.5)
+const SEEN_COLOR := Color(1.0, 0.65, 0.2, 0.35)
 
 var busy := false
 
 var _hero: PieceView
 var _enemies: Dictionary[int, PieceView] = {}
 var _spikes: Array[Node3D] = []
-var _watched := Node3D.new()
+var _watched: Node3D
 var _pieces := Node3D.new()
 var _size: Vector2i
 var _tween: Tween
@@ -77,7 +79,7 @@ func animate_to(state: RoomState) -> void:
 		_tween.tween_callback(piece.set_mark.bind(enemy)).set_delay(STEP_TIME * 2)
 	for id: int in _enemies.keys():
 		if not left.has(id):
-			_remove_enemy(_enemies[id])
+			_beat_enemy(_enemies[id], state.beaten[id], state.hero)
 			_enemies.erase(id)
 	for spike in _spikes:
 		var height := 0.0 if state.spikes_up() else SPIKES_DOWN
@@ -94,6 +96,15 @@ func _finish(state: RoomState) -> void:
 		_hero.knock_out()
 	_show_watched(state)
 	busy = false
+
+
+## A backstabbed enemy drops as the hero arrives. One on spikes walks onto them first.
+func _beat_enemy(piece: PieceView, tile: Vector2i, hero: Vector2i) -> void:
+	if tile == hero:
+		_remove_enemy(piece)
+		return
+	_tween.tween_property(piece, "position", _to_world(tile), STEP_TIME).set_delay(STEP_TIME)
+	_tween.tween_callback(_remove_enemy.bind(piece)).set_delay(STEP_TIME * 2)
 
 
 func _remove_enemy(piece: PieceView) -> void:
@@ -153,11 +164,14 @@ func _show_watched(state: RoomState) -> void:
 	var tiles := {}
 	for enemy in state.enemies:
 		for tile in Rules.watched_tiles(state, enemy):
-			tiles[tile] = true
+			if tile == enemy.pos + enemy.facing:
+				tiles[tile] = CAUGHT_COLOR
+			else:
+				tiles.get_or_add(tile, SEEN_COLOR)
 	for tile: Vector2i in tiles:
 		var mesh := PlaneMesh.new()
 		mesh.size = Vector2(0.9, 0.9)
-		var material := PieceView.matte(WATCHED_COLOR)
+		var material := PieceView.matte(tiles[tile])
 		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		var marker := MeshInstance3D.new()
 		marker.mesh = mesh

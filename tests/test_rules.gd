@@ -157,3 +157,14 @@ func test_watched_tiles(t) -> void:
 		"hunter: up to the wall")
 	var edge := RoomParser.parse("LSE")
 	t.check(Rules.watched_tiles(edge, edge.enemies[0]).is_empty(), "nothing past the edge")
+
+
+func test_exit_is_never_watched(t) -> void:
+	var room := RoomParser.parse("S.RE")
+	t.check(Rules.watched_tiles(room, room.enemies[0]).is_empty(), "reaching the exit always wins")
+
+
+func test_reports_where_enemies_were_beaten(t) -> void:
+	t.check(play(t, "Sx<E", "w").get("beaten") == {0: Vector2i(1, 0)}, "on the spikes")
+	t.check(play(t, "SR.E", "r").get("beaten") == {0: Vector2i(1, 0)}, "where it was stabbed")
+	t.check(play(t, "SR.E", "rw").get("beaten") == {}, "only for that turn")

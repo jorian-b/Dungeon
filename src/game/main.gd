@@ -105,7 +105,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_press_start = event.position
 		elif _pressing:
 			_pressing = false
-			_release(event.position)
+			if not event.canceled:
+				_release(event.position)
 	elif event is InputEventKey and event.pressed and not event.echo:
 		if KEYS.has(event.keycode):
 			act(KEYS[event.keycode])

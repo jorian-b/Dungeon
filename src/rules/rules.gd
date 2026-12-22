@@ -25,12 +25,14 @@ static func step(state: RoomState, action: Vector2i) -> RoomState:
 	return next
 
 
-## The tiles an enemy is a danger to right now, so the game can show them.
+## The tiles an enemy is watching, nearest first, so the game can show them.
+## Leaves out the exit, because reaching it always wins.
 static func watched_tiles(room: RoomState, enemy: EnemyState) -> Array[Vector2i]:
 	var tiles: Array[Vector2i] = []
 	var pos := enemy.pos + enemy.facing
 	while not _is_wall(room, pos) and _enemy_at(room, pos) == null:
-		tiles.append(pos)
+		if pos != room.exit:
+			tiles.append(pos)
 		if enemy.kind != EnemyState.Kind.HUNTER:
 			break
 		pos += enemy.facing
@@ -46,6 +48,7 @@ static func _move_hero(room: RoomState, direction: Vector2i) -> bool:
 		if enemy.facing != direction:
 			return false
 		room.enemies.erase(enemy)
+		room.beaten[enemy.id] = enemy.pos
 	room.hero = to
 	return true
 
@@ -105,8 +108,10 @@ static func _sees_hero(room: RoomState, enemy: EnemyState, direction: Vector2i) 
 
 
 static func _trigger_spikes(room: RoomState) -> void:
-	room.enemies = room.enemies.filter(
-		func(enemy: EnemyState) -> bool: return not room.spikes.has(enemy.pos))
+	for enemy: EnemyState in room.enemies.duplicate():
+		if room.spikes.has(enemy.pos):
+			room.enemies.erase(enemy)
+			room.beaten[enemy.id] = enemy.pos
 	if room.spikes.has(room.hero):
 		room.status = RoomState.Status.DEAD
 

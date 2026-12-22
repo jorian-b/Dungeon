@@ -1,12 +1,24 @@
 extends SceneTree
 ## Runs every test_* method in tests/test_*.gd. Exits 1 if anything failed.
 
+## Notices script errors, so a test that crashes halfway counts as failed.
+class CrashCounter extends Logger:
+	var count := 0
+
+	func _log_error(_function: String, _file: String, _line: int, _code: String, _rationale: String,
+			_editor_notify: bool, error_type: int, _backtraces: Array[ScriptBacktrace]) -> void:
+		if error_type == ERROR_TYPE_SCRIPT:
+			count += 1
+
+
+var _crashes := CrashCounter.new()
 var _passed := 0
 var _failed := 0
 var _current := ""
 
 
 func _initialize() -> void:
+	OS.add_logger(_crashes)
 	var files := Array(DirAccess.get_files_at("res://tests"))
 	files.sort()
 	for file: String in files:
@@ -28,9 +40,11 @@ func _run_file(path: String) -> void:
 			continue
 		_current = "%s:%s" % [path.get_file(), method.name]
 		var before := _passed + _failed
+		var crashes_before := _crashes.count
 		await suite.call(method.name, self)
-		if _passed + _failed == before:
-			check(false, "made no checks (did it crash?)")
+		check(_crashes.count == crashes_before, "script error, see above")
+		if _passed + _failed == before + 1:
+			check(false, "made no checks")
 
 
 func check(condition: bool, message: String) -> void:

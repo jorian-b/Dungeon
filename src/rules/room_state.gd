@@ -11,6 +11,8 @@ var spikes: Dictionary = {}
 var exit: Vector2i
 var hero: Vector2i
 var enemies: Array[EnemyState] = []
+## Enemies beaten in the last turn: id to the tile where it happened.
+var beaten: Dictionary = {}
 var turn: int = 0
 var status: Status = Status.PLAYING
 
@@ -19,6 +21,7 @@ func spikes_up() -> bool:
 	return turn % 2 == 1
 
 
+## Leaves out `beaten`, which only describes the turn that led here.
 func copy() -> RoomState:
 	var other := RoomState.new()
 	other.size = size

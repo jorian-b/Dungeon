@@ -90,3 +90,33 @@ func test_retry_after_being_caught(t) -> void:
 	t.check(game.session.state.status == RoomState.Status.PLAYING, "playing again")
 	t.check(not game.big_retry_button.is_visible_in_tree(), "retry is gone")
 	game.free()
+
+
+func test_cancelled_touch_does_nothing(t) -> void:
+	var game := await open(t)
+	game.start_room(RoomParser.parse("S...E"))
+	for pressed in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = pressed
+		event.canceled = not pressed
+		event.position = Vector2(300, 500) if pressed else Vector2(450, 510)
+		t.root.push_input(event, true)
+	t.check(game.session.state.turn == 0, "no turn used")
+	await settle(t, game)
+	game.free()
+
+
+func test_lured_enemy_reaches_the_spikes(t) -> void:
+	var game := await open(t)
+	game.start_room(RoomParser.parse("Sx<E"))
+	var piece: Node3D = game.view._enemies[0]
+	var spikes: Vector3 = game.view._to_world(Vector2i(1, 0))
+	game.act(Rules.WAIT)
+	await settle(t, game)
+	t.check(piece.position.is_equal_approx(spikes), "beaten on the spikes, not before them")
+	game.free()
+
+
+func test_android_back_does_not_quit(t) -> void:
+	t.check(not ProjectSettings.get_setting("application/config/quit_on_go_back"), "keeps playing")

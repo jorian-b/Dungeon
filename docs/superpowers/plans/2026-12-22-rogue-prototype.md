@@ -194,7 +194,7 @@ For rooms 03 to 06, also check that the shortest solution is longer than it woul
 Needs the user's OK first, because it installs software: the Android SDK, a Java JDK and Godot's 4.8 export templates. The user also turns on USB debugging on the phone.
 
 - [ ] **Step 1:** Check which of these are already present. Ask before downloading the rest, giving source and size.
-- [ ] **Step 2:** Add an Android debug preset, package `com.example.dungeon`, arm64, no extra permissions.
+- [ ] **Step 2:** Add an Android debug preset, package `com.example.dungeon`, arm64, no extra permissions, with `include_filter="rooms/*.txt"`. Without that filter the rooms are left out of the app.
 - [ ] **Step 3:** Run `& $godot --headless --path . --export-debug "Android" build/dungeon.apk`. Expected: the file exists and there are no errors.
 - [ ] **Step 4:** Install with `adb install -r build/dungeon.apk`. Check on the phone: swipes feel right, buttons are easy to reach, and nothing sits under the camera cutout.
 - [ ] **Step 5:** Commit: `add android export`.
