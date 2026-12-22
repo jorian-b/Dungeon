@@ -100,8 +100,6 @@ func test_the_hero_walks_in_down_the_stairs(t) -> void:
 	var home: Vector3 = view._to_world(game.session.state.hero)
 	t.check(view.is_entering() and not view.busy, "walking in, without holding up the game")
 	t.check(view._hero.position.z > home.z + 1.0 and view._hero.position.y > 0.4, "from the top of the stairs")
-	t.check(view.hero_screen_position() == view._camera.unproject_position(home + Vector3(0, 0.4, 0)),
-		"a tap on its tile already counts as a tap on the hero")
 	var until := Time.get_ticks_msec() + 2000
 	while view.is_entering() and Time.get_ticks_msec() < until:
 		await t.process_frame

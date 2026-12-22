@@ -211,14 +211,14 @@ func _show_message(text: String) -> void:
 	_message.text = text
 
 
-## A tap next to the options resets. A swipe does not, because that is a move that came too late.
+## A tap next to the options takes back the last move. A swipe does not, because that is a move that came too late.
 func _tap_outside(event: InputEvent) -> void:
 	if not event is InputEventMouseButton or event.button_index != MOUSE_BUTTON_LEFT:
 		return
 	if event.pressed:
 		_press_start = event.position
 	elif not event.canceled and SwipeInput.classify(_press_start, event.position) == Vector2i.ZERO:
-		retry()
+		undo()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -237,7 +237,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_hover(event.position)
 	elif event is InputEventKey and event.pressed and not event.echo and not menu.visible:
 		if fallen.visible and event.keycode == KEY_SPACE:
-			retry()
+			undo()
 		elif KEYS.has(event.keycode):
 			_use_direction(KEYS[event.keycode])
 		elif event.keycode == KEY_1 and not shadow_button.disabled:
@@ -261,9 +261,7 @@ func _release(at: Vector2) -> void:
 	var direction := SwipeInput.classify(_press_start, at)
 	if direction != Vector2i.ZERO:
 		_use_direction(direction)
-	elif _aiming != HeroAction.Kind.MOVE:
-		return
-	elif at.distance_to(view.hero_screen_position()) < TAP_RADIUS:
+	elif _aiming == HeroAction.Kind.MOVE:
 		act(Rules.WAIT)
 
 

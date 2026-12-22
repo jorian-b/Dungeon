@@ -42,7 +42,7 @@ The reference is **Snakebird**: small hand-made rooms where you plan every move,
 4. Traps trigger last, and hurt enemies as well as the hero.
 
 - One hit kills, for heroes and enemies alike. There is no health. The knight's front block is the only exception. (Decided)
-- Nobody visibly dies: a hero who is hit gets crosses for eyes, and the game fades behind an Undo and a Reset button in the middle of the screen. Tapping next to them, or the space bar, also resets. "Kill" and "die" in this document mean this knockout. (Decided; doing the same for enemies is proposed)
+- Nobody visibly dies: a hero who is hit gets crosses for eyes, and the game fades behind an Undo and a Reset button in the middle of the screen. Tapping next to them, or the space bar, is also an undo. "Kill" and "die" in this document mean this knockout. (Decided; doing the same for enemies is proposed)
 - Swiping into a wall does nothing and does not use a turn.
 - Everything is predictable: the same moves always give the same result.
 - Restart is instant, and undo steps back one turn at a time, including after death.
@@ -52,7 +52,7 @@ The reference is **Snakebird**: small hand-made rooms where you plan every move,
 | Action | Input |
 |---|---|
 | Move, or attack the next tile | Swipe |
-| Wait a turn | Tap the hero |
+| Wait a turn | Tap anywhere |
 | Shadow step (later) | Press its button, then tap an enemy |
 | Distract (later) | Press its button, then swipe the direction |
 | Fireball (later) | Press its button, then tap a tile |
@@ -81,7 +81,7 @@ Each level gives you one hero. Later levels add shrine tiles where you swap to a
 | Ability | What it does | Details (Proposed) |
 |---|---|---|
 | Shadow step | Puts the rogue right behind an enemy | Works on any enemy in the room if the tile behind it is free and has no raised spikes. Does not use a turn, so the rogue can backstab straight away. |
-| Distract | Makes every enemy look in one direction | You choose the direction. Uses a turn. **Decided:** enemies stand still and count down: "!!!", "!", "...", one turn each. Then they look back the way they did before, and a hunter has forgotten you. While the mark shows they can't knock you out, and their square is orange. If you stand where one looks back to, it strikes at once, so that square turns red one turn ahead. Stepping on the orange square doesn't catch you, but it spots you and starts chasing. On the red square of an enemy that isn't distracted, you lose at once. |
+| Distract | Makes every enemy look in one direction | You choose the direction. Uses a turn. **Decided:** enemies stand still and count down: "!!!", "!", "...", one turn each. Then they look back the way they did before, and a hunter has forgotten you. While the mark shows they can't knock you out, and their square is orange. If you stand where one looks back to, it strikes at once, so one turn ahead that square turns dashed orange with a skull. Stepping on the orange square doesn't catch you, but it spots you and starts chasing. On the red square of an enemy that isn't distracted, you lose at once. |
 | Fireball | Explodes over 3 by 3 tiles | Aimed at a tile in a clear straight line. Uses a turn. Kills everything in the blast, including the mage if too close. |
 
 **Proposed:** each room gives a fixed number of uses per ability, shown on its button. Without a limit, shadow step and fireball would solve every room.
@@ -220,7 +220,7 @@ Proposed:
 **Decided:** the torchlit crypt (mood B in `docs/art/concept.png`): soft, rounded shapes, cool stone and warm torches. The exit is a stone arch with a black doorway that the hero walks into.
 
 - Enemies are skeletons, told apart by shape as well as colour: guard with helmet, shield and spear; patrol with feathered cap, sword and lantern; hunter with horns and an axe.
-- Floor markings differ in pattern as well as colour: red with a skull is caught, dashed orange is spotted, plain green is where shadow step lands.
+- Floor markings differ in pattern as well as colour: red with a skull is caught, dashed orange is spotted, dashed orange with a skull is caught at the end of this turn, plain green is where shadow step lands.
 - Undo is a return arrow at the top left, as in Snakebird. Reset is behind the settings cog at the top right.
 - The room is alive while you think: everyone breathes and blinks, the patrol's lantern swings, dust drifts and the torches flicker. Standing still never turns a body, because facing is part of the puzzle. Only a hunter that lost you looks around, and only with its head.
 - Small creatures live in the walls: mice peek out of crevices and hide when someone stands in front, beetles walk the walls, a spider hangs from the back wall. They never come onto the floor, so nothing there can be taken for a piece.

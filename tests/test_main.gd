@@ -123,16 +123,34 @@ func test_aiming_while_moving(t) -> void:
 	game.free()
 
 
-func test_tap_waits_only_on_hero(t) -> void:
+func test_a_tap_anywhere_waits(t) -> void:
 	var game := await open(t)
 	game.start_room(RoomParser.parse("S...E"))
 	await t.process_frame
-	var hero: Vector2 = game.view.hero_screen_position()
-	drag(t, hero + Vector2(400, 0), hero + Vector2(405, 3))
-	t.check(game.session.state.turn == 0, "tap elsewhere does nothing")
-	drag(t, hero, hero + Vector2(8, 5))
-	t.check(game.session.state.turn == 1, "tap on the hero waits")
-	await settle(t, game)
+	var turn := 0
+	for at: Vector2 in [Vector2(540, 960), Vector2(150, 1500), Vector2(900, 500)]:
+		drag(t, at, at + Vector2(8, 5))
+		turn += 1
+		t.check(game.session.state.turn == turn, "waits after a tap at %s" % at)
+		await settle(t, game)
+	t.check(game.session.state.hero == Vector2i(0, 0), "without moving")
+	game.free()
+
+
+func test_a_tap_on_a_button_does_not_wait(t) -> void:
+	var game := await open(t)
+	game.start_room(RoomParser.parse("S.L.E\n\ndistract 1"))
+	await t.process_frame
+	await t.process_frame
+	tap(t, center_of(game.distract_button))
+	tap(t, Vector2(150, 1500))
+	t.check(game.session.state.turn == 0, "not while choosing where to distract them")
+	tap(t, center_of(game.distract_button))
+	await game.perform(HeroAction.distract(Vector2i.UP))
+	t.check(game.distract_button.disabled, "used up")
+	var turn: int = game.session.state.turn
+	tap(t, center_of(game.distract_button))
+	t.check(game.session.state.turn == turn, "nor on a button that is used up")
 	game.free()
 
 
@@ -186,23 +204,23 @@ func test_undo_and_reset_in_the_middle_after_being_caught(t) -> void:
 	game.free()
 
 
-func test_tapping_outside_resets(t) -> void:
+func test_tapping_outside_undoes(t) -> void:
 	var game := await open_caught(t)
 	drag(t, Vector2(300, 1700), Vector2(500, 1700))
 	t.check(game.session.state.status == RoomState.Status.DEAD, "a swipe does not")
 	tap(t, Vector2(300, 1700))
-	t.check(game.session.state.hero == Vector2i(0, 0), "a tap does")
+	t.check(game.session.state.hero == Vector2i(1, 0), "a tap takes back one move")
 	t.check(not game.fallen.visible, "playing again")
 	game.free()
 
 
-func test_space_resets_after_being_caught(t) -> void:
+func test_space_undoes_after_being_caught(t) -> void:
 	var game := await open_caught(t)
 	press_key(t, KEY_SPACE)
-	t.check(game.session.state.hero == Vector2i(0, 0), "back to the start")
-	t.check(game.session.state.turn == 0, "without waiting a turn")
+	t.check(game.session.state.hero == Vector2i(1, 0), "takes back one move")
+	var turn: int = game.session.state.turn
 	press_key(t, KEY_SPACE)
-	t.check(game.session.state.turn == 1, "and then it waits again")
+	t.check(game.session.state.turn == turn + 1, "and then it waits again")
 	await settle(t, game)
 	game.free()
 
@@ -389,13 +407,18 @@ func test_a_distraction_shows_how_long_it_lasts(t) -> void:
 	game.free()
 
 
-func test_the_square_an_enemy_turns_back_to_is_red(t) -> void:
+func test_the_square_an_enemy_turns_back_to_has_a_warning(t) -> void:
 	var s := Rules.perform(RoomParser.parse("S....\n...LE\n\ndistract 1"), HeroAction.distract(Vector2i.UP))
-	var red := Vector3i(2, 1, RoomView.Mark.CAUGHT)
+	var warning := Vector3i(2, 1, RoomView.Mark.WARNING)
 	s = Rules.step(s, Rules.WAIT)
-	t.check(not RoomView._marks(s).has(red), "not yet")
+	t.check(not RoomView._marks(s).has(warning), "not yet")
 	s = Rules.step(s, Rules.WAIT)
-	t.check(RoomView._marks(s).has(red), "one turn ahead")
+	t.check(RoomView._marks(s).has(warning), "one turn ahead")
+	t.check(not RoomView._marks(s).has(Vector3i(2, 1, RoomView.Mark.CAUGHT)), "not red yet")
+	var look := RoomView._mark_material(RoomView.Mark.WARNING)
+	t.check(look.get_shader_parameter("skull") and look.get_shader_parameter("dashed"), "dotted, with a skull")
+	s = Rules.step(s, Rules.WAIT)
+	t.check(RoomView._marks(s).has(Vector3i(2, 1, RoomView.Mark.CAUGHT)), "red once it looks there")
 
 
 func test_markings_stay_while_nothing_changes(t) -> void:

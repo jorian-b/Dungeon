@@ -72,7 +72,11 @@ func test_room_06_everything(t) -> void:
 	for enemy in room.enemies:
 		var easier := room.copy()
 		easier.enemies = easier.enemies.filter(func(e: EnemyState) -> bool: return e.id != enemy.id)
-		t.check(Solver.solve(easier).size() < Solver.solve(room).size(), "enemy %d is in the way" % enemy.id)
+		var saved := Solver.solve(room).size() - Solver.solve(easier).size()
+		if enemy.kind == HUNTER:
+			t.check(saved > 0, "the hunter is in the way")
+		else:
+			t.check(saved == 0, "the patrol leaves the shortest path alone")
 	check_danger_matters(t, room)
 	t.check(Solver.can_get_stuck(room), "a bad plan can doom you")
 
