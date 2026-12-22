@@ -3,8 +3,8 @@ extends RefCounted
 ## Everyone you can play. This is the only place a character is listed: the game, the character
 ## screen, room files ("hero two_tiles") and the room generator (hero=two_tiles) all read it.
 ## "traits" are fields of RoomState. What a character leaves out stays as it is for the others.
-## "abilities" can each be used once a room. "rooms" are the ones they play, in order,
-## and "next" is who is suggested after the last one.
+## "abilities" can each be used once a room. "rooms" are the ones made
+## for them, though anyone can play any room, and "next" is who is suggested after the last one.
 
 const ALL: Dictionary[String, Dictionary] = {
 	"novice": {
@@ -46,11 +46,3 @@ static func enter(room: RoomState, hero_id: String) -> void:
 static func equip(room: RoomState, hero_id: String) -> void:
 	room.distracts = int("distract" in ALL[hero_id].abilities)
 	room.shadow_steps = int("shadow_step" in ALL[hero_id].abilities)
-
-
-## The first character who plays this room.
-static func who_plays(number: int) -> String:
-	for id in ALL:
-		if number in ALL[id].rooms:
-			return id
-	return "rogue"

@@ -24,6 +24,8 @@ var session: RoomSession
 ## Which way the hero looked before each move, for undo.
 var _facings: Array[Vector2i] = []
 var room_buttons: Array[Button] = []
+## Whether choosing a character leaves you in the room you are in.
+var _keep_room := false
 ## The abilities that still have to be explained before the room starts.
 var _cards: Array[String] = []
 var _room_number := 1
@@ -73,7 +75,7 @@ func _ready() -> void:
 	settings_button.pressed.connect(menu.show)
 	%CloseMenu.pressed.connect(menu.hide)
 	retry_button.pressed.connect(retry)
-	hero_button.pressed.connect(_open_heroes)
+	hero_button.pressed.connect(_switch_hero)
 	heroes.picked.connect(choose_hero)
 	heroes.asked.connect(_explain)
 	big_undo_button.pressed.connect(undo)
@@ -81,7 +83,7 @@ func _ready() -> void:
 	fallen.gui_input.connect(_tap_outside)
 	shadow_button.pressed.connect(toggle_aim.bind(HeroAction.Kind.SHADOW_STEP))
 	distract_button.pressed.connect(toggle_aim.bind(HeroAction.Kind.DISTRACT))
-	play_again_button.pressed.connect(load_room.bind(1))
+	play_again_button.pressed.connect(func() -> void: load_room(Heroes.ALL[_hero_id].rooms[0]))
 	%CloseLearned.pressed.connect(_next_card)
 	cues.view = view
 	cues.buttons = {
@@ -142,8 +144,6 @@ func load_room(number: int) -> void:
 		_show_message("Room %d is broken" % number)
 		return
 	_room_number = number
-	if not number in Heroes.ALL[_hero_id].rooms:
-		_hero_id = Heroes.who_plays(number)
 	Heroes.equip(room, _hero_id)
 	for i in room_buttons.size():
 		room_buttons[i].set_pressed_no_signal(i == number - 1)
@@ -154,14 +154,15 @@ func load_room(number: int) -> void:
 ## Starts the room with everything around it: its lesson and the walk down the stairs.
 func _begin(room: RoomState) -> void:
 	start_room(room)
-	# The lessons are for whoever moves one tile at a time.
-	var lessons: bool = Heroes.ALL[_hero_id].traits.is_empty()
+	# The lessons are for whoever moves one tile at a time, in the rooms made for them.
+	var hero := Heroes.ALL[_hero_id]
+	var lessons: bool = hero.traits.is_empty() and _room_number in hero.rooms
 	if lessons and Tutorial.teaches(_room_number):
 		_tutorial = Tutorial.new(_room_number)
 		_show_cue()
 	_cards.clear()
-	if lessons and _room_number == Heroes.ALL[_hero_id].rooms[0]:
-		_cards.append_array(Heroes.ALL[_hero_id].abilities)
+	if lessons and _room_number == hero.rooms[0]:
+		_cards.append_array(hero.abilities)
 	_next_card()
 	view.enter(room)
 
@@ -222,20 +223,21 @@ func perform(action: HeroAction) -> void:
 			retry_button.disabled = true
 			var rooms: Array = Heroes.ALL[_hero_id].rooms
 			var next_hero: String = Heroes.ALL[_hero_id].next
+			var finished: bool = _room_number == rooms.back() and next_hero != ""
 			# A room without a number has nothing after it.
-			if not _room_number in rooms or (_room_number == rooms.back() and next_hero == ""):
+			if _room_number < 1 or (_room_number == ROOM_COUNT and not finished):
 				_show_message("All rooms done")
 				play_again_button.show()
 				return
 			await get_tree().create_timer(0.6).timeout
 			if _shown != showing:
 				return
-			if _room_number == rooms.back():
+			if finished:
 				Progress.set_tutorial_done(true)
 				hero_button.show()
 				_open_heroes(next_hero)
 			else:
-				load_room(rooms[rooms.find(_room_number) + 1])
+				load_room(_room_number + 1)
 
 
 ## Picks an ability to aim, or cancels it when it was already picked.
@@ -337,21 +339,27 @@ func retry() -> void:
 		_refresh()
 
 
+## From the settings: someone else, in the same room.
+func _switch_hero() -> void:
+	_open_heroes()
+	_keep_room = true
+
+
 func _open_heroes(chosen := _hero_id) -> void:
+	_keep_room = false
 	menu.hide()
 	heroes.open(chosen)
 
 
-## Starts the room again, or the first room of this character if it does not play this one. Goes on
-## where you were if you are halfway and kept the same character.
+## Goes to the first room made for this character, or starts the same room again if you came from
+## the settings. Goes on where you were if you are halfway and kept the same character.
 func choose_hero(hero_id: String) -> void:
 	var playing := session != null and session.state.status == RoomState.Status.PLAYING
 	if playing and hero_id == _hero_id and session.state.turn > 0:
 		return
 	_hero_id = hero_id
-	var rooms: Array = Heroes.ALL[hero_id].rooms
-	if not playing or not _room_number in rooms:
-		load_room(rooms[0])
+	if not playing or not _keep_room:
+		load_room(Heroes.ALL[hero_id].rooms[0])
 		return
 	session.restart()
 	var room := session.state.copy()

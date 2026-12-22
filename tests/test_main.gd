@@ -258,13 +258,30 @@ func test_every_character_has_its_own_abilities_and_rooms(t) -> void:
 		var state: RoomState = game.session.state
 		t.check(game._title.text == "Room %d" % case[1], "%s starts in room %d" % [case[0], case[1]])
 		t.check(state.distracts == case[2] and state.shadow_steps == case[3], "with the right abilities")
-	for number in range(1, game.ROOM_COUNT + 1):
-		t.check(number in Heroes.ALL[Heroes.who_plays(number)].rooms, "room %d is in the list of a character" % number)
+	game.free()
+
+
+func test_any_character_can_play_any_room(t) -> void:
+	var game := await open(t)
+	for id in Heroes.ALL:
+		game.choose_hero(id)
+		for number in range(1, game.ROOM_COUNT + 1):
+			game.room_buttons[number - 1].pressed.emit()
+			var state: RoomState = game.session.state
+			var kit := RoomState.new()
+			Heroes.equip(kit, id)
+			t.check(game._hero_id == id and state.hero_id == id, "still %s in room %d" % [id, number])
+			t.check(state.distracts == kit.distracts and state.shadow_steps == kit.shadow_steps, "with the same abilities")
 	game.load_room(9)
-	t.check(game._hero_id == "trickster", "picking a room also picks who it is for")
-	game.choose_hero("two_tiles")
-	t.check(game._title.text == "Room 9" and game.session.state.shadow_steps == 1, "he plays them all, with both")
-	t.check(not game.learned.visible, "and nothing is new to him")
+	game.hero_button.pressed.emit()
+	game.heroes.squares[0].pressed.emit()
+	game.heroes.pick()
+	t.check(game._title.text == "Room 9" and game._hero_id == "novice", "another character, the same room")
+	game.load_room(7)
+	t.check(not game.learned.visible and game._tutorial == null, "no lesson about what he can't do")
+	game.start_room(RoomParser.parse("SE"))
+	await game.act(Vector2i.RIGHT)
+	t.check(game._title.text == "Room 8" and game._hero_id == "novice", "and on to the next room")
 	game.free()
 
 
@@ -514,8 +531,14 @@ func fade_in(t, game: Node) -> void:
 
 
 ## Opens a numbered room the way the game does, tutorial included.
+## Whose lessons are in this room.
+func who_learns(number: int) -> String:
+	return Heroes.ALL.keys().filter(func(id: String) -> bool: return number in Heroes.ALL[id].rooms)[0]
+
+
 func open_room(t, number: int) -> Node:
 	var game := await open(t)
+	game._hero_id = who_learns(number)
 	game.load_room(number)
 	await settle(t, game)
 	return game
@@ -566,6 +589,7 @@ func test_the_tutorial_makes_you_wait_once(t) -> void:
 func test_a_new_ability_gets_its_own_screen(t) -> void:
 	var game := await open_room(t, 1)
 	t.check(not game.learned.visible, "not in room 1")
+	game._hero_id = who_learns(7)
 	game.load_room(7)
 	await settle(t, game)
 	t.check(game.learned.is_visible_in_tree() and game.get_node("%LearnedName").text == "Distract", "distract in room 7")
@@ -583,6 +607,7 @@ func test_a_new_ability_gets_its_own_screen(t) -> void:
 	t.check(game.cues.cue().point == Tutorial.Point.BUTTON, "it is pointed out where the guards block the way")
 	tap(t, center_of(game.distract_button))
 	t.check(game.cues.cue().point == Tutorial.Point.NOTHING, "which goes away once it is pressed")
+	game._hero_id = who_learns(11)
 	game.load_room(11)
 	await t.process_frame
 	tap(t, center_of(game.get_node("%CloseLearned")))
