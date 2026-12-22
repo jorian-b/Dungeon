@@ -3,7 +3,7 @@ extends SceneTree
 ##
 ## godot --headless --path . -s tools/make_rooms.gd -- place=14 needs="lure,spike trap" seconds=60
 ##
-## place    which room number it is for. Sets the abilities, and what the player has learned by then.
+## place    which room number it is for. Sets the abilities, if the character has them, and what the player has learned by then.
 ## needs    principles from RoomCheck.PRINCIPLES that you must not be able to do without. Optional.
 ## seconds  how long to look
 ## count    how many rooms to show at most
@@ -312,9 +312,10 @@ func _kit() -> String:
 		kit += "\nhero " + hero
 	if hard:
 		return kit + "\n" if hero != "rogue" else kit
-	if place >= RoomCheck.TAUGHT_IN["shadow step"]:
+	var own: Array = Heroes.ALL[hero].abilities
+	if place >= RoomCheck.TAUGHT_IN["shadow step"] and "shadow_step" in own:
 		kit += "\nshadow_step 1"
-	if place >= RoomCheck.TAUGHT_IN["distract"]:
+	if place >= RoomCheck.TAUGHT_IN["distract"] and "distract" in own:
 		kit += "\ndistract 1"
 	return kit + "\n"
 
@@ -365,7 +366,7 @@ func _judge(grid: String, least := -INF) -> Dictionary:
 		faults += 10.0
 	faults += 4.0 * maxf(0.0, log(float(whole.count) / MOST_SOLUTIONS))
 	faults += 5.0 * maxf(0.0, log(float(least_situations) / whole.states))
-	if place >= RoomCheck.TAUGHT_IN["distract"] and not hard:
+	if room.distracts > 0:
 		faults += 3.0 * maxi(0, LEAST_OPENING - pace.opening)
 	if -faults < least:
 		return bad

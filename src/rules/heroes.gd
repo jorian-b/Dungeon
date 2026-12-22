@@ -24,7 +24,7 @@ const ALL: Dictionary[String, Dictionary] = {
 	},
 	# No name or look yet. No rooms of its own yet either, so it tries everyone's.
 	"two_tiles": {
-		"name": "No name yet", "badge": "x2", "traits": {"stride": 2}, "abilities": ["distract", "shadow_step"],
+		"name": "No name yet", "badge": "x2", "traits": {"stride": 2}, "abilities": [],
 		"rooms": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "next": "",
 		"text": "Moves two tiles at once, or one if a wall is in the way. Dashes straight through enemies from behind.",
 	},
