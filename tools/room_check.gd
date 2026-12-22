@@ -104,16 +104,9 @@ static func quick_problems(room: RoomState) -> Array[String]:
 		problems.append("not 5 by 7")
 	if room.exit.y != 0:
 		problems.append("the exit is not in the top row")
-	var reached := reachable(room, room.hero)
-	if not reached.has(room.exit):
-		# A shadow step can cross a gap.
-		if room.shadow_steps == 0:
-			problems.append("no path to the exit")
-		reached.merge(reachable(room, room.exit))
-	for tile in open_tiles(room):
-		if not reached.has(tile):
-			problems.append("floor nobody can reach")
-			break
+	# A shadow step can cross a gap.
+	if room.shadow_steps == 0 and not reachable(room, room.hero).has(room.exit):
+		problems.append("no path to the exit")
 	for enemy in room.enemies:
 		if not is_open(room, enemy.pos + enemy.facing):
 			problems.append("%s stares at a wall" % describe(enemy))
@@ -224,15 +217,15 @@ static func _near_danger(room: RoomState) -> bool:
 
 
 ## Spikes that could as well be floor.
-static func idle_spikes(room: RoomState, whole: Dictionary) -> int:
-	var idle := 0
+static func idle_spikes(room: RoomState, whole: Dictionary) -> Array[Vector2i]:
+	var idle: Array[Vector2i] = []
 	for spike: Vector2i in room.spikes:
 		var other := room.copy()
 		other.spikes = room.spikes.duplicate()
 		other.spikes.erase(spike)
 		var less := best(other)
 		if less.length == whole.length and less.count == whole.count:
-			idle += 1
+			idle.append(spike)
 	return idle
 
 

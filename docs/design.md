@@ -179,7 +179,7 @@ Checked on 2026-12-22, all rooms ("moves" is the shortest solution):
 | 11 | 9 | Hunter (5, 1) | Stands in the corner and watches the whole path up the right side | The path is free once you are past the patrol |
 | 11 | 9 | Patrol (4, 7) | Walks the bottom row, so you can't follow the path | Can also be won with distract alone, in 24 moves |
 | 12 | 7 | Guard (3, 4) | The only way across: shadow step behind it | Can't be solved |
-| 12 | 7 | Guard (1, 6) | Watches the way right | 6 moves |
+| 12 | 7 | Guard (1, 6) | Watches the way right. You never need that square, but the guard stays on purpose: it teaches you something | 6 moves |
 | 12 | 7 | Guard (3, 7) | Watches the way right from the start | Six shortest solutions instead of three |
 | 13 | 6 | Guard (4, 4) | The way over the double spikes | Can't be solved |
 | 14 | 12 | Guard (5, 5) | The way over the double spikes, once lured | Can't be solved |
