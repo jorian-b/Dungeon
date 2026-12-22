@@ -25,8 +25,8 @@ var session: RoomSession
 var _facings: Array[Vector2i] = []
 var room_buttons: Array[Button] = []
 var _room_number := 1
-## How many tiles the chosen character moves at once.
-var _stride := 1
+## The chosen character, from Heroes.
+var _hero_id := "rogue"
 var _pressing := false
 var _press_start: Vector2
 ## Until this moment (in ms) a tap still means undo, for whoever keeps tapping the big undo button.
@@ -146,7 +146,7 @@ func load_room(number: int) -> void:
 func _begin(room: RoomState) -> void:
 	start_room(room)
 	# The lessons are about the rogue.
-	if Tutorial.teaches(_room_number) and _stride == 1:
+	if Tutorial.teaches(_room_number) and _hero_id == "rogue":
 		_tutorial = Tutorial.new(_room_number)
 		_show_cue()
 	_show_learned(_room_number)
@@ -154,7 +154,7 @@ func _begin(room: RoomState) -> void:
 
 
 func start_room(room: RoomState) -> void:
-	room.stride = _stride
+	Heroes.enter(room, _hero_id)
 	session = RoomSession.new(room)
 	_tutorial = null
 	_facings.clear()
@@ -308,14 +308,14 @@ func retry() -> void:
 
 func _open_heroes() -> void:
 	menu.hide()
-	heroes.open(_stride)
+	heroes.open(_hero_id)
 
 
 ## Starts the room again, unless you are halfway and kept the same character.
-func choose_hero(stride: int) -> void:
-	if session == null or (stride == _stride and session.state.turn > 0):
+func choose_hero(hero_id: String) -> void:
+	if session == null or (hero_id == _hero_id and session.state.turn > 0):
 		return
-	_stride = stride
+	_hero_id = hero_id
 	session.restart()
 	_begin(session.state.copy())
 

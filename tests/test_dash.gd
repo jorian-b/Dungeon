@@ -1,10 +1,12 @@
 extends RefCounted
 ## The character who moves two tiles at once. See "A quirk for each character" in docs/design.md.
 
+const RoomCheck := preload("res://tools/room_check.gd")
+
 
 func dash(map: String, direction: Vector2i, turn := 0) -> RoomState:
 	var room := RoomParser.parse(map)
-	room.stride = 2
+	Heroes.enter(room, "two_tiles")
 	room.turn = turn
 	return Rules.step(room, direction)
 
@@ -53,3 +55,29 @@ func test_stride_is_part_of_the_state(t) -> void:
 	var key := room.key()
 	room.stride = 2
 	t.check(room.copy().stride == 2 and room.key() != key, "copied, and in the key")
+
+
+func test_a_room_can_be_made_for_him(t) -> void:
+	t.check(RoomParser.parse("S...E\n\nhero two_tiles").stride == 2, "the room says so")
+	t.check(RoomParser.parse("S...E").stride == 1, "the others are for the rogue")
+	t.check(RoomParser.parse("S...E\n\nhero nobody") == null, "not for someone unknown")
+	for case: Array in [["SR..E", "run through an enemy"], ["S.L.E", "stop at an enemy"], ["Sx..E", "run over spikes"]]:
+		var room := RoomParser.parse(case[0] + "\n\nhero two_tiles")
+		var action := HeroAction.move(Vector2i.RIGHT)
+		# Looking away, or it would catch him.
+		if case[0] == "S.L.E":
+			room.enemies[0].facing = Vector2i.UP
+		for name: String in ["run through an enemy", "stop at an enemy", "run over spikes"]:
+			var used: bool = RoomCheck.PRINCIPLES[name].call(room, action, Rules.perform(room, action))
+			t.check(used == (name == case[1]), "%s: %s" % [case[0], name])
+
+
+func test_switching_characters_leaves_nothing_behind(t) -> void:
+	var room := RoomParser.parse("S...E")
+	var before := room.key()
+	for id in Heroes.ALL:
+		Heroes.enter(room, id)
+		for name: String in Heroes.ALL[id].traits:
+			t.check(name in room, "%s of %s is a field of RoomState" % [name, id])
+	Heroes.enter(room, "rogue")
+	t.check(room.key() == before, "the rogue is the rogue again")

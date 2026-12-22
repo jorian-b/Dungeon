@@ -255,6 +255,8 @@ Rooms 1 to 6 are the tutorial and may be easier than the generator allows. Harde
 
 The generator only changes tiles and enemies; the abilities follow from the place. It mixes the walls of two rooms, or random tiles, puts everything else in new places, and then improves the room bit by bit. Give it at least five minutes. It never overwrites rooms it found earlier. With `hard=1` it looks for difficult rooms without abilities.
 
+**Other characters:** `hero=two_tiles` makes rooms for that character, and tells how the rogue would do in them. Every character is listed once, in `src/rules/heroes.gd`; the game, the character screen, the room files (`hero two_tiles`) and the generator all read that list. The limits of the generator come from the rogue's rooms, so for others they are set wider. What a character can do that no one else can also needs a line in `PRINCIPLES`.
+
 **How hard a room is:** the chance that someone who wanders about without dying, leaning towards the exit, gets out within 60 moves. The number of moves says little: rooms of 20 and 28 moves turned out to be easy. Those had a chance above 1 in 100. The rooms that felt hard are below 1 in 10,000.
 
 The generator finds rooms that are fair and need the right principles. It can't tell whether they are fun, so play a room before it goes in the game. A new ability needs a line in `PRINCIPLES` and in `TAUGHT_IN` in `tools/room_check.gd`.

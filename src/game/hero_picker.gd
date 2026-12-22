@@ -3,23 +3,11 @@ extends ColorRect
 ## The screen to choose a character: a square for each on the left, what the chosen one can do on
 ## the right.
 
-signal picked(stride: int)
+signal picked(hero_id: String)
 
 const CHOSEN := preload("res://scenes/chosen_button.tres")
 const SQUARES := 8
 const GOLD := Color("ffc63d")
-## The second one has no name or look yet, so it borrows the rogue's looks.
-const HEROES: Array[Dictionary] = [
-	{
-		"name": "Rogue", "stride": 1, "badge": "",
-		"text": "Moves one tile at a time. Knocks out enemies from behind.",
-	},
-	{
-		"name": "No name yet", "stride": 2, "badge": "x2",
-		"text": "Moves two tiles at once, or one if a wall is in the way. "
-			+ "Dashes straight through enemies from behind.",
-	},
-]
 
 ## Only the characters that can be played. The question marks are not in here.
 var squares: Array[Button] = []
@@ -37,7 +25,7 @@ func _ready() -> void:
 		square.custom_minimum_size = Vector2(200, 200)
 		square.focus_mode = Control.FOCUS_NONE
 		%HeroSquares.add_child(square)
-		if i >= HEROES.size():
+		if i >= Heroes.ALL.size():
 			square.text = "?"
 			square.add_theme_font_size_override("font_size", 90)
 			square.disabled = true
@@ -51,7 +39,7 @@ func _ready() -> void:
 		square.add_theme_stylebox_override("hover_pressed", CHOSEN)
 		square.pressed.connect(_show_hero.bind(i))
 		var badge := Label.new()
-		badge.text = HEROES[i].badge
+		badge.text = Heroes.ALL.values()[i].badge
 		badge.position = Vector2(18, 8)
 		badge.add_theme_font_size_override("font_size", 44)
 		square.add_child(badge)
@@ -65,25 +53,24 @@ func _ready() -> void:
 
 
 ## Shows the screen, with the character that is playing now chosen.
-func open(stride: int) -> void:
-	for i in HEROES.size():
-		if HEROES[i].stride == stride:
-			_show_hero(i)
+func open(hero_id: String) -> void:
+	_show_hero(Heroes.ALL.keys().find(hero_id))
 	show()
 
 
 ## Goes on with the character that is shown.
 func pick() -> void:
 	hide()
-	picked.emit(HEROES[_index].stride)
+	picked.emit(Heroes.ALL.keys()[_index])
 
 
 func _show_hero(index: int) -> void:
 	_index = index
 	for i in squares.size():
 		squares[i].set_pressed_no_signal(i == index)
-	%HeroName.text = HEROES[index].name
-	%HeroText.text = HEROES[index].text
+	var hero: Dictionary = Heroes.ALL.values()[index]
+	%HeroName.text = hero.name
+	%HeroText.text = hero.text
 
 
 func _add_ability(ability: Dictionary) -> void:

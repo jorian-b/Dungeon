@@ -35,6 +35,8 @@ func play(path: String) -> void:
 		return
 	# As if it is the last room, so winning does not go on to a numbered one.
 	_game._room_number = _game.ROOM_COUNT
+	# With the character it was made for.
+	_game._hero_id = room.hero_id
 	_game.start_room(room)
 	_game._title.text = "Room " + path.get_file().get_basename()
 	for button: Button in _game.room_buttons:

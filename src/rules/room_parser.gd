@@ -1,7 +1,8 @@
 class_name RoomParser
 extends RefCounted
 ## Turns a room text file into a RoomState. One character is one tile.
-## After an empty line, a room can list ability uses, such as "shadow_step 1".
+## After an empty line, a room can list ability uses, such as "shadow_step 1". A room made for
+## another character than the rogue says so, such as "hero two_tiles".
 
 const MAX_SIZE := Vector2i(5, 7)
 
@@ -70,6 +71,9 @@ static func parse(text: String) -> RoomState:
 static func _read_kit(room: RoomState, text: String) -> bool:
 	for line in text.split("\n"):
 		var words := line.strip_edges().split(" ")
+		if words.size() == 2 and words[0] == "hero" and Heroes.ALL.has(words[1]):
+			Heroes.enter(room, words[1])
+			continue
 		if words.size() != 2 or not words[1].is_valid_int() or words[1].to_int() < 0:
 			last_error = "'%s' should be an ability and a number." % line
 			return false
