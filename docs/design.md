@@ -154,8 +154,9 @@ This lets the player lure a guard away from a door. The rogue has some form of s
 3. **It doesn't stare at a wall,** and a guard doesn't watch a corner you never need. With the guard gone, you should want to walk on the square it was watching.
 4. **It doesn't walk into spikes by itself.** Luring it there is up to you.
 5. **It doesn't see you at the start.**
+6. **It doesn't block the start.** You can always take a step right away; having to wait first because an enemy stands in the only way out adds nothing.
 
-The tests check 3, 4 and 5 for every room. Check 1 and 2 when you add or change a room.
+The tests check 3, 4 and 5 for every room. Check 1 and 2 when you add or change a room. `tools/check_rooms.gd` checks all six.
 
 Checked on 2026-12-22, all rooms ("moves" is the shortest solution):
 
