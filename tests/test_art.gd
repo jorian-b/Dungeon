@@ -179,3 +179,56 @@ func test_rooms_are_built_for_the_camera(t) -> void:
 	t.check(DungeonArt.TO_CAMERA.normalized().is_equal_approx(camera.basis.z.normalized()), "same direction")
 	t.check(camera.projection == Camera3D.PROJECTION_ORTHOGONAL, "which is the same everywhere")
 	main.free()
+
+
+func test_the_exit_stairs_turn_where_the_exit_opens_sideways(t) -> void:
+	var cases := {"open in front": ["#E#\n...\nS..", 0], "only from the left": [".E#\n.#.\nS..", -1],
+		"only from the right": ["#E.\n.#.\nS..", 1], "from both sides": [".E.\n.#.\nS..", 0],
+		"in the left corner": ["E..\n#..\nS..", 1], "in the right corner": ["..E\n..#\nS..", -1],
+		"corner, open in front": ["E#.\n...\nS..", 0]}
+	for name: String in cases:
+		t.check(DungeonArt.exit_turn(RoomParser.parse(cases[name][0])) == cases[name][1], name)
+	var turning := []
+	for number in range(1, 16):
+		var room := RoomParser.parse(FileAccess.get_file_as_string("res://rooms/%02d.txt" % number))
+		if DungeonArt.exit_turn(room) != 0:
+			turning.append(number)
+		DungeonArt.build(room).free()
+	t.check(turning == [7, 9, 10], "rooms 7, 9 and 10 have a turning stair, found %s" % [turning])
+
+
+func test_a_block_of_any_outline(t) -> void:
+	var kit := MeshKit.new()
+	var wedge := PackedVector2Array([Vector2(0, 0), Vector2(1, 0), Vector2(0, 2)])
+	kit.prism(wedge, 0.5, -1.0, Color.WHITE, Vector3(10, 0, 0))
+	var mesh := kit.build()
+	t.check(mesh.get_aabb().is_equal_approx(AABB(Vector3(10, -1, 0), Vector3(1, 1.5, 2))), "fills its outline")
+	var arrays := mesh.surface_get_arrays(0)
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	t.check(indices.size() == 3 * (1 + 3 * 2), "a top and three sides")
+	var facing_out := true
+	for i in range(0, indices.size(), 3):
+		var a := points[indices[i]]
+		var winding := (points[indices[i + 1]] - a).cross(points[indices[i + 2]] - a)
+		# Godot shows the side a triangle runs clockwise on.
+		facing_out = facing_out and winding.dot(normals[indices[i]]) < 0
+	t.check(facing_out, "every face is seen from outside")
+	var reversed_kit := MeshKit.new()
+	reversed_kit.prism(PackedVector2Array([wedge[2], wedge[1], wedge[0]]), 0.5, -1.0, Color.WHITE)
+	t.check(reversed_kit.build().get_aabb().size.is_equal_approx(Vector3(1, 1.5, 2)), "whichever way round it is drawn")
+
+
+func test_the_hero_leaves_down_a_turning_stair(t) -> void:
+	var game := await open_game(t)
+	game.start_room(RoomParser.parse("E.\n#S"))
+	await game.act(Vector2i.UP)
+	game.act(Vector2i.LEFT)
+	var turned := false
+	while game.view.busy:
+		await t.process_frame
+		turned = turned or is_zero_approx(angle_difference(game.view._hero.rotation.y, PI))
+	t.check(turned, "it turns to go down through the arch")
+	t.check(not game.view._hero.visible, "and is gone")
+	game.free()

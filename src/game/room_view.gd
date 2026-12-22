@@ -7,6 +7,8 @@ const LEAVE_TIME := 0.55
 ## How much faster the rest of a move plays when the next one is already waiting.
 const HURRY := 2.5
 const ENTER_TIME := 0.5
+## How long after arriving a piece squashes.
+const LAND_DELAY := 0.08
 const TARGET_COLOR := Color("c4ffe4")
 ## How far the points of the target arrows are from the middle of the tile.
 const ARROWS_IN := 0.34
@@ -99,8 +101,9 @@ func animate_to(state: RoomState) -> void:
 	_tell_critters(state)
 	var target := _to_world(state.hero)
 	if state.status == RoomState.Status.WON:
-		# The first step down is already a little lower than the floor.
-		target += Vector3(0, -0.05, 0.12)
+		# The first step down is already a little lower than the floor. Where the stairs turn,
+		# the hero comes in from the side and is on the middle one of the turning steps.
+		target += Vector3(0, -0.05, 0.12) if DungeonArt.exit_turn(state) == 0 else Vector3(0, -0.22, 0.05)
 	if state.distracted == Rules.DISTRACTION - 1:
 		_shake(0.0, 0.4)
 	if state.shadow_steps < _shadow_steps:
@@ -252,14 +255,15 @@ func _tell_critters(state: RoomState) -> void:
 	critters.set_occupied(taken)
 
 
-## The end of a step: a puff of dust as it arrives, and a small squash once the hop of a turn
-## is over, so nobody squashes in mid-air.
-func _touch_down(piece: PieceView, at: Vector3, delay: float) -> void:
-	piece.land(_tween, delay + 0.08)
+## A step: a faint ring of dust on the tile it leaves, as it sets off, and a small squash once it
+## has arrived and the hop of a turn is over. The dust is left behind where nothing covers it.
+func _touch_down(piece: PieceView, _to: Vector3, delay: float) -> void:
+	var from := piece.position
+	piece.land(_tween, delay + LAND_DELAY)
 	_tween.tween_callback(func() -> void:
 		var puff := AirArt.puff()
-		puff.position = at + Vector3(0, 0.04, 0)
-		_pieces.add_child(puff)).set_delay(delay)
+		puff.position = from + Vector3(0, 0.06, 0)
+		_pieces.add_child(puff)).set_delay(delay - STEP_TIME * 0.6)
 
 
 func _vanish_and_appear(target: Vector3, state: RoomState) -> void:

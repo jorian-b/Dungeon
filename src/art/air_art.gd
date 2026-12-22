@@ -27,20 +27,32 @@ static func embers() -> CPUParticles3D:
 	return sparks
 
 
-## A little dust kicked up by a step. Goes away by itself.
+## A faint ring of dust that spreads over the floor where a step starts. Goes away by itself.
 static func puff() -> CPUParticles3D:
-	var specks := _make("Puff", 6, 0.35, 0.03, Color(DungeonArt.FLOOR.lightened(0.2), 0.5))
-	specks.one_shot = true
-	specks.explosiveness = 1.0
-	specks.direction = Vector3.UP
-	specks.spread = 80.0
-	specks.flatness = 0.7
-	specks.initial_velocity_min = 0.5
-	specks.initial_velocity_max = 0.9
-	specks.damping_min = 2.0
-	specks.damping_max = 2.0
-	specks.finished.connect(specks.queue_free)
-	return specks
+	var ring := _make("Puff", 9, 0.5, 0.1, Color(DungeonArt.FLOOR.lightened(0.4), 0.4))
+	ring.one_shot = true
+	ring.explosiveness = 1.0
+	ring.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+	ring.emission_ring_axis = Vector3.UP
+	ring.emission_ring_height = 0.0
+	ring.emission_ring_radius = 0.16
+	ring.emission_ring_inner_radius = 0.13
+	# Each speck is pushed straight out from the middle, so the ring keeps its shape as it grows.
+	ring.spread = 0.0
+	ring.initial_velocity_min = 0.0
+	ring.initial_velocity_max = 0.0
+	ring.radial_accel_min = 2.6
+	ring.radial_accel_max = 3.0
+	ring.damping_min = 2.0
+	ring.damping_max = 2.0
+	ring.scale_amount_min = 0.4
+	ring.scale_amount_max = 0.6
+	var swell := Curve.new()
+	swell.add_point(Vector2(0.0, 0.5))
+	swell.add_point(Vector2(1.0, 1.0))
+	ring.scale_amount_curve = swell
+	ring.finished.connect(ring.queue_free)
+	return ring
 
 
 ## A burst of dark smoke, for the rogue to vanish into and step out of. Goes away by itself.
