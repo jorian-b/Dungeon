@@ -26,6 +26,9 @@ var _shown := 0
 @onready var settings_button: Button = %Settings
 @onready var menu: Control = %Menu
 @onready var retry_button: Button = %Retry
+## Covers the game after you are caught, with undo and reset in the middle.
+@onready var fallen: Control = %Fallen
+@onready var big_undo_button: Button = %BigUndo
 @onready var big_retry_button: Button = %BigRetry
 @onready var play_again_button: Button = %PlayAgain
 @onready var shadow_button: Button = %ShadowStep
@@ -41,7 +44,9 @@ func _ready() -> void:
 	settings_button.pressed.connect(menu.show)
 	%CloseMenu.pressed.connect(menu.hide)
 	retry_button.pressed.connect(retry)
+	big_undo_button.pressed.connect(undo)
 	big_retry_button.pressed.connect(retry)
+	fallen.gui_input.connect(_tap_outside)
 	shadow_button.pressed.connect(toggle_aim.bind(HeroAction.Kind.SHADOW_STEP))
 	distract_button.pressed.connect(toggle_aim.bind(HeroAction.Kind.DISTRACT))
 	play_again_button.pressed.connect(load_room.bind(1))
@@ -96,6 +101,8 @@ func act(direction: Vector2i) -> void:
 func perform(action: HeroAction) -> void:
 	if session != null and view.busy:
 		_next = action
+		if session.state.status == RoomState.Status.PLAYING:
+			view.hurry()
 		return
 	if session == null or not session.perform(action):
 		return
@@ -117,12 +124,13 @@ func perform(action: HeroAction) -> void:
 			if next != null:
 				perform(next)
 		RoomState.Status.DEAD:
-			_show_message("Caught!", big_retry_button)
+			fallen.show()
 		RoomState.Status.WON:
 			undo_button.disabled = true
 			retry_button.disabled = true
 			if _room_number == ROOM_COUNT:
-				_show_message("All rooms done", play_again_button)
+				_show_message("All rooms done")
+				play_again_button.show()
 				return
 			await get_tree().create_timer(0.6).timeout
 			if _shown == showing:
@@ -188,6 +196,8 @@ func _refresh() -> void:
 	_shown += 1
 	_next = null
 	menu.hide()
+	fallen.hide()
+	play_again_button.hide()
 	_show_message("")
 	undo_button.disabled = false
 	retry_button.disabled = false
@@ -196,10 +206,18 @@ func _refresh() -> void:
 	_update_abilities()
 
 
-func _show_message(text: String, button: Button = null) -> void:
+func _show_message(text: String) -> void:
 	_message.text = text
-	for option: Button in [big_retry_button, play_again_button]:
-		option.visible = option == button
+
+
+## A tap next to the options resets. A swipe does not, because that is a move that came too late.
+func _tap_outside(event: InputEvent) -> void:
+	if not event is InputEventMouseButton or event.button_index != MOUSE_BUTTON_LEFT:
+		return
+	if event.pressed:
+		_press_start = event.position
+	elif not event.canceled and SwipeInput.classify(_press_start, event.position) == Vector2i.ZERO:
+		retry()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -213,7 +231,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			if not event.canceled:
 				_release(event.position)
 	elif event is InputEventKey and event.pressed and not event.echo and not menu.visible:
-		if KEYS.has(event.keycode):
+		if fallen.visible and event.keycode == KEY_SPACE:
+			retry()
+		elif KEYS.has(event.keycode):
 			_use_direction(KEYS[event.keycode])
 		elif event.keycode == KEY_1 and not shadow_button.disabled:
 			toggle_aim(HeroAction.Kind.SHADOW_STEP)

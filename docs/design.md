@@ -42,7 +42,7 @@ The reference is **Snakebird**: small hand-made rooms where you plan every move,
 4. Traps trigger last, and hurt enemies as well as the hero.
 
 - One hit kills, for heroes and enemies alike. There is no health. The knight's front block is the only exception. (Decided)
-- Nobody visibly dies: a hero who is hit gets crosses for eyes, and you get a Retry option. "Kill" and "die" in this document mean this knockout. (Decided; doing the same for enemies is proposed)
+- Nobody visibly dies: a hero who is hit gets crosses for eyes, and the game fades behind an Undo and a Reset button in the middle of the screen. Tapping next to them, or the space bar, also resets. "Kill" and "die" in this document mean this knockout. (Decided; doing the same for enemies is proposed)
 - Swiping into a wall does nothing and does not use a turn.
 - Everything is predictable: the same moves always give the same result.
 - Restart is instant, and undo steps back one turn at a time, including after death.
@@ -58,7 +58,7 @@ The reference is **Snakebird**: small hand-made rooms where you plan every move,
 | Fireball (later) | Press its button, then tap a tile |
 | Undo, restart | Buttons at the bottom |
 
-Input is never blocked by an animation (decided): a swipe during a move is remembered and played right after it, and only the last one counts. Undo and restart work at once.
+Input is never blocked by an animation (decided): a swipe during a move is remembered and played right after it, and only the last one counts. The current move then finishes faster, so the two flow together. Undo and restart work at once.
 
 The phone is held upright. Rooms are 5 tiles wide and 7 high to start with (decided), so tiles stay easy to read.
 
@@ -219,7 +219,7 @@ Proposed:
 **Decided:** the torchlit crypt (mood B in `docs/art/concept.png`): soft, rounded shapes, cool stone and warm torches. The exit is a stone arch with a black doorway that the hero walks into.
 
 - Enemies are skeletons, told apart by shape as well as colour: guard with helmet, shield and spear; patrol with feathered cap, sword and lantern; hunter with horns and an axe.
-- Floor markings differ in pattern as well as colour: red with a cross is caught, dashed orange is spotted, plain green is where shadow step lands.
+- Floor markings differ in pattern as well as colour: red with a skull is caught, dashed orange is spotted, plain green is where shadow step lands.
 - Undo is a return arrow at the top left, as in Snakebird. Reset is behind the settings cog at the top right.
 - The room is alive while you think: everyone breathes and blinks, the patrol's lantern swings, dust drifts and the torches flicker. Standing still never turns a body, because facing is part of the puzzle. Only a hunter that lost you looks around, and only with its head.
 - Small creatures live in the walls: mice peek out of crevices and hide when someone stands in front, beetles walk the walls, a spider hangs from the back wall. They never come onto the floor, so nothing there can be taken for a piece.

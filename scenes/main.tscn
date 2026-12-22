@@ -144,16 +144,6 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 64
 horizontal_alignment = 1
 
-[node name="BigRetry" type="Button" parent="UI/Screen/Rows"]
-unique_name_in_owner = true
-visible = false
-custom_minimum_size = Vector2(500, 136)
-layout_mode = 2
-size_flags_horizontal = 4
-focus_mode = 0
-theme_override_font_sizes/font_size = 64
-text = "Retry"
-
 [node name="PlayAgain" type="Button" parent="UI/Screen/Rows"]
 unique_name_in_owner = true
 visible = false
@@ -194,6 +184,53 @@ focus_mode = 0
 theme_override_font_sizes/font_size = 46
 toggle_mode = true
 text = "Distract"
+
+[node name="Fallen" type="ColorRect" parent="UI"]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme = SubResource("theme")
+color = Color(0.04, 0.04, 0.1, 0.7)
+
+[node name="Center" type="CenterContainer" parent="UI/Fallen"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Panel" type="PanelContainer" parent="UI/Fallen/Center"]
+layout_mode = 2
+
+[node name="Options" type="VBoxContainer" parent="UI/Fallen/Center/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 34
+
+[node name="Heading" type="Label" parent="UI/Fallen/Center/Panel/Options"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 64
+text = "Caught!"
+horizontal_alignment = 1
+
+[node name="Buttons" type="HBoxContainer" parent="UI/Fallen/Center/Panel/Options"]
+layout_mode = 2
+theme_override_constants/separation = 34
+
+[node name="BigUndo" type="Button" parent="UI/Fallen/Center/Panel/Options/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(300, 150)
+layout_mode = 2
+focus_mode = 0
+text = "Undo"
+
+[node name="BigRetry" type="Button" parent="UI/Fallen/Center/Panel/Options/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(300, 150)
+layout_mode = 2
+focus_mode = 0
+text = "Reset"
 
 [node name="Menu" type="ColorRect" parent="UI"]
 unique_name_in_owner = true

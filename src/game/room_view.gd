@@ -4,6 +4,8 @@ extends Node3D
 
 const STEP_TIME := 0.12
 const LEAVE_TIME := 0.55
+## How much faster the rest of a move plays when the next one is already waiting.
+const HURRY := 2.5
 const ENTER_TIME := 0.5
 const SPIKE_HEIGHTS := {
 	RoomState.Spikes.FLAT: -0.42, RoomState.Spikes.TIPS: -0.2, RoomState.Spikes.UP: 0.06,
@@ -125,6 +127,12 @@ func animate_to(state: RoomState) -> void:
 		RoomState.Status.WON:
 			_leave(_to_world(state.hero))
 	_tween.chain().tween_callback(func() -> void: busy = false)
+
+
+## Plays the rest of the current move faster, so the next one flows on from it.
+func hurry() -> void:
+	if busy:
+		_tween.set_speed_scale(HURRY)
 
 
 ## Shows the hero coming down the entrance stairs, out of the dark. Call it after show_room, with
@@ -380,7 +388,7 @@ static func _mark_material(mark: Mark) -> ShaderMaterial:
 		}[mark]
 		material.set_shader_parameter("fill", colors[0])
 		material.set_shader_parameter("edge", colors[1])
-		material.set_shader_parameter("crossed", mark == Mark.CAUGHT)
+		material.set_shader_parameter("skull", mark == Mark.CAUGHT)
 		material.set_shader_parameter("dashed", mark == Mark.SEEN)
 		material.set_shader_parameter("throb", 0.12 if mark == Mark.CAUGHT else 0.0)
 		_mark_materials[mark] = material

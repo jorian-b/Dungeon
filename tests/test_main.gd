@@ -55,6 +55,25 @@ func test_swipe_while_moving_is_played_next(t) -> void:
 	game.free()
 
 
+func test_a_waiting_move_cuts_the_current_one_short(t) -> void:
+	var game := await open(t)
+	var times: Array[int] = []
+	for swipes in [1, 2]:
+		game.start_room(RoomParser.parse("S...E"))
+		# Loading makes the first frames long, which would shorten the first move.
+		for i in 5:
+			await t.process_frame
+		var start := Time.get_ticks_msec()
+		for i in swipes:
+			drag(t, Vector2(300, 500), Vector2(450, 510))
+		while game.view.busy and game.session.state.turn == 1:
+			await t.process_frame
+		times.append(Time.get_ticks_msec() - start)
+		await settle_all(t, game)
+	t.check(times[1] < times[0] * 0.75, "%d ms with one waiting, %d ms without" % [times[1], times[0]])
+	game.free()
+
+
 func test_only_the_last_swipe_is_remembered(t) -> void:
 	var game := await open(t)
 	game.start_room(RoomParser.parse("S...E\n....."))
@@ -142,6 +161,49 @@ func test_retry_after_being_caught(t) -> void:
 	t.check(game.session.state.hero == Vector2i(0, 0), "back to the start")
 	t.check(game.session.state.status == RoomState.Status.PLAYING, "playing again")
 	t.check(not game.big_retry_button.is_visible_in_tree(), "retry is gone")
+	game.free()
+
+
+func open_caught(t) -> Node:
+	var game := await open(t)
+	game.start_room(RoomParser.parse("S..LE"))
+	await game.act(Vector2i.RIGHT)
+	await game.act(Vector2i.RIGHT)
+	await t.process_frame
+	return game
+
+
+func test_undo_and_reset_in_the_middle_after_being_caught(t) -> void:
+	var game := await open_caught(t)
+	t.check(game.fallen.visible, "the game fades behind the options")
+	var middle: Vector2 = game.fallen.get_global_rect().get_center()
+	for button: Button in [game.big_undo_button, game.big_retry_button]:
+		t.check(button.is_visible_in_tree(), button.text + " is offered")
+		t.check(absf(center_of(button).y - middle.y) < 200, button.text + " is in the middle")
+	tap(t, center_of(game.big_undo_button))
+	t.check(game.session.state.hero == Vector2i(1, 0), "undo takes back one move")
+	t.check(not game.fallen.visible, "and the options are gone")
+	game.free()
+
+
+func test_tapping_outside_resets(t) -> void:
+	var game := await open_caught(t)
+	drag(t, Vector2(300, 1700), Vector2(500, 1700))
+	t.check(game.session.state.status == RoomState.Status.DEAD, "a swipe does not")
+	tap(t, Vector2(300, 1700))
+	t.check(game.session.state.hero == Vector2i(0, 0), "a tap does")
+	t.check(not game.fallen.visible, "playing again")
+	game.free()
+
+
+func test_space_resets_after_being_caught(t) -> void:
+	var game := await open_caught(t)
+	press_key(t, KEY_SPACE)
+	t.check(game.session.state.hero == Vector2i(0, 0), "back to the start")
+	t.check(game.session.state.turn == 0, "without waiting a turn")
+	press_key(t, KEY_SPACE)
+	t.check(game.session.state.turn == 1, "and then it waits again")
+	await settle(t, game)
 	game.free()
 
 

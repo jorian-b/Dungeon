@@ -5,7 +5,7 @@ render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
 uniform vec4 fill : source_color;
 uniform vec4 edge : source_color;
 uniform bool dashed;
-uniform bool crossed;
+uniform bool skull;
 // How much the brightness goes up and down. The pattern and the colour stay as they are.
 uniform float throb = 0.0;
 instance uniform float strength = 1.0;
@@ -13,6 +13,22 @@ instance uniform float strength = 1.0;
 float cover(float distance_to_shape) {
 	float blur = max(fwidth(distance_to_shape), 0.0001);
 	return 1.0 - smoothstep(-blur, blur, distance_to_shape);
+}
+
+float box(vec2 at, vec2 half_size) {
+	vec2 away = abs(at) - half_size;
+	return length(max(away, 0.0)) + min(max(away.x, away.y), 0.0);
+}
+
+// A round head with a jaw, minus the eyes, the nose and the gaps between the teeth.
+float skull_shape(vec2 at) {
+	vec2 side = vec2(abs(at.x), at.y);
+	float bone = min(length((at - vec2(0.0, -0.08)) * vec2(0.92, 1.0)) - 0.3,
+		box(at - vec2(0.0, 0.24), vec2(0.13, 0.1)) - 0.04);
+	float eye = length(side - vec2(0.125, -0.04)) - 0.088;
+	float nose = length(at - vec2(0.0, 0.11)) - 0.035;
+	float gap = box(side - vec2(0.055, 0.33), vec2(0.014, 0.07));
+	return max(bone, -min(min(eye, nose), gap));
 }
 
 void fragment() {
@@ -24,10 +40,8 @@ void fragment() {
 		float along = abs(at.x) > abs(at.y) ? at.y : at.x;
 		line *= cover(abs(fract(along * 2.2) - 0.5) - 0.28);
 	}
-	if (crossed) {
-		vec2 turned = abs(vec2(at.x + at.y, at.x - at.y)) * 0.7071;
-		float bar = max(max(turned.x, turned.y) - 0.27, min(turned.x, turned.y) - 0.055);
-		line = max(line, cover(bar));
+	if (skull) {
+		line = max(line, cover(skull_shape(at)));
 	}
 	vec4 color = mix(fill, edge, line);
 	ALBEDO = color.rgb * (1.0 + throb * sin(TIME * 3.0));
