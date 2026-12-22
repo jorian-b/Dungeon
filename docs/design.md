@@ -183,7 +183,7 @@ Checked on 2026-12-22, all rooms ("moves" is the shortest solution):
 | 12 | 8 | Guard (3, 7) | Watches the way right from the start | 7 moves |
 | 13 | 6 | Guard (4, 4) | The way over the double spikes | Can't be solved |
 | 14 | 12 | Guard (5, 5) | The way over the double spikes, once lured | Can't be solved |
-| 15 | 21 | Hunter (3, 6) | Watches the column in the middle | The same: a decoy that chases you, on purpose |
+| 15 | 21 | Hunter (2, 4) | A red herring, on purpose: shadow step makes it easy to kill, but then you can't finish the room | The same |
 | 15 | 21 | Guard (5, 6) | The way over the double spikes | Can't be solved |
 | 15 | 21 | Patrol (1, 7) | Walks the bottom row, the only way out of the start | Many more solutions |
 
