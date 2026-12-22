@@ -95,6 +95,16 @@ func test_luck_tells_easy_rooms_from_hard_ones(t) -> void:
 	t.check(RoomCheck.luck(load_room(14)) < 0.0001, "room 14 is hard")
 
 
+func test_it_sees_the_same_trick_in_another_room(t) -> void:
+	var tricks: Array[String] = []
+	for number: int in [10, 12, 13, 14]:
+		var room := load_room(number)
+		tricks.append(RoomCheck.trick(room, RoomCheck.best(room).actions))
+	t.check(tricks[0] == "", "only for rooms with both abilities")
+	t.check(tricks[1] != tricks[2], "room 13 adds the spikes: %s" % [tricks])
+	t.check(tricks[2] == tricks[3], "room 14 is room 13 with a lure: %s" % [tricks])
+
+
 func test_a_mirrored_room_is_the_same_room(t) -> void:
 	t.check(RoomMaker.difference("E#...\n...#.\n.....\n###..\n..R..\n..#.#\n#..S.",
 		"...#E\n.#...\n.....\n..###\n..L..\n#.#..\n.S..#") == 0, "no difference")

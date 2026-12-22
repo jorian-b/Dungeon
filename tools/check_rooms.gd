@@ -27,8 +27,15 @@ func _initialize() -> void:
 		jobs = jobs.slice(batch.size())
 		reports.append_array(Workers.run("res://tools/check_rooms.gd", batch))
 	reports.reverse()
-	for text in reports:
-		print(text.substr(maxi(0, text.find("Room "))).strip_edges())
+	var tricks: Dictionary[String, String] = {}
+	for i in reports.size():
+		var text := reports[i].substr(maxi(0, reports[i].find("Room "))).strip_edges()
+		var trick := text.get_slice("Trick: ", 1).get_slice("\n", 0).strip_edges() if "Trick: " in text else ""
+		if tricks.has(trick):
+			text += "\n    ! the same trick as room " + tricks[trick]
+		elif trick != "":
+			tricks[trick] = numbers[i]
+		print(text)
 	quit()
 
 
@@ -42,6 +49,9 @@ static func report(number: int) -> String:
 	var needed := RoomCheck.needs(room, whole)
 	var text := "Room %d: %d moves, %d shortest solutions, %d situations. Needs: %s" % [
 		number, whole.length, whole.count, whole.states, ", ".join(needed) if needed else "nothing special"]
+	var trick := RoomCheck.trick(room, whole.actions)
+	if trick != "":
+		text += "\n    Trick: " + trick
 	for name in needed:
 		if RoomCheck.TAUGHT_IN[name] > number:
 			text += "\n    ! needs %s, which only room %d teaches" % [name, RoomCheck.TAUGHT_IN[name]]

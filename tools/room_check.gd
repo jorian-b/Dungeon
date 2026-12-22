@@ -29,6 +29,8 @@ static var PRINCIPLES: Dictionary[String, Callable] = {
 		return action.kind == HeroAction.Kind.SHADOW_STEP,
 	"shadow step while distracted": func(from: RoomState, action: HeroAction, _to: RoomState) -> bool:
 		return action.kind == HeroAction.Kind.SHADOW_STEP and from.distracted > 0,
+	"shadow step first": func(from: RoomState, action: HeroAction, _to: RoomState) -> bool:
+		return action.kind == HeroAction.Kind.SHADOW_STEP and from.distracts > 0,
 	"shadow step onto spikes": func(_from: RoomState, action: HeroAction, to: RoomState) -> bool:
 		return action.kind == HeroAction.Kind.SHADOW_STEP and to.spikes.has(to.hero),
 	"shadow step to a lured enemy": func(from: RoomState, action: HeroAction, _to: RoomState) -> bool:
@@ -44,7 +46,7 @@ static var PRINCIPLES: Dictionary[String, Callable] = {
 const TAUGHT_IN: Dictionary[String, int] = {
 	"backstab": 2, "wait": 3, "cross spikes": 4, "lure": 5, "spike trap": 6, "distract": 7,
 	"shadow step": 11, "shadow step while distracted": 12, "shadow step onto spikes": 13,
-	"shadow step to a lured enemy": 14,
+	"shadow step to a lured enemy": 14, "shadow step first": 15,
 }
 
 
@@ -144,6 +146,23 @@ static func distances(room: RoomState) -> Dictionary:
 				far[tile + direction] = far[tile] + 1
 				queue.append(tile + direction)
 	return far
+
+
+## What a solution does with the abilities, in order. Two rooms with the same trick feel the same,
+## however different they look. Empty in rooms without both abilities: those differ in other ways.
+static func trick(room: RoomState, actions: Array[HeroAction]) -> String:
+	if room.shadow_steps == 0 or room.distracts == 0:
+		return ""
+	var steps: Array[String] = []
+	var state := room
+	for action in actions:
+		var next := Rules.perform(state, action)
+		if action.kind == HeroAction.Kind.DISTRACT:
+			steps.append("distract")
+		elif action.kind == HeroAction.Kind.SHADOW_STEP:
+			steps.append("shadow step onto spikes" if next.spikes.has(next.hero) else "shadow step")
+		state = next
+	return ", ".join(steps)
 
 
 ## Everything you can do here and survive: each [action, state after, its key].
