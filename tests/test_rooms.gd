@@ -97,6 +97,13 @@ func check_danger_matters(t, room: RoomState) -> void:
 	t.check(Solver.solve(room).size() > Solver.solve(harmless).size(), "danger makes it longer")
 
 
+func test_nobody_sees_you_at_the_start(t) -> void:
+	for number in range(1, 15):
+		var room := load_room(t, number)
+		for enemy in room.enemies:
+			t.check(not room.hero in Rules.watched_tiles(room, enemy), "room %d: seen from %s" % [number, enemy.pos])
+
+
 ## Skills only ever grow: none, then distract, then distract and shadow step.
 func test_skills_are_never_taken_away(t) -> void:
 	for number in range(1, 15):

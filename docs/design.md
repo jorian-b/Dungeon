@@ -66,7 +66,7 @@ Each level gives you one hero. Later levels add shrine tiles where you swap to a
 
 **Fixed kit:** each room decides which hero and abilities you have. Unlocking an ability opens new rooms built around it, and never changes the old ones. So old rooms can be replayed without becoming easier.
 
-**Decided:** you play through the rooms as one character whose skills only grow. A skill is never taken away or swapped. For the rogue: rooms 1 to 6 without skills, 7 to 10 with distract, 11 to 14 with distract and shadow step. Room 10 introduces luring a guard away from its post with distract alone. Room 13 combines it with shadow step, and the finale in room 14 builds on that.
+**Decided:** you play through the rooms as one character whose skills only grow. A skill is never taken away or swapped. For the rogue: rooms 1 to 6 without skills, 7 to 10 with distract, 11 to 14 with distract and shadow step. Room 10 introduces luring a guard away from its post with distract alone. Room 13 combines it with shadow step, and the finale in room 14 builds on that. You never start a room on a square an enemy is watching.
 
 | Hero | Basic rule | Abilities |
 |---|---|---|
