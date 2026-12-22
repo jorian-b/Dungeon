@@ -34,3 +34,19 @@ func test_everything_is_one_mesh(t) -> void:
 	kit.ball(Vector3.ONE, Color.RED)
 	kit.cone(1, 0, 1, Color.BLUE)
 	t.check(kit.build().get_surface_count() == 1, "one surface, so one draw")
+
+
+func test_leaves_out_what_faces_away(t) -> void:
+	var kit := MeshKit.new()
+	kit.box(Vector3.ONE, 0.1, Color.WHITE)
+	var whole: Array = kit.build().surface_get_arrays(0)
+	kit.drop_hidden(Vector3.UP)
+	var seen: Array = kit.build().surface_get_arrays(0)
+	t.check(seen[Mesh.ARRAY_INDEX].size() < whole[Mesh.ARRAY_INDEX].size() * 0.6, "about half is gone")
+	var lowest := INF
+	for point: Vector3 in seen[Mesh.ARRAY_VERTEX]:
+		lowest = minf(lowest, point.y)
+	t.check(lowest > -0.45, "nothing left of the underside")
+	var points: PackedVector3Array = seen[Mesh.ARRAY_VERTEX]
+	var top := points.duplicate()
+	t.check(Array(top).any(func(p: Vector3) -> bool: return is_equal_approx(p.y, 0.5)), "the top stays")

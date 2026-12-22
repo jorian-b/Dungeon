@@ -13,6 +13,9 @@ const DRAWN_AS_COLOUR := 1
 const DRAWN_LAST := 2
 const DEPTH_ONLY := preload("res://src/art/depth_only.gdshader")
 
+## Edges rounded less than this are a few pixels wide, so they get fewer triangles.
+const SMALL_EDGE := 0.04
+
 static var _solid: StandardMaterial3D
 
 var _points := PackedVector3Array()
@@ -113,6 +116,34 @@ func cone(bottom: float, top: float, height: float, color: Color, at := Vector3.
 	_add_primitive(mesh, color, at, turn, shade, Vector3.ONE)
 
 
+## Leaves out every triangle that faces away from a camera in this direction, for models that
+## never turn. Judged by the triangle itself, because the normals are rounded off.
+func drop_hidden(to_camera: Vector3) -> void:
+	var points := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var colors := PackedColorArray()
+	var indices := PackedInt32Array()
+	var moved := {}
+	for i in range(0, _indices.size(), 3):
+		var a := _points[_indices[i]]
+		# Godot's front faces run clockwise, so this points out of the model.
+		var out := (_points[_indices[i + 2]] - a).cross(_points[_indices[i + 1]] - a)
+		if out.dot(to_camera) <= 0.0:
+			continue
+		for j in 3:
+			var old := _indices[i + j]
+			if not moved.has(old):
+				moved[old] = points.size()
+				points.append(_points[old])
+				normals.append(_normals[old])
+				colors.append(_colors[old])
+			indices.append(moved[old])
+	_points = points
+	_normals = normals
+	_colors = colors
+	_indices = indices
+
+
 func build() -> ArrayMesh:
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
@@ -136,13 +167,19 @@ static func _make_material() -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.vertex_color_use_as_albedo = true
 	material.vertex_color_is_srgb = true
+	# Lit at the corners of the triangles, which are small. Doing it per pixel looks the same here,
+	# but is far too slow on a phone.
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
 	material.roughness = 1.0
-	material.metallic_specular = 0.0
+	# Everything is matt. Without this a phone still works out a shine for every pixel.
+	material.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 	material.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
 	return material
 
 
 static func _steps(half: float, r: float) -> PackedFloat32Array:
+	if r < SMALL_EDGE:
+		return PackedFloat32Array([-half, -half + r, half - r, half])
 	return PackedFloat32Array([-half, -half + r * 0.4, -half + r, half - r, half - r * 0.4, half])
 
 

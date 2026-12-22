@@ -153,3 +153,29 @@ func test_cracks_stay_on_their_tile_and_differ(t) -> void:
 
 func test_edges_are_smoothed(t) -> void:
 	t.check(ProjectSettings.get_setting("rendering/anti_aliasing/quality/msaa_3d") > 0, "anti-aliasing is on")
+
+
+## A phone has to draw all of this 60 times a second.
+func test_rooms_are_cheap_to_draw(t) -> void:
+	for number in range(1, 16):
+		var room := RoomParser.parse(FileAccess.get_file_as_string("res://rooms/%02d.txt" % number))
+		var art := DungeonArt.build(room)
+		var triangles := 0
+		for node: MeshInstance3D in art.find_children("*", "MeshInstance3D", true, false):
+			triangles += node.mesh.get_faces().size() / 3
+		t.check(triangles < 50000, "room %d has %d triangles" % [number, triangles])
+		art.free()
+	t.check(MeshKit.solid_material().specular_mode == BaseMaterial3D.SPECULAR_DISABLED, "no shine to work out")
+	t.check(MeshKit.solid_material().shading_mode == BaseMaterial3D.SHADING_MODE_PER_VERTEX, "no light per pixel")
+	var main: Node = load("res://scenes/main.tscn").instantiate()
+	t.check(not main.get_node("Sun").shadow_enabled, "no shadow map")
+	main.free()
+
+
+## Rooms leave out everything that faces away from the camera.
+func test_rooms_are_built_for_the_camera(t) -> void:
+	var main: Node = load("res://scenes/main.tscn").instantiate()
+	var camera: Camera3D = main.get_node("RoomView/Camera")
+	t.check(DungeonArt.TO_CAMERA.normalized().is_equal_approx(camera.basis.z.normalized()), "same direction")
+	t.check(camera.projection == Camera3D.PROJECTION_ORTHOGONAL, "which is the same everywhere")
+	main.free()
