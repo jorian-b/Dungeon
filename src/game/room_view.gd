@@ -160,6 +160,9 @@ func animate_to(state: RoomState) -> void:
 ## then the hero, which ends up facing the way it did. Only for show, like walking in: the state
 ## counts at once and the next move cuts this short.
 func rewind(state: RoomState, facing: Vector2i) -> void:
+	# Undoing quickly: finish the last one first, so everyone goes back tile by tile.
+	var hurried := _rewinding
+	_finish_rewind()
 	var hero_at := _hero.position
 	var hero_turn := _hero.rotation.y
 	var shadow_step := state.shadow_steps > _shadow_steps
@@ -189,6 +192,9 @@ func rewind(state: RoomState, facing: Vector2i) -> void:
 		var height := _spikes[i].position.y
 		_spikes[i].position.y = heights[i]
 		_tween.tween_property(_spikes[i], "position:y", height, STEP_TIME)
+	if hurried:
+		others_time = 0.0
+		_tween.set_speed_scale(HURRY)
 	var target := _hero.position
 	_hero.position = hero_at
 	_hero.rotation.y = hero_turn
