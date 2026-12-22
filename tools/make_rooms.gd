@@ -154,7 +154,7 @@ func _report() -> void:
 		var one := _found[i]
 		# Keep the rooms of earlier runs: someone may be playing them.
 		number += 1
-		var prefix := Heroes.ALL[hero].badge if hero != "rogue" else "%02d" % place
+		var prefix: String = Heroes.ALL[hero].badge if hero != "rogue" else "%02d" % place
 		while FileAccess.file_exists("%s/%s-%d.txt" % [FOLDER, prefix, number]):
 			number += 1
 		var path := "%s/%s-%d.txt" % [FOLDER, prefix, number]
