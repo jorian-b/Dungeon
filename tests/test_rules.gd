@@ -74,8 +74,16 @@ func test_patrol_turns(t) -> void:
 
 
 func test_patrol_catches(t) -> void:
-	t.check(play(t, "S.l.E", "w").status == PLAYING, "steps up first")
-	t.check(play(t, "S.l.E", "ww").status == DEAD, "then attacks")
+	t.check(play(t, "S.l.E", "w").status == DEAD, "walks up and strikes in one go")
+	t.check(play(t, "S..lE", "w").status == PLAYING, "not from further away")
+
+
+func test_a_distracted_patrol_chases_instead(t) -> void:
+	var s := play(t, "S.l.E\n\ndistract 1", "")
+	s = Rules.perform(s, HeroAction.distract(Vector2i.LEFT))
+	s = Rules.step(s, Vector2i.RIGHT)
+	t.check(s.status == PLAYING, "no knock-out while distracted")
+	t.check(s.enemies[0].mode == EnemyState.Mode.CHASING, "but it is after you")
 
 
 func test_patrol_turning_around_attacks(t) -> void:

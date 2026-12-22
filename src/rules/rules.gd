@@ -137,8 +137,9 @@ static func _act(room: RoomState, enemy: EnemyState) -> void:
 		_hunt(room, enemy)
 	elif enemy.kind == EnemyState.Kind.GUARD:
 		_return_to_post(room, enemy)
-	elif not _advance(room, enemy):
-		enemy.facing = -enemy.facing
+	else:
+		if not _advance(room, enemy):
+			enemy.facing = -enemy.facing
 		if enemy.pos + enemy.facing == room.hero:
 			_catch_hero(room, enemy)
 
