@@ -64,6 +64,14 @@ func test_it_sees_a_guard_that_watches_nothing_useful(t) -> void:
 		"guard (3, 6) watches a square you never need"] as Array[String]), "two of the three: %s" % [idle])
 
 
+func test_it_sees_an_enemy_that_blocks_the_start(t) -> void:
+	var blocked := RoomParser.parse("E....\n.....\n.....\n.....\n#....\nS#...\nr....")
+	var free := RoomParser.parse("E....\n.....\n.....\n.....\n#....\nS#...\n.r...")
+	var problem := "all you can do at the start is wait"
+	t.check(problem in RoomCheck.quick_problems(blocked), "the patrol stands in the only way out")
+	t.check(not problem in RoomCheck.quick_problems(free), "the way out is free")
+
+
 func test_a_mirrored_room_is_the_same_room(t) -> void:
 	t.check(RoomMaker.difference("E#...\n...#.\n.....\n###..\n..R..\n..#.#\n#..S.",
 		"...#E\n.#...\n.....\n..###\n..L..\n#.#..\n.S..#") == 0, "no difference")

@@ -112,6 +112,8 @@ static func quick_problems(room: RoomState) -> Array[String]:
 			problems.append("%s stares at a wall" % describe(enemy))
 		if room.hero in Rules.watched_tiles(room, enemy):
 			problems.append("%s sees you at the start" % describe(enemy))
+	if not can_move(room):
+		problems.append("all you can do at the start is wait")
 	var later := room
 	for i in WATCH_TURNS:
 		later = Rules.step(later, Rules.WAIT) if later != null else null
@@ -120,6 +122,16 @@ static func quick_problems(room: RoomState) -> Array[String]:
 	elif later.enemies.size() < room.enemies.size():
 		problems.append("an enemy walks into spikes by itself")
 	return problems
+
+
+## Whether you can take a step right away, without an enemy standing in the way or killing you.
+static func can_move(room: RoomState) -> bool:
+	for direction: Vector2i in [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]:
+		if is_open(room, room.hero + direction):
+			var to := Rules.perform(room, HeroAction.move(direction))
+			if to != null and to.status != RoomState.Status.DEAD:
+				return true
+	return false
 
 
 ## Enemies that guard nothing, or that make no difference. `whole` is best(room), `needed` is needs(room).
