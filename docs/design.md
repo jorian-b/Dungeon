@@ -8,7 +8,7 @@ Items marked **Proposed** are suggestions or details filled in while writing, op
 
 A turn-based dungeon puzzle for phones. You swipe to move one tile, and enemies move only when you do. Each hand-made room is a puzzle: read what the enemies will do, find the safe route and reach the exit. A wrong route gets you killed.
 
-Three heroes deal with enemies differently, so the same room reads differently depending on who you are.
+Four heroes deal with enemies differently, so the same room reads differently depending on who you are.
 
 ## What it should be, and what it shouldn't
 
@@ -73,6 +73,7 @@ Each level gives you one hero. Later levels add shrine tiles where you swap to a
 | Hero | Basic rule | Abilities |
 |---|---|---|
 | Rogue | Backstab: kills by swiping into an enemy from directly behind. Never from the side or front. | Shadow step, distract |
+| Two-tile character (no name yet) | Moves two tiles at once | None for now |
 | Knight | Blocks attacks from the front, then strikes | None for now |
 | Mage | Fights from a distance, fragile up close | Fireball |
 
@@ -94,11 +95,18 @@ Ideas for later movement abilities: a **blink** for the mage and a **dash** for 
 
 **Decided as a direction, not built:** every character has its own quirk that changes how a room plays. The same room then needs a different solution with another character.
 
-Example: a rogue who moves two tiles at once. He dashes straight past enemies you used to backstab, into danger.
+**Decided:** the characters, in this order:
+
+1. The present rogue, who moves one tile.
+2. A new character who moves two tiles at once. He dashes straight past enemies you used to backstab, into danger.
+3. The knight.
+4. The mage.
+
+Variations on these may follow later.
 
 Still open:
 
-- Whether the two-tile rogue is a new character or replaces the present one. The rooms so far are built for a rogue who moves one tile.
+- The name and the look of the two-tile character.
 - What happens on the tile he passes over: spikes, an enemy, a watched square. And what he does when only one tile is free.
 - The quirks of the knight and the mage. The knight's front block could be his.
 
@@ -300,7 +308,7 @@ Proposed:
 
 1. **Prove the fun:** six rogue rooms with guards, patrols, hunters that chase, and spikes, using plain shapes. No abilities. Includes undo and restart, playable on the PC and then on an Android phone. Stop here and decide whether it is fun.
 2. **Add stealth and abilities** (built, with rooms 7 to 15)**:** hunters that return to their post, the rogue's stealth, shadow step and distract, with rooms built around them.
-3. **Add variety:** the knight, the mage with fireball, and the slime, with a few rooms each.
+3. **Add variety:** the two-tile character, the knight, the mage with fireball, and the slime, with a few rooms each.
 4. **Add the look:** Tunic-style models, colours, animation and sound.
 5. **Add swapping:** shrine tiles, and rooms that need more than one hero.
 
