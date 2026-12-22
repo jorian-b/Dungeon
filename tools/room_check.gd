@@ -7,6 +7,7 @@ const DIRECTIONS := Solver.DIRECTIONS
 const WATCH_TURNS := 48
 ## Give up on a room with more different situations than this: too open to be a puzzle.
 const MOST_STATES := 40000
+const LUCK_MOVES := 60
 
 ## What a room can ask of the player. A room needs a principle if it can't be won without it.
 ## Each is a question about one action: the state before, the action, the state after.
@@ -87,6 +88,62 @@ static func best(start: RoomState, forbidden := Callable(), most_states := MOST_
 			break
 		level = next
 	return {"length": 0, "count": 0, "actions": [] as Array[HeroAction], "states": seen.size()}
+
+
+## The chance to get out within LUCK_MOVES for someone who wanders about, never dies and leans
+## towards the exit. This matches how hard rooms feel far better than the number of moves does:
+## rooms that were called easy are above 1 in 100, the hard ones below 1 in 10000.
+static func luck(room: RoomState, known := {}) -> float:
+	var far := distances(room)
+	var chances := {room.key(): 1.0}
+	var states := {room.key(): room}
+	var out := 0.0
+	for i in LUCK_MOVES:
+		var next := {}
+		for key: String in chances:
+			# So unlikely that it no longer matters.
+			if chances[key] < 1e-8:
+				continue
+			var from: RoomState = states[key]
+			if not known.has(key):
+				known[key] = _ways_on(from)
+			var total := 0.0
+			var weights: Array[float] = []
+			for way: Array in known[key]:
+				var hero: Vector2i = way[1].hero
+				var weight := 1.0
+				if hero == from.hero:
+					weight = 0.3
+				elif far.get(hero, 99) < far.get(from.hero, 99):
+					weight = 1.5
+				weights.append(weight)
+				total += weight
+			for j in weights.size():
+				var to: RoomState = known[key][j][1]
+				var chance: float = chances[key] * weights[j] / total
+				if to.status == RoomState.Status.WON:
+					out += chance
+				else:
+					var to_key: String = known[key][j][2]
+					next[to_key] = next.get(to_key, 0.0) + chance
+					states[to_key] = to
+		chances = next
+	return out
+
+
+## How many steps every tile is from the exit, without looking at enemies.
+static func distances(room: RoomState) -> Dictionary:
+	var far := {room.exit: 0}
+	var queue: Array[Vector2i] = [room.exit]
+	var index := 0
+	while index < queue.size():
+		var tile := queue[index]
+		index += 1
+		for direction in DIRECTIONS:
+			if is_open(room, tile + direction) and not far.has(tile + direction):
+				far[tile + direction] = far[tile] + 1
+				queue.append(tile + direction)
+	return far
 
 
 ## Everything you can do here and survive: each [action, state after, its key].

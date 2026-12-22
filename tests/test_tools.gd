@@ -88,6 +88,13 @@ func test_searches_in_one_room_can_share_their_work(t) -> void:
 			"the same answer: %d and %d moves" % [alone.length, shared.length])
 
 
+func test_luck_tells_easy_rooms_from_hard_ones(t) -> void:
+	t.check(is_equal_approx(RoomCheck.luck(RoomParser.parse("SE")), 1.0), "nothing else to do than to win")
+	t.check(RoomCheck.luck(RoomParser.parse("S#E")) == 0.0, "no way out")
+	t.check(RoomCheck.luck(load_room(6)) > 0.01, "room 6 is easy")
+	t.check(RoomCheck.luck(load_room(14)) < 0.0001, "room 14 is hard")
+
+
 func test_a_mirrored_room_is_the_same_room(t) -> void:
 	t.check(RoomMaker.difference("E#...\n...#.\n.....\n###..\n..R..\n..#.#\n#..S.",
 		"...#E\n.#...\n.....\n..###\n..L..\n#.#..\n.S..#") == 0, "no difference")

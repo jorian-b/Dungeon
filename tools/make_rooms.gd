@@ -30,6 +30,8 @@ const LEAST_OPENING := 2
 const MOST_WAITS := 1
 const MOST_SOLUTIONS := 30
 const MOST_ODD_GUARDS := 1
+## A hard room is one you hardly get out of by luck, see RoomCheck.luck.
+const MOST_LUCK := 0.001
 ## Walking out after the puzzle is solved should not take long.
 const MOST_ENDING := 7
 ## Fewer different tiles than this is the same room again.
@@ -76,8 +78,8 @@ func _initialize() -> void:
 			"hard":
 				hard = true
 				most_enemies = 6
-				least_moves = 16
-				most_moves = 40
+				least_moves = 12
+				most_moves = 32
 				least_situations = 300
 				most_situations = 12000
 			"count":
@@ -138,6 +140,7 @@ func _report() -> void:
 		print("\n%s: %d moves, %d shortest solutions, %d situations\n%s" % [
 			path, one.whole.length, one.whole.count, one.whole.states, one.grid])
 		print("Needs: ", ", ".join(one.needs))
+		print("Out by luck: %.4f%%" % (100.0 * one.luck))
 		print("Solution: ", RoomCheck.tell(room, one.whole.actions))
 		for enemy in room.enemies:
 			var less := RoomCheck.best(RoomCheck.without(room, enemy.id))
@@ -341,6 +344,9 @@ func _judge(grid: String, least := -INF) -> Dictionary:
 	faults = 6.0 * maxi(0, needed.size() - MOST_NEEDS) + 6.0 * maxi(0, fresh.size() - 1) + (6.0 if needed.is_empty() else 0.0)
 	if faults > 0.0:
 		return {"score": -faults, "good": false}
+	var luck := maxf(RoomCheck.luck(room, known), 1e-7)
+	if hard and luck > MOST_LUCK:
+		return {"score": -2.0 * log(luck / MOST_LUCK), "good": false}
 	var idle_spikes := RoomCheck.idle_spikes(room, whole)
 	if not idle_spikes.is_empty():
 		# One at a time: without the first, the others may start to matter.
@@ -357,28 +363,8 @@ func _judge(grid: String, least := -INF) -> Dictionary:
 	var score: float = 5.0 * needed.size() - 2.0 * log(float(whole.count)) - 3.0 * pace.waits + 0.5 * whole.length
 	score += 3.0 * log(float(whole.states) / least_situations)
 	score += 4.0 * room.enemies.size() - pace.ending + 1.5 * mini(pace.opening, 4) - 4.0 * odd
-	if hard:
-		score += 2.0 * _away(room, whole.actions)
-	return {"score": score, "good": true, "grid": grid, "room": room, "whole": whole, "needs": needed}
-
-
-## How many moves of the solution lead further from the exit, which is what makes it hard to see.
-func _away(room: RoomState, actions: Array[HeroAction]) -> int:
-	var far := {room.exit: 0}
-	var queue: Array[Vector2i] = [room.exit]
-	while not queue.is_empty():
-		var tile: Vector2i = queue.pop_front()
-		for direction in RoomCheck.DIRECTIONS:
-			if RoomCheck.is_open(room, tile + direction) and not far.has(tile + direction):
-				far[tile + direction] = far[tile] + 1
-				queue.append(tile + direction)
-	var away := 0
-	var state := room
-	for action in actions:
-		var next := Rules.perform(state, action)
-		away += int(far.get(next.hero, 0) > far.get(state.hero, 0))
-		state = next
-	return away
+	score -= (4.0 if hard else 1.0) * log(luck)
+	return {"score": score, "good": true, "grid": grid, "room": room, "whole": whole, "needs": needed, "luck": luck}
 
 
 ## How many of the start, the exit and the enemies are in the same place, also when one is mirrored.
