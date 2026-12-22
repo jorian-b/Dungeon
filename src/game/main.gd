@@ -1,7 +1,7 @@
 extends Node3D
 ## Turns input into actions and moves from room to room.
 
-const ROOM_COUNT := 6
+const ROOM_COUNT := 12
 const TAP_RADIUS := 110.0
 const KEYS := {
 	KEY_UP: Vector2i.UP, KEY_RIGHT: Vector2i.RIGHT, KEY_DOWN: Vector2i.DOWN,
@@ -12,12 +12,17 @@ var session: RoomSession
 var _room_number := 1
 var _pressing := false
 var _press_start: Vector2
+## The ability waiting for a target. MOVE means none.
+var _aiming := HeroAction.Kind.MOVE
 
 @onready var view: RoomView = $RoomView
 @onready var undo_button: Button = %Undo
 @onready var retry_button: Button = %Retry
 @onready var big_retry_button: Button = %BigRetry
 @onready var play_again_button: Button = %PlayAgain
+@onready var shadow_button: Button = %ShadowStep
+@onready var distract_button: Button = %Distract
+@onready var _abilities: Control = %Abilities
 @onready var _title: Label = %Title
 @onready var _message: Label = %Message
 @onready var _screen: MarginContainer = %Screen
@@ -27,6 +32,8 @@ func _ready() -> void:
 	undo_button.pressed.connect(undo)
 	retry_button.pressed.connect(retry)
 	big_retry_button.pressed.connect(retry)
+	shadow_button.pressed.connect(toggle_aim.bind(HeroAction.Kind.SHADOW_STEP))
+	distract_button.pressed.connect(toggle_aim.bind(HeroAction.Kind.DISTRACT))
 	play_again_button.pressed.connect(load_room.bind(1))
 	get_viewport().size_changed.connect(_avoid_cutout)
 	_avoid_cutout()
@@ -47,18 +54,26 @@ func load_room(number: int) -> void:
 
 func start_room(room: RoomState) -> void:
 	session = RoomSession.new(room)
+	shadow_button.visible = room.shadow_steps > 0
+	distract_button.visible = room.distracts > 0
 	_refresh()
 
 
-func act(action: Vector2i) -> void:
-	if session == null or view.busy or not session.act(action):
+func act(direction: Vector2i) -> void:
+	await perform(HeroAction.move(direction))
+
+
+func perform(action: HeroAction) -> void:
+	if session == null or view.busy or not session.perform(action):
 		return
+	_set_aim(HeroAction.Kind.MOVE)
 	var played := session
 	view.animate_to(session.state)
 	while view.busy:
 		await get_tree().process_frame
 	if session != played:
 		return
+	_update_abilities()
 	match session.state.status:
 		RoomState.Status.DEAD:
 			_show_message("Caught!", big_retry_button)
@@ -71,6 +86,41 @@ func act(action: Vector2i) -> void:
 			await get_tree().create_timer(0.6).timeout
 			if session == played:
 				load_room(_room_number + 1)
+
+
+## Picks an ability to aim, or cancels it when it was already picked.
+func toggle_aim(kind: HeroAction.Kind) -> void:
+	if session == null or view.busy or session.state.status != RoomState.Status.PLAYING:
+		_set_aim(_aiming)
+		return
+	_set_aim(HeroAction.Kind.MOVE if _aiming == kind else kind)
+
+
+func _set_aim(kind: HeroAction.Kind) -> void:
+	_aiming = kind
+	shadow_button.set_pressed_no_signal(kind == HeroAction.Kind.SHADOW_STEP)
+	distract_button.set_pressed_no_signal(kind == HeroAction.Kind.DISTRACT)
+	var landings: Array[Vector2i] = []
+	if kind == HeroAction.Kind.SHADOW_STEP:
+		for enemy in session.state.enemies:
+			var landing: Variant = Rules.shadow_step_target(session.state, enemy)
+			if landing != null:
+				landings.append(landing)
+	view.show_landings(landings)
+	_message.text = {
+		HeroAction.Kind.MOVE: "",
+		HeroAction.Kind.SHADOW_STEP: "Tap an enemy",
+		HeroAction.Kind.DISTRACT: "Swipe a direction",
+	}[kind]
+
+
+func _update_abilities() -> void:
+	var state := session.state
+	_abilities.visible = state.status == RoomState.Status.PLAYING
+	shadow_button.text = "Shadow step (%d)" % state.shadow_steps
+	shadow_button.disabled = state.shadow_steps < 1 or not Rules.can_shadow_step(state)
+	distract_button.text = "Distract (%d)" % state.distracts
+	distract_button.disabled = state.distracts < 1 or state.enemies.is_empty()
 
 
 func undo() -> void:
@@ -89,6 +139,8 @@ func _refresh() -> void:
 	undo_button.disabled = false
 	retry_button.disabled = false
 	view.show_room(session.state)
+	_set_aim(HeroAction.Kind.MOVE)
+	_update_abilities()
 
 
 func _show_message(text: String, button: Button = null) -> void:
@@ -109,7 +161,11 @@ func _unhandled_input(event: InputEvent) -> void:
 				_release(event.position)
 	elif event is InputEventKey and event.pressed and not event.echo:
 		if KEYS.has(event.keycode):
-			act(KEYS[event.keycode])
+			_use_direction(KEYS[event.keycode])
+		elif event.keycode == KEY_1 and not shadow_button.disabled:
+			toggle_aim(HeroAction.Kind.SHADOW_STEP)
+		elif event.keycode == KEY_2 and not distract_button.disabled:
+			toggle_aim(HeroAction.Kind.DISTRACT)
 		elif event.keycode == KEY_Z and not undo_button.disabled:
 			undo()
 		elif event.keycode == KEY_R and not retry_button.disabled:
@@ -119,9 +175,34 @@ func _unhandled_input(event: InputEvent) -> void:
 func _release(at: Vector2) -> void:
 	var direction := SwipeInput.classify(_press_start, at)
 	if direction != Vector2i.ZERO:
-		act(direction)
+		_use_direction(direction)
+	elif _aiming == HeroAction.Kind.SHADOW_STEP:
+		_shadow_step_near(at)
+	elif _aiming != HeroAction.Kind.MOVE:
+		return
 	elif at.distance_to(view.hero_screen_position()) < TAP_RADIUS:
 		act(Rules.WAIT)
+
+
+func _use_direction(direction: Vector2i) -> void:
+	match _aiming:
+		HeroAction.Kind.MOVE:
+			act(direction)
+		HeroAction.Kind.DISTRACT:
+			if direction != Vector2i.ZERO:
+				perform(HeroAction.distract(direction))
+
+
+func _shadow_step_near(at: Vector2) -> void:
+	var nearest := -1
+	var distance := TAP_RADIUS
+	for enemy in session.state.enemies:
+		var away := at.distance_to(view.enemy_screen_position(enemy.id))
+		if away < distance:
+			distance = away
+			nearest = enemy.id
+	if nearest >= 0:
+		perform(HeroAction.shadow_step(nearest))
 
 
 ## Keeps the buttons and title clear of camera cutouts and rounded corners.

@@ -45,8 +45,8 @@ static func matte(color: Color) -> StandardMaterial3D:
 	return material
 
 
-func set_mark(enemy: EnemyState) -> void:
-	_mark.text = {
+func set_mark(enemy: EnemyState, distracted: bool) -> void:
+	_mark.text = "..." if distracted else {
 		EnemyState.Mode.CALM: "", EnemyState.Mode.CHASING: "!", EnemyState.Mode.LOST: "?",
 	}[enemy.mode]
 

@@ -120,3 +120,68 @@ func test_lured_enemy_reaches_the_spikes(t) -> void:
 
 func test_android_back_does_not_quit(t) -> void:
 	t.check(not ProjectSettings.get_setting("application/config/quit_on_go_back"), "keeps playing")
+
+
+func tap(t, at: Vector2) -> void:
+	drag(t, at, at)
+
+
+func open_with_kit(t, map: String) -> Node:
+	var game := await open(t)
+	game.start_room(RoomParser.parse(map + "\n\nshadow_step 1\ndistract 1"))
+	await t.process_frame
+	await t.process_frame
+	return game
+
+
+func test_ability_buttons_only_with_kit(t) -> void:
+	var game := await open_with_kit(t, "S.L.E")
+	t.check(game.shadow_button.is_visible_in_tree(), "shadow step offered")
+	t.check(game.distract_button.is_visible_in_tree(), "distract offered")
+	game.start_room(RoomParser.parse("S.L.E"))
+	t.check(not game.shadow_button.is_visible_in_tree(), "no shadow step without the kit")
+	t.check(not game.distract_button.is_visible_in_tree(), "no distract without the kit")
+	game.free()
+
+
+func test_shadow_step_by_tapping(t) -> void:
+	var game := await open_with_kit(t, "S.L.E")
+	tap(t, center_of(game.shadow_button))
+	tap(t, game.view.enemy_screen_position(0))
+	t.check(game.session.state.hero == Vector2i(3, 0), "behind the guard")
+	await settle(t, game)
+	t.check(game.view._hero.position.is_equal_approx(game.view._to_world(Vector2i(3, 0))), "shown there")
+	t.check(game.shadow_button.disabled, "used up")
+	game.free()
+
+
+func test_distract_by_swiping(t) -> void:
+	var game := await open_with_kit(t, "S.L.E")
+	tap(t, center_of(game.distract_button))
+	drag(t, Vector2(300, 500), Vector2(310, 350))
+	t.check(game.session.state.enemies[0].facing == Vector2i.UP, "guard looks up")
+	t.check(game.session.state.hero == Vector2i(0, 0), "hero stays")
+	await settle(t, game)
+	drag(t, Vector2(300, 500), Vector2(450, 510))
+	t.check(game.session.state.hero == Vector2i(1, 0), "the next swipe moves again")
+	await settle(t, game)
+	game.free()
+
+
+func test_aiming_can_be_cancelled(t) -> void:
+	var game := await open_with_kit(t, "S.L.E")
+	tap(t, center_of(game.distract_button))
+	tap(t, center_of(game.distract_button))
+	drag(t, Vector2(300, 500), Vector2(450, 510))
+	t.check(game.session.state.distracts == 1, "not used")
+	t.check(game.session.state.hero == Vector2i(1, 0), "the swipe moves")
+	await settle(t, game)
+	game.free()
+
+
+func test_no_shadow_step_while_chased(t) -> void:
+	var game := await open_with_kit(t, "S..<.\n....E")
+	t.check(not game.shadow_button.disabled, "allowed at first")
+	await game.act(Rules.WAIT)
+	t.check(game.shadow_button.disabled, "not while chased")
+	game.free()

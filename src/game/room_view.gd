@@ -11,6 +11,7 @@ const SPIKES_DOWN := -0.3
 ## Red: stepping here gets you caught. Orange: stepping here gets you seen.
 const CAUGHT_COLOR := Color(0.95, 0.2, 0.2, 0.5)
 const SEEN_COLOR := Color(1.0, 0.65, 0.2, 0.35)
+const LANDING_COLOR := Color(0.3, 1.0, 0.6, 0.6)
 
 var busy := false
 
@@ -18,8 +19,10 @@ var _hero: PieceView
 var _enemies: Dictionary[int, PieceView] = {}
 var _spikes: Array[Node3D] = []
 var _watched: Node3D
+var _landings: Node3D
 var _pieces := Node3D.new()
 var _size: Vector2i
+var _shadow_steps: int
 var _tween: Tween
 
 @onready var _camera: Camera3D = $Camera
@@ -36,6 +39,7 @@ func show_room(state: RoomState) -> void:
 		_tween.kill()
 	busy = false
 	_size = state.size
+	_shadow_steps = state.shadow_steps
 	for child in _pieces.get_children():
 		child.free()
 	_enemies.clear()
@@ -43,6 +47,8 @@ func show_room(state: RoomState) -> void:
 	_build_tiles(state)
 	_watched = Node3D.new()
 	_pieces.add_child(_watched)
+	_landings = Node3D.new()
+	_pieces.add_child(_landings)
 	_hero = PieceView.make_hero()
 	_hero.position = _to_world(state.hero)
 	_pieces.add_child(_hero)
@@ -50,7 +56,7 @@ func show_room(state: RoomState) -> void:
 		var piece := PieceView.make_enemy(enemy)
 		piece.position = _to_world(enemy.pos)
 		piece.quaternion = PieceView.rotation_for(enemy.facing)
-		piece.set_mark(enemy)
+		piece.set_mark(enemy, state.distracted > 0)
 		_pieces.add_child(piece)
 		_enemies[enemy.id] = piece
 	_show_watched(state)
@@ -65,7 +71,9 @@ func animate_to(state: RoomState) -> void:
 	_clear_watched()
 	_tween = create_tween().set_parallel()
 	var target := _to_world(state.hero)
-	if not target.is_equal_approx(_hero.position):
+	if state.shadow_steps < _shadow_steps:
+		_vanish_and_appear(target, state)
+	elif not target.is_equal_approx(_hero.position):
 		var step := target - _hero.position
 		_hero.quaternion = PieceView.rotation_for(Vector2i(roundi(step.x), roundi(step.z)))
 		_tween.tween_property(_hero, "position", target, STEP_TIME)
@@ -76,7 +84,7 @@ func animate_to(state: RoomState) -> void:
 		var turned := PieceView.rotation_for(enemy.facing)
 		_tween.tween_property(piece, "position", _to_world(enemy.pos), STEP_TIME).set_delay(STEP_TIME)
 		_tween.tween_property(piece, "quaternion", turned, STEP_TIME).set_delay(STEP_TIME)
-		_tween.tween_callback(piece.set_mark.bind(enemy)).set_delay(STEP_TIME * 2)
+		_tween.tween_callback(piece.set_mark.bind(enemy, state.distracted > 0)).set_delay(STEP_TIME * 2)
 	for id: int in _enemies.keys():
 		if not left.has(id):
 			_beat_enemy(_enemies[id], state.beaten[id], state.hero)
@@ -84,11 +92,33 @@ func animate_to(state: RoomState) -> void:
 	for spike in _spikes:
 		var height := 0.0 if state.spikes_up() else SPIKES_DOWN
 		_tween.tween_property(spike, "position:y", height, STEP_TIME).set_delay(STEP_TIME)
+	_shadow_steps = state.shadow_steps
 	_tween.chain().tween_callback(_finish.bind(state))
 
 
 func hero_screen_position() -> Vector2:
 	return _camera.unproject_position(_hero.position + Vector3(0, 0.4, 0))
+
+
+func enemy_screen_position(id: int) -> Vector2:
+	return _camera.unproject_position(_enemies[id].position + Vector3(0, 0.35, 0))
+
+
+## Marks where a shadow step to each of these enemies would land.
+func show_landings(tiles: Array[Vector2i]) -> void:
+	for child in _landings.get_children():
+		child.free()
+	for tile in tiles:
+		_landings.add_child(_make_marker(tile, LANDING_COLOR, 0.04))
+
+
+func _vanish_and_appear(target: Vector3, state: RoomState) -> void:
+	_tween.tween_property(_hero, "scale", Vector3.ONE * 0.05, STEP_TIME)
+	_tween.tween_property(_hero, "position", target, 0.0).set_delay(STEP_TIME)
+	_tween.tween_property(_hero, "scale", Vector3.ONE, STEP_TIME).set_delay(STEP_TIME * 1.1)
+	for enemy in state.enemies:
+		if enemy.pos - enemy.facing == state.hero:
+			_hero.quaternion = PieceView.rotation_for(enemy.facing)
 
 
 func _finish(state: RoomState) -> void:
@@ -169,15 +199,19 @@ func _show_watched(state: RoomState) -> void:
 			else:
 				tiles.get_or_add(tile, SEEN_COLOR)
 	for tile: Vector2i in tiles:
-		var mesh := PlaneMesh.new()
-		mesh.size = Vector2(0.9, 0.9)
-		var material := PieceView.matte(tiles[tile])
-		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		var marker := MeshInstance3D.new()
-		marker.mesh = mesh
-		marker.material_override = material
-		marker.position = _to_world(tile) + Vector3(0, 0.02, 0)
-		_watched.add_child(marker)
+		_watched.add_child(_make_marker(tile, tiles[tile], 0.02))
+
+
+func _make_marker(tile: Vector2i, color: Color, height: float) -> MeshInstance3D:
+	var mesh := PlaneMesh.new()
+	mesh.size = Vector2(0.9, 0.9)
+	var material := PieceView.matte(color)
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var marker := MeshInstance3D.new()
+	marker.mesh = mesh
+	marker.material_override = material
+	marker.position = _to_world(tile) + Vector3(0, height, 0)
+	return marker
 
 
 func _clear_watched() -> void:
