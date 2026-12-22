@@ -38,9 +38,10 @@ static var PRINCIPLES: Dictionary[String, Callable] = {
 }
 
 
-## The room that teaches each principle. Room 3 has its lesson in the tutorial: you could do without.
+## The room that teaches each principle. Room 3 has its lesson in the tutorial, and in
+## room 6 the shortest way shows it: in both you could do without.
 const TAUGHT_IN: Dictionary[String, int] = {
-	"backstab": 2, "wait": 3, "cross spikes": 4, "lure": 5, "distract": 7, "spike trap": 9,
+	"backstab": 2, "wait": 3, "cross spikes": 4, "lure": 5, "spike trap": 6, "distract": 7,
 	"shadow step": 11, "shadow step while distracted": 12, "shadow step onto spikes": 13,
 	"shadow step to a lured enemy": 14,
 }

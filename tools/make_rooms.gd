@@ -7,6 +7,7 @@ extends SceneTree
 ## needs    principles from RoomCheck.PRINCIPLES that you must not be able to do without. Optional.
 ## seconds  how long to look
 ## count    how many rooms to show at most
+## hard     hard=1 looks for a difficult room without abilities, with up to six enemies
 ##
 ## The rooms go to build/rooms/. Look at them before you use one: this finds rooms that follow
 ## the rules, not rooms that are fun. Play one with tools/play_room.gd.
@@ -15,14 +16,14 @@ const RoomCheck := preload("res://tools/room_check.gd")
 const Workers := preload("res://tools/workers.gd")
 const FOLDER := "res://build/rooms"
 ## The rules are no stricter than the rooms we have and like.
-const LEAST_MOVES := 9
+var least_moves := 9
 ## In a room that teaches something new, short is fine.
 const LEAST_MOVES_LESSON := 6
-const MOST_MOVES := 21
+var most_moves := 21
 const MOST_NEEDS := 7
-const MOST_SITUATIONS := 6000
+var most_situations := 6000
 ## With fewer situations than this there is only one thing to try, so nothing to work out.
-const LEAST_SITUATIONS := 500
+var least_situations := 500
 ## Moves before the first ability or beaten enemy. Doing that right away takes no thought.
 const LEAST_OPENING := 2
 ## Waiting is dull, so hardly any of it.
@@ -47,6 +48,8 @@ var seconds := 60.0
 var count := 5
 ## One of the processes that do the searching. It prints what it finds for the first one to read.
 var worker := false
+var hard := false
+var most_enemies := 4
 
 var _until := 0
 var _others: Array[String] = []
@@ -70,6 +73,13 @@ func _initialize() -> void:
 				seconds = parts[1].to_float()
 			"worker":
 				worker = true
+			"hard":
+				hard = true
+				most_enemies = 6
+				least_moves = 16
+				most_moves = 40
+				least_situations = 300
+				most_situations = 12000
 			"count":
 				count = parts[1].to_int()
 	for name in wanted:
@@ -81,7 +91,7 @@ func _initialize() -> void:
 		if file.ends_with(".txt"):
 			var text := FileAccess.get_file_as_string("res://rooms/" + file).replace("\r", "").strip_edges()
 			_others.append(text.substr(0, 41))
-			if text.substr(41) == _kit().strip_edges(false):
+			if hard or text.substr(41) == _kit().strip_edges(false):
 				_starts.append(text.substr(0, 41))
 	_until = Time.get_ticks_msec() + int(seconds * 1000)
 	if worker:
@@ -194,7 +204,7 @@ func _mixed_grid(random: RandomNumberGenerator) -> String:
 	for i in grid.length():
 		if not grid[i] in ".#x\n":
 			grid[i] = "."
-	for i in random.randi_range(1, 3):
+	for i in random.randi_range(2, 5) if hard else random.randi_range(1, 3):
 		grid[_tile(random)] = ENEMIES[random.randi() % ENEMIES.length()]
 	grid[random.randi() % 5] = "E"
 	grid[random.randi_range(2, 6) * 6 + (0 if random.randf() < 0.5 else 4)] = "S"
@@ -266,6 +276,8 @@ func _change(grid: String, random: RandomNumberGenerator) -> String:
 
 func _kit() -> String:
 	var kit := "\n"
+	if hard:
+		return kit
 	if place >= RoomCheck.TAUGHT_IN["shadow step"]:
 		kit += "\nshadow_step 1"
 	if place >= RoomCheck.TAUGHT_IN["distract"]:
@@ -279,7 +291,7 @@ func _judge(grid: String, least := -INF) -> Dictionary:
 	_tried += 1
 	var room := RoomParser.parse(grid + _kit())
 	var bad := {"score": -1000.0, "good": false}
-	if room == null or room.enemies.size() > 4:
+	if room == null or room.enemies.size() > most_enemies:
 		return bad
 	var problems := RoomCheck.quick_problems(room).size()
 	var alike := _alike(grid)
@@ -291,23 +303,23 @@ func _judge(grid: String, least := -INF) -> Dictionary:
 	var known := {}
 	# The fewer abilities, the quicker the search. So first see that you can't do without them,
 	# which most rooms already fail. A longer way around them is closer to none.
-	for kit: Array in [[0, 0], [0, 1], [1, 0]]:
+	for kit: Array in [[0, 0], [0, 1], [1, 0]] if not hard else []:
 		if kit[0] > room.shadow_steps or kit[1] > room.distracts or kit == [room.shadow_steps, room.distracts]:
 			continue
 		var way := RoomCheck.best(room, func(_from: RoomState, action: HeroAction, _to: RoomState) -> bool:
 			return (action.kind == HeroAction.Kind.SHADOW_STEP and kit[0] == 0
-				or action.kind == HeroAction.Kind.DISTRACT and kit[1] == 0), MOST_SITUATIONS, known)
-		if way.length > 0 or way.states > MOST_SITUATIONS:
+				or action.kind == HeroAction.Kind.DISTRACT and kit[1] == 0), most_situations, known)
+		if way.length > 0 or way.states > most_situations:
 			bad.score = (-150.0 if kit == [0, 0] else -100.0) + way.length
 			return bad
-	var whole := RoomCheck.best(room, Callable(), MOST_SITUATIONS, known)
+	var whole := RoomCheck.best(room, Callable(), most_situations, known)
 	if whole.length == 0:
 		bad.score = -90.0
 		return bad
 
 	var pace := RoomCheck.pace(room, whole.actions)
-	var least_moves := LEAST_MOVES_LESSON if place in RoomCheck.TAUGHT_IN.values() else LEAST_MOVES
-	var length_off := maxi(0, least_moves - whole.length) + maxi(0, whole.length - MOST_MOVES)
+	var shortest := LEAST_MOVES_LESSON if place in RoomCheck.TAUGHT_IN.values() else least_moves
+	var length_off := maxi(0, shortest - whole.length) + maxi(0, whole.length - most_moves)
 	var close := room.enemies.filter(func(enemy: EnemyState) -> bool:
 		var way := (enemy.pos - room.hero).abs()
 		return way.x + way.y < LEAST_DISTANCE).size()
@@ -315,8 +327,8 @@ func _judge(grid: String, least := -INF) -> Dictionary:
 	var faults := 2.0 * alike + 3.0 * length_off + 6.0 * maxi(0, pace.waits - MOST_WAITS) + 8.0 * close
 	faults += 3.0 * maxi(0, pace.ending - MOST_ENDING)
 	faults += 4.0 * maxf(0.0, log(float(whole.count) / MOST_SOLUTIONS))
-	faults += 5.0 * maxf(0.0, log(float(LEAST_SITUATIONS) / whole.states))
-	if place >= RoomCheck.TAUGHT_IN["distract"]:
+	faults += 5.0 * maxf(0.0, log(float(least_situations) / whole.states))
+	if place >= RoomCheck.TAUGHT_IN["distract"] and not hard:
 		faults += 3.0 * maxi(0, LEAST_OPENING - pace.opening)
 	if -faults < least:
 		return bad
@@ -343,9 +355,30 @@ func _judge(grid: String, least := -INF) -> Dictionary:
 		return {"score": -faults, "good": false, "grid": grid}
 	# Among good rooms: more to combine, one clear idea instead of many ways, no waiting.
 	var score: float = 5.0 * needed.size() - 2.0 * log(float(whole.count)) - 3.0 * pace.waits + 0.5 * whole.length
-	score += 3.0 * log(float(whole.states) / LEAST_SITUATIONS)
+	score += 3.0 * log(float(whole.states) / least_situations)
 	score += 4.0 * room.enemies.size() - pace.ending + 1.5 * mini(pace.opening, 4) - 4.0 * odd
+	if hard:
+		score += 2.0 * _away(room, whole.actions)
 	return {"score": score, "good": true, "grid": grid, "room": room, "whole": whole, "needs": needed}
+
+
+## How many moves of the solution lead further from the exit, which is what makes it hard to see.
+func _away(room: RoomState, actions: Array[HeroAction]) -> int:
+	var far := {room.exit: 0}
+	var queue: Array[Vector2i] = [room.exit]
+	while not queue.is_empty():
+		var tile: Vector2i = queue.pop_front()
+		for direction in RoomCheck.DIRECTIONS:
+			if RoomCheck.is_open(room, tile + direction) and not far.has(tile + direction):
+				far[tile + direction] = far[tile] + 1
+				queue.append(tile + direction)
+	var away := 0
+	var state := room
+	for action in actions:
+		var next := Rules.perform(state, action)
+		away += int(far.get(next.hero, 0) > far.get(state.hero, 0))
+		state = next
+	return away
 
 
 ## How many of the start, the exit and the enemies are in the same place, also when one is mirrored.

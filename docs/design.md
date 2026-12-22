@@ -201,14 +201,14 @@ A room needs a principle if you can't win without it. New principles so far:
 | Wait a turn | Room 3, in the tutorial |
 | Cross spikes | Room 4 |
 | Lure an enemy away | Room 5 |
+| Let an enemy walk into spikes | Room 6 shows it, room 9 needs it |
 | Distract | Room 7 |
-| Let an enemy walk into spikes | Room 9 |
 | Shadow step | Room 11 |
 | Shadow step while they are distracted | Room 12 |
 | Shadow step onto spikes | Room 13 |
 | Shadow step to an enemy you lured | Room 14 |
 
-Room 1 teaches moving and staying off the red squares. Rooms 6, 8, 10 and 15 combine earlier principles.
+Room 1 teaches moving and staying off the red squares. Rooms 6, 8, 10 and 15 combine earlier principles. Rooms 1 to 6 are the tutorial and may be easier than the generator allows. Harder rooms without abilities are planned between rooms 6 and 7.
 
 ### Finding new rooms
 
