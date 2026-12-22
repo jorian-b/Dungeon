@@ -218,6 +218,8 @@ Room 1 teaches moving and staying off the red squares. Rooms 6, 8, 10 and 15 com
 - `make_rooms.gd` looks for new rooms that keep to all the rules, for a place in the order and with the principles you ask for.
 - `play_room.gd` starts the game with the rooms it found added to the room list.
 
+The generator only changes tiles and enemies; the abilities follow from the place. It mixes the walls of two rooms, or random tiles, puts everything else in new places, and then improves the room bit by bit. Give it at least five minutes. It never overwrites rooms it found earlier.
+
 The generator finds rooms that are fair and need the right principles. It can't tell whether they are fun, so play a room before it goes in the game. A new ability needs a line in `PRINCIPLES` and in `TAUGHT_IN` in `tools/room_check.gd`.
 
 **Later, for the rogue levels:** keys and guards. The exact rule is still to be settled, for example a guard who carries the key to a locked exit.

@@ -58,8 +58,7 @@ func test_it_sees_an_enemy_without_a_purpose(t) -> void:
 func test_it_sees_a_guard_that_watches_nothing_useful(t) -> void:
 	# A generated room that the user turned down: only the first guard watches the way.
 	var room := RoomParser.parse(".L..E\n.#.L#\n..#.x\n#..#.\nS.#..\n#.R..\n..###\n\ndistract 1")
-	var whole := RoomCheck.best(room)
-	var idle := RoomCheck.idle_enemies(room, whole, RoomCheck.needs(room, whole))
+	var idle := RoomCheck.odd_guards(room)
 	t.check(idle == (["guard (4, 2) watches a square you never need",
 		"guard (3, 6) watches a square you never need"] as Array[String]), "two of the three: %s" % [idle])
 
@@ -71,6 +70,16 @@ func test_it_sees_an_enemy_that_blocks_the_start(t) -> void:
 	t.check(RoomCheck.has_to_wait_first(blocked, RoomCheck.best(blocked)), "the patrol stands in the only way out")
 	t.check(not RoomCheck.has_to_wait_first(free, RoomCheck.best(free)), "the way out is free")
 	t.check(not RoomCheck.has_to_wait_first(skill, RoomCheck.best(skill)), "no step in room 12, but you can distract")
+
+
+func test_searches_in_one_room_can_share_their_work(t) -> void:
+	var room := load_room(11)
+	var known := {}
+	for principle: Callable in [Callable()] + RoomCheck.PRINCIPLES.values():
+		var alone := RoomCheck.best(room, principle)
+		var shared := RoomCheck.best(room, principle, RoomCheck.MOST_STATES, known)
+		t.check(alone.length == shared.length and alone.count == shared.count and alone.states == shared.states,
+			"the same answer: %d and %d moves" % [alone.length, shared.length])
 
 
 func test_a_mirrored_room_is_the_same_room(t) -> void:
