@@ -22,6 +22,8 @@ var distracts: int = 0
 ## How many more enemy turns the distraction lasts.
 var distracted: int = 0
 var status: Status = Status.PLAYING
+## The enemy that caught the hero. -1 if nobody did, or if it was the spikes.
+var caught_by: int = -1
 
 
 func spike_phase() -> Spikes:
@@ -47,6 +49,7 @@ func copy() -> RoomState:
 	other.distracts = distracts
 	other.distracted = distracted
 	other.status = status
+	other.caught_by = caught_by
 	return other
 
 

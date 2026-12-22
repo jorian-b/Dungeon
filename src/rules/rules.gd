@@ -131,7 +131,7 @@ static func _act(room: RoomState, enemy: EnemyState) -> void:
 			_notice(room, enemy)
 		return
 	if in_front:
-		room.status = RoomState.Status.DEAD
+		_catch_hero(room, enemy)
 		return
 	if enemy.kind == EnemyState.Kind.HUNTER or enemy.mode != EnemyState.Mode.CALM:
 		_hunt(room, enemy)
@@ -139,6 +139,14 @@ static func _act(room: RoomState, enemy: EnemyState) -> void:
 		_return_to_post(room, enemy)
 	elif not _advance(room, enemy):
 		enemy.facing = -enemy.facing
+		if enemy.pos + enemy.facing == room.hero:
+			_catch_hero(room, enemy)
+
+
+static func _catch_hero(room: RoomState, enemy: EnemyState) -> void:
+	room.status = RoomState.Status.DEAD
+	if room.caught_by < 0:
+		room.caught_by = enemy.id
 
 
 static func _hunt(room: RoomState, enemy: EnemyState) -> void:

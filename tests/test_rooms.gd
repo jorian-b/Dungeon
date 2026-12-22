@@ -16,6 +16,15 @@ func test_solver_can_get_stuck(t) -> void:
 	t.check(Solver.can_get_stuck(RoomParser.parse("S#E")), "no way out")
 
 
+func test_nobody_stares_at_a_wall(t) -> void:
+	for number in range(1, 13):
+		var room := load_room(t, number)
+		for enemy in room.enemies:
+			var to := enemy.pos + enemy.facing
+			var open: bool = Rect2i(Vector2i.ZERO, room.size).has_point(to) and not room.walls.has(to)
+			t.check(open, "room %d: enemy at %s" % [number, enemy.pos])
+
+
 func test_room_01_guard(t) -> void:
 	var room := load_room(t, 1)
 	t.check(count(room, GUARD) == 1 and room.enemies.size() == 1, "one guard")

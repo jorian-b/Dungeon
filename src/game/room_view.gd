@@ -3,7 +3,7 @@ extends Node3D
 ## Shows a RoomState and animates the change to the next one. Knows no rules.
 
 const STEP_TIME := 0.12
-const LEAVE_TIME := 0.25
+const LEAVE_TIME := 0.55
 const SPIKE_HEIGHTS := {
 	RoomState.Spikes.FLAT: -0.42, RoomState.Spikes.TIPS: -0.2, RoomState.Spikes.UP: 0.06,
 }
@@ -41,6 +41,7 @@ func show_room(state: RoomState) -> void:
 	if _tween != null:
 		_tween.kill()
 	busy = false
+	_camera.h_offset = 0.0
 	_size = state.size
 	_shadow_steps = state.shadow_steps
 	for child in _pieces.get_children():
@@ -59,12 +60,12 @@ func show_room(state: RoomState) -> void:
 	for enemy in state.enemies:
 		var piece := PieceView.make_enemy(enemy)
 		piece.position = _to_world(enemy.pos)
-		piece.quaternion = PieceView.rotation_for(enemy.facing)
+		piece.face(enemy.facing)
 		piece.set_mark(enemy, state.distracted > 0)
 		_pieces.add_child(piece)
 		_enemies[enemy.id] = piece
 	_show_watched(state, false)
-	_hero.faded = _slipped_away(state)
+	_hero.set_faded(_is_hidden(state))
 	if state.status == RoomState.Status.DEAD:
 		_hero.knock_out()
 	_fit_camera()
@@ -76,19 +77,21 @@ func animate_to(state: RoomState) -> void:
 	_tween = create_tween().set_parallel()
 	_show_watched(state, true)
 	var target := _to_world(state.hero)
+	if state.status == RoomState.Status.WON:
+		# The first step down is already a little lower than the floor.
+		target += Vector3(0, -0.05, 0.12)
 	if state.shadow_steps < _shadow_steps:
 		_vanish_and_appear(target, state)
 	elif not target.is_equal_approx(_hero.position):
 		var step := target - _hero.position
-		_hero.quaternion = PieceView.rotation_for(Vector2i(roundi(step.x), roundi(step.z)))
+		_hero.turn(Vector2i(roundi(step.x), roundi(step.z)), _tween)
 		_tween.tween_property(_hero, "position", target, STEP_TIME)
 	var left := {}
 	for enemy in state.enemies:
 		left[enemy.id] = true
 		var piece := _enemies[enemy.id]
-		var turned := PieceView.rotation_for(enemy.facing)
 		_tween.tween_property(piece, "position", _to_world(enemy.pos), STEP_TIME).set_delay(STEP_TIME)
-		_tween.tween_property(piece, "quaternion", turned, STEP_TIME).set_delay(STEP_TIME)
+		piece.turn(enemy.facing, _tween, STEP_TIME)
 		_tween.tween_callback(piece.set_mark.bind(enemy, state.distracted > 0)).set_delay(STEP_TIME * 2)
 	for id: int in _enemies.keys():
 		if not left.has(id):
@@ -96,11 +99,19 @@ func animate_to(state: RoomState) -> void:
 			_enemies.erase(id)
 	for spike in _spikes:
 		var height: float = SPIKE_HEIGHTS[state.spike_phase()]
-		_tween.tween_property(spike, "position:y", height, STEP_TIME).set_delay(STEP_TIME)
+		var move := _tween.tween_property(spike, "position:y", height, STEP_TIME).set_delay(STEP_TIME)
+		if state.spikes_up():
+			move.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_shadow_steps = state.shadow_steps
-	if state.status == RoomState.Status.WON:
-		_leave(target)
-	_tween.chain().tween_callback(_finish.bind(state))
+	match state.status:
+		RoomState.Status.PLAYING:
+			_hero.set_faded(_is_hidden(state), _tween)
+		RoomState.Status.DEAD:
+			_hero.set_faded(false, _tween)
+			_fall(state)
+		RoomState.Status.WON:
+			_leave(_to_world(state.hero))
+	_tween.chain().tween_callback(func() -> void: busy = false)
 
 
 func hero_screen_position() -> Vector2:
@@ -125,35 +136,84 @@ func _vanish_and_appear(target: Vector3, state: RoomState) -> void:
 	_tween.tween_property(_hero, "scale", Vector3.ONE, STEP_TIME).set_delay(STEP_TIME * 1.1)
 	for enemy in state.enemies:
 		if enemy.pos - enemy.facing == state.hero:
-			_hero.quaternion = PieceView.rotation_for(enemy.facing)
+			_hero.face(enemy.facing)
 
 
-func _finish(state: RoomState) -> void:
-	if state.status == RoomState.Status.DEAD:
-		_hero.knock_out()
-	_hero.faded = _slipped_away(state)
-	busy = false
+## In a room with enemies, the hero is see-through whenever nobody is after it or looking at it.
+func _is_hidden(state: RoomState) -> bool:
+	return (Rules.is_in_stealth(state) and not state.enemies.is_empty()
+		and not state.enemies.any(func(enemy: EnemyState) -> bool:
+			return state.hero in Rules.watched_tiles(state, enemy)))
 
 
-## A hunter is looking for the hero, but nobody has it in view.
-func _slipped_away(state: RoomState) -> bool:
-	return Rules.is_in_stealth(state) and state.enemies.any(
-		func(enemy: EnemyState) -> bool: return enemy.mode == EnemyState.Mode.LOST)
+func _fall(state: RoomState) -> void:
+	var impact := STEP_TIME
+	if state.caught_by >= 0:
+		for enemy in state.enemies:
+			if enemy.id == state.caught_by:
+				# A patrol that turned around to strike needs time to finish turning.
+				impact = _enemies[enemy.id].strike(STEP_TIME * 1.6)
+				_fly_back.call_deferred(_hero, Vector3(enemy.facing.x, 0, enemy.facing.y) * 0.2, impact - 0.02)
+	else:
+		_hero.impale(impact)
+	_burst(_to_world(state.hero), impact)
+	_shake(impact)
+	_tween.tween_interval(impact + 0.55)
 
 
-## A backstabbed enemy drops as the hero arrives. One on spikes walks onto them first.
+## Starts once the hero has arrived, because it is thrown from where it stands then.
+func _fly_back(piece: PieceView, away: Vector3, delay: float) -> void:
+	var tween := piece.create_tween()
+	tween.tween_interval(delay)
+	tween.tween_callback(func() -> void: piece.fly_back(away, 0.0))
+
+
+## Sparks at the moment of impact.
+func _burst(at: Vector3, delay: float) -> void:
+	var burst := Node3D.new()
+	burst.position = at + Vector3(0, 0.55, 0.2)
+	burst.hide()
+	_pieces.add_child(burst)
+	var tween := burst.create_tween().set_parallel()
+	tween.tween_callback(burst.show).set_delay(delay)
+	for i in 9:
+		var spark := MeshInstance3D.new()
+		var mesh := BoxMesh.new()
+		mesh.size = Vector3(0.05, 0.05, 0.2)
+		spark.mesh = mesh
+		spark.material_override = MeshKit.flat_material(Color("ffe9a0") if i % 2 else Color("ff9d35"))
+		spark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var angle := TAU * i / 9
+		var out := Vector3(cos(angle), 0.75 * sin(angle), -0.5 * sin(angle))
+		spark.basis = Basis.looking_at(out)
+		burst.add_child(spark)
+		tween.tween_property(spark, "position", out * (0.75 if i % 2 else 0.55), 0.3).set_delay(delay) \
+			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tween.tween_property(spark, "scale", Vector3.ONE * 0.01, 0.3).set_delay(delay)
+	tween.chain().tween_callback(burst.queue_free)
+
+
+func _shake(delay: float) -> void:
+	for i in 4:
+		var side := 0.0 if i == 3 else 0.07 * (1 - i % 2 * 2) / (i + 1)
+		_tween.tween_property(_camera, "h_offset", side, 0.04).set_delay(delay + i * 0.04)
+
+
+## A backstabbed enemy is thrown forward. One on spikes walks onto them first.
 func _beat_enemy(piece: PieceView, tile: Vector2i, hero: Vector2i) -> void:
 	if tile == hero:
-		_remove_enemy(piece)
+		piece.fly_back(piece.basis.z * 0.45, STEP_TIME / 2)
+		_burst(_to_world(tile), STEP_TIME / 2)
+		_vanish(piece, STEP_TIME / 2 + 0.5)
 		return
 	_tween.tween_property(piece, "position", _to_world(tile), STEP_TIME).set_delay(STEP_TIME)
-	_tween.tween_callback(_remove_enemy.bind(piece)).set_delay(STEP_TIME * 2)
+	piece.impale(STEP_TIME * 1.6)
+	_vanish(piece, STEP_TIME * 1.6 + 0.6)
 
 
-func _remove_enemy(piece: PieceView) -> void:
-	piece.knock_out()
+func _vanish(piece: PieceView, delay: float) -> void:
 	var fade := piece.create_tween()
-	fade.tween_interval(0.35)
+	fade.tween_interval(delay)
 	fade.tween_property(piece, "scale", Vector3.ONE * 0.01, 0.2)
 	fade.tween_callback(piece.queue_free)
 
@@ -174,11 +234,12 @@ func _build_dungeon(state: RoomState) -> void:
 		_spikes.append(spike)
 
 
-## The hero walks on into the dark doorway.
+## The hero walks down the stairs and the dark closes around it.
 func _leave(door: Vector3) -> void:
-	_tween.chain().tween_property(_hero, "quaternion", PieceView.rotation_for(Vector2i.UP), LEAVE_TIME / 3)
-	_tween.tween_property(_hero, "position", door + Vector3(0, 0, -0.62), LEAVE_TIME)
-	_tween.tween_property(_hero, "scale", Vector3.ONE * 0.75, LEAVE_TIME)
+	_tween.chain().tween_callback(func() -> void: _hero.turn(Vector2i.UP))
+	_tween.tween_property(_hero, "position:z", door.z - 0.72, LEAVE_TIME)
+	_tween.tween_property(_hero, "position:y", -0.72, LEAVE_TIME)
+	_hero.swallow(_tween, LEAVE_TIME * 0.15, LEAVE_TIME * 0.8)
 	_tween.chain().tween_callback(_hero.hide)
 
 

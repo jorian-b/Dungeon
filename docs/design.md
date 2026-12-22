@@ -122,7 +122,7 @@ Still open: whether fireball stays next to these spells, and what breaks a ward.
 | Name | Rule (Proposed) |
 |---|---|
 | Skeleton guard | Stands still, facing one way. Attacks if you are on the tile in front of it. |
-| Skeleton patrol | Walks straight, and turns around when blocked. Turning takes its turn. Attacks if you are on the tile in front of it. |
+| Skeleton patrol | Walks straight, and turns around when blocked. Turning takes its turn, but if that puts you right in front of it, it attacks at once. Attacks if you are on the tile in front of it. |
 | Slime | Moves opposite to you: you go left, it goes right. Attacks if that move takes it into you. |
 | Spikes | **Decided:** three steps that repeat: flat, tips showing, up. Only step on them while they are flat, and move on straight away. Raised spikes always knock you out, whether they rise under you or you walk onto them. The same goes for enemies. |
 
@@ -130,7 +130,7 @@ The call described a slime that copies your moves. One that copies them exactly 
 
 ### Chasing and stealth
 
-**Stealth (decided):** enemies detect the rogue only on the tinted squares they are looking at. As soon as you are off those squares, you are in stealth. After you turn a corner the hunter still knows which way you went, so this usually lasts one turn. Shadow step and distract only work from stealth.
+**Stealth (decided):** enemies detect the rogue only on the tinted squares they are looking at. As soon as you are off those squares, you are in stealth. The rogue is see-through whenever nobody is chasing it or looking at it. After you turn a corner the hunter still knows which way you went, so this usually lasts one turn. Shadow step and distract only work from stealth.
 
 The enemy that chases is the **hunter**:
 

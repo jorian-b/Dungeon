@@ -295,3 +295,47 @@ func test_room_picker(t) -> void:
 	t.check(not game.menu.visible, "menu is closed")
 	t.check(game.room_buttons[8].button_pressed and not game.room_buttons[0].button_pressed, "room 9 is marked")
 	game.free()
+
+
+func test_hidden_whenever_nobody_is_after_you(t) -> void:
+	var game := await open_with_kit(t, "S.L.E")
+	t.check(game.view._hero.faded, "a guard that does not see you")
+	game.start_room(RoomParser.parse("S...E"))
+	t.check(not game.view._hero.faded, "nobody to hide from")
+	game.free()
+
+
+func test_only_the_current_room_is_marked(t) -> void:
+	var game := await open(t)
+	game.load_room(3)
+	var marked: Array = game.room_buttons.filter(func(button: Button) -> bool: return button.button_pressed)
+	t.check(marked == [game.room_buttons[2]], "just room 3")
+	game.free()
+
+
+func test_a_caught_hero_is_thrown_back(t) -> void:
+	var game := await open(t)
+	game.start_room(RoomParser.parse("...LE\nS...."))
+	await game.act(Vector2i.RIGHT)
+	await game.act(Vector2i.RIGHT)
+	await game.act(Vector2i.UP)
+	var tile: Vector3 = game.view._to_world(Vector2i(2, 0))
+	t.check(game.view._hero.position.x < tile.x - 0.1, "away from the guard")
+	t.check(game.view._hero._crosses.visible, "crosses for eyes")
+	t.check(game.big_retry_button.is_visible_in_tree(), "then offers retry")
+	game.free()
+
+
+func test_a_spiked_hero_stays_on_the_spikes(t) -> void:
+	var game := await open_with_kit(t, "Sx..E")
+	await game.act(Vector2i.RIGHT)
+	await game.act(Rules.WAIT)
+	t.check(game.view._hero._crosses.visible, "crosses for eyes")
+	t.check(game.view._hero._body.position.y > 0.05, "stuck above the floor")
+	game.free()
+
+
+func test_not_hidden_on_a_watched_tile(t) -> void:
+	var game := await open_with_kit(t, "S..<E")
+	t.check(not game.view._hero.faded, "in plain view of the hunter")
+	game.free()

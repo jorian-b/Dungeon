@@ -71,7 +71,8 @@ func load_room(number: int) -> void:
 		_show_message("Room %d is broken" % number)
 		return
 	_room_number = number
-	room_buttons[number - 1].set_pressed_no_signal(true)
+	for i in room_buttons.size():
+		room_buttons[i].set_pressed_no_signal(i == number - 1)
 	_title.text = "Room %d" % number
 	start_room(room)
 

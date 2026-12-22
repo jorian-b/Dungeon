@@ -4,7 +4,6 @@ extends RefCounted
 ## towards the bottom are stored in the mesh, so everything shares one matte material.
 
 static var _solid: StandardMaterial3D
-static var _ghost: StandardMaterial3D
 
 var _points := PackedVector3Array()
 var _normals := PackedVector3Array()
@@ -18,13 +17,11 @@ static func solid_material() -> StandardMaterial3D:
 	return _solid
 
 
-## See-through version, for the hero in stealth.
+## A new material whose tint can be see-through, for the hero in stealth.
 static func ghost_material() -> StandardMaterial3D:
-	if _ghost == null:
-		_ghost = _make_material()
-		_ghost.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
-		_ghost.albedo_color = Color(0.75, 0.9, 1.0, 0.45)
-	return _ghost
+	var material := _make_material()
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
+	return material
 
 
 ## Unlit, for things that glow or lie flat on the floor.

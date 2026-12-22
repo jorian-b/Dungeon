@@ -78,6 +78,17 @@ func test_patrol_catches(t) -> void:
 	t.check(play(t, "S.l.E", "ww").status == DEAD, "then attacks")
 
 
+func test_patrol_turning_around_attacks(t) -> void:
+	var s := play(t, "S.r#E", "r")
+	t.check(s.status == DEAD, "turns around and strikes in one go")
+	t.check(play(t, "S.r#E", "w").status == PLAYING, "not from further away")
+
+
+func test_remembers_who_caught_the_hero(t) -> void:
+	t.check(play(t, "S.LE", "r").get("caught_by") == 0, "the guard")
+	t.check(play(t, "Sx.E", "wwr").get("caught_by") == -1, "nobody, it was the spikes")
+
+
 func test_spikes_catch(t) -> void:
 	t.check(play(t, "Sx.E", "rw").status == DEAD, "they rise under you if you stay")
 	t.check(play(t, "Sx.E", "wr").status == DEAD, "with the tips showing they are about to rise")

@@ -13,6 +13,11 @@ const WALL_TOP := 0.42
 const BACK_TOP := 1.25
 ## How far the front of the doorway is behind the middle of its tile.
 const DOOR_FRONT := -0.37
+const DOOR_BACK := -0.95
+## Half the width of the stairs, and where the arch starts to curve.
+const STAIR_HALF := 0.3
+const SPRING := 0.8
+const STEPS := 7
 
 var _kit := MeshKit.new()
 var _room: RoomState
@@ -45,12 +50,14 @@ func _build(room: RoomState) -> Node3D:
 			var tile := Vector2i(x, y)
 			_random.seed = hash(tile)
 			var at := Vector3(x - (room.size.x - 1) / 2.0, 0, y - (room.size.y - 1) / 2.0)
-			if room.walls.has(tile):
+			if tile == room.exit:
+				_add_stairs(at)
+				_add_doorway(at)
+				_add_fog(root, at)
+			elif room.walls.has(tile):
 				_add_wall(tile, at)
 			else:
 				_add_floor(tile, at)
-			if tile == room.exit:
-				_add_doorway(at)
 	root.add_child(_kit.build_node())
 	_add_torches(root)
 	return root
@@ -59,16 +66,43 @@ func _build(room: RoomState) -> Node3D:
 func _add_surroundings() -> void:
 	var wide := float(_room.size.x)
 	var deep := float(_room.size.y)
-	_kit.box(Vector3(wide + 0.5, 0.3, deep + 0.5), 0.1, PIT, Vector3(0, -0.3, 0))
+	var exit := Vector3(_room.exit.x - (wide - 1) / 2, 0, _room.exit.y - (deep - 1) / 2)
+	# The base has a hole for the stairs, which reach under the tile behind the exit.
+	var edge := Vector2(wide / 2 + 0.25, deep / 2 + 0.25)
+	var hole_back := maxf(-edge.y, exit.z - 1.0)
+	_add_slab(-edge, Vector2(edge.x, hole_back))
+	_add_slab(Vector2(-edge.x, hole_back), Vector2(exit.x - 0.36, exit.z + 0.5))
+	_add_slab(Vector2(exit.x + 0.36, hole_back), Vector2(edge.x, exit.z + 0.5))
+	_add_slab(Vector2(-edge.x, exit.z + 0.5), edge)
 	for side in [-1, 1]:
 		_kit.box(Vector3(0.22, 0.36, deep + 0.5), 0.07, CAP, Vector3(side * (wide / 2 + 0.14), -0.08, 0))
 	_kit.box(Vector3(wide + 0.5, 0.36, 0.22), 0.07, CAP, Vector3(0, -0.08, deep / 2 + 0.14))
 	var back := -deep / 2 - 0.17
-	_kit.box(Vector3(wide + 0.5, BACK_TOP + 0.3, 0.3), 0.07, WALL.lightened(0.06),
-		Vector3(0, (BACK_TOP - 0.3) / 2, back), Vector3.ZERO, 0.4)
-	_kit.box(Vector3(wide + 0.54, 0.12, 0.36), 0.05, CAP, Vector3(0, BACK_TOP, back))
 	_random.seed = 7
-	_add_bricks(Vector3(0, 0, back + 0.15), wide + 0.4, BACK_TOP - 0.08)
+	if _room.exit.y == 0:
+		# Leaves a hole for the doorway, with a lintel above it.
+		_add_back_wall(-wide / 2 - 0.25, exit.x - STAIR_HALF, exit.x - 0.46, back)
+		_add_back_wall(exit.x + STAIR_HALF, wide / 2 + 0.25, exit.x + 0.46, back)
+		_kit.box(Vector3(0.7, BACK_TOP - SPRING - 0.3, 0.3), 0.01, WALL,
+			Vector3(exit.x, (BACK_TOP + SPRING + 0.3) / 2, back))
+	else:
+		_add_back_wall(-wide / 2 - 0.25, wide / 2 + 0.25, wide / 2 + 0.25, back)
+	_kit.box(Vector3(wide + 0.54, 0.12, 0.36), 0.05, CAP, Vector3(0, BACK_TOP, back))
+
+
+## One stretch of the back wall. The bricks stop at the arch.
+func _add_back_wall(left: float, right: float, arch: float, back: float) -> void:
+	_kit.box(Vector3(right - left, BACK_TOP + 0.3, 0.3), 0.02, WALL.lightened(0.06),
+		Vector3((left + right) / 2, (BACK_TOP - 0.3) / 2, back), Vector3.ZERO, 0.4)
+	var from := maxf(left, arch) if arch < right and right - arch > arch - left else left
+	var to := minf(right, arch) if from == left else right
+	_add_bricks(Vector3((from + to) / 2, 0, back + 0.15), to - from, BACK_TOP - 0.08)
+
+
+func _add_slab(from: Vector2, to: Vector2) -> void:
+	if to.x - from.x > 0.01 and to.y - from.y > 0.01:
+		_kit.box(Vector3(to.x - from.x, 0.3, to.y - from.y), 0.01, PIT,
+			Vector3((from.x + to.x) / 2, -0.3, (from.y + to.y) / 2))
 
 
 func _add_floor(tile: Vector2i, at: Vector3) -> void:
@@ -79,8 +113,6 @@ func _add_floor(tile: Vector2i, at: Vector3) -> void:
 		_kit.box(Vector3(0.78, 0.03, 0.78), 0.015, PIT.lightened(0.12), at)
 		for offset in _spike_offsets():
 			_kit.cone(0.105, 0.105, 0.01, PIT.darkened(0.5), at + Vector3(offset.x, 0.016, offset.y))
-		return
-	if tile == _room.exit:
 		return
 	if _random.randf() < 0.25:
 		_add_crack(at, color.darkened(0.25))
@@ -135,33 +167,69 @@ func _add_bricks(at: Vector3, width: float, top: float) -> void:
 				at + Vector3((left + right) / 2, (row + 0.5) * high, 0))
 
 
-## A stone arch with nothing but darkness inside. The hero walks into it to leave.
+## A stairwell cut into the exit tile. Every step is lower and darker than the last.
+func _add_stairs(at: Vector3) -> void:
+	var stone := FLOOR.darkened(0.04)
+	var top := 0.3
+	_kit.box(Vector3(0.95, 0.24, 0.475 - top + 0.03), 0.04, stone, at + Vector3(0, -0.12, (0.475 + top) / 2))
+	for side in [-1, 1]:
+		_kit.box(Vector3(0.475 - STAIR_HALF, 0.24, 0.78), 0.03, stone,
+			at + Vector3(side * (0.475 + STAIR_HALF) / 2, -0.12, -0.08))
+		# The sides of the stairwell, below the floor.
+		_kit.box(Vector3(0.06, 1.3, top - DOOR_BACK), 0.005, WALL.darkened(0.55),
+			at + Vector3(side * (STAIR_HALF + 0.03), -0.72, (top + DOOR_BACK) / 2), Vector3.ZERO, 0.9)
+	var deep := (top - DOOR_BACK) / STEPS
+	for i in STEPS:
+		var dark := clampf(0.1 + i * 0.17, 0.0, 1.0)
+		var middle := at + Vector3(0, -0.12 * (i + 1), top - deep * (i + 0.5))
+		_kit.box(Vector3(STAIR_HALF * 2, 0.3, deep), 0.012, STONE.darkened(dark),
+			middle + Vector3(0, -0.15, 0), Vector3.ZERO, 0.0)
+		# The step above throws a shadow, and the edge catches the light.
+		_kit.box(Vector3(STAIR_HALF * 2, 0.01, deep * 0.4), 0.002, STONE.darkened(minf(1.0, dark + 0.35)),
+			middle + Vector3(0, 0.001, deep * 0.3), Vector3.ZERO, 0.0)
+		_kit.box(Vector3(STAIR_HALF * 2, 0.014, deep * 0.14), 0.002, STONE.darkened(maxf(0.0, dark - 0.12)),
+			middle + Vector3(0, 0.001, -deep * 0.42), Vector3.ZERO, 0.0)
+
+
+## A stone arch over the stairs, open to the dark behind it.
 func _add_doorway(at: Vector3) -> void:
-	var spring := 0.8
 	var front := at + Vector3(0, 0, DOOR_FRONT)
-	var depth := 0.4
 	var body := STONE.darkened(0.42)
-	var middle := front + Vector3(0, 0, -depth / 2 - 0.04)
-	_kit.box(Vector3(0.94, spring + 0.1, depth), 0.04, body, middle + Vector3(0, spring / 2 - 0.05, 0))
-	_kit.cone(0.47, 0.47, depth, body, middle + Vector3(0, spring, 0), Vector3(PI / 2, 0, 0))
-	var dark := Color.BLACK
-	_kit.box(Vector3(0.56, spring, 0.03), 0.005, dark, front + Vector3(0, spring / 2, -0.02), Vector3.ZERO, 0.0)
-	_kit.cone(0.28, 0.28, 0.03, dark, front + Vector3(0, spring, -0.02), Vector3(PI / 2, 0, 0), 0.0)
+	for side in [-1, 1]:
+		_kit.box(Vector3(0.17, SPRING, 0.45), 0.02, body,
+			front + Vector3(side * 0.385, SPRING / 2, -0.26))
+	for i in 9:
+		var angle := PI * (i + 0.5) / 9
+		_kit.box(Vector3(0.18, 0.18, 0.45), 0.01, body,
+			front + Vector3(-cos(angle) * 0.38, SPRING + sin(angle) * 0.38, -0.26),
+			Vector3(0, 0, PI / 2 - angle), 0.0)
+	_kit.box(Vector3(0.9, 2.0, 0.04), 0.001, Color.BLACK, at + Vector3(0, -0.45, DOOR_BACK - 0.02),
+		Vector3.ZERO, 0.0)
 	for i in 7:
 		var angle := PI * (i + 0.5) / 7
 		var key := i == 3
 		_kit.box(Vector3(0.17, 0.2 if not key else 0.25, 0.14), 0.035,
 			STONE.lightened(0.18 if key else _random.randf() * 0.08),
-			front + Vector3(-cos(angle) * 0.375, spring + sin(angle) * 0.375, 0),
+			front + Vector3(-cos(angle) * 0.375, SPRING + sin(angle) * 0.375, 0),
 			Vector3(0, 0, PI / 2 - angle), 0.15)
 	for side in [-1, 1]:
 		for i in 3:
-			_kit.box(Vector3(0.19, spring / 3 - 0.015, 0.14), 0.035, STONE.lightened(_random.randf() * 0.08),
-				front + Vector3(side * 0.375, spring * (i + 0.5) / 3, 0), Vector3.ZERO, 0.15)
-	# Worn steps that get darker towards the inside.
-	for i in 3:
-		_kit.box(Vector3(0.72 - i * 0.07, 0.03, 0.13), 0.012, STONE.darkened(0.12 + i * 0.27),
-			at + Vector3(0, 0.012, 0.08 - i * 0.14), Vector3.ZERO, 0.0)
+			_kit.box(Vector3(0.17, SPRING / 3 - 0.015, 0.14), 0.035, STONE.lightened(_random.randf() * 0.08),
+				front + Vector3(side * 0.385, SPRING * (i + 0.5) / 3, 0), Vector3.ZERO, 0.15)
+
+
+## Thin layers of darkness, so whoever walks in fades away bit by bit.
+func _add_fog(root: Node3D, at: Vector3) -> void:
+	var layers := 9
+	for i in layers:
+		var mesh := QuadMesh.new()
+		mesh.size = Vector2(STAIR_HALF * 2, 2.1)
+		var layer := MeshInstance3D.new()
+		layer.mesh = mesh
+		layer.material_override = MeshKit.flat_material(Color(0.0, 0.0, 0.0, 0.22))
+		layer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		layer.position = at + Vector3(0, 0.02, lerpf(DOOR_FRONT - 0.04, DOOR_BACK + 0.04, i / (layers - 1.0)))
+		root.add_child(layer)
 
 
 ## One on each side of the doorway, where there is room.
