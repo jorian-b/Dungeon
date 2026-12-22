@@ -9,11 +9,13 @@ const STEEL := Color("dfe6ee")
 const ARMOR := Color("8f9bb0")
 const GOLD := Color("e0a83c")
 const WOOD := Color("8a6140")
+const LEATHER := Color("6f5142")
 const GREEN := Color("3f9b74")
 const BLUE := Color("4a7fc4")
 const RED := Color("c94a45")
 const GLOW := Color("ffc63d")
 const HERO := -1
+const GUARD_HAND := Vector3(0.27, 0.36, 0.1)
 
 static var _made: Dictionary[int, CharacterArt] = {}
 
@@ -35,6 +37,8 @@ var glow := Color(0, 0, 0, 0)
 ## How much it moves while standing still.
 var sway := 1.0
 var blinks := true
+## Skeletons cock their skull now and then, with a rattle.
+var rattles := false
 
 
 static func hero() -> CharacterArt:
@@ -53,6 +57,7 @@ static func _get_or_make(kind: int) -> CharacterArt:
 			EnemyState.Kind.GUARD: art._make_guard()
 			EnemyState.Kind.PATROL: art._make_patrol()
 			EnemyState.Kind.HUNTER: art._make_hunter()
+		art.rattles = kind != HERO
 		_made[kind] = art
 	return _made[kind]
 
@@ -91,22 +96,29 @@ func _make_rogue() -> void:
 func _make_guard() -> void:
 	var kit := MeshKit.new()
 	_add_legs(kit)
-	kit.cone(0.22, 0.15, 0.32, Color("cbbd9c"), Vector3(0, 0.32, 0), Vector3.ZERO, 0.35)
-	kit.cone(0.215, 0.205, 0.06, Color("7a5a3e"), Vector3(0, 0.27, 0))
+	# A bag like the others, in worn leather: next to it the skull reads as bone.
+	kit.cone(0.22, 0.15, 0.32, LEATHER, Vector3(0, 0.32, 0), Vector3.ZERO, 0.35)
+	kit.cone(0.215, 0.205, 0.06, ARMOR, Vector3(0, 0.27, 0))
 	kit.cone(0.18, 0.18, 0.05, ARMOR, Vector3(-0.19, 0.32, 0.23), Vector3(PI / 2 - 0.25, -0.2, 0), 0.1)
 	kit.ball(Vector3(0.06, 0.06, 0.05), GOLD, Vector3(-0.195, 0.33, 0.26))
-	kit.ball(Vector3.ONE * 0.06, BONE, Vector3(0.27, 0.36, 0.1))
-	kit.cone(0.024, 0.024, 0.74, WOOD, Vector3(0.27, 0.38, 0.02), Vector3(PI / 2, 0, 0), 0.0)
-	kit.cone(0.075, 0.0, 0.18, STEEL, Vector3(0.27, 0.38, 0.48), Vector3(PI / 2, 0, 0), 0.0)
 	body = kit.build()
+
+	# The spear and the hand that holds it, which weighs it while standing still.
+	kit = MeshKit.new()
+	kit.ball(Vector3.ONE * 0.06, BONE, Vector3(0, -0.02, 0))
+	kit.cone(0.024, 0.024, 0.74, WOOD, Vector3(0, 0, -0.08), Vector3(PI / 2, 0, 0), 0.0)
+	kit.cone(0.075, 0.0, 0.18, STEEL, Vector3(0, 0, 0.38), Vector3(PI / 2, 0, 0), 0.0)
+	dangle = kit.build()
+	dangle_at = GUARD_HAND + Vector3(0, 0.02, 0)
 
 	kit = MeshKit.new()
 	_add_skull(kit)
-	kit.ball(Vector3(0.265, 0.2, 0.26), ARMOR, Vector3(0, 0.32, -0.04))
-	kit.cone(0.28, 0.27, 0.05, ARMOR.lightened(0.15), Vector3(0, 0.31, -0.04), Vector3(-0.12, 0, 0))
-	kit.ball(Vector3(0.045, 0.06, 0.045), ARMOR.lightened(0.25), Vector3(0, 0.53, -0.04))
+	# A small cap pushed back, so the skull shows from above.
+	kit.ball(Vector3(0.225, 0.14, 0.2), ARMOR, Vector3(0, 0.35, -0.07))
+	kit.cone(0.245, 0.235, 0.04, ARMOR.lightened(0.15), Vector3(0, 0.345, -0.07), Vector3(-0.2, 0, 0))
+	kit.ball(Vector3(0.04, 0.05, 0.04), ARMOR.lightened(0.25), Vector3(0, 0.49, -0.08))
 	head = kit.build()
-	sway = 0.35
+	sway = 0.5
 
 
 func _make_patrol() -> void:

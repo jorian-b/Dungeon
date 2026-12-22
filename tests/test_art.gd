@@ -63,6 +63,34 @@ func test_idling_never_turns_a_body(t) -> void:
 		piece.free()
 
 
+func test_skeletons_cock_their_skulls(t) -> void:
+	var hero := PieceView.make_hero()
+	var tipped := {}
+	var pieces: Array[PieceView] = [hero]
+	for kind: EnemyState.Kind in EnemyState.Kind.values():
+		var enemy := EnemyState.new()
+		enemy.kind = kind
+		pieces.append(PieceView.make_enemy(enemy))
+	for piece in pieces:
+		var most := 0.0
+		var looked_aside := false
+		for i in 600:
+			piece.idle(0.05)
+			most = maxf(most, absf(piece._head.rotation.z))
+			looked_aside = looked_aside or piece._head.rotation.y != 0.0
+		tipped[piece] = most
+		t.check(not looked_aside, "a calm head never looks away from where it faces")
+	t.check(tipped[hero] == 0.0, "the rogue holds its head straight")
+	for piece in pieces.slice(1):
+		t.check(tipped[piece] > 0.15, "a skeleton tips its skull to one side now and then")
+		t.check(piece._dangle != null or piece._art == CharacterArt.enemy(EnemyState.Kind.HUNTER), "and has something loose in its hand")
+	var guard := pieces[1]
+	guard._show_crosses()
+	t.check(guard._head.rotation.z == 0.0 and guard._idle.position == Vector3.ZERO, "a dead one lies still")
+	for piece in pieces:
+		piece.free()
+
+
 ## On the floor they could be taken for something in the puzzle.
 func test_beetles_never_walk_on_the_floor(t) -> void:
 	for room in numbered_rooms():
