@@ -7,6 +7,7 @@ extends SceneTree
 ## needs    principles from RoomCheck.PRINCIPLES that you must not be able to do without. Optional.
 ## seconds  how long to look
 ## count    how many rooms to show at most
+## replace  the number of a room we have that this one is to replace. Optional.
 ## hard     hard=1 looks for a difficult room without abilities, with up to six enemies
 ##
 ## The rooms go to build/rooms/. Look at them before you use one: this finds rooms that follow
@@ -51,12 +52,14 @@ var count := 5
 ## One of the processes that do the searching. It prints what it finds for the first one to read.
 var worker := false
 var hard := false
+var replace := 0
 var most_enemies := 4
 
 var _until := 0
 var _others: Array[String] = []
 ## The ones with the same abilities.
 var _starts: Array[String] = []
+var _tricks: Dictionary[String, bool] = {}
 ## Each {grid, room, whole, needs, score}.
 var _found: Array[Dictionary] = []
 var _tried := 0
@@ -75,6 +78,8 @@ func _initialize() -> void:
 				seconds = parts[1].to_float()
 			"worker":
 				worker = true
+			"replace":
+				replace = parts[1].to_int()
 			"hard":
 				hard = true
 				most_enemies = 6
@@ -90,11 +95,13 @@ func _initialize() -> void:
 			quit(1)
 			return
 	for file in DirAccess.get_files_at("res://rooms"):
-		if file.ends_with(".txt"):
+		if file.ends_with(".txt") and file.to_int() != replace:
 			var text := FileAccess.get_file_as_string("res://rooms/" + file).replace("\r", "").strip_edges()
 			_others.append(text.substr(0, 41))
 			if hard or text.substr(41) == _kit().strip_edges(false):
 				_starts.append(text.substr(0, 41))
+				var room := RoomParser.parse(text)
+				_tricks[RoomCheck.trick(room, RoomCheck.best(room).actions)] = true
 	_until = Time.get_ticks_msec() + int(seconds * 1000)
 	if worker:
 		_search()
@@ -329,6 +336,9 @@ func _judge(grid: String, least := -INF) -> Dictionary:
 	# How much each fault weighs.
 	var faults := 2.0 * alike + 3.0 * length_off + 6.0 * maxi(0, pace.waits - MOST_WAITS) + 8.0 * close
 	faults += 3.0 * maxi(0, pace.ending - MOST_ENDING)
+	var trick := RoomCheck.trick(room, whole.actions)
+	if trick != "" and _tricks.has(trick):
+		faults += 10.0
 	faults += 4.0 * maxf(0.0, log(float(whole.count) / MOST_SOLUTIONS))
 	faults += 5.0 * maxf(0.0, log(float(least_situations) / whole.states))
 	if place >= RoomCheck.TAUGHT_IN["distract"] and not hard:
