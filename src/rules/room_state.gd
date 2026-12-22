@@ -12,6 +12,8 @@ var walls: Dictionary = {}
 var spikes: Dictionary = {}
 var exit: Vector2i
 var hero: Vector2i
+## Who the hero is, from Heroes. What that changes is in the fields for its traits.
+var hero_id := "rogue"
 ## How many tiles the hero moves at once: 1 for the rogue.
 var stride: int = 1
 var enemies: Array[EnemyState] = []
@@ -44,6 +46,7 @@ func copy() -> RoomState:
 	other.spikes = spikes
 	other.exit = exit
 	other.hero = hero
+	other.hero_id = hero_id
 	other.stride = stride
 	for enemy in enemies:
 		other.enemies.append(enemy.copy())

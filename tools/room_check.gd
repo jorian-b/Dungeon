@@ -34,6 +34,16 @@ static var PRINCIPLES: Dictionary[String, Callable] = {
 		return action.kind == HeroAction.Kind.SHADOW_STEP and from.distracts > 0,
 	"shadow step onto spikes": func(_from: RoomState, action: HeroAction, to: RoomState) -> bool:
 		return action.kind == HeroAction.Kind.SHADOW_STEP and to.spikes.has(to.hero),
+	"run through an enemy": func(from: RoomState, action: HeroAction, to: RoomState) -> bool:
+		return (from.stride > 1 and action.kind == HeroAction.Kind.MOVE
+			and to.beaten.values().has(from.hero + action.direction) and to.hero != from.hero + action.direction),
+	"stop at an enemy": func(from: RoomState, action: HeroAction, to: RoomState) -> bool:
+		return (from.stride > 1 and action.kind == HeroAction.Kind.MOVE and action.direction != Rules.WAIT
+			and to.hero == from.hero + action.direction and to.status == RoomState.Status.PLAYING
+			and is_open(from, to.hero + action.direction)),
+	"run over spikes": func(from: RoomState, action: HeroAction, to: RoomState) -> bool:
+		return (from.stride > 1 and action.kind == HeroAction.Kind.MOVE
+			and from.spikes.has(from.hero + action.direction) and to.hero != from.hero + action.direction),
 	"shadow step to a lured enemy": func(from: RoomState, action: HeroAction, _to: RoomState) -> bool:
 		if action.kind != HeroAction.Kind.SHADOW_STEP:
 			return false
@@ -43,11 +53,13 @@ static var PRINCIPLES: Dictionary[String, Callable] = {
 
 
 ## The room that teaches each principle. Room 3 has its lesson in the tutorial, and in
-## room 6 the shortest way shows it: in both you could do without.
+## room 6 the shortest way shows it: in both you could do without. 0 is for the character who
+## moves two tiles, whose rooms have no order yet.
 const TAUGHT_IN: Dictionary[String, int] = {
 	"backstab": 2, "wait": 3, "cross spikes": 4, "lure": 5, "spike trap": 6, "distract": 7,
 	"shadow step": 11, "shadow step while distracted": 12, "shadow step onto spikes": 13,
 	"shadow step to a lured enemy": 14, "shadow step first": 15,
+	"run through an enemy": 0, "stop at an enemy": 0, "run over spikes": 0,
 }
 
 

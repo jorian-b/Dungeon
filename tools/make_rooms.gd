@@ -8,6 +8,8 @@ extends SceneTree
 ## seconds  how long to look
 ## count    how many rooms to show at most
 ## replace  the number of a room we have that this one is to replace. Optional.
+## hero     who it is for, by the name in Heroes, such as hero=two_tiles. The rogue if you leave it out.
+## luck     how likely it may be to get out of a hard room by luck, 0.001 if you leave it out
 ## hard     hard=1 looks for a difficult room without abilities, with up to six enemies
 ##
 ## The rooms go to build/rooms/. Look at them before you use one: this finds rooms that follow
@@ -32,7 +34,7 @@ const MOST_WAITS := 1
 const MOST_SOLUTIONS := 30
 const MOST_ODD_GUARDS := 1
 ## A hard room is one you hardly get out of by luck, see RoomCheck.luck.
-const MOST_LUCK := 0.001
+var most_luck := 0.001
 ## Walking out after the puzzle is solved should not take long.
 const MOST_ENDING := 7
 ## Fewer different tiles than this is the same room again.
@@ -54,6 +56,7 @@ var worker := false
 var hard := false
 var replace := 0
 var most_enemies := 4
+var hero := "rogue"
 
 var _until := 0
 var _others: Array[String] = []
@@ -87,8 +90,20 @@ func _initialize() -> void:
 				most_moves = 32
 				least_situations = 300
 				most_situations = 12000
+			"luck":
+				most_luck = parts[1].to_float()
+			"hero":
+				hero = parts[1]
 			"count":
 				count = parts[1].to_int()
+	if not Heroes.ALL.has(hero):
+		print("Unknown character '%s'. Choose from: %s" % [hero, ", ".join(Heroes.ALL.keys())])
+		quit(1)
+		return
+	if hero != "rogue":
+		# These limits come from the rogue's rooms. For someone else they are only a rough guide.
+		least_moves = 8
+		least_situations /= 3
 	for name in wanted:
 		if not RoomCheck.PRINCIPLES.has(name):
 			print("Unknown principle '%s'. Choose from: %s" % [name, ", ".join(RoomCheck.PRINCIPLES.keys())])
@@ -139,9 +154,10 @@ func _report() -> void:
 		var one := _found[i]
 		# Keep the rooms of earlier runs: someone may be playing them.
 		number += 1
-		while FileAccess.file_exists("%s/%02d-%d.txt" % [FOLDER, place, number]):
+		var prefix: String = Heroes.ALL[hero].badge if hero != "rogue" else "%02d" % place
+		while FileAccess.file_exists("%s/%s-%d.txt" % [FOLDER, prefix, number]):
 			number += 1
-		var path := "%s/%02d-%d.txt" % [FOLDER, place, number]
+		var path := "%s/%s-%d.txt" % [FOLDER, prefix, number]
 		FileAccess.open(path, FileAccess.WRITE).store_string(one.grid + _kit())
 		var room: RoomState = one.room
 		print("\n%s: %d moves, %d shortest solutions, %d situations\n%s" % [
@@ -149,6 +165,12 @@ func _report() -> void:
 		print("Needs: ", ", ".join(one.needs))
 		print("Out by luck: %.4f%%" % (100.0 * one.luck))
 		print("Solution: ", RoomCheck.tell(room, one.whole.actions))
+		if hero != "rogue":
+			var walked := room.copy()
+			Heroes.enter(walked, "rogue")
+			var rogue := RoomCheck.best(walked)
+			print("The rogue: ", "can't win it" if rogue.length == 0 else "%d moves, %.4f%% by luck, %s" % [
+				rogue.length, 100.0 * RoomCheck.luck(walked), RoomCheck.tell(walked, rogue.actions)])
 		for enemy in room.enemies:
 			var less := RoomCheck.best(RoomCheck.without(room, enemy.id))
 			print("Without the %s: %s" % [RoomCheck.describe(enemy),
@@ -286,8 +308,10 @@ func _change(grid: String, random: RandomNumberGenerator) -> String:
 
 func _kit() -> String:
 	var kit := "\n"
+	if hero != "rogue":
+		kit += "\nhero " + hero
 	if hard:
-		return kit
+		return kit + "\n" if hero != "rogue" else kit
 	if place >= RoomCheck.TAUGHT_IN["shadow step"]:
 		kit += "\nshadow_step 1"
 	if place >= RoomCheck.TAUGHT_IN["distract"]:
@@ -355,8 +379,8 @@ func _judge(grid: String, least := -INF) -> Dictionary:
 	if faults > 0.0:
 		return {"score": -faults, "good": false}
 	var luck := maxf(RoomCheck.luck(room, known), 1e-7)
-	if hard and luck > MOST_LUCK:
-		return {"score": -2.0 * log(luck / MOST_LUCK), "good": false}
+	if hard and luck > most_luck:
+		return {"score": -2.0 * log(luck / most_luck), "good": false}
 	var idle_spikes := RoomCheck.idle_spikes(room, whole)
 	if not idle_spikes.is_empty():
 		# One at a time: without the first, the others may start to matter.
