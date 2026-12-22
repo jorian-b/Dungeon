@@ -1,0 +1,41 @@
+extends SceneTree
+## Runs every test_* method in tests/test_*.gd. Exits 1 if anything failed.
+
+var _passed := 0
+var _failed := 0
+var _current := ""
+
+
+func _initialize() -> void:
+	var files := Array(DirAccess.get_files_at("res://tests"))
+	files.sort()
+	for file: String in files:
+		if file.begins_with("test_") and file.ends_with(".gd"):
+			_run_file("res://tests/" + file)
+	print("%d passed, %d failed" % [_passed, _failed])
+	quit(1 if _failed > 0 or _passed == 0 else 0)
+
+
+func _run_file(path: String) -> void:
+	var script := load(path) as GDScript
+	if script == null or not script.can_instantiate():
+		_current = path
+		check(false, "script does not load")
+		return
+	var suite: Object = script.new()
+	for method in script.get_script_method_list():
+		if not method.name.begins_with("test_"):
+			continue
+		_current = "%s:%s" % [path.get_file(), method.name]
+		var before := _passed + _failed
+		suite.call(method.name, self)
+		if _passed + _failed == before:
+			check(false, "made no checks (did it crash?)")
+
+
+func check(condition: bool, message: String) -> void:
+	if condition:
+		_passed += 1
+	else:
+		_failed += 1
+		print("FAIL %s: %s" % [_current, message])

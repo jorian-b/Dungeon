@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - GDScript only, no C#. Static types on all functions.
-- Rooms are at most 6 wide and 8 high. Portrait, 1080 x 1920 base size.
+- The six rooms are 5 wide and 7 high. The parser accepts smaller ones, for tests. Portrait, 1080 x 1920 base size.
 - No abilities, stealth, returning to a post, knight, mage, slime, sound, saving or final art.
 - One hit kills. No randomness: the same moves always give the same result.
 - Godot: `C:\Apps\Godot_v4.8-stable_mono_win64\Godot_v4.8-stable_mono_win64_console.exe`, written as `$godot` below.
@@ -77,7 +77,7 @@ func test_reads_room(t) -> void:
 	t.check(s.enemies[0].facing == Vector2i(1, 0), "guard faces right")
 
 func test_rejects_bad_rooms(t) -> void:
-	for bad in ["", "..E", "S..", "SSE", "S.E\n..", "S?E", "S.....E"]:
+	for bad in ["", "..E", "S..", "SSE", "S.E\n..", "S?E", "S....E"]:
 		t.check(RoomParser.parse(bad) == null, "rejects: " + bad)
 		t.check(RoomParser.last_error != "", "explains: " + bad)
 ```

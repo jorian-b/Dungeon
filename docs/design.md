@@ -58,7 +58,7 @@ The reference is **Snakebird**: small hand-made rooms where you plan every move,
 | Fireball (later) | Press its button, then tap a tile |
 | Undo, restart | Buttons at the bottom |
 
-The phone is held upright. Rooms are at most 6 tiles wide and 8 high, so tiles stay easy to read.
+The phone is held upright. Rooms are 5 tiles wide and 7 high to start with (decided), so tiles stay easy to read.
 
 ## Heroes
 
