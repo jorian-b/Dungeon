@@ -22,7 +22,7 @@ static func make(room: RoomState) -> CritterPlan:
 	walls.assign(room.walls.keys())
 	walls.sort()
 	var random := RandomNumberGenerator.new()
-	random.seed = hash([room.size, walls, room.exit])
+	random.seed = DungeonArt.look(room)
 
 	var facing_floor := walls.filter(func(tile: Vector2i) -> bool:
 		var below := tile + Vector2i.DOWN
