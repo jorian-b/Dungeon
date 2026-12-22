@@ -54,11 +54,12 @@ static func _explore(start: RoomState, stop_at_win: bool) -> Dictionary:
 	var playing: Array[String] = []
 	var wins: Array[String] = []
 	var queue: Array[RoomState] = [start]
+	var keys: Array[String] = [start.key()]
 	var index := 0
 	while index < queue.size():
 		var state := queue[index]
+		var key := keys[index]
 		index += 1
-		var key := state.key()
 		if state.status == RoomState.Status.WON:
 			wins.append(key)
 			if stop_at_win:
@@ -68,13 +69,14 @@ static func _explore(start: RoomState, stop_at_win: bool) -> Dictionary:
 		playing.append(key)
 		for action in _actions(state):
 			var next := Rules.perform(state, action)
-			if next == null:
+			if next == null or next.status == RoomState.Status.DEAD:
 				continue
 			var next_key := next.key()
 			parents.get_or_add(next_key, []).append(key)
 			if not came_from.has(next_key):
 				came_from[next_key] = [key, action]
 				queue.append(next)
+				keys.append(next_key)
 	return {
 		"came_from": came_from, "parents": parents, "playing": playing, "wins": wins,
 		"won": wins[0] if not wins.is_empty() else "",
