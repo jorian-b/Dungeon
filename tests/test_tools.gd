@@ -55,6 +55,15 @@ func test_it_sees_an_enemy_without_a_purpose(t) -> void:
 	t.check(idle == (["patrol (2, 2) makes no difference"] as Array[String]), "only the patrol: %s" % [idle])
 
 
+func test_it_sees_a_guard_that_watches_nothing_useful(t) -> void:
+	# A generated room that the user turned down: only the first guard watches the way.
+	var room := RoomParser.parse(".L..E\n.#.L#\n..#.x\n#..#.\nS.#..\n#.R..\n..###\n\ndistract 1")
+	var whole := RoomCheck.best(room)
+	var idle := RoomCheck.idle_enemies(room, whole, RoomCheck.needs(room, whole))
+	t.check(idle == (["guard (4, 2) watches a square you never need",
+		"guard (3, 6) watches a square you never need"] as Array[String]), "two of the three: %s" % [idle])
+
+
 func test_a_mirrored_room_is_the_same_room(t) -> void:
 	t.check(RoomMaker.difference("E#...\n...#.\n.....\n###..\n..R..\n..#.#\n#..S.",
 		"...#E\n.#...\n.....\n..###\n..L..\n#.#..\n.S..#") == 0, "no difference")
