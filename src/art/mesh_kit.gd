@@ -1,0 +1,157 @@
+class_name MeshKit
+extends RefCounted
+## Builds one mesh out of many soft, rounded shapes. The colours and a gentle darkening
+## towards the bottom are stored in the mesh, so everything shares one matte material.
+
+static var _solid: StandardMaterial3D
+static var _ghost: StandardMaterial3D
+
+var _points := PackedVector3Array()
+var _normals := PackedVector3Array()
+var _colors := PackedColorArray()
+var _indices := PackedInt32Array()
+
+
+static func solid_material() -> StandardMaterial3D:
+	if _solid == null:
+		_solid = _make_material()
+	return _solid
+
+
+## See-through version, for the hero in stealth.
+static func ghost_material() -> StandardMaterial3D:
+	if _ghost == null:
+		_ghost = _make_material()
+		_ghost.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
+		_ghost.albedo_color = Color(0.75, 0.9, 1.0, 0.45)
+	return _ghost
+
+
+## Unlit, for things that glow or lie flat on the floor.
+static func flat_material(color: Color) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.albedo_color = color
+	if color.a < 1.0:
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	return material
+
+
+func box(size: Vector3, radius: float, color: Color, at := Vector3.ZERO, turn := Vector3.ZERO,
+		shade := 0.25) -> void:
+	var half := size / 2.0
+	var r := minf(radius, minf(half.x, minf(half.y, half.z)))
+	var inner := half - Vector3.ONE * r
+	var points := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var indices := PackedInt32Array()
+	for axis in 3:
+		for side in [-1.0, 1.0]:
+			var u := (axis + 1) % 3
+			var v := (axis + 2) % 3
+			var steps_u := _steps(half[u], r)
+			var steps_v := _steps(half[v], r)
+			var first := points.size()
+			for a in steps_u:
+				for b in steps_v:
+					var on_cube := Vector3.ZERO
+					on_cube[axis] = half[axis] * side
+					on_cube[u] = a
+					on_cube[v] = b
+					var center := on_cube.clamp(-inner, inner)
+					var normal := (on_cube - center).normalized()
+					points.append(center + normal * r)
+					normals.append(normal)
+			var row := steps_v.size()
+			for i in steps_u.size() - 1:
+				for j in row - 1:
+					var c := first + i * row + j
+					if side > 0:
+						indices.append_array([c, c + 1, c + row, c + 1, c + row + 1, c + row])
+					else:
+						indices.append_array([c, c + row, c + 1, c + 1, c + row, c + row + 1])
+	_add(points, normals, indices, color, at, turn, shade)
+
+
+func ball(radii: Vector3, color: Color, at := Vector3.ZERO, turn := Vector3.ZERO,
+		shade := 0.25) -> void:
+	var mesh := SphereMesh.new()
+	mesh.radius = 1.0
+	mesh.height = 2.0
+	mesh.radial_segments = 20
+	mesh.rings = 10
+	_add_primitive(mesh, color, at, turn, shade, radii)
+
+
+func cone(bottom: float, top: float, height: float, color: Color, at := Vector3.ZERO,
+		turn := Vector3.ZERO, shade := 0.25) -> void:
+	var mesh := CylinderMesh.new()
+	mesh.bottom_radius = bottom
+	mesh.top_radius = top
+	mesh.height = height
+	mesh.radial_segments = 18
+	mesh.rings = 1
+	_add_primitive(mesh, color, at, turn, shade, Vector3.ONE)
+
+
+func build() -> ArrayMesh:
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = _points
+	arrays[Mesh.ARRAY_NORMAL] = _normals
+	arrays[Mesh.ARRAY_COLOR] = _colors
+	arrays[Mesh.ARRAY_INDEX] = _indices
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
+
+
+func build_node() -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	node.mesh = build()
+	node.material_override = solid_material()
+	return node
+
+
+static func _make_material() -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.vertex_color_use_as_albedo = true
+	material.vertex_color_is_srgb = true
+	material.roughness = 1.0
+	material.metallic_specular = 0.0
+	material.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
+	return material
+
+
+static func _steps(half: float, r: float) -> PackedFloat32Array:
+	return PackedFloat32Array([-half, -half + r * 0.4, -half + r, half - r, half - r * 0.4, half])
+
+
+func _add_primitive(mesh: PrimitiveMesh, color: Color, at: Vector3, turn: Vector3, shade: float,
+		size: Vector3) -> void:
+	var arrays := mesh.get_mesh_arrays()
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	for i in points.size():
+		points[i] *= size
+		normals[i] = (normals[i] / size).normalized()
+	_add(points, normals, arrays[Mesh.ARRAY_INDEX], color, at, turn, shade)
+
+
+func _add(points: PackedVector3Array, normals: PackedVector3Array, indices: PackedInt32Array,
+		color: Color, at: Vector3, turn: Vector3, shade: float) -> void:
+	var basis := Basis.from_euler(turn)
+	var first := _points.size()
+	var low := INF
+	var high := -INF
+	for i in points.size():
+		var point := basis * points[i] + at
+		low = minf(low, point.y)
+		high = maxf(high, point.y)
+		_points.append(point)
+		_normals.append(basis * normals[i])
+	for i in points.size():
+		var height := inverse_lerp(low, high, _points[first + i].y) if high > low else 1.0
+		_colors.append(color.darkened(shade * (1.0 - height)))
+	for index in indices:
+		_indices.append(first + index)
