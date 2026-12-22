@@ -283,7 +283,7 @@ func _judge(grid: String, least := -INF) -> Dictionary:
 	faults = 6.0 * maxi(0, needed.size() - MOST_NEEDS) + 6.0 * maxi(0, fresh.size() - 1) + (6.0 if needed.is_empty() else 0.0)
 	if faults > 0.0:
 		return {"score": -faults, "good": false}
-	var idle_spikes := RoomCheck.idle_spikes(room, whole)
+	var idle_spikes := RoomCheck.idle_spikes(room, whole).size()
 	faults = 2.0 * RoomCheck.idle_enemies(room, whole, needed).size() + idle_spikes
 	if faults == 0.0 and place > 4 and not RoomCheck.can_be_doomed(room):
 		faults = 1.0
