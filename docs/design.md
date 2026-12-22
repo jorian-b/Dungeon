@@ -58,6 +58,8 @@ The reference is **Snakebird**: small hand-made rooms where you plan every move,
 | Fireball (later) | Press its button, then tap a tile |
 | Undo, restart | Buttons at the bottom |
 
+Input is never blocked by an animation (decided): a swipe during a move is remembered and played right after it, and only the last one counts. Undo and restart work at once.
+
 The phone is held upright. Rooms are 5 tiles wide and 7 high to start with (decided), so tiles stay easy to read.
 
 ## Heroes

@@ -15,6 +15,12 @@ func settle(t, game: Node) -> void:
 		await t.process_frame
 
 
+## Also waits for the remembered input to play.
+func settle_all(t, game: Node) -> void:
+	for i in 3:
+		await settle(t, game)
+
+
 func drag(t, from: Vector2, to: Vector2) -> void:
 	for pressed in [true, false]:
 		var event := InputEventMouseButton.new()
@@ -38,16 +44,63 @@ func test_swipe_moves_hero(t) -> void:
 	game.free()
 
 
-func test_swipe_while_moving_is_ignored(t) -> void:
+func test_swipe_while_moving_is_played_next(t) -> void:
 	var game := await open(t)
 	game.start_room(RoomParser.parse("S...E"))
 	drag(t, Vector2(300, 500), Vector2(450, 510))
 	drag(t, Vector2(300, 500), Vector2(450, 510))
-	t.check(game.session.state.hero == Vector2i(1, 0), "second swipe ignored")
-	await settle(t, game)
+	t.check(game.session.state.hero == Vector2i(1, 0), "not before the first move is done")
+	await settle_all(t, game)
+	t.check(game.session.state.hero == Vector2i(2, 0), "played afterwards")
+	game.free()
+
+
+func test_only_the_last_swipe_is_remembered(t) -> void:
+	var game := await open(t)
+	game.start_room(RoomParser.parse("S...E\n....."))
 	drag(t, Vector2(300, 500), Vector2(450, 510))
-	t.check(game.session.state.hero == Vector2i(2, 0), "works again afterwards")
+	drag(t, Vector2(300, 500), Vector2(450, 510))
+	drag(t, Vector2(300, 500), Vector2(310, 650))
+	await settle_all(t, game)
+	t.check(game.session.state.hero == Vector2i(1, 1), "right, then down")
+	t.check(game.session.state.turn == 2, "two turns")
+	game.free()
+
+
+func test_undo_while_moving(t) -> void:
+	var game := await open(t)
+	game.start_room(RoomParser.parse("S...E"))
+	await t.process_frame
+	drag(t, Vector2(300, 500), Vector2(450, 510))
+	drag(t, Vector2(300, 500), Vector2(450, 510))
+	drag(t, center_of(game.undo_button), center_of(game.undo_button))
+	t.check(game.session.state.hero == Vector2i(0, 0), "undone at once")
+	await settle_all(t, game)
+	t.check(game.session.state.hero == Vector2i(0, 0), "and the remembered swipe is forgotten")
+	game.free()
+
+
+func test_a_remembered_swipe_does_not_reach_the_next_room(t) -> void:
+	var game := await open(t)
+	game.start_room(RoomParser.parse("SE"))
+	drag(t, Vector2(300, 500), Vector2(450, 510))
+	drag(t, Vector2(300, 500), Vector2(310, 350))
 	await settle(t, game)
+	game.load_room(2)
+	await settle_all(t, game)
+	t.check(game.session.state.turn == 0, "nothing played yet")
+	game.free()
+
+
+func test_aiming_while_moving(t) -> void:
+	var game := await open_with_kit(t, "S...E\n.....\n#R..#")
+	drag(t, Vector2(300, 500), Vector2(450, 510))
+	tap(t, center_of(game.distract_button))
+	drag(t, Vector2(300, 500), Vector2(310, 350))
+	await settle_all(t, game)
+	t.check(game.session.state.hero == Vector2i(1, 0), "the second swipe was no move")
+	t.check(game.session.state.distracts == 0, "but a distraction")
+	t.check(game.session.state.enemies[0].facing == Vector2i.UP, "in that direction")
 	game.free()
 
 

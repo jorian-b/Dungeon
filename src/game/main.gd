@@ -16,6 +16,10 @@ var _pressing := false
 var _press_start: Vector2
 ## The ability waiting for a target. MOVE means none.
 var _aiming := HeroAction.Kind.MOVE
+## What you did while a move was still being shown. It plays right after that move.
+var _next: HeroAction
+## Goes up when something new is shown, so a move that waits for its animation knows it is outdated.
+var _shown := 0
 
 @onready var view: RoomView = $RoomView
 @onready var undo_button: Button = %Undo
@@ -89,17 +93,28 @@ func act(direction: Vector2i) -> void:
 
 
 func perform(action: HeroAction) -> void:
-	if session == null or view.busy or not session.perform(action):
+	if session != null and view.busy:
+		_next = action
+		return
+	if session == null or not session.perform(action):
 		return
 	_set_aim(HeroAction.Kind.MOVE)
-	var played := session
+	_shown += 1
+	var showing := _shown
 	view.animate_to(session.state)
+	if session.state.status == RoomState.Status.PLAYING:
+		_update_abilities()
 	while view.busy:
 		await get_tree().process_frame
-	if session != played:
+	if _shown != showing:
 		return
 	_update_abilities()
+	var next := _next
+	_next = null
 	match session.state.status:
+		RoomState.Status.PLAYING:
+			if next != null:
+				perform(next)
 		RoomState.Status.DEAD:
 			_show_message("Caught!", big_retry_button)
 		RoomState.Status.WON:
@@ -109,15 +124,16 @@ func perform(action: HeroAction) -> void:
 				_show_message("All rooms done", play_again_button)
 				return
 			await get_tree().create_timer(0.6).timeout
-			if session == played:
+			if _shown == showing:
 				load_room(_room_number + 1)
 
 
 ## Picks an ability to aim, or cancels it when it was already picked.
 func toggle_aim(kind: HeroAction.Kind) -> void:
-	if session == null or view.busy or session.state.status != RoomState.Status.PLAYING:
+	if session == null or session.state.status != RoomState.Status.PLAYING:
 		_set_aim(_aiming)
 		return
+	_next = null
 	_set_aim(HeroAction.Kind.MOVE if _aiming == kind else kind)
 
 
@@ -157,17 +173,19 @@ func _update_abilities() -> void:
 
 
 func undo() -> void:
-	if session != null and not view.busy and session.undo():
+	if session != null and session.undo():
 		_refresh()
 
 
 func retry() -> void:
-	if session != null and not view.busy:
+	if session != null:
 		session.restart()
 		_refresh()
 
 
 func _refresh() -> void:
+	_shown += 1
+	_next = null
 	menu.hide()
 	_show_message("")
 	undo_button.disabled = false
