@@ -1,0 +1,165 @@
+# Dungeon: game design
+
+Working title, 22 December 2026. Status: approved with changes, which are included here. Nothing is built yet.
+
+Items marked **Proposed** are suggestions or details filled in while writing, open to change. Everything else comes from the voice call.
+
+## The game in short
+
+A turn-based dungeon puzzle for phones. You swipe to move one tile, and enemies move only when you do. Each hand-made room is a puzzle: read what the enemies will do, find the safe route and reach the exit. A wrong route gets you killed.
+
+Three heroes deal with enemies differently, so the same room reads differently depending on who you are.
+
+## What it should be, and what it shouldn't
+
+**Goals**
+- Simple levels you work through one after another.
+- Death comes from a wrong decision you can understand, never from luck.
+- Each enemy follows one rule you can learn by watching it.
+
+**Not this**
+- A tower defense, or anything chaotic.
+- A move counter. The room itself punishes a bad route.
+- Pixel art, sharp realistic shapes or shiny plastic surfaces.
+
+**Proposed: left out of the first version:** story, shop, ads, accounts, random levels, a level editor for players.
+
+## How it plays
+
+**Loop:** enter a room, read the enemies, plan a route, try it, maybe die, adjust, get through. The next room adds a twist. A handful of rooms makes a floor, and each floor introduces a new enemy or trap.
+
+**Decisions:** wait or go now, short way or safe way, avoid an enemy or get into position to kill it, lure it into a trap.
+
+### How rooms should feel
+
+The reference is **Snakebird**: small hand-made rooms where you plan every move, or get stuck. In Snakebird your own body gets in the way; here the enemies close in on you. You can be doomed a few moves before you are caught, so undo matters.
+
+### Turn rules (Proposed)
+
+1. The hero acts: move one tile, attack, or wait.
+2. Reaching the exit wins at once, before enemies act.
+3. Enemies act one at a time, in a fixed order for each room.
+4. Traps trigger last, and hurt enemies as well as the hero.
+
+- One hit kills, for heroes and enemies alike. There is no health. The knight's front block is the only exception. (Decided)
+- Nobody visibly dies: a hero who is hit gets crosses for eyes, and you get a Retry option. "Kill" and "die" in this document mean this knockout. (Decided; doing the same for enemies is proposed)
+- Swiping into a wall does nothing and does not use a turn.
+- Everything is predictable: the same moves always give the same result.
+- Restart is instant, and undo steps back one turn at a time, including after death.
+
+### Controls (Proposed)
+
+| Action | Input |
+|---|---|
+| Move, or attack the next tile | Swipe |
+| Wait a turn | Tap the hero |
+| Shadow step (later) | Press its button, then tap an enemy |
+| Distract (later) | Press its button, then swipe the direction |
+| Fireball (later) | Press its button, then tap a tile |
+| Undo, restart | Buttons at the bottom |
+
+The phone is held upright. Rooms are at most 6 tiles wide and 8 high, so tiles stay easy to read.
+
+## Heroes
+
+Each level gives you one hero. Later levels add shrine tiles where you swap to another.
+
+| Hero | Basic rule | Abilities |
+|---|---|---|
+| Rogue | Backstab: kills by swiping into an enemy from directly behind. Never from the side or front. | Shadow step, distract |
+| Knight | Blocks attacks from the front, then strikes | None for now |
+| Mage | Fights from a distance, fragile up close | Fireball |
+
+### Abilities (second step, not in the first version)
+
+| Ability | What it does | Details (Proposed) |
+|---|---|---|
+| Shadow step | Puts the rogue right behind an enemy | Works on any enemy in the room if the tile behind it is free. Does not use a turn, so the rogue can backstab straight away. |
+| Distract | Makes every enemy look in one direction | You choose the direction. Uses a turn. Enemies stand still, looking that way, for that turn and the next, so you can take one step and then backstab. A distracted enemy still attacks if you are on the tile in front of it. |
+| Fireball | Explodes over 3 by 3 tiles | Aimed at a tile in a clear straight line. Uses a turn. Kills everything in the blast, including the mage if too close. |
+
+**Proposed:** each room gives a fixed number of uses per ability, shown on its button. Without a limit, shadow step and fireball would solve every room.
+
+Shadow step and distract also solve a problem with backstabs: a patrol moves away every turn, so a rogue walking behind it never catches up. Until abilities are added, guards are for backstabbing and patrols are for avoiding.
+
+### Knight details
+
+Decided: he can block a single hit from the front. If he is attacked from more than one direction, he dies.
+
+Proposed:
+
+- He faces the way he last swiped.
+- He can block one hit every turn, not just one per room.
+- A blocked enemy is stunned for a turn.
+- Swiping into a stunned enemy kills it. Swiping into any other enemy only turns him to face it.
+
+## Enemies and traps
+
+| Name | Rule (Proposed) |
+|---|---|
+| Skeleton guard | Stands still, facing one way. Attacks if you are on the tile in front of it. |
+| Skeleton patrol | Walks straight, and turns around when blocked. Turning takes its turn. Attacks if you are on the tile in front of it. |
+| Slime | Moves opposite to you: you go left, it goes right. Attacks if that move takes it into you. |
+| Spikes | Up every other turn. They kill whatever is standing on them. |
+
+The call described a slime that copies your moves. One that copies them exactly always keeps the same distance in open space, so it is hardly a threat. Moving opposite keeps the idea and makes it dangerous.
+
+### Chasing and stealth
+
+In the first version, a new enemy, the **hunter**, does steps 1 to 3 and then stays where it is. Walking back to its post and the rogue's stealth come later.
+
+1. An enemy that sees the hero chases. This is a fixed rule, with no randomness.
+2. When it loses sight of the hero, it gets a question mark and walks to where it last saw the hero.
+3. It spends a turn looking around.
+4. If it still doesn't see the hero, it walks back to its post.
+
+This lets the player lure a guard away from a door. The rogue has some form of stealth, and how an enemy reacts can depend on the hero.
+
+**Proposed:** enemies see in a straight line in the direction they face, and walls block their view. What the rogue's stealth does beyond hiding behind walls is still open.
+
+**Later:** an enemy that charges in a straight line, keys, levers and pushable blocks.
+
+## Look
+
+The style reference is **Tunic**: soft, rounded 3D shapes with matte colours, seen from an angle above. The Link's Awakening remake was close but too plastic, and Lara Croft GO was too sharp.
+
+**Proposed**
+- Every enemy clearly shows which way it is facing, because the rules depend on it.
+- Heroes and enemies stand out from the floor by colour and shape.
+- The camera is fixed and shows the whole room.
+
+## How it gets built
+
+### Approaches
+
+| Approach | For | Against |
+|---|---|---|
+| **A. Simple 3D models (Proposed)** | Matches Tunic, facing is easy to show, one model covers every direction | Needs lighting and shading work to look soft |
+| B. 2D pictures drawn at an angle | Light on phones | Every character needs separate art for each direction |
+| C. 3D models turned into 2D pictures | Tunic-like look, light on phones | Extra step for each art change |
+
+**Proposed: A.** It fits the style best, and rooms this small should be manageable for a phone.
+
+### Technical choices
+
+- Decided: Godot 4.8 with GDScript, no C#. The installed .NET version runs GDScript too.
+
+Proposed:
+
+- Android first. An iPhone version needs a Mac.
+- The puzzle rules are kept separate from the graphics, so they can be tested on their own.
+- Each level is a small data file. An automatic check confirms that every level can be solved.
+
+## Build order (Proposed)
+
+1. **Prove the fun:** six rogue rooms with guards, patrols, hunters that chase, and spikes, using plain shapes. No abilities. Includes undo and restart, playable on the PC and then on an Android phone. Stop here and decide whether it is fun.
+2. **Add stealth and abilities:** hunters that return to their post, the rogue's stealth, shadow step and distract, with rooms built around them.
+3. **Add variety:** the knight, the mage with fireball, and the slime, with a few rooms each.
+4. **Add the look:** Tunic-style models, colours, animation and sound.
+5. **Add swapping:** shrine tiles, and rooms that need more than one hero.
+
+## Still open
+
+1. What do you earn between levels? Direction: new heroes and abilities, never stronger stats, because those would break hand-made puzzles. Optional treasure for bonus rooms or outfits is a possible extra. Nothing in the first version.
+2. How long should a room take? **Proposed:** under a minute once you know the solution.
+3. What is the final name? "Dungeon" is a placeholder.
