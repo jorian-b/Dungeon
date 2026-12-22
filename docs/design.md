@@ -189,6 +189,37 @@ Checked on 2026-12-22, all rooms ("moves" is the shortest solution):
 
 Room 4 has only spikes.
 
+### What a room teaches
+
+**Decided.** Every room teaches something new, or makes you use a principle from an earlier room. There is a ceiling to how hard a room with the current abilities can get, so after that the game needs new abilities, not harder rooms.
+
+A room needs a principle if you can't win without it. New principles so far:
+
+| Principle | First needed in |
+|---|---|
+| Backstab | Room 2 |
+| Wait a turn | Room 3, in the tutorial |
+| Cross spikes | Room 4 |
+| Lure an enemy away | Room 5 |
+| Distract | Room 7 |
+| Let an enemy walk into spikes | Room 9 |
+| Shadow step | Room 11 |
+| Shadow step while they are distracted | Room 12 |
+| Shadow step onto spikes | Room 13 |
+| Shadow step to an enemy you lured | Room 14 |
+
+Room 1 teaches moving and staying off the red squares. Rooms 6, 8, 10 and 15 combine earlier principles.
+
+### Finding new rooms
+
+`tools/` has three scripts for this. They are not part of the game.
+
+- `check_rooms.gd` tells for every room what it needs, and which rules it breaks.
+- `make_rooms.gd` looks for new rooms that keep to all the rules, for a place in the order and with the principles you ask for.
+- `play_room.gd` plays one of the rooms it found.
+
+The generator finds rooms that are fair and need the right principles. It can't tell whether they are fun, so play a room before it goes in the game. A new ability needs a line in `PRINCIPLES` and in `TAUGHT_IN` in `tools/room_check.gd`.
+
 **Later, for the rogue levels:** keys and guards. The exact rule is still to be settled, for example a guard who carries the key to a locked exit.
 
 **Later:** an enemy that charges in a straight line, levers and pushable blocks.

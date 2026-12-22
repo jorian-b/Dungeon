@@ -1,0 +1,60 @@
+extends RefCounted
+## The room checker that the room generator relies on. See "Finding new rooms" in docs/design.md.
+
+const RoomCheck := preload("res://tools/room_check.gd")
+const RoomMaker := preload("res://tools/make_rooms.gd")
+
+
+func load_room(number: int) -> RoomState:
+	return RoomParser.parse(FileAccess.get_file_as_string("res://rooms/%02d.txt" % number))
+
+
+func test_it_knows_what_a_room_teaches(t) -> void:
+	for name in RoomCheck.PRINCIPLES:
+		t.check(RoomCheck.TAUGHT_IN.has(name), name + " is taught somewhere")
+	# Room 3 teaches waiting in the tutorial only, and room 9 is slow to check.
+	for number: int in [2, 4, 5, 7, 11, 12, 13, 14]:
+		var name: String = RoomCheck.TAUGHT_IN.find_key(number)
+		var room := load_room(number)
+		t.check(name in RoomCheck.needs(room, RoomCheck.best(room), [name]), "room %d needs %s" % [number, name])
+
+
+func test_it_finds_the_same_solution_as_the_solver(t) -> void:
+	for number: int in [2, 6, 13]:
+		var room := load_room(number)
+		var whole := RoomCheck.best(room)
+		t.check(whole.length == Solver.solve(room).size(), "room %d" % number)
+		for action: HeroAction in whole.actions:
+			room = Rules.perform(room, action)
+		t.check(room.status == RoomState.Status.WON, "room %d is won" % number)
+
+
+func test_it_sees_what_is_wrong(t) -> void:
+	# Each breaks one rule.
+	var broken := {
+		"R#..E\n.....\n.....\n.....\n.....\n.....\nS....": "stares at a wall",
+		"....E\n.....\n.....\n.....\n.....\n.....\nS...L": "",
+		"....E\n.....\n.....\n.....\n.....\n.....\nS...<": "sees you at the start",
+		"....E\n.....\n.rx..\n.....\n.....\n.....\nS....": "walks into spikes",
+		"..#.E\n..#..\n..#..\n..#..\n..#..\n..#..\nS.#..": "no path",
+	}
+	for grid: String in broken:
+		var problems := RoomCheck.quick_problems(RoomParser.parse(grid))
+		var expected: String = broken[grid]
+		if expected == "":
+			t.check(problems.is_empty(), "nothing wrong: %s" % [problems])
+		else:
+			t.check(expected in ", ".join(problems), "%s: %s" % [expected, problems])
+
+
+func test_it_sees_an_enemy_without_a_purpose(t) -> void:
+	# On purpose, see the table in docs/design.md.
+	var room := load_room(6)
+	var whole := RoomCheck.best(room)
+	var idle := RoomCheck.idle_enemies(room, whole, RoomCheck.needs(room, whole))
+	t.check(idle == (["patrol (2, 2) makes no difference"] as Array[String]), "only the patrol: %s" % [idle])
+
+
+func test_a_mirrored_room_is_the_same_room(t) -> void:
+	t.check(RoomMaker.difference("E#...\n...#.\n.....\n###..\n..R..\n..#.#\n#..S.",
+		"...#E\n.#...\n.....\n..###\n..L..\n#.#..\n.S..#") == 0, "no difference")
