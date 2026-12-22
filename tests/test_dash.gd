@@ -11,6 +11,12 @@ func dash(map: String, direction: Vector2i, turn := 0) -> RoomState:
 	return Rules.step(room, direction)
 
 
+func test_he_has_no_abilities(t) -> void:
+	var room := RoomParser.parse("S...E\n\nshadow_step 1\ndistract 1")
+	Heroes.equip(room, "two_tiles")
+	t.check(room.shadow_steps == 0 and room.distracts == 0, "whatever the room hands out")
+
+
 func test_dash_moves_two_tiles(t) -> void:
 	t.check(dash("S...E", Vector2i.RIGHT).hero == Vector2i(2, 0), "two at once")
 	t.check(dash("S...E", Vector2i.RIGHT).turn == 1, "in one turn")

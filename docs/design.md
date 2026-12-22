@@ -75,7 +75,7 @@ Each level gives you one hero. Later levels add shrine tiles where you swap to a
 | Rogue | Backstab: kills by swiping into an enemy from directly behind. Never from the side or front. | Shadow step, distract |
 | Novice (provisional name) | Like the rogue | None |
 | Trickster (provisional name) | Like the rogue | Distract |
-| Two-tile character (no name yet) | Moves two tiles at once | Shadow step, distract |
+| Two-tile character (no name yet) | Moves two tiles at once | None |
 | Knight | Blocks attacks from the front, then strikes | None for now |
 | Mage | Fights from a distance, fragile up close | Fireball |
 
@@ -100,7 +100,7 @@ Ideas for later movement abilities: a **blink** for the mage and a **dash** for 
 **Decided:** the characters, in this order:
 
 1. The present rogue, who moves one tile, as three characters: without abilities, with distract, and with distract and shadow step.
-2. A new character who moves two tiles at once. He dashes straight past enemies you used to backstab, into danger. He has both abilities too.
+2. A new character who moves two tiles at once. He dashes straight past enemies you used to backstab, into danger. He has no abilities. (Decided)
 3. The knight.
 4. The mage.
 
@@ -117,7 +117,7 @@ Variations on these may follow later.
 - The tile he runs over counts too. (Decided) So raised spikes and the red square of an enemy stop him there, and a hunter whose line he crosses spots him. (Proposed)
 - He can pass spikes with the tips showing, because he is off them before they rise. (Proposed)
 
-In the first 15 rooms he can win all but room 6, mostly in fewer moves and more easily. Rooms 14 and 15 fall apart, because he jumps their double spikes in one move. So most of his rooms have to be made for him. Until then he plays all 15, with both abilities.
+Of the first 15 rooms he can win 1 to 5, 11, 14 and 15. Rooms 14 and 15 fall apart, because he jumps their double spikes in one move. So most of his rooms have to be made for him. Until then he plays all 15.
 
 Still open:
 
