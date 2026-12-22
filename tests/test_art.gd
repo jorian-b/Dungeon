@@ -19,6 +19,13 @@ func test_rooms_are_cheap_to_draw(t) -> void:
 			triangles += node.mesh.get_faces().size() / 3
 		t.check(triangles < 50000, "%d triangles" % triangles)
 		art.free()
+	for enemy in EnemyState.Kind.values():
+		var piece := PieceView.new(CharacterArt.enemy(enemy))
+		var triangles := 0
+		for node: MeshInstance3D in piece.find_children("*", "MeshInstance3D", true, false):
+			triangles += node.mesh.get_faces().size() / 3
+		t.check(triangles < 15000, "%d triangles in an enemy" % triangles)
+		piece.free()
 	t.check(MeshKit.solid_material().specular_mode == BaseMaterial3D.SPECULAR_DISABLED, "no shine to work out")
 	t.check(MeshKit.solid_material().shading_mode == BaseMaterial3D.SHADING_MODE_PER_VERTEX, "no light per pixel")
 	t.check(CharacterArt.hero() == CharacterArt.hero(), "models are made once")
