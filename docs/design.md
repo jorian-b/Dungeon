@@ -117,7 +117,7 @@ Variations on these may follow later.
 - The tile he runs over counts too. (Decided) So raised spikes and the red square of an enemy stop him there, and a hunter whose line he crosses spots him. (Proposed)
 - He can pass spikes with the tips showing, because he is off them before they rise. (Proposed)
 
-Of the first 15 rooms he can win 1 to 5, 11, 14 and 15. Rooms 14 and 15 fall apart, because he jumps their double spikes in one move. So most of his rooms have to be made for him. Until then he plays all 15.
+Of the first 15 rooms he can win 1 to 5, 11, 14 and 15. Rooms 14 and 15 fall apart, because he jumps their double spikes in one move. So he has rooms of his own, 16 to 18, found by the generator. Room 16 comes first because it needs what only he can do: running through an enemy and over spikes. Room 17 uses a hunter as a brake, and in room 18 one of two hunters has to die on the spikes. The novice, who has no abilities either, can't win room 16.
 
 Still open:
 
@@ -221,6 +221,12 @@ Checked on 2026-12-22, all rooms ("moves" is the shortest solution):
 | 14 | 12 | Guard (5, 5) | The way over the double spikes, once lured | Can't be solved |
 | 15 | 17 | Guard (1, 5) | The way over the double spikes, once lured. The square it watches at the start is one you never need, on purpose | 29 moves |
 | 15 | 17 | Hunter (4, 5) | A red herring, on purpose: you can lure it below the double spikes too, but a shadow step to it never gets you out | More solutions |
+| 16 | 11 | Guard (3, 3) | You run through him, from the spikes to the left side | Two shortest solutions instead of one |
+| 16 | 11 | Guard (5, 3) | Blocks the straight way to the exit | 3 moves |
+| 16 | 11 | Hunter (1, 4) | Looks down the left edge | Two shortest solutions instead of one |
+| 17 | 15 | Hunter (3, 4) | You need it as a brake, to stop where you can turn | Can't be solved |
+| 18 | 17 | Hunter (3, 4) | Watches the way along the left | 10 moves |
+| 18 | 17 | Hunter (2, 6) | Watches the way right from the start | 11 moves |
 
 Room 4 has only spikes.
 

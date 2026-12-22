@@ -22,10 +22,10 @@ const ALL: Dictionary[String, Dictionary] = {
 		"rooms": [11, 12, 13, 14, 15], "next": "two_tiles",
 		"text": "Moves one tile at a time. Knocks out enemies from behind.",
 	},
-	# No name or look yet. No rooms of its own yet either, so it tries everyone's.
+	# No name or look yet.
 	"two_tiles": {
 		"name": "No name yet", "badge": "x2", "traits": {"stride": 2}, "abilities": [],
-		"rooms": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "next": "",
+		"rooms": [16, 17, 18], "next": "",
 		"text": "Moves two tiles at once, or one if a wall is in the way. Dashes straight through enemies from behind.",
 	},
 }

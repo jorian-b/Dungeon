@@ -191,7 +191,7 @@ func test_settings_menu(t) -> void:
 	await t.process_frame
 	t.check(game._title.text == "Room 9" and not game.menu.visible, "opens room 9")
 	var marked: Array = game.room_buttons.filter(func(button: Button) -> bool: return button.button_pressed)
-	t.check(game.room_buttons.size() == 15 and marked == [game.room_buttons[8]], "only room 9 is marked")
+	t.check(game.room_buttons.size() == 18 and marked == [game.room_buttons[8]], "only room 9 is marked")
 	game.free()
 
 
@@ -253,7 +253,7 @@ func test_the_game_starts_with_choosing_a_character(t) -> void:
 
 func test_every_character_has_its_own_abilities_and_rooms(t) -> void:
 	var game := await open(t)
-	for case: Array in [["novice", 1, 0, 0], ["trickster", 7, 1, 0], ["rogue", 11, 1, 1]]:
+	for case: Array in [["novice", 1, 0, 0], ["trickster", 7, 1, 0], ["rogue", 11, 1, 1], ["two_tiles", 16, 0, 0]]:
 		game.choose_hero(case[0])
 		var state: RoomState = game.session.state
 		t.check(game._title.text == "Room %d" % case[1], "%s starts in room %d" % [case[0], case[1]])

@@ -54,7 +54,7 @@ static var PRINCIPLES: Dictionary[String, Callable] = {
 
 ## The room that teaches each principle. Room 3 has its lesson in the tutorial, and in
 ## room 6 the shortest way shows it: in both you could do without. 0 is for the character who
-## moves two tiles, whose rooms have no order yet.
+## moves two tiles, so new rooms for him may need several at once.
 const TAUGHT_IN: Dictionary[String, int] = {
 	"backstab": 2, "wait": 3, "cross spikes": 4, "lure": 5, "spike trap": 6, "distract": 7,
 	"shadow step": 11, "shadow step while distracted": 12, "shadow step onto spikes": 13,
