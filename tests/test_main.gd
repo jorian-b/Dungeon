@@ -261,6 +261,28 @@ func test_every_character_has_its_own_abilities_and_rooms(t) -> void:
 	game.free()
 
 
+func test_the_turn_counter(t) -> void:
+	var game := await open(t)
+	game.load_room(1)
+	t.check(game.turn_counter.is_visible_in_tree() and game.turn_counter.text == "Turn 0 / 10", "at the start")
+	await game.act(Vector2i.UP)
+	t.check(game.turn_counter.text == "Turn 1 / 10", "one turn later")
+	game.undo()
+	t.check(game.turn_counter.text == "Turn 0 / 10", "undo takes it back")
+	game.load_room(12)
+	t.check(game.turn_counter.text == "Turn 0 / ∞", "the novice can't win room 12")
+	# Without a number, so it stays in this room after winning.
+	game._room_number = 0
+	game.start_room(RoomParser.parse("S.R.E" + KIT))
+	await game.perform(HeroAction.shadow_step(0))
+	t.check(game.turn_counter.text == "Turn 0 / ?", "a shadow step takes no turn, and this room is unknown")
+	await game.act(Vector2i.RIGHT)
+	await game.act(Vector2i.RIGHT)
+	await game.act(Vector2i.RIGHT)
+	t.check(game.session.state.status == RoomState.Status.WON and game.turn_counter.text == "Turn 3 / ?", "winning takes one too")
+	game.free()
+
+
 func test_any_character_can_play_any_room(t) -> void:
 	var game := await open(t)
 	for id in Heroes.ALL:
