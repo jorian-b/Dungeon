@@ -101,6 +101,7 @@ func _add_ability(ability: String) -> void:
 	var button := Button.new()
 	button.icon = load("res://src/art/icons/%s.svg" % ability)
 	button.expand_icon = true
+	button.add_theme_constant_override("icon_max_width", 104)
 	button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	button.custom_minimum_size = Vector2(140, 140)
 	button.focus_mode = Control.FOCUS_NONE

@@ -139,3 +139,12 @@ func test_a_box_with_square_corners_is_twelve_triangles(t) -> void:
 		# Stored normals are packed, so they come back a hair off.
 		straight = straight and absf(normal.abs().dot(Vector3.ONE) - 1.0) < 0.001
 	t.check(straight, "every side faces straight out")
+
+
+func test_no_icon_is_cut_off(t) -> void:
+	for file in DirAccess.get_files_at("res://src/art/icons"):
+		if file.ends_with(".svg"):
+			var image := (load("res://src/art/icons/" + file) as Texture2D).get_image()
+			var inside := Rect2i(Vector2i.ZERO, image.get_size()).grow(-2)
+			t.check(inside.encloses(image.get_used_rect()), "%s stays clear of its edges: %s of %s" % [
+				file, image.get_used_rect(), image.get_size()])

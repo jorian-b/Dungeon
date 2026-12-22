@@ -92,6 +92,8 @@ func _ready() -> void:
 	cues.buttons = {
 		HeroAction.Kind.SHADOW_STEP: shadow_button, HeroAction.Kind.DISTRACT: distract_button,
 	}
+	for button: Button in [shadow_button, distract_button]:
+		_keep_icon_off_the_edge(button)
 	_add_room_buttons()
 	turn_counter.visible = OS.is_debug_build()
 	get_viewport().size_changed.connect(_avoid_cutout)
@@ -122,6 +124,14 @@ func _stay_lively() -> void:
 
 func wanted_fps() -> int:
 	return 0 if Time.get_ticks_msec() < _lively_until else IDLE_FPS
+
+
+func _keep_icon_off_the_edge(button: Button) -> void:
+	for state: String in ["normal", "hover", "pressed", "disabled"]:
+		var box := button.get_theme_stylebox(state).duplicate()
+		box.content_margin_left = 22
+		box.content_margin_right = 18
+		button.add_theme_stylebox_override(state, box)
 
 
 func _add_room_buttons() -> void:
