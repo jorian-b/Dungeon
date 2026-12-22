@@ -177,3 +177,20 @@ func test_reports_where_enemies_were_beaten(t) -> void:
 	t.check(play(t, "Sx<E", "w").get("beaten") == {0: Vector2i(1, 0)}, "on the spikes")
 	t.check(play(t, "SR.E", "r").get("beaten") == {0: Vector2i(1, 0)}, "where it was stabbed")
 	t.check(play(t, "SR.E", "rw").get("beaten") == {}, "only for that turn")
+
+
+func test_hunter_returns_to_its_post(t) -> void:
+	var s := play(t, "S...<\n.####\n...E#", "wddrr")
+	t.check(s.enemies[0].pos == Vector2i(0, 0) and s.enemies[0].mode == EnemyState.Mode.CALM, "gave up")
+	for x in [1, 2, 3, 4]:
+		s = Rules.step(s, Rules.WAIT)
+		t.check(s.enemies[0].pos == Vector2i(x, 0), "walks back")
+	t.check(s.enemies[0].facing == Vector2i.LEFT, "looks the way it did")
+
+
+func test_distracted_hunter_at_its_post_stays_turned(t) -> void:
+	var s := RoomParser.parse("S#..<\n....E\n\ndistract 1")
+	s = Rules.perform(s, HeroAction.distract(Vector2i.UP))
+	for i in 3:
+		s = Rules.step(s, Rules.WAIT)
+	t.check(s.enemies[0].facing == Vector2i.UP, "still looks up")

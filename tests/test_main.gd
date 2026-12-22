@@ -184,10 +184,22 @@ func test_no_shadow_step_while_chased(t) -> void:
 	t.check(not game.shadow_button.disabled, "allowed at first")
 	await game.act(Rules.WAIT)
 	t.check(game.shadow_button.disabled, "not while chased")
+	t.check(game.distract_button.disabled, "no distract while chased either")
 	game.free()
 
 
 func test_no_shadow_step_without_a_landing(t) -> void:
 	var game := await open_with_kit(t, "S.L#E\n.....")
 	t.check(game.shadow_button.disabled, "a wall behind the only enemy")
+	game.free()
+
+
+func test_hero_fades_while_a_hunter_has_lost_it(t) -> void:
+	var game := await open_with_kit(t, "S..<.\n....E")
+	await game.act(Rules.WAIT)
+	t.check(not game.view._hero.faded, "seen")
+	await game.act(Vector2i.DOWN)
+	t.check(game.view._hero.faded, "in stealth")
+	game.undo()
+	t.check(not game.view._hero.faded, "seen again after undo")
 	game.free()

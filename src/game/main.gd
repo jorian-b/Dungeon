@@ -124,10 +124,11 @@ func _update_abilities() -> void:
 	var state := session.state
 	_abilities.visible = state.status == RoomState.Status.PLAYING
 	shadow_button.text = "Shadow step (%d)" % state.shadow_steps
-	shadow_button.disabled = (state.shadow_steps < 1 or not Rules.can_shadow_step(state)
+	shadow_button.disabled = (state.shadow_steps < 1 or not Rules.is_in_stealth(state)
 		or _landings().is_empty())
 	distract_button.text = "Distract (%d)" % state.distracts
-	distract_button.disabled = state.distracts < 1 or state.enemies.is_empty()
+	distract_button.disabled = (state.distracts < 1 or state.enemies.is_empty()
+		or not Rules.is_in_stealth(state))
 
 
 func undo() -> void:

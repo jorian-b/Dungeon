@@ -76,8 +76,8 @@ Each level gives you one hero. Later levels add shrine tiles where you swap to a
 
 | Ability | What it does | Details (Proposed) |
 |---|---|---|
-| Shadow step | Puts the rogue right behind an enemy | Only from stealth: not while a hunter is chasing or searching for you (decided). Works on any enemy in the room if the tile behind it is free. Does not use a turn, so the rogue can backstab straight away. |
-| Distract | Makes every enemy look in one direction | You choose the direction. Uses a turn. Enemies stand still for that turn and the next, so you can take one step and then backstab. After that they carry on from the direction they were turned to, and a hunter has forgotten you. A distracted enemy still attacks if you are on the tile in front of it. |
+| Shadow step | Puts the rogue right behind an enemy | Works on any enemy in the room if the tile behind it is free and has no raised spikes. Does not use a turn, so the rogue can backstab straight away. |
+| Distract | Makes every enemy look in one direction | You choose the direction. Uses a turn. Enemies stand still for that turn and the next, so you can take one step and then backstab. After that they carry on from the direction they were turned to, and a hunter has forgotten you. **Decided:** a distracted enemy shows "..." and its square turns orange. Stepping there doesn't catch you, but it spots you and starts chasing. On the red square of an enemy that isn't distracted, you lose at once. |
 | Fireball | Explodes over 3 by 3 tiles | Aimed at a tile in a clear straight line. Uses a turn. Kills everything in the blast, including the mage if too close. |
 
 **Proposed:** each room gives a fixed number of uses per ability, shown on its button. Without a limit, shadow step and fireball would solve every room.
@@ -128,7 +128,9 @@ The call described a slime that copies your moves. One that copies them exactly 
 
 ### Chasing and stealth
 
-In the first version, a new enemy, the **hunter**, does steps 1 to 3 and then stays where it is. Walking back to its post and the rogue's stealth come later.
+**Stealth (decided):** enemies detect the rogue only on the tinted squares they are looking at. As soon as you are off those squares, you are in stealth. After you turn a corner the hunter still knows which way you went, so this usually lasts one turn. Shadow step and distract only work from stealth.
+
+The enemy that chases is the **hunter**:
 
 1. An enemy that sees the hero chases. This is a fixed rule, with no randomness.
 2. When it loses sight of the hero, it gets a question mark and walks to where it last saw the hero.
@@ -137,7 +139,7 @@ In the first version, a new enemy, the **hunter**, does steps 1 to 3 and then st
 
 This lets the player lure a guard away from a door. The rogue has some form of stealth, and how an enemy reacts can depend on the hero.
 
-**Proposed:** enemies see in a straight line in the direction they face, and walls block their view. What the rogue's stealth does beyond hiding behind walls is still open.
+**Proposed:** enemies see in a straight line in the direction they face, and walls block their view. 
 
 **Later, for the rogue levels:** keys and guards. The exact rule is still to be settled, for example a guard who carries the key to a locked exit.
 
@@ -197,7 +199,7 @@ Proposed:
 ## Build order (Proposed)
 
 1. **Prove the fun:** six rogue rooms with guards, patrols, hunters that chase, and spikes, using plain shapes. No abilities. Includes undo and restart, playable on the PC and then on an Android phone. Stop here and decide whether it is fun.
-2. **Add stealth and abilities** (shadow step and distract are built, with rooms 7 to 12; returning to a post and the rogue's stealth are not)**:** hunters that return to their post, the rogue's stealth, shadow step and distract, with rooms built around them.
+2. **Add stealth and abilities** (built, with rooms 7 to 12)**:** hunters that return to their post, the rogue's stealth, shadow step and distract, with rooms built around them.
 3. **Add variety:** the knight, the mage with fireball, and the slime, with a few rooms each.
 4. **Add the look:** Tunic-style models, colours, animation and sound.
 5. **Add swapping:** shrine tiles, and rooms that need more than one hero.

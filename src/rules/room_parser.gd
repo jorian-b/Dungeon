@@ -91,6 +91,8 @@ static func _make_enemy(symbol: String, pos: Vector2i, id: int) -> EnemyState:
 	enemy.facing = ENEMIES[symbol][1]
 	enemy.pos = pos
 	enemy.target = pos
+	enemy.post = pos
+	enemy.post_facing = enemy.facing
 	return enemy
 
 

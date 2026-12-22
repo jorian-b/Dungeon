@@ -56,15 +56,43 @@ func test_distract_sets_up_backstab(t) -> void:
 	t.check(s != null and s.enemies.is_empty(), "one step, then stab")
 
 
-func test_distract_shakes_off_hunter(t) -> void:
-	var s := Rules.step(room("S..<E"), Rules.WAIT)
-	s = Rules.perform(s, HeroAction.distract(Vector2i.RIGHT))
-	t.check(s.enemies[0].mode == EnemyState.Mode.CALM, "forgets the hero")
+func test_distract_only_from_stealth(t) -> void:
+	var chased := Rules.step(room("S..<E"), Rules.WAIT)
+	t.check(Rules.perform(chased, HeroAction.distract(Vector2i.RIGHT)) == null, "not while chased")
 
 
-func test_distract_toward_you_is_dangerous(t) -> void:
-	var s := Rules.perform(room("SU..E"), HeroAction.distract(Vector2i.LEFT))
-	t.check(s.status == DEAD, "still attacks the tile in front")
+func test_shadow_step_not_onto_raised_spikes(t) -> void:
+	var down := room("S...E\n..Lx.")
+	t.check(Rules.perform(down, HeroAction.shadow_step(0)) != null, "fine while they are down")
+	var up := Rules.step(down, Rules.WAIT)
+	t.check(up.spikes_up() and Rules.perform(up, HeroAction.shadow_step(0)) == null, "not while they are up")
+
+
+func test_distracted_guard_chases_instead_of_catching(t) -> void:
+	var s := Rules.perform(room("S.U.E\n....."), HeroAction.distract(Vector2i.LEFT))
+	s = Rules.step(s, Vector2i.RIGHT)
+	t.check(s.status == RoomState.Status.PLAYING, "spotted, not caught")
+	t.check(s.enemies[0].mode == EnemyState.Mode.CHASING, "starts chasing")
+	t.check(Rules.step(s, Rules.WAIT).status == DEAD, "caught if you stay")
+	s = Rules.step(s, Vector2i.DOWN)
+	t.check(s.enemies[0].pos == Vector2i(1, 0), "comes after you")
+
+
+func test_guard_is_deadly_again_after_the_distraction(t) -> void:
+	var s := Rules.perform(room("S..U.\n....E"), HeroAction.distract(Vector2i.LEFT))
+	s = Rules.step(s, Rules.WAIT)
+	s = Rules.step(Rules.step(s, Vector2i.RIGHT), Vector2i.RIGHT)
+	t.check(s.status == DEAD, "caught as in room 1")
+
+
+func test_guard_goes_back_after_a_chase(t) -> void:
+	var s := RoomParser.parse("S....\n.###.\n...LE")
+	var guard := s.enemies[0]
+	guard.pos = Vector2i(1, 2)
+	for i in 2:
+		s = Rules.step(s, Rules.WAIT)
+	t.check(s.enemies[0].pos == Vector2i(3, 2), "back at its post")
+	t.check(s.enemies[0].facing == Vector2i.LEFT, "facing the way it did")
 
 
 func test_distract_refused(t) -> void:
@@ -91,11 +119,11 @@ func test_solver_uses_abilities(t) -> void:
 	t.check(solution[0].kind == HeroAction.Kind.SHADOW_STEP, "starts with the shadow step")
 
 
-func test_shadow_step_needs_stealth(t) -> void:
-	var chased := Rules.step(room("S..<.\n....E"), Rules.WAIT)
-	t.check(Rules.perform(chased, HeroAction.shadow_step(0)) == null, "not while chased")
-	var searched := Rules.step(chased, Vector2i.DOWN)
-	t.check(searched.enemies[0].mode == EnemyState.Mode.LOST, "being searched for")
-	t.check(Rules.perform(searched, HeroAction.shadow_step(0)) == null, "not while searched for")
-	var unseen := room("S#.<.\n....E")
-	t.check(Rules.perform(unseen, HeroAction.shadow_step(0)) != null, "fine while unseen")
+func test_turning_a_corner_is_stealth(t) -> void:
+	var s := Rules.step(room("S..<.\n....E"), Rules.WAIT)
+	t.check(Rules.perform(s, HeroAction.shadow_step(0)) == null, "not while in view")
+	s = Rules.step(s, Vector2i.DOWN)
+	t.check(s.enemies[0].mode == EnemyState.Mode.LOST, "out of view, but it knows which way")
+	t.check(Rules.perform(s, HeroAction.shadow_step(0)) != null, "now you can")
+	s = Rules.step(s, Rules.WAIT)
+	t.check(Rules.perform(s, HeroAction.shadow_step(0)) == null, "seen again a turn later")

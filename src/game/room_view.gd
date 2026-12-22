@@ -60,6 +60,7 @@ func show_room(state: RoomState) -> void:
 		_pieces.add_child(piece)
 		_enemies[enemy.id] = piece
 	_show_watched(state)
+	_hero.faded = _slipped_away(state)
 	if state.status == RoomState.Status.DEAD:
 		_hero.knock_out()
 	_fit_camera()
@@ -125,7 +126,14 @@ func _finish(state: RoomState) -> void:
 	if state.status == RoomState.Status.DEAD:
 		_hero.knock_out()
 	_show_watched(state)
+	_hero.faded = _slipped_away(state)
 	busy = false
+
+
+## A hunter is looking for the hero, but nobody has it in view.
+func _slipped_away(state: RoomState) -> bool:
+	return Rules.is_in_stealth(state) and state.enemies.any(
+		func(enemy: EnemyState) -> bool: return enemy.mode == EnemyState.Mode.LOST)
 
 
 ## A backstabbed enemy drops as the hero arrives. One on spikes walks onto them first.
@@ -194,7 +202,7 @@ func _show_watched(state: RoomState) -> void:
 	var tiles := {}
 	for enemy in state.enemies:
 		for tile in Rules.watched_tiles(state, enemy):
-			if tile == enemy.pos + enemy.facing:
+			if tile == enemy.pos + enemy.facing and state.distracted == 0:
 				tiles[tile] = CAUGHT_COLOR
 			else:
 				tiles.get_or_add(tile, SEEN_COLOR)

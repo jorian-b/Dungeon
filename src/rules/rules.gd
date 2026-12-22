@@ -16,16 +16,19 @@ static func perform(state: RoomState, action: HeroAction) -> RoomState:
 	return step(state, action.direction)
 
 
-## Only from stealth: no hunter may be chasing or looking for the hero.
-static func can_shadow_step(state: RoomState) -> bool:
+## Nobody has the hero in view. A hunter that lost the hero may still be on its way.
+## Shadow step and distract only work from stealth.
+static func is_in_stealth(state: RoomState) -> bool:
 	return state.status == RoomState.Status.PLAYING and state.enemies.all(
-		func(enemy: EnemyState) -> bool: return enemy.mode == EnemyState.Mode.CALM)
+		func(enemy: EnemyState) -> bool: return enemy.mode != EnemyState.Mode.CHASING)
 
 
 ## Where a shadow step to this enemy lands, or null if it is not possible.
 static func shadow_step_target(state: RoomState, enemy: EnemyState) -> Variant:
 	var to := enemy.pos - enemy.facing
 	if _is_wall(state, to) or to == state.exit or to == state.hero or _enemy_at(state, to) != null:
+		return null
+	if state.spikes_up() and state.spikes.has(to):
 		return null
 	return to
 
@@ -47,7 +50,7 @@ static func step(state: RoomState, action: Vector2i) -> RoomState:
 
 ## Does not use a turn, so the hero can backstab before the enemy moves on.
 static func _shadow_step(state: RoomState, enemy_id: int) -> RoomState:
-	if state.shadow_steps < 1 or not can_shadow_step(state):
+	if state.shadow_steps < 1 or not is_in_stealth(state):
 		return null
 	for enemy in state.enemies:
 		if enemy.id == enemy_id:
@@ -63,7 +66,7 @@ static func _shadow_step(state: RoomState, enemy_id: int) -> RoomState:
 
 ## Every enemy looks one way and stands still for this turn and the next.
 static func _distract(state: RoomState, direction: Vector2i) -> RoomState:
-	if state.status != RoomState.Status.PLAYING or state.distracts < 1 or state.enemies.is_empty():
+	if state.distracts < 1 or state.enemies.is_empty() or not is_in_stealth(state):
 		return null
 	var next := state.copy()
 	next.distracts -= 1
@@ -94,7 +97,7 @@ static func watched_tiles(room: RoomState, enemy: EnemyState) -> Array[Vector2i]
 	while not _is_wall(room, pos) and _enemy_at(room, pos) == null:
 		if pos != room.exit:
 			tiles.append(pos)
-		if enemy.kind != EnemyState.Kind.HUNTER or room.distracted > 0:
+		if room.distracted > 0 or not _sees_far(enemy):
 			break
 		pos += enemy.facing
 	return tiles
@@ -115,17 +118,21 @@ static func _move_hero(room: RoomState, direction: Vector2i) -> bool:
 
 
 static func _act(room: RoomState, enemy: EnemyState) -> void:
-	if enemy.pos + enemy.facing == room.hero:
+	var in_front := enemy.pos + enemy.facing == room.hero
+	if room.distracted > 0:
+		# A distracted enemy is too slow to catch the hero, but does start a chase.
+		if in_front:
+			_notice(room, enemy)
+		return
+	if in_front:
 		room.status = RoomState.Status.DEAD
 		return
-	if room.distracted > 0:
-		return
-	match enemy.kind:
-		EnemyState.Kind.PATROL:
-			if not _advance(room, enemy):
-				enemy.facing = -enemy.facing
-		EnemyState.Kind.HUNTER:
-			_hunt(room, enemy)
+	if enemy.kind == EnemyState.Kind.HUNTER or enemy.mode != EnemyState.Mode.CALM:
+		_hunt(room, enemy)
+	elif enemy.kind == EnemyState.Kind.GUARD:
+		_return_to_post(room, enemy)
+	elif not _advance(room, enemy):
+		enemy.facing = -enemy.facing
 
 
 static func _hunt(room: RoomState, enemy: EnemyState) -> void:
@@ -134,6 +141,7 @@ static func _hunt(room: RoomState, enemy: EnemyState) -> void:
 		_notice(room, enemy)
 		return
 	if enemy.mode == EnemyState.Mode.CALM:
+		_return_to_post(room, enemy)
 		return
 	if enemy.mode == EnemyState.Mode.CHASING:
 		# It saw the hero step out of its line, so it knows which way to turn.
@@ -148,6 +156,35 @@ static func _hunt(room: RoomState, enemy: EnemyState) -> void:
 	if enemy.pos == enemy.target and enemy.heading != Vector2i.ZERO:
 		enemy.facing = enemy.heading
 		enemy.heading = Vector2i.ZERO
+		_notice(room, enemy)
+
+
+## One step along a shortest path. Prefers to keep going the way it faces.
+static func _return_to_post(room: RoomState, enemy: EnemyState) -> void:
+	if enemy.pos == enemy.post:
+		return
+	var steps := {enemy.post: 0}
+	var queue: Array[Vector2i] = [enemy.post]
+	var index := 0
+	while index < queue.size() and not steps.has(enemy.pos):
+		var pos := queue[index]
+		index += 1
+		for direction in LOOK_ORDER:
+			var to := pos + direction
+			if not steps.has(to) and not _is_wall(room, to) and to != room.exit:
+				steps[to] = steps[pos] + 1
+				queue.append(to)
+	var options: Array[Vector2i] = [enemy.facing]
+	options.append_array(LOOK_ORDER)
+	for direction in options:
+		if steps.get(enemy.pos + direction, -1) == steps.get(enemy.pos, 0) - 1:
+			enemy.facing = direction
+			if enemy.pos + direction != room.hero:
+				_advance(room, enemy)
+			break
+	if enemy.pos == enemy.post:
+		enemy.facing = enemy.post_facing
+	if _sees_far(enemy):
 		_notice(room, enemy)
 
 
@@ -168,6 +205,11 @@ static func _look_around(room: RoomState, enemy: EnemyState) -> void:
 			_notice(room, enemy)
 			return
 	enemy.mode = EnemyState.Mode.CALM
+
+
+## Hunters always look down the whole line. Others only do while they chase.
+static func _sees_far(enemy: EnemyState) -> bool:
+	return enemy.kind == EnemyState.Kind.HUNTER or enemy.mode != EnemyState.Mode.CALM
 
 
 static func _advance(room: RoomState, enemy: EnemyState) -> bool:

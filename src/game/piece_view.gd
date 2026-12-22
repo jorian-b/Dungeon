@@ -4,6 +4,16 @@ extends Node3D
 
 const EYE_COLOR := Color("1d1b26")
 
+## See-through, to show the hero is in stealth.
+var faded := false:
+	set(value):
+		faded = value
+		var material: StandardMaterial3D = _shape.material_override
+		material.transparency = (BaseMaterial3D.TRANSPARENCY_ALPHA if value
+			else BaseMaterial3D.TRANSPARENCY_DISABLED)
+		material.albedo_color.a = 0.45 if value else 1.0
+
+var _shape: MeshInstance3D
 var _body := Node3D.new()
 var _eyes := Node3D.new()
 var _crosses := Node3D.new()
@@ -46,7 +56,7 @@ static func matte(color: Color) -> StandardMaterial3D:
 
 
 func set_mark(enemy: EnemyState, distracted: bool) -> void:
-	_mark.text = "..." if distracted else {
+	_mark.text = "..." if distracted and enemy.mode == EnemyState.Mode.CALM else {
 		EnemyState.Mode.CALM: "", EnemyState.Mode.CHASING: "!", EnemyState.Mode.LOST: "?",
 	}[enemy.mode]
 
@@ -62,7 +72,7 @@ func knock_out() -> void:
 
 func _build(mesh: Mesh, color: Color, height: float, front: float) -> void:
 	add_child(_body)
-	_add_mesh(_body, mesh, color, Vector3(0, height, 0))
+	_shape = _add_mesh(_body, mesh, color, Vector3(0, height, 0))
 	_body.add_child(_eyes)
 	_body.add_child(_crosses)
 	_crosses.hide()
