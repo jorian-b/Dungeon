@@ -10,6 +10,8 @@ const KEYS := {
 }
 
 var session: RoomSession
+## Which way the hero looked before each move, for undo.
+var _facings: Array[Vector2i] = []
 var room_buttons: Array[Button] = []
 var _room_number := 1
 var _pressing := false
@@ -89,6 +91,7 @@ func load_room(number: int) -> void:
 
 func start_room(room: RoomState) -> void:
 	session = RoomSession.new(room)
+	_facings.clear()
 	shadow_button.visible = room.shadow_steps > 0
 	distract_button.visible = room.distracts > 0
 	_refresh()
@@ -107,6 +110,7 @@ func perform(action: HeroAction) -> void:
 	if session == null or not session.perform(action):
 		return
 	_set_aim(HeroAction.Kind.MOVE)
+	_facings.append(view.hero_facing)
 	_shown += 1
 	var showing := _shown
 	view.animate_to(session.state)
@@ -184,16 +188,17 @@ func _update_abilities() -> void:
 
 func undo() -> void:
 	if session != null and session.undo():
-		_refresh()
+		_refresh(true)
 
 
 func retry() -> void:
 	if session != null:
 		session.restart()
+		_facings.clear()
 		_refresh()
 
 
-func _refresh() -> void:
+func _refresh(undone := false) -> void:
 	_shown += 1
 	_next = null
 	menu.hide()
@@ -202,7 +207,10 @@ func _refresh() -> void:
 	_show_message("")
 	undo_button.disabled = false
 	retry_button.disabled = false
-	view.show_room(session.state)
+	if undone:
+		view.rewind(session.state, _facings.pop_back())
+	else:
+		view.show_room(session.state)
 	_set_aim(HeroAction.Kind.MOVE)
 	_update_abilities()
 
