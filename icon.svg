@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<!-- Full-bleed square: phone launchers cut their own shape out of it. Everything that matters sits in the middle 3 by 3 tiles, inside the circle Android keeps. -->
+<rect width="512" height="512" fill="#1a1830"/>
+<g fill="#2c2f55">
+<rect x="46" y="46" width="76" height="76" rx="11"/><rect x="132" y="46" width="76" height="76" rx="11"/><rect x="218" y="46" width="76" height="76" rx="11"/><rect x="304" y="46" width="76" height="76" rx="11"/><rect x="390" y="46" width="76" height="76" rx="11"/>
+<rect x="46" y="132" width="76" height="76" rx="11"/><rect x="390" y="132" width="76" height="76" rx="11"/>
+<rect x="46" y="218" width="76" height="76" rx="11"/><rect x="390" y="218" width="76" height="76" rx="11"/>
+<rect x="46" y="304" width="76" height="76" rx="11"/><rect x="390" y="304" width="76" height="76" rx="11"/>
+<rect x="46" y="390" width="76" height="76" rx="11"/><rect x="132" y="390" width="76" height="76" rx="11"/><rect x="218" y="390" width="76" height="76" rx="11"/><rect x="304" y="390" width="76" height="76" rx="11"/><rect x="390" y="390" width="76" height="76" rx="11"/>
+</g>
+<g fill="#a3a7c4">
+<rect x="132" y="132" width="76" height="76" rx="11"/><rect x="304" y="218" width="76" height="76" rx="11"/><rect x="218" y="304" width="76" height="76" rx="11"/>
+</g>
+<g fill="#9297b8">
+<rect x="218" y="132" width="76" height="76" rx="11"/><rect x="132" y="218" width="76" height="76" rx="11"/><rect x="132" y="304" width="76" height="76" rx="11"/><rect x="304" y="304" width="76" height="76" rx="11"/>
+</g>
+<!-- moss and a crack, as on the game's floor -->
+<g fill="#5fa58c">
+<ellipse cx="150" cy="150" rx="13" ry="7"/><ellipse cx="163" cy="156" rx="9" ry="5"/>
+<ellipse cx="236" cy="186" rx="11" ry="6"/>
+<ellipse cx="152" cy="272" rx="12" ry="6"/><ellipse cx="166" cy="278" rx="8" ry="4"/>
+</g>
+<path d="M262 146 L272 162 L265 172 L274 190" fill="none" stroke="#585f88" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<!-- the square where you get caught -->
+<rect x="218" y="218" width="76" height="76" rx="11" fill="#e8433f"/>
+<circle cx="256" cy="250" r="23" fill="#ffd3c6"/>
+<rect x="243" y="264" width="26" height="17" rx="5" fill="#ffd3c6"/>
+<ellipse cx="247" cy="252" rx="6.500" ry="7.500" fill="#9c2b28"/><ellipse cx="265" cy="252" rx="6.500" ry="7.500" fill="#9c2b28"/>
+<path d="M251 271 V281 M256 271 V281 M261 271 V281" fill="none" stroke="#9c2b28" stroke-width="2.500"/>
+<!-- the exit: a stone arch with a black doorway -->
+<rect x="304" y="132" width="76" height="76" rx="11" fill="#c2c6d8"/>
+<path d="M320 208 V168 A22 22 0 0 1 364 168 V208 Z" fill="#0d0b18"/>
+<!-- the route around -->
+<path d="M170 342 H342 V190" fill="none" stroke="#ffc63d" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="0.1 28.500"/>
+<circle cx="170" cy="342" r="17" fill="#ffc63d"/>
+</svg>
