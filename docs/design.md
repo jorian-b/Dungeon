@@ -81,7 +81,7 @@ Each level gives you one hero. Later levels add shrine tiles where you swap to a
 | Ability | What it does | Details (Proposed) |
 |---|---|---|
 | Shadow step | Puts the rogue right behind an enemy | Works on any enemy in the room if the tile behind it is free and has no raised spikes. Does not use a turn, so the rogue can backstab straight away. |
-| Distract | Makes every enemy look in one direction | You choose the direction. Uses a turn. **Decided:** enemies stand still and count down: "!!!", "!", "...", one turn each. Then they look back the way they did before, and a hunter has forgotten you. While the mark shows they can't knock you out, and their square is orange. If you stand where one looks back to, it strikes at once, so one turn ahead that square turns dashed orange with a skull. Stepping on the orange square doesn't catch you, but it spots you and starts chasing. On the red square of an enemy that isn't distracted, you lose at once. |
+| Distract | Makes every enemy look in one direction | You choose the direction. Uses a turn. **Decided:** enemies stand still and count down: "!!!", "!", "...", one turn each. Then they look back the way they did before, and a hunter has forgotten you. While the mark shows they can't knock you out, and their square is orange. If you stand where one looks back to, it strikes at once, so one turn ahead that square turns dashed orange with a skull. Stepping on the orange square doesn't catch you, but it spots you and starts chasing. It is too slow to follow at first, but it keeps watching which way you go. On the red square of an enemy that isn't distracted, you lose at once. |
 | Fireball | Explodes over 3 by 3 tiles | Aimed at a tile in a clear straight line. Uses a turn. Kills everything in the blast, including the mage if too close. |
 
 **Proposed:** each room gives a fixed number of uses per ability, shown on its button. Without a limit, shadow step and fireball would solve every room.
@@ -178,9 +178,9 @@ Checked on 2026-12-22, all rooms ("moves" is the shortest solution):
 | 10 | 20 | Guard (4, 1) | Watches the corridor to the exit | 14 moves |
 | 11 | 9 | Hunter (5, 1) | Stands in the corner and watches the whole path up the right side | The path is free once you are past the patrol |
 | 11 | 9 | Patrol (4, 7) | Walks the bottom row, so you can't follow the path | Can also be won with distract alone, in 24 moves |
-| 12 | 8 | Guard (3, 4) | The only way across: shadow step behind it | Can't be solved |
-| 12 | 8 | Guard (1, 6) | Watches the way right | 6 moves |
-| 12 | 8 | Guard (3, 7) | Watches the way right from the start | 7 moves |
+| 12 | 7 | Guard (3, 4) | The only way across: shadow step behind it | Can't be solved |
+| 12 | 7 | Guard (1, 6) | Watches the way right | 6 moves |
+| 12 | 7 | Guard (3, 7) | Watches the way right from the start | Six shortest solutions instead of three |
 | 13 | 6 | Guard (4, 4) | The way over the double spikes | Can't be solved |
 | 14 | 12 | Guard (5, 5) | The way over the double spikes, once lured | Can't be solved |
 | 15 | 21 | Hunter (2, 3) | A red herring, on purpose: you can lure it to the tile below the double spikes, but there it is always chasing you, so you can't shadow step to it | The same |

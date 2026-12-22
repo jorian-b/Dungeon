@@ -6,7 +6,7 @@ const RoomCheck := preload("res://tools/room_check.gd")
 ## Room number: the least and most moves its shortest solution may take.
 const LENGTHS: Dictionary[int, Array] = {
 	1: [5, 10], 2: [6, 14], 3: [7, 18], 4: [7, 18], 5: [7, 16], 6: [10, 22], 7: [8, 20], 8: [8, 20],
-	9: [8, 22], 10: [8, 20], 11: [8, 20], 12: [8, 20], 13: [5, 8], 14: [8, 12], 15: [20, 26],
+	9: [8, 22], 10: [8, 20], 11: [8, 20], 12: [7, 20], 13: [5, 8], 14: [8, 12], 15: [20, 26],
 }
 ## In the first rooms, and in room 7, you can always still win.
 const FORGIVING: Array[int] = [1, 2, 3, 4, 7]
