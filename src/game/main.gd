@@ -88,7 +88,10 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_avoid_cutout)
 	_avoid_cutout()
 	load_room(1)
-	_open_heroes()
+	# Rooms 1 to 6 are the tutorial. The characters come after it.
+	hero_button.visible = Progress.is_tutorial_done()
+	if hero_button.visible:
+		_open_heroes()
 
 
 func _process(_delta: float) -> void:
@@ -223,6 +226,8 @@ func perform(action: HeroAction) -> void:
 			if _shown != showing:
 				return
 			if _room_number == rooms.back():
+				Progress.set_tutorial_done(true)
+				hero_button.show()
 				_open_heroes(next_hero)
 			else:
 				load_room(rooms[rooms.find(_room_number) + 1])

@@ -195,6 +195,25 @@ func test_settings_menu(t) -> void:
 	game.free()
 
 
+func test_a_new_player_starts_with_the_tutorial(t) -> void:
+	Progress.set_tutorial_done(false)
+	var game: Node = load("res://scenes/main.tscn").instantiate()
+	t.root.add_child(game)
+	await t.process_frame
+	t.check(not game.heroes.visible and game._title.text == "Room 1", "straight into room 1")
+	t.check(game._hero_id == "novice" and game._tutorial != null, "without abilities, with the first lesson")
+	t.check(not game.hero_button.visible, "no other characters in the settings yet")
+	game.start_room(RoomParser.parse("SE"))
+	game._room_number = 5
+	await game.act(Vector2i.RIGHT)
+	t.check(game._title.text == "Room 6" and not Progress.is_tutorial_done(), "room 6 is part of it")
+	game.start_room(RoomParser.parse("SE"))
+	await game.act(Vector2i.RIGHT)
+	t.check(game.heroes.visible and game.hero_button.visible, "after room 6 you choose a character")
+	t.check(Progress.is_tutorial_done(), "which is remembered")
+	game.free()
+
+
 func test_the_game_starts_with_choosing_a_character(t) -> void:
 	var game: Node = load("res://scenes/main.tscn").instantiate()
 	t.root.add_child(game)
@@ -204,6 +223,7 @@ func test_the_game_starts_with_choosing_a_character(t) -> void:
 	var marks: Array = game.heroes.get_node("%HeroSquares").get_children().filter(
 		func(square: Button) -> bool: return square.text == "?" and square.disabled)
 	t.check(marks.size() == 4, "and question marks for the rest")
+	t.check(game.hero_button.visible, "also in the settings")
 	press_key(t, KEY_UP)
 	t.check(game.session.state.turn == 0, "no moves behind it")
 	# The shape of a short phone. The window of the tests is wider.
