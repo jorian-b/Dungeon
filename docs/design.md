@@ -64,6 +64,8 @@ The phone is held upright. Rooms are 5 tiles wide and 7 high to start with (deci
 
 Each level gives you one hero. Later levels add shrine tiles where you swap to another.
 
+**Fixed kit:** each room decides which hero and abilities you have. Unlocking an ability opens new rooms built around it, and never changes the old ones. So old rooms can be replayed without becoming easier.
+
 | Hero | Basic rule | Abilities |
 |---|---|---|
 | Rogue | Backstab: kills by swiping into an enemy from directly behind. Never from the side or front. | Shadow step, distract |
@@ -93,6 +95,23 @@ Proposed:
 - He faces the way he last swiped.
 - A blocked enemy is stunned for a turn.
 - Swiping into a stunned enemy kills it. Swiping into any other enemy only turns him to face it.
+
+### Mage details
+
+Decided: the mage changes the room instead of fighting through it. The goal in mage rooms is to **break the wards**, using these spells:
+
+- **Push and pull:** move obstacles.
+- **Rotate bolt:** turns what it hits.
+
+Not wanted: lighting braziers, or rooms where you must beat every enemy before one reaches you.
+
+Proposed:
+
+- Wards are magic crystals. The exit opens when all of them are broken.
+- Pushed blocks can give cover or close off a corridor.
+- The rotate bolt turns statues, mirrors and even guards, so they face another way.
+
+Still open: whether fireball stays next to these spells, and what breaks a ward.
 
 ## Enemies and traps
 
@@ -163,6 +182,6 @@ Proposed:
 
 ## Still open
 
-1. What do you earn between levels? Direction: new heroes and abilities, never stronger stats, because those would break hand-made puzzles. Optional treasure for bonus rooms or outfits is a possible extra. Nothing in the first version.
+1. What do you earn between levels? Direction: new heroes and abilities, never stronger stats, because those would break hand-made puzzles. The fixed kit keeps new abilities from breaking old rooms. Optional treasure for bonus rooms or outfits is a possible extra. Nothing in the first version.
 2. How long should a room take? **Proposed:** under a minute once you know the solution.
 3. What is the final name? "Dungeon" is a placeholder.
