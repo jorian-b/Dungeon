@@ -151,7 +151,7 @@ This lets the player lure a guard away from a door. The rogue has some form of s
 
 1. **It guards something:** the exit, a corridor or crossing you have to pass, or the tile another enemy has to be beaten from. No enemies in a corner you never need to visit.
 2. **It matters:** without it the room gets shorter or has more solutions. If removing it changes nothing, move it or leave it out.
-3. **It doesn't stare at a wall.**
+3. **It doesn't stare at a wall,** and a guard doesn't watch a corner you never need. With the guard gone, you should want to walk on the square it was watching.
 4. **It doesn't walk into spikes by itself.** Luring it there is up to you.
 5. **It doesn't see you at the start.**
 

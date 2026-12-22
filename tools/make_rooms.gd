@@ -25,6 +25,8 @@ const MOST_SOLUTIONS := 12
 const MOST_ENDING := 7
 ## Fewer different tiles than this is the same room again.
 const LEAST_DIFFERENT := 12
+## With more than this many of the start, the exit and the enemies in the same places, it plays the same.
+const MOST_SHARED := 2
 ## Enemies closer than this many steps to the start feel like an ambush.
 const LEAST_DISTANCE := 3
 ## Try another start after this many changes in a row that did not help.
@@ -147,7 +149,8 @@ func _search() -> void:
 func _keep(judged: Dictionary) -> void:
 	var same := -1
 	for i in _found.size():
-		if difference(_found[i].grid, judged.grid) < LEAST_DIFFERENT:
+		if (difference(_found[i].grid, judged.grid) < LEAST_DIFFERENT
+				or shared(_found[i].grid, judged.grid) > MOST_SHARED):
 			same = i
 			break
 	if same < 0:
@@ -236,7 +239,7 @@ func _judge(grid: String, least := -INF) -> Dictionary:
 	var problems := RoomCheck.quick_problems(room).size()
 	var alike := 0
 	for other in _others:
-		alike = maxi(alike, LEAST_DIFFERENT - difference(grid, other))
+		alike = maxi(alike, maxi(LEAST_DIFFERENT - difference(grid, other), 2 * (shared(grid, other) - MOST_SHARED)))
 	if problems > 0:
 		bad.score = -200.0 - 20.0 * problems
 		return bad
@@ -281,7 +284,7 @@ func _judge(grid: String, least := -INF) -> Dictionary:
 	if faults > 0.0:
 		return {"score": -faults, "good": false}
 	var idle_spikes := RoomCheck.idle_spikes(room, whole)
-	faults = 2.0 * RoomCheck.idle_enemies(room, whole, needed).size() + maxi(0, idle_spikes - 1)
+	faults = 2.0 * RoomCheck.idle_enemies(room, whole, needed).size() + idle_spikes
 	if faults == 0.0 and place > 4 and not RoomCheck.can_be_doomed(room):
 		faults = 1.0
 	if faults > 0.0:
@@ -289,8 +292,20 @@ func _judge(grid: String, least := -INF) -> Dictionary:
 	# Among good rooms: more to combine, one clear idea instead of many ways, no waiting.
 	var score: float = 5.0 * needed.size() - 2.0 * log(float(whole.count)) - 3.0 * pace.waits + 0.3 * whole.length
 	# Beating an enemy or using an ability right away takes no thought.
-	score += 4.0 * room.enemies.size() - pace.ending - 2.0 * idle_spikes + 1.5 * mini(pace.opening, 4)
+	score += 4.0 * room.enemies.size() - pace.ending + 1.5 * mini(pace.opening, 4)
 	return {"score": score, "good": true, "grid": grid, "room": room, "whole": whole, "needs": needed}
+
+
+## How many of the start, the exit and the enemies are in the same place, also when one is mirrored.
+static func shared(a: String, b: String) -> int:
+	var turned := _mirror(b)
+	var straight := 0
+	var mirrored := 0
+	for i in a.length():
+		if not a[i] in ".#x\n":
+			straight += int(a[i] == b[i])
+			mirrored += int(a[i] == turned[i])
+	return maxi(straight, mirrored)
 
 
 ## How many tiles differ, also when one of them is mirrored.

@@ -141,7 +141,21 @@ static func idle_enemies(room: RoomState, whole: Dictionary, needed: Array[Strin
 			problems.append("%s bounces about in a corner" % describe(enemy))
 		elif not matters(whole, needed, without(room, enemy.id)):
 			problems.append("%s makes no difference" % describe(enemy))
+		elif enemy.kind == EnemyState.Kind.GUARD and not watches_the_way(room, enemy, seen.watched):
+			problems.append("%s watches a square you never need" % describe(enemy))
 	return problems
+
+
+## A guard that only stands in the way could as well be a wall. With it gone, you should want to
+## walk where it was looking.
+static func watches_the_way(room: RoomState, enemy: EnemyState, watched: Dictionary) -> bool:
+	var other := without(room, enemy.id)
+	var free := best(other)
+	if free.length == 0:
+		return true
+	var around := best(other, func(_from: RoomState, _action: HeroAction, to: RoomState) -> bool:
+		return watched.has(to.hero))
+	return around.length != free.length or around.count != free.count
 
 
 ## Without it the room gets shorter, has clearly more shortest solutions, can't be won, or asks less.
