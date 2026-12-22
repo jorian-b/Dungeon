@@ -108,7 +108,7 @@ Variations on these may follow later.
 
 **The tutorial comes first (decided):** a new player goes straight into rooms 1 to 6, without abilities. After room 6 the characters appear, with the rogue chosen: you go on as him, now with his abilities, or pick someone else. The game remembers that, so from then on it starts with choosing a character.
 
-**Choosing a character:** after the tutorial, when the game starts, and from the settings. Squares on the left, with question marks for the characters that are still to come, and on the right what the chosen one can do, with what stealth is. Changing character starts the room again, or goes to the first room of that character.
+**Choosing a character:** after the tutorial, when the game starts, and from the settings. Squares on the left, with question marks for the characters that are still to come, and on the right what the chosen one can do, with what stealth is. Its abilities are icons; tapping one opens a pop-up with what it does. Changing character starts the room again, or goes to the first room of that character.
 
 **How the two-tile character moves** (built as a test, choose him at the start or in the settings):
 

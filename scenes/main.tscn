@@ -250,66 +250,6 @@ layout_mode = 2
 focus_mode = 0
 text = "Reset"
 
-[node name="Learned" type="ColorRect" parent="UI"]
-unique_name_in_owner = true
-visible = false
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-theme = SubResource("theme")
-color = Color(0.04, 0.04, 0.1, 0.8)
-
-[node name="Center" type="CenterContainer" parent="UI/Learned"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-mouse_filter = 2
-
-[node name="Panel" type="PanelContainer" parent="UI/Learned/Center"]
-layout_mode = 2
-
-[node name="Options" type="VBoxContainer" parent="UI/Learned/Center/Panel"]
-layout_mode = 2
-theme_override_constants/separation = 30
-
-[node name="Heading" type="Label" parent="UI/Learned/Center/Panel/Options"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.72, 0.74, 0.95, 1)
-theme_override_font_sizes/font_size = 44
-text = "New ability"
-horizontal_alignment = 1
-
-[node name="LearnedIcon" type="TextureRect" parent="UI/Learned/Center/Panel/Options"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(240, 240)
-layout_mode = 2
-size_flags_horizontal = 4
-expand_mode = 1
-stretch_mode = 5
-
-[node name="LearnedName" type="Label" parent="UI/Learned/Center/Panel/Options"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_font_sizes/font_size = 84
-horizontal_alignment = 1
-
-[node name="LearnedText" type="Label" parent="UI/Learned/Center/Panel/Options"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(760, 0)
-layout_mode = 2
-theme_override_font_sizes/font_size = 46
-horizontal_alignment = 1
-autowrap_mode = 3
-
-[node name="CloseLearned" type="Button" parent="UI/Learned/Center/Panel/Options"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(560, 140)
-layout_mode = 2
-size_flags_horizontal = 4
-focus_mode = 0
-text = "Got it"
-
 [node name="Menu" type="ColorRect" parent="UI"]
 unique_name_in_owner = true
 visible = false
@@ -420,7 +360,7 @@ theme_override_constants/separation = 14
 
 [node name="HeroPortrait" type="TextureRect" parent="UI/Heroes/HeroScreen/Rows/Columns/Info"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 260)
+custom_minimum_size = Vector2(0, 340)
 layout_mode = 2
 expand_mode = 1
 stretch_mode = 5
@@ -454,10 +394,10 @@ theme_override_colors/font_color = Color(1, 0.776, 0.24, 1)
 theme_override_font_sizes/font_size = 48
 text = "Abilities"
 
-[node name="HeroAbilities" type="VBoxContainer" parent="UI/Heroes/HeroScreen/Rows/Columns/Info"]
+[node name="HeroAbilities" type="HBoxContainer" parent="UI/Heroes/HeroScreen/Rows/Columns/Info"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 24
 
 [node name="PlayHero" type="Button" parent="UI/Heroes/HeroScreen/Rows"]
 unique_name_in_owner = true
@@ -467,3 +407,64 @@ size_flags_horizontal = 4
 focus_mode = 0
 theme_override_font_sizes/font_size = 60
 text = "Play"
+
+[node name="Learned" type="ColorRect" parent="UI"]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme = SubResource("theme")
+color = Color(0.04, 0.04, 0.1, 0.8)
+
+[node name="Center" type="CenterContainer" parent="UI/Learned"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Panel" type="PanelContainer" parent="UI/Learned/Center"]
+layout_mode = 2
+
+[node name="Options" type="VBoxContainer" parent="UI/Learned/Center/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 30
+
+[node name="LearnedHeading" type="Label" parent="UI/Learned/Center/Panel/Options"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.74, 0.95, 1)
+theme_override_font_sizes/font_size = 44
+text = "New ability"
+horizontal_alignment = 1
+
+[node name="LearnedIcon" type="TextureRect" parent="UI/Learned/Center/Panel/Options"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(240, 240)
+layout_mode = 2
+size_flags_horizontal = 4
+expand_mode = 1
+stretch_mode = 5
+
+[node name="LearnedName" type="Label" parent="UI/Learned/Center/Panel/Options"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 84
+horizontal_alignment = 1
+
+[node name="LearnedText" type="Label" parent="UI/Learned/Center/Panel/Options"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(760, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 46
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="CloseLearned" type="Button" parent="UI/Learned/Center/Panel/Options"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(560, 140)
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 0
+text = "Got it"
