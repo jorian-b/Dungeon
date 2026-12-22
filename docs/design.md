@@ -201,14 +201,14 @@ A room needs a principle if you can't win without it. New principles so far:
 | Wait a turn | Room 3, in the tutorial |
 | Cross spikes | Room 4 |
 | Lure an enemy away | Room 5 |
+| Let an enemy walk into spikes | Room 6 shows it, room 9 needs it |
 | Distract | Room 7 |
-| Let an enemy walk into spikes | Room 9 |
 | Shadow step | Room 11 |
 | Shadow step while they are distracted | Room 12 |
 | Shadow step onto spikes | Room 13 |
 | Shadow step to an enemy you lured | Room 14 |
 
-Room 1 teaches moving and staying off the red squares. Rooms 6, 8, 10 and 15 combine earlier principles.
+Room 1 teaches moving and staying off the red squares. Rooms 6, 8, 10 and 15 combine earlier principles. Rooms 1 to 6 are the tutorial and may be easier than the generator allows. Harder rooms without abilities are planned between rooms 6 and 7.
 
 ### Finding new rooms
 
@@ -217,6 +217,8 @@ Room 1 teaches moving and staying off the red squares. Rooms 6, 8, 10 and 15 com
 - `check_rooms.gd` tells for every room what it needs, and which rules it breaks.
 - `make_rooms.gd` looks for new rooms that keep to all the rules, for a place in the order and with the principles you ask for.
 - `play_room.gd` starts the game with the rooms it found added to the room list.
+
+The generator only changes tiles and enemies; the abilities follow from the place. It mixes the walls of two rooms, or random tiles, puts everything else in new places, and then improves the room bit by bit. Give it at least five minutes. It never overwrites rooms it found earlier.
 
 The generator finds rooms that are fair and need the right principles. It can't tell whether they are fun, so play a room before it goes in the game. A new ability needs a line in `PRINCIPLES` and in `TAUGHT_IN` in `tools/room_check.gd`.
 

@@ -45,7 +45,7 @@ static func report(number: int) -> String:
 	for name in needed:
 		if RoomCheck.TAUGHT_IN[name] > number:
 			text += "\n    ! needs %s, which only room %d teaches" % [name, RoomCheck.TAUGHT_IN[name]]
-	for problem in RoomCheck.quick_problems(room) + RoomCheck.idle_enemies(room, whole, needed):
+	for problem in RoomCheck.quick_problems(room) + RoomCheck.idle_enemies(room, whole, needed) + RoomCheck.odd_guards(room):
 		text += "\n    ! " + problem
 	for spike in RoomCheck.idle_spikes(room, whole):
 		text += "\n    ! spikes (%d, %d) make no difference" % [spike.x + 1, spike.y + 1]

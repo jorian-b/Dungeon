@@ -38,9 +38,10 @@ static var PRINCIPLES: Dictionary[String, Callable] = {
 }
 
 
-## The room that teaches each principle. Room 3 has its lesson in the tutorial: you could do without.
+## The room that teaches each principle. Room 3 has its lesson in the tutorial, and in
+## room 6 the shortest way shows it: in both you could do without.
 const TAUGHT_IN: Dictionary[String, int] = {
-	"backstab": 2, "wait": 3, "cross spikes": 4, "lure": 5, "distract": 7, "spike trap": 9,
+	"backstab": 2, "wait": 3, "cross spikes": 4, "lure": 5, "spike trap": 6, "distract": 7,
 	"shadow step": 11, "shadow step while distracted": 12, "shadow step onto spikes": 13,
 	"shadow step to a lured enemy": 14,
 }
@@ -48,8 +49,9 @@ const TAUGHT_IN: Dictionary[String, int] = {
 
 ## The shortest way out: "length" (0 if there is none), "count" (how many are that short),
 ## "actions" (one of them) and "states" (how many situations it went through).
-## Anything `forbidden` says yes to is not allowed.
-static func best(start: RoomState, forbidden := Callable(), most_states := MOST_STATES) -> Dictionary:
+## Anything `forbidden` says yes to is not allowed. Pass the same `known` to every search in one
+## room, and each situation is worked out only once.
+static func best(start: RoomState, forbidden := Callable(), most_states := MOST_STATES, known := {}) -> Dictionary:
 	var seen := {start.key(): true}
 	# Key to [state, ways to get here, key before, action].
 	var level := {start.key(): [start, 1]}
@@ -60,13 +62,11 @@ static func best(start: RoomState, forbidden := Callable(), most_states := MOST_
 		var won: Array[HeroAction] = []
 		for key: String in level:
 			var from: RoomState = level[key][0]
-			for action in Solver._actions(from):
-				# Rules says no to this too, but only after copying the whole room.
-				if action.kind == HeroAction.Kind.MOVE and not is_open(from, from.hero + action.direction):
-					continue
-				var to := Rules.perform(from, action)
-				if to == null or to.status == RoomState.Status.DEAD:
-					continue
+			if not known.has(key):
+				known[key] = _ways_on(from)
+			for way: Array in known[key]:
+				var action: HeroAction = way[0]
+				var to: RoomState = way[1]
 				if forbidden.is_valid() and forbidden.call(from, action, to):
 					continue
 				if to.status == RoomState.Status.WON:
@@ -74,7 +74,7 @@ static func best(start: RoomState, forbidden := Callable(), most_states := MOST_
 						won = _way(came, key, action)
 					wins += level[key][1]
 					continue
-				var to_key := to.key()
+				var to_key: String = way[2]
 				if next.has(to_key):
 					next[to_key][1] += level[key][1]
 				elif not seen.has(to_key):
@@ -87,6 +87,19 @@ static func best(start: RoomState, forbidden := Callable(), most_states := MOST_
 			break
 		level = next
 	return {"length": 0, "count": 0, "actions": [] as Array[HeroAction], "states": seen.size()}
+
+
+## Everything you can do here and survive: each [action, state after, its key].
+static func _ways_on(from: RoomState) -> Array[Array]:
+	var ways: Array[Array] = []
+	for action in Solver._actions(from):
+		# Rules says no to this too, but only after copying the whole room.
+		if action.kind == HeroAction.Kind.MOVE and not is_open(from, from.hero + action.direction):
+			continue
+		var to := Rules.perform(from, action)
+		if to != null and to.status != RoomState.Status.DEAD:
+			ways.append([action, to, to.key()])
+	return ways
 
 
 static func _way(came: Dictionary, key: String, last: HeroAction) -> Array[HeroAction]:
@@ -154,7 +167,14 @@ static func idle_enemies(room: RoomState, whole: Dictionary, needed: Array[Strin
 			problems.append("%s bounces about in a corner" % describe(enemy))
 		elif not matters(whole, needed, without(room, enemy.id)):
 			problems.append("%s makes no difference" % describe(enemy))
-		elif enemy.kind == EnemyState.Kind.GUARD and not watches_the_way(room, enemy, seen.watched):
+	return problems
+
+
+## Guards that only stand in the way. One of those can still be a good idea: rooms 12 and 15 have one.
+static func odd_guards(room: RoomState) -> Array[String]:
+	var problems: Array[String] = []
+	for enemy in room.enemies:
+		if enemy.kind == EnemyState.Kind.GUARD and not watches_the_way(room, enemy, beat(room, enemy.id).watched):
 			problems.append("%s watches a square you never need" % describe(enemy))
 	return problems
 
@@ -180,11 +200,11 @@ static func matters(whole: Dictionary, needed: Array[String], less_room: RoomSta
 
 
 ## The names of the principles without which the room can't be won, out of `names`.
-static func needs(room: RoomState, whole: Dictionary, names: Array = PRINCIPLES.keys()) -> Array[String]:
+static func needs(room: RoomState, whole: Dictionary, names: Array = PRINCIPLES.keys(), known := {}) -> Array[String]:
 	var needed: Array[String] = []
 	for name: String in names:
 		# If the shortest solution does without it, so can you.
-		if uses(room, whole.actions, PRINCIPLES[name]) and best(room, PRINCIPLES[name]).length == 0:
+		if uses(room, whole.actions, PRINCIPLES[name]) and best(room, PRINCIPLES[name], MOST_STATES, known).length == 0:
 			needed.append(name)
 	return needed
 
@@ -251,13 +271,13 @@ static func idle_spikes(room: RoomState, whole: Dictionary) -> Array[Vector2i]:
 
 ## Whether a bad plan can leave you alive but without a way out. Searching every way to play is
 ## slow, so in rooms with distract it looks for a direction to waste it in.
-static func can_be_doomed(room: RoomState) -> bool:
+static func can_be_doomed(room: RoomState, known := {}) -> bool:
 	if room.distracts == 0:
 		return Solver.can_get_stuck(room)
 	for direction in DIRECTIONS:
 		var wasted := Rules.perform(room, HeroAction.distract(direction))
 		if (wasted != null and wasted.status == RoomState.Status.PLAYING
-				and best(wasted).length == 0):
+				and best(wasted, Callable(), MOST_STATES, known).length == 0):
 			return true
 	return false
 
