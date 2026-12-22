@@ -11,7 +11,7 @@ func _initialize() -> void:
 	files.sort()
 	for file: String in files:
 		if file.begins_with("test_") and file.ends_with(".gd"):
-			_run_file("res://tests/" + file)
+			await _run_file("res://tests/" + file)
 	print("%d passed, %d failed" % [_passed, _failed])
 	quit(1 if _failed > 0 or _passed == 0 else 0)
 
@@ -28,7 +28,7 @@ func _run_file(path: String) -> void:
 			continue
 		_current = "%s:%s" % [path.get_file(), method.name]
 		var before := _passed + _failed
-		suite.call(method.name, self)
+		await suite.call(method.name, self)
 		if _passed + _failed == before:
 			check(false, "made no checks (did it crash?)")
 

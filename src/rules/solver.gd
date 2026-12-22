@@ -1,0 +1,69 @@
+class_name Solver
+extends RefCounted
+## Tries every possible way to play a room. Used to check rooms, not during play.
+
+const ACTIONS: Array[Vector2i] = [
+	Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Vector2i.ZERO,
+]
+
+
+## The shortest solution, or an empty array if there is none.
+static func solve(start: RoomState) -> Array[Vector2i]:
+	var graph := _explore(start, true)
+	var solution: Array[Vector2i] = []
+	var key: String = graph.won
+	while key != "" and graph.came_from[key] != null:
+		solution.push_front(graph.came_from[key][1])
+		key = graph.came_from[key][0]
+	return solution
+
+
+## True if the player can reach a point where they are not caught yet, but can no longer win.
+static func can_get_stuck(start: RoomState) -> bool:
+	var graph := _explore(start, false)
+	# Walk back from every win. Any state still in play that this misses is hopeless.
+	var hopeful := {}
+	var queue: Array = graph.wins.duplicate()
+	while not queue.is_empty():
+		var key: String = queue.pop_back()
+		if hopeful.has(key):
+			continue
+		hopeful[key] = true
+		queue.append_array(graph.parents.get(key, []))
+	for key in graph.playing:
+		if not hopeful.has(key):
+			return true
+	return false
+
+
+static func _explore(start: RoomState, stop_at_win: bool) -> Dictionary:
+	var came_from := {start.key(): null}
+	var parents := {}
+	var playing: Array[String] = []
+	var wins: Array[String] = []
+	var queue: Array[RoomState] = [start]
+	var index := 0
+	while index < queue.size():
+		var state := queue[index]
+		index += 1
+		var key := state.key()
+		if state.status == RoomState.Status.WON:
+			wins.append(key)
+			if stop_at_win:
+				break
+		if state.status != RoomState.Status.PLAYING:
+			continue
+		playing.append(key)
+		for action in ACTIONS:
+			var next := Rules.step(state, action)
+			if next == null:
+				continue
+			var next_key := next.key()
+			parents.get_or_add(next_key, []).append(key)
+			if not came_from.has(next_key):
+				came_from[next_key] = [key, action]
+				queue.append(next)
+	return {
+		"came_from": came_from, "parents": parents, "playing": playing, "wins": wins,
+		"won": wins[0] if not wins.is_empty() else "",
+	}

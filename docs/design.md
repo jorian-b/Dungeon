@@ -84,12 +84,13 @@ Shadow step and distract also solve a problem with backstabs: a patrol moves awa
 
 ### Knight details
 
-Decided: he can block a single hit from the front. If he is attacked from more than one direction, he dies.
+Decided: he can block a single hit from the front. If he is attacked from more than one direction, he dies. He can block and counterattack at most once per turn.
+
+His levels are about holding the line: a set number of enemies would overwhelm him unless he takes up the right position, and the puzzle is getting out alive. No escort missions, because taking a prisoner down into a dungeon makes no sense.
 
 Proposed:
 
 - He faces the way he last swiped.
-- He can block one hit every turn, not just one per room.
 - A blocked enemy is stunned for a turn.
 - Swiping into a stunned enemy kills it. Swiping into any other enemy only turns him to face it.
 
@@ -117,7 +118,9 @@ This lets the player lure a guard away from a door. The rogue has some form of s
 
 **Proposed:** enemies see in a straight line in the direction they face, and walls block their view. What the rogue's stealth does beyond hiding behind walls is still open.
 
-**Later:** an enemy that charges in a straight line, keys, levers and pushable blocks.
+**Later, for the rogue levels:** keys and guards. The exact rule is still to be settled, for example a guard who carries the key to a locked exit.
+
+**Later:** an enemy that charges in a straight line, levers and pushable blocks.
 
 ## Look
 

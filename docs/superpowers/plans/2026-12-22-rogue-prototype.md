@@ -151,10 +151,10 @@ Also `test_input_unchanged`: after `Rules.step`, the original state's `key()` is
 
 | Room | Teaches | Contains | Shortest solution |
 |---|---|---|---|
-| 01 | Moving, staying out of a guard's sight | 1 guard | 5 to 9 moves |
-| 02 | Backstab | 1 guard; unsolvable if the guard is replaced by a wall | 6 to 10 |
-| 03 | Timing a patrol | 1 patrol | 7 to 12 |
-| 04 | Timing spikes | 2 or more spikes, no enemies | 7 to 12 |
+| 01 | Moving, staying out of a guard's sight | 1 guard | 5 to 10 moves |
+| 02 | Backstab | 1 guard; unsolvable if the guard is replaced by a wall | 6 to 14 |
+| 03 | Timing a patrol | 1 patrol | 7 to 18 |
+| 04 | Timing spikes | 2 or more spikes, no enemies | 7 to 18 |
 | 05 | Escaping a hunter | 1 hunter | 7 to 16 |
 | 06 | Everything | 1 hunter, 1 guard or patrol, 1 or more spikes | 10 to 22 |
 

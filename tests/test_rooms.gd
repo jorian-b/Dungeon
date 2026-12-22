@@ -1,0 +1,87 @@
+extends RefCounted
+
+const GUARD := EnemyState.Kind.GUARD
+const PATROL := EnemyState.Kind.PATROL
+const HUNTER := EnemyState.Kind.HUNTER
+
+
+func test_solver_shortest(t) -> void:
+	t.check(Solver.solve(RoomParser.parse("SE")) == [Vector2i.RIGHT], "one move")
+	t.check(Solver.solve(RoomParser.parse("S#E")).is_empty(), "no way through")
+
+
+func test_solver_can_get_stuck(t) -> void:
+	t.check(not Solver.can_get_stuck(RoomParser.parse("S.E")), "always a way out")
+	t.check(Solver.can_get_stuck(RoomParser.parse("S#E")), "no way out")
+
+
+func test_room_01_guard(t) -> void:
+	var room := load_room(t, 1)
+	t.check(count(room, GUARD) == 1 and room.enemies.size() == 1, "one guard")
+	check_length(t, room, 5, 10)
+
+
+func test_room_02_backstab(t) -> void:
+	var room := load_room(t, 2)
+	t.check(count(room, GUARD) == 1 and room.enemies.size() == 1, "one guard")
+	check_length(t, room, 6, 14)
+	var blocked := room.copy()
+	blocked.walls = room.walls.duplicate()
+	blocked.walls[room.enemies[0].pos] = true
+	blocked.enemies.clear()
+	t.check(Solver.solve(blocked).is_empty(), "needs the backstab")
+
+
+func test_room_03_patrol(t) -> void:
+	var room := load_room(t, 3)
+	t.check(count(room, PATROL) == 1 and room.enemies.size() == 1, "one patrol")
+	check_length(t, room, 7, 18)
+	check_danger_matters(t, room)
+
+
+func test_room_04_spikes(t) -> void:
+	var room := load_room(t, 4)
+	t.check(room.enemies.is_empty() and room.spikes.size() >= 2, "only spikes")
+	check_length(t, room, 7, 18)
+	check_danger_matters(t, room)
+
+
+func test_room_05_hunter(t) -> void:
+	var room := load_room(t, 5)
+	t.check(count(room, HUNTER) == 1 and room.enemies.size() == 1, "one hunter")
+	check_length(t, room, 7, 16)
+	check_danger_matters(t, room)
+	t.check(Solver.can_get_stuck(room), "a bad plan can doom you")
+
+
+func test_room_06_everything(t) -> void:
+	var room := load_room(t, 6)
+	t.check(count(room, HUNTER) == 1 and room.enemies.size() == 2, "a hunter and one other enemy")
+	t.check(room.spikes.size() >= 1, "spikes")
+	check_length(t, room, 10, 22)
+	check_danger_matters(t, room)
+	t.check(Solver.can_get_stuck(room), "a bad plan can doom you")
+
+
+func load_room(t, number: int) -> RoomState:
+	var room := RoomParser.parse(FileAccess.get_file_as_string("res://rooms/%02d.txt" % number))
+	t.check(room != null, "parses: " + RoomParser.last_error)
+	if room != null:
+		t.check(room.size == Vector2i(5, 7), "5 by 7")
+	return room
+
+
+func count(room: RoomState, kind: EnemyState.Kind) -> int:
+	return room.enemies.filter(func(e: EnemyState) -> bool: return e.kind == kind).size()
+
+
+func check_length(t, room: RoomState, least: int, most: int) -> void:
+	var length := Solver.solve(room).size()
+	t.check(length >= least and length <= most, "solution takes %d moves" % length)
+
+
+func check_danger_matters(t, room: RoomState) -> void:
+	var harmless := room.copy()
+	harmless.enemies.clear()
+	harmless.spikes = {}
+	t.check(Solver.solve(room).size() > Solver.solve(harmless).size(), "danger makes it longer")

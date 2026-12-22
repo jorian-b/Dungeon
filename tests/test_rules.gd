@@ -147,3 +147,13 @@ func test_input_unchanged(t) -> void:
 	var before := s.key()
 	Rules.step(s, Vector2i.RIGHT)
 	t.check(s.key() == before and s.turn == 0, "original state untouched")
+
+
+func test_watched_tiles(t) -> void:
+	var guard := RoomParser.parse("S..LE")
+	t.check(Rules.watched_tiles(guard, guard.enemies[0]) == [Vector2i(2, 0)], "guard: the tile in front")
+	var hunter := RoomParser.parse("S#..<\n....E")
+	t.check(Rules.watched_tiles(hunter, hunter.enemies[0]) == [Vector2i(3, 0), Vector2i(2, 0)],
+		"hunter: up to the wall")
+	var edge := RoomParser.parse("LSE")
+	t.check(Rules.watched_tiles(edge, edge.enemies[0]).is_empty(), "nothing past the edge")

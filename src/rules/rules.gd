@@ -25,6 +25,18 @@ static func step(state: RoomState, action: Vector2i) -> RoomState:
 	return next
 
 
+## The tiles an enemy is a danger to right now, so the game can show them.
+static func watched_tiles(room: RoomState, enemy: EnemyState) -> Array[Vector2i]:
+	var tiles: Array[Vector2i] = []
+	var pos := enemy.pos + enemy.facing
+	while not _is_wall(room, pos) and _enemy_at(room, pos) == null:
+		tiles.append(pos)
+		if enemy.kind != EnemyState.Kind.HUNTER:
+			break
+		pos += enemy.facing
+	return tiles
+
+
 static func _move_hero(room: RoomState, direction: Vector2i) -> bool:
 	var to := room.hero + direction
 	if _is_wall(room, to):
