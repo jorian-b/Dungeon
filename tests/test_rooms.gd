@@ -7,6 +7,7 @@ const RoomCheck := preload("res://tools/room_check.gd")
 const LENGTHS: Dictionary[int, Array] = {
 	1: [5, 10], 2: [6, 14], 3: [7, 18], 4: [7, 18], 5: [7, 16], 6: [10, 22], 7: [8, 20], 8: [8, 20],
 	9: [8, 22], 10: [8, 20], 11: [8, 20], 12: [7, 20], 13: [5, 8], 14: [8, 12], 15: [15, 20],
+	16: [9, 13], 17: [12, 17], 18: [14, 19],
 }
 ## In the first rooms, and in room 7, you can always still win.
 const FORGIVING: Array[int] = [1, 2, 3, 4, 7]
@@ -36,12 +37,12 @@ func test_the_fewest_turns_are_up_to_date(t) -> void:
 	for number in LENGTHS:
 		for id in Heroes.ALL:
 			var room := load_room(number)
-			var kit := [room.shadow_steps, room.distracts]
+			var kit := [room.stride, room.shadow_steps, room.distracts]
 			Heroes.enter(room, id)
 			Heroes.equip(room, id)
 			var fewest: int = BestTurns.TURNS.get(BestTurns.fingerprint(room), -2)
 			t.check(fewest != -2, "room %d with %s is worked out" % [number, id])
-			if room.stride == 1 and kit == [room.shadow_steps, room.distracts]:
+			if kit == [room.stride, room.shadow_steps, room.distracts]:
 				# A shadow step is an action, but not a turn.
 				var actions := solution(number).size()
 				t.check(fewest in range(actions - room.shadow_steps, actions + 1), "room %d: %d turns" % [number, fewest])
@@ -53,8 +54,12 @@ func test_every_room_follows_the_rules(t) -> void:
 		var name := "room %d: " % number
 		var room := load_room(number)
 		t.check(room != null and room.size == Vector2i(5, 7), name + "5 by 7 " + RoomParser.last_error)
-		t.check(room.distracts == (1 if number >= 7 else 0), name + "distract from room 7 on")
-		t.check(room.shadow_steps == (1 if number >= 11 else 0), name + "shadow step from room 11 on")
+		var owners := Heroes.ALL.keys().filter(func(id: String) -> bool: return number in Heroes.ALL[id].rooms)
+		t.check(owners.size() == 1, name + "made for one character")
+		var own := room.copy()
+		Heroes.enter(own, owners[0])
+		Heroes.equip(own, owners[0])
+		t.check(own.key() == room.key(), name + "says what %s can do" % owners[0])
 		for enemy in room.enemies:
 			var to := enemy.pos + enemy.facing
 			t.check(Rect2i(Vector2i.ZERO, room.size).has_point(to) and not room.walls.has(to),
@@ -100,6 +105,15 @@ func test_room_06_patrol_leaves_the_shortest_path_alone(t) -> void:
 func test_rooms_10_and_14_need_a_chase(t) -> void:
 	for number: int in [10, 14]:
 		t.check(not can_win_unnoticed(load_room(number)), "room %d" % number)
+
+
+func test_room_16_is_only_for_who_dashes(t) -> void:
+	var walking := load_room(16)
+	Heroes.enter(walking, "novice")
+	t.check(Solver.solve(walking).is_empty(), "without abilities, one tile at a time is not enough")
+	var room := load_room(16)
+	t.check(RoomCheck.needs(room, RoomCheck.best(room), ["run through an enemy", "run over spikes"]).size() == 2,
+		"it takes a run through an enemy and over spikes")
 
 
 func test_room_13_crosses_the_double_spikes(t) -> void:

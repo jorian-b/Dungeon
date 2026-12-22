@@ -8,7 +8,7 @@ const IDLE_FPS := 30
 ## How long after the last touch or move the full speed stays on, in ms. Covers the smoke, sparks
 ## and falling pieces that go on after a move.
 const LIVELY_TIME := 1200
-const ROOM_COUNT := 15
+const ROOM_COUNT := 18
 const CHOSEN := preload("res://scenes/chosen_button.tres")
 const TAP_RADIUS := 110.0
 const ICONS := {
