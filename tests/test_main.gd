@@ -149,6 +149,18 @@ func test_after_being_caught(t) -> void:
 	game.free()
 
 
+func test_an_enemy_that_falls_as_it_strikes_still_knocks_you_out(t) -> void:
+	# The patrol strikes from the spikes in the same turn that they rise.
+	var game := await open(t, "S.xlE")
+	await game.act(Rules.WAIT)
+	await game.act(Vector2i.RIGHT)
+	var state: RoomState = game.session.state
+	t.check(state.caught_by == 0 and state.enemies.is_empty(), "it caught you and fell")
+	t.check(game.view._hero._out, "you get crosses for eyes")
+	t.check(game.view._hero.position.x < game.view._to_world(state.hero).x - 0.1, "and are thrown back")
+	game.free()
+
+
 func test_tapping_the_big_undo_twice_undoes_twice(t) -> void:
 	var game := await open_caught(t)
 	var at := center_of(game.big_undo_button)
