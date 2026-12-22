@@ -22,6 +22,9 @@ const STEPS := 7
 const VOID := Color("1a1830")
 const ENTRANCE_STEPS := 5
 
+## The camera never turns, so what faces away from it is left out of the room.
+const TO_CAMERA := Vector3(0, 0.8191520, 0.5735764)
+
 var _kit := MeshKit.new()
 var _room: RoomState
 var _critters: CritterPlan
@@ -79,6 +82,7 @@ func _build(room: RoomState) -> Node3D:
 			else:
 				_add_floor(tile, at)
 	_add_entrance()
+	_kit.drop_hidden(TO_CAMERA)
 	root.add_child(_kit.build_node())
 	_add_torches(root)
 	root.add_child(AirArt.dust(room.size))

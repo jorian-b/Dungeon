@@ -76,8 +76,6 @@ environment = SubResource("env")
 rotation_degrees = Vector3(-55, -35, 0)
 light_color = Color(1, 0.96, 0.9, 1)
 light_energy = 0.75
-shadow_blur = 1.5
-shadow_enabled = true
 
 [node name="RoomView" type="Node3D" parent="."]
 script = ExtResource("2")

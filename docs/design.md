@@ -197,6 +197,7 @@ The style reference is **Tunic**: soft, rounded 3D shapes with matte colours, se
 Proposed:
 
 - Android first. An iPhone version needs a Mac.
+- It has to run at 60 frames per second on a mid-range phone from 2019 (Mi 9T), with smooth edges. So: the OpenGL renderer (Compatibility), no shadow map, light worked out per corner point, and rooms leave out what faces away from the camera.
 - The puzzle rules are kept separate from the graphics, so they can be tested on their own.
 - Each level is a small data file. An automatic check confirms that every level can be solved.
 
