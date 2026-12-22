@@ -14,6 +14,11 @@ var enemies: Array[EnemyState] = []
 ## Enemies beaten in the last turn: id to the tile where it happened.
 var beaten: Dictionary = {}
 var turn: int = 0
+## Ability uses left.
+var shadow_steps: int = 0
+var distracts: int = 0
+## How many more enemy turns the distraction lasts.
+var distracted: int = 0
 var status: Status = Status.PLAYING
 
 
@@ -32,13 +37,16 @@ func copy() -> RoomState:
 	for enemy in enemies:
 		other.enemies.append(enemy.copy())
 	other.turn = turn
+	other.shadow_steps = shadow_steps
+	other.distracts = distracts
+	other.distracted = distracted
 	other.status = status
 	return other
 
 
 ## Two states with the same key play out the same way from here on.
 func key() -> String:
-	var parts := [hero, turn % 2, status]
+	var parts := [hero, turn % 2, status, shadow_steps, distracts, distracted]
 	for enemy in enemies:
-		parts.append_array([enemy.id, enemy.pos, enemy.facing, enemy.mode, enemy.target])
+		parts.append_array([enemy.id, enemy.pos, enemy.facing, enemy.mode, enemy.target, enemy.heading])
 	return str(parts)

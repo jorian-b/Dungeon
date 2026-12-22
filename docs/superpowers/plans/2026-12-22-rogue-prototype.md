@@ -29,7 +29,7 @@
 - Hunter: sees in a straight line the way it faces, until a wall or another enemy blocks the view. Each turn, the first rule that applies:
   1. Hero on the tile in front: attack.
   2. Hero in view: remember the hero's tile, set mode CHASING, move one tile forward.
-  3. CHASING or LOST and not yet on the remembered tile: set mode LOST, move one tile forward.
+  3. CHASING or LOST and not yet on the remembered tile: set mode LOST, move one tile forward. If it saw the hero step sideways off the remembered tile, it turns that way on arrival, in the same turn.
   4. LOST and on the remembered tile: look up, right, down, left. If the hero is in view one way, face that way and set mode CHASING, otherwise set mode CALM. This takes its turn.
   5. CALM: do nothing.
   - If the tile it wants to enter is blocked by an enemy or the exit, it stays put. Hunters do not avoid spikes.

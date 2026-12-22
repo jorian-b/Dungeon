@@ -11,8 +11,13 @@ func _init(start: RoomState) -> void:
 
 
 ## Returns false if the action is not allowed.
-func act(action: Vector2i) -> bool:
-	var next := Rules.step(state, action)
+func act(direction: Vector2i) -> bool:
+	return perform(HeroAction.move(direction))
+
+
+## Returns false if the action is not allowed.
+func perform(action: HeroAction) -> bool:
+	var next := Rules.perform(state, action)
 	if next == null:
 		return false
 	_history.append(state)

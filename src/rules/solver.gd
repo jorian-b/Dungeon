@@ -2,15 +2,13 @@ class_name Solver
 extends RefCounted
 ## Tries every possible way to play a room. Used to check rooms, not during play.
 
-const ACTIONS: Array[Vector2i] = [
-	Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Vector2i.ZERO,
-]
+const DIRECTIONS: Array[Vector2i] = [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]
 
 
 ## The shortest solution, or an empty array if there is none.
-static func solve(start: RoomState) -> Array[Vector2i]:
+static func solve(start: RoomState) -> Array[HeroAction]:
 	var graph := _explore(start, true)
-	var solution: Array[Vector2i] = []
+	var solution: Array[HeroAction] = []
 	var key: String = graph.won
 	while key != "" and graph.came_from[key] != null:
 		solution.push_front(graph.came_from[key][1])
@@ -36,6 +34,20 @@ static func can_get_stuck(start: RoomState) -> bool:
 	return false
 
 
+static func _actions(state: RoomState) -> Array[HeroAction]:
+	var actions: Array[HeroAction] = []
+	for direction in DIRECTIONS:
+		actions.append(HeroAction.move(direction))
+	actions.append(HeroAction.move(Rules.WAIT))
+	if state.shadow_steps > 0:
+		for enemy in state.enemies:
+			actions.append(HeroAction.shadow_step(enemy.id))
+	if state.distracts > 0:
+		for direction in DIRECTIONS:
+			actions.append(HeroAction.distract(direction))
+	return actions
+
+
 static func _explore(start: RoomState, stop_at_win: bool) -> Dictionary:
 	var came_from := {start.key(): null}
 	var parents := {}
@@ -54,8 +66,8 @@ static func _explore(start: RoomState, stop_at_win: bool) -> Dictionary:
 		if state.status != RoomState.Status.PLAYING:
 			continue
 		playing.append(key)
-		for action in ACTIONS:
-			var next := Rules.step(state, action)
+		for action in _actions(state):
+			var next := Rules.perform(state, action)
 			if next == null:
 				continue
 			var next_key := next.key()

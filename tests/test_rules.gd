@@ -117,19 +117,28 @@ func test_hunter_blind_behind(t) -> void:
 	t.check(s.enemies[0].mode == EnemyState.Mode.CALM, "calm")
 
 
-func test_hunter_finds_again(t) -> void:
+func test_hunter_turns_the_corner_with_you(t) -> void:
 	t.check(play(t, "S..<\n.##E", "wd").enemies[0].mode == EnemyState.Mode.LOST, "lost sight")
-	var s := play(t, "S..<\n.##E", "wdww")
-	t.check(s.enemies[0].pos == Vector2i(0, 0), "went to where it last saw the hero")
-	t.check(s.enemies[0].facing == Vector2i.DOWN, "turned to the hero")
+	var s := play(t, "S..<\n.##E", "wdw")
+	t.check(s.enemies[0].pos == Vector2i(0, 0), "at the corner")
+	t.check(s.enemies[0].facing == Vector2i.DOWN, "already turned")
 	t.check(s.enemies[0].mode == EnemyState.Mode.CHASING, "chasing again")
+	t.check(play(t, "S..<\n.##E", "wdww").status == DEAD, "no turn lost")
 
 
-func test_hunter_gives_up(t) -> void:
-	var s := play(t, "S..<\n.###\n..E#", "wddr")
-	t.check(s.enemies[0].pos == Vector2i(0, 0), "at the last seen tile")
-	t.check(s.enemies[0].mode == EnemyState.Mode.CALM, "gave up")
-	t.check(s.status == PLAYING, "still playing")
+func test_hunter_follows_two_corners(t) -> void:
+	var s := play(t, ".S.<.\n....E", "wdl")
+	t.check(s.enemies[0].pos == Vector2i(1, 1), "right behind the hero")
+	t.check(s.enemies[0].facing == Vector2i.LEFT, "facing the hero")
+
+
+func test_hunter_looks_around_when_it_did_not_see(t) -> void:
+	var s := play(t, "S...<\n.####\n...E#", "wddr")
+	t.check(s.enemies[0].pos == Vector2i(0, 0), "at the corner")
+	t.check(s.enemies[0].mode == EnemyState.Mode.LOST, "does not know where next")
+	s = play(t, "S...<\n.####\n...E#", "wddrr")
+	t.check(s.enemies[0].pos == Vector2i(0, 0), "spends a turn looking")
+	t.check(s.enemies[0].mode == EnemyState.Mode.CALM, "gives up")
 
 
 func test_hunter_lured(t) -> void:

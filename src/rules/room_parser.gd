@@ -1,6 +1,7 @@
 class_name RoomParser
 extends RefCounted
 ## Turns a room text file into a RoomState. One character is one tile.
+## After an empty line, a room can list ability uses, such as "shadow_step 1".
 
 const MAX_SIZE := Vector2i(5, 7)
 
@@ -28,7 +29,8 @@ static func parse(text: String) -> RoomState:
 	var clean := text.replace("\r", "").strip_edges()
 	if clean == "":
 		return _fail("The room is empty.")
-	var rows := clean.split("\n")
+	var parts := clean.split("\n\n")
+	var rows := parts[0].split("\n")
 	var room := RoomState.new()
 	room.size = Vector2i(rows[0].length(), rows.size())
 	if room.size.x > MAX_SIZE.x or room.size.y > MAX_SIZE.y:
@@ -60,7 +62,26 @@ static func parse(text: String) -> RoomState:
 					room.enemies.append(_make_enemy(symbol, pos, room.enemies.size()))
 	if heroes != 1 or exits != 1:
 		return _fail("A room needs one S and one E, but has %d and %d." % [heroes, exits])
+	if parts.size() > 1 and not _read_kit(room, parts[1]):
+		return null
 	return room
+
+
+static func _read_kit(room: RoomState, text: String) -> bool:
+	for line in text.split("\n"):
+		var words := line.strip_edges().split(" ")
+		if words.size() != 2 or not words[1].is_valid_int() or words[1].to_int() < 0:
+			last_error = "'%s' should be an ability and a number." % line
+			return false
+		match words[0]:
+			"shadow_step":
+				room.shadow_steps = words[1].to_int()
+			"distract":
+				room.distracts = words[1].to_int()
+			_:
+				last_error = "Unknown ability '%s'." % words[0]
+				return false
+	return true
 
 
 static func _make_enemy(symbol: String, pos: Vector2i, id: int) -> EnemyState:

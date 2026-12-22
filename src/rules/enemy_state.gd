@@ -12,6 +12,8 @@ var facing: Vector2i
 var mode: Mode = Mode.CALM
 ## Where a hunter last saw the hero.
 var target: Vector2i
+## The way a hunter saw the hero leave that tile, or ZERO if it did not see.
+var heading: Vector2i
 
 
 func copy() -> EnemyState:
@@ -22,4 +24,5 @@ func copy() -> EnemyState:
 	other.facing = facing
 	other.mode = mode
 	other.target = target
+	other.heading = heading
 	return other

@@ -6,7 +6,8 @@ const HUNTER := EnemyState.Kind.HUNTER
 
 
 func test_solver_shortest(t) -> void:
-	t.check(Solver.solve(RoomParser.parse("SE")) == [Vector2i.RIGHT], "one move")
+	var solution := Solver.solve(RoomParser.parse("SE"))
+	t.check(solution.size() == 1 and solution[0].direction == Vector2i.RIGHT, "one move")
 	t.check(Solver.solve(RoomParser.parse("S#E")).is_empty(), "no way through")
 
 

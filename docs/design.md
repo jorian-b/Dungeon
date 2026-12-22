@@ -76,13 +76,15 @@ Each level gives you one hero. Later levels add shrine tiles where you swap to a
 
 | Ability | What it does | Details (Proposed) |
 |---|---|---|
-| Shadow step | Puts the rogue right behind an enemy | Works on any enemy in the room if the tile behind it is free. Does not use a turn, so the rogue can backstab straight away. |
-| Distract | Makes every enemy look in one direction | You choose the direction. Uses a turn. Enemies stand still, looking that way, for that turn and the next, so you can take one step and then backstab. A distracted enemy still attacks if you are on the tile in front of it. |
+| Shadow step | Puts the rogue right behind an enemy | Only from stealth: not while a hunter is chasing or searching for you (decided). Works on any enemy in the room if the tile behind it is free. Does not use a turn, so the rogue can backstab straight away. |
+| Distract | Makes every enemy look in one direction | You choose the direction. Uses a turn. Enemies stand still for that turn and the next, so you can take one step and then backstab. After that they carry on from the direction they were turned to, and a hunter has forgotten you. A distracted enemy still attacks if you are on the tile in front of it. |
 | Fireball | Explodes over 3 by 3 tiles | Aimed at a tile in a clear straight line. Uses a turn. Kills everything in the blast, including the mage if too close. |
 
 **Proposed:** each room gives a fixed number of uses per ability, shown on its button. Without a limit, shadow step and fireball would solve every room.
 
 Shadow step and distract also solve a problem with backstabs: a patrol moves away every turn, so a rogue walking behind it never catches up. Until abilities are added, guards are for backstabbing and patrols are for avoiding.
+
+Ideas for later movement abilities: a **blink** for the mage and a **dash** for the knight.
 
 ### Knight details
 
@@ -130,7 +132,7 @@ In the first version, a new enemy, the **hunter**, does steps 1 to 3 and then st
 
 1. An enemy that sees the hero chases. This is a fixed rule, with no randomness.
 2. When it loses sight of the hero, it gets a question mark and walks to where it last saw the hero.
-3. It spends a turn looking around.
+3. If it saw which way the hero went, it turns that way as soon as it gets there, without losing a turn. If it didn't see, it spends a turn looking around.
 4. If it still doesn't see the hero, it walks back to its post.
 
 This lets the player lure a guard away from a door. The rogue has some form of stealth, and how an enemy reacts can depend on the hero.
@@ -147,14 +149,19 @@ This lets the player lure a guard away from a door. The rogue has some form of s
 - Collecting enough stars unlocks a new hero, with different abilities.
 - You then play a couple of rooms with that hero.
 
-Proposed:
+Every room has 3 stars:
 
-- One star for finishing, one for an optional treasure in a risky spot, one for finishing in few moves.
+- **Early rooms:** 2 stars for finishing, and the third for finishing in few enough moves.
+- **Later rooms:** 1 star for finishing, 1 for finishing in few moves, and 1 for an optional treasure that comes with its own challenge.
+
+How it works:
+
+- Movement abilities make the fewest moves hard to judge by hand. So the automatic room check, which finds the shortest solution with abilities included, sets the target. (Proposed: the target is a little above the shortest solution, and using an ability counts as a move.)
 - The number of moves is only shown after you finish, so there is still no move counter during play.
 - Using undo never costs a star.
 - Finishing rooms gives enough stars to unlock every hero, so nobody gets stuck on the optional ones.
 
-Still open: what earns the stars, and whether each hero gets a separate path. Heroes are not mixed for now.
+Still open: which rooms get a treasure, and whether each hero gets a separate path. Heroes are not mixed for now.
 
 ## Look
 

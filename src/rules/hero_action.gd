@@ -1,0 +1,32 @@
+class_name HeroAction
+extends RefCounted
+## One thing the hero can do.
+
+enum Kind { MOVE, SHADOW_STEP, DISTRACT }
+
+var kind: Kind
+## For MOVE (ZERO waits) and DISTRACT.
+var direction: Vector2i
+## For SHADOW_STEP.
+var enemy_id: int = -1
+
+
+static func move(to: Vector2i) -> HeroAction:
+	var action := HeroAction.new()
+	action.kind = Kind.MOVE
+	action.direction = to
+	return action
+
+
+static func shadow_step(enemy: int) -> HeroAction:
+	var action := HeroAction.new()
+	action.kind = Kind.SHADOW_STEP
+	action.enemy_id = enemy
+	return action
+
+
+static func distract(to: Vector2i) -> HeroAction:
+	var action := HeroAction.new()
+	action.kind = Kind.DISTRACT
+	action.direction = to
+	return action

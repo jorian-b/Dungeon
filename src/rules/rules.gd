@@ -6,6 +6,30 @@ const WAIT := Vector2i.ZERO
 const LOOK_ORDER: Array[Vector2i] = [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]
 
 
+## Does any action and returns the new state, or null if it is not allowed.
+static func perform(state: RoomState, action: HeroAction) -> RoomState:
+	match action.kind:
+		HeroAction.Kind.SHADOW_STEP:
+			return _shadow_step(state, action.enemy_id)
+		HeroAction.Kind.DISTRACT:
+			return _distract(state, action.direction)
+	return step(state, action.direction)
+
+
+## Only from stealth: no hunter may be chasing or looking for the hero.
+static func can_shadow_step(state: RoomState) -> bool:
+	return state.status == RoomState.Status.PLAYING and state.enemies.all(
+		func(enemy: EnemyState) -> bool: return enemy.mode == EnemyState.Mode.CALM)
+
+
+## Where a shadow step to this enemy lands, or null if it is not possible.
+static func shadow_step_target(state: RoomState, enemy: EnemyState) -> Variant:
+	var to := enemy.pos - enemy.facing
+	if _is_wall(state, to) or to == state.exit or to == state.hero or _enemy_at(state, to) != null:
+		return null
+	return to
+
+
 ## Plays one turn and returns the new state, or null if the action is not allowed.
 ## WAIT or a direction. The given state is never changed.
 static func step(state: RoomState, action: Vector2i) -> RoomState:
@@ -17,12 +41,49 @@ static func step(state: RoomState, action: Vector2i) -> RoomState:
 	if next.hero == next.exit:
 		next.status = RoomState.Status.WON
 		return next
-	for enemy in next.enemies:
-		_act(next, enemy)
-	next.turn += 1
-	if next.spikes_up():
-		_trigger_spikes(next)
+	_end_turn(next)
 	return next
+
+
+## Does not use a turn, so the hero can backstab before the enemy moves on.
+static func _shadow_step(state: RoomState, enemy_id: int) -> RoomState:
+	if state.shadow_steps < 1 or not can_shadow_step(state):
+		return null
+	for enemy in state.enemies:
+		if enemy.id == enemy_id:
+			var to: Variant = shadow_step_target(state, enemy)
+			if to == null:
+				return null
+			var next := state.copy()
+			next.hero = to
+			next.shadow_steps -= 1
+			return next
+	return null
+
+
+## Every enemy looks one way and stands still for this turn and the next.
+static func _distract(state: RoomState, direction: Vector2i) -> RoomState:
+	if state.status != RoomState.Status.PLAYING or state.distracts < 1 or state.enemies.is_empty():
+		return null
+	var next := state.copy()
+	next.distracts -= 1
+	next.distracted = 2
+	for enemy in next.enemies:
+		enemy.facing = direction
+		enemy.mode = EnemyState.Mode.CALM
+		enemy.target = enemy.pos
+		enemy.heading = Vector2i.ZERO
+	_end_turn(next)
+	return next
+
+
+static func _end_turn(room: RoomState) -> void:
+	for enemy in room.enemies:
+		_act(room, enemy)
+	room.distracted = maxi(0, room.distracted - 1)
+	room.turn += 1
+	if room.spikes_up():
+		_trigger_spikes(room)
 
 
 ## The tiles an enemy is watching, nearest first, so the game can show them.
@@ -33,7 +94,7 @@ static func watched_tiles(room: RoomState, enemy: EnemyState) -> Array[Vector2i]
 	while not _is_wall(room, pos) and _enemy_at(room, pos) == null:
 		if pos != room.exit:
 			tiles.append(pos)
-		if enemy.kind != EnemyState.Kind.HUNTER:
+		if enemy.kind != EnemyState.Kind.HUNTER or room.distracted > 0:
 			break
 		pos += enemy.facing
 	return tiles
@@ -57,6 +118,8 @@ static func _act(room: RoomState, enemy: EnemyState) -> void:
 	if enemy.pos + enemy.facing == room.hero:
 		room.status = RoomState.Status.DEAD
 		return
+	if room.distracted > 0:
+		return
 	match enemy.kind:
 		EnemyState.Kind.PATROL:
 			if not _advance(room, enemy):
@@ -66,26 +129,43 @@ static func _act(room: RoomState, enemy: EnemyState) -> void:
 
 
 static func _hunt(room: RoomState, enemy: EnemyState) -> void:
-	if _sees_hero(room, enemy, enemy.facing):
-		enemy.mode = EnemyState.Mode.CHASING
-		enemy.target = room.hero
+	if _notice(room, enemy):
 		_advance(room, enemy)
-	elif enemy.mode == EnemyState.Mode.CALM:
+		_notice(room, enemy)
 		return
-	elif enemy.pos != enemy.target:
-		# The target was seen straight ahead, so walking forward always leads to it.
+	if enemy.mode == EnemyState.Mode.CALM:
+		return
+	if enemy.mode == EnemyState.Mode.CHASING:
+		# It saw the hero step out of its line, so it knows which way to turn.
+		var left := room.hero - enemy.target
+		enemy.heading = left if left.length_squared() == 1 else Vector2i.ZERO
 		enemy.mode = EnemyState.Mode.LOST
-		_advance(room, enemy)
-	else:
+	if enemy.pos == enemy.target:
 		_look_around(room, enemy)
+		return
+	# The target was seen straight ahead, so walking forward always leads to it.
+	_advance(room, enemy)
+	if enemy.pos == enemy.target and enemy.heading != Vector2i.ZERO:
+		enemy.facing = enemy.heading
+		enemy.heading = Vector2i.ZERO
+		_notice(room, enemy)
+
+
+## Starts or continues the chase if the hero is in view.
+static func _notice(room: RoomState, enemy: EnemyState) -> bool:
+	if not _sees_hero(room, enemy, enemy.facing):
+		return false
+	enemy.mode = EnemyState.Mode.CHASING
+	enemy.target = room.hero
+	enemy.heading = Vector2i.ZERO
+	return true
 
 
 static func _look_around(room: RoomState, enemy: EnemyState) -> void:
 	for direction in LOOK_ORDER:
 		if _sees_hero(room, enemy, direction):
 			enemy.facing = direction
-			enemy.target = room.hero
-			enemy.mode = EnemyState.Mode.CHASING
+			_notice(room, enemy)
 			return
 	enemy.mode = EnemyState.Mode.CALM
 
