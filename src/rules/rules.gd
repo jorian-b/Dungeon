@@ -8,6 +8,8 @@ const DISTRACTION := 4
 ## While at least this many are left, even an enemy that spotted the hero is too slow to follow.
 const STUNNED := 3
 const LOOK_ORDER: Array[Vector2i] = [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]
+## Outside every room, for a turn that has nothing to do with the hero.
+const NOWHERE := Vector2i(-9, -9)
 
 
 ## Does any action and returns the new state, or null if it is not allowed.
@@ -112,13 +114,37 @@ static func is_dazed(room: RoomState, enemy: EnemyState) -> bool:
 	return room.distracted >= STUNNED or (room.distracted > 0 and enemy.mode == EnemyState.Mode.CALM)
 
 
-## The tile where an enemy strikes when it looks back this coming turn, or null if it does not.
+## Chasing, or on its way back to its post. It can walk up to the hero without striking yet, so
+## there is still a moment to get away.
+static func is_away(enemy: EnemyState) -> bool:
+	return (enemy.mode != EnemyState.Mode.CALM
+		or (enemy.kind != EnemyState.Kind.PATROL and enemy.pos != enemy.post))
+
+
+## The tile where an enemy strikes because it looks back or turns around this coming turn, or null
+## if it does not.
 static func next_danger(room: RoomState, enemy: EnemyState) -> Variant:
+	if enemy.kind == EnemyState.Kind.PATROL and enemy.mode == EnemyState.Mode.CALM and room.distracted == 0:
+		return _turning_danger(room, enemy)
 	var tile := enemy.pos + enemy.facing_before
 	if (room.distracted != 1 or enemy.mode != EnemyState.Mode.CALM or enemy.facing == enemy.facing_before
 			or tile == room.exit or _is_wall(room, tile)):
 		return null
 	return tile
+
+
+## Behind a patrol that has no room to walk on, once the enemies before it have had their turn.
+static func _turning_danger(room: RoomState, patrol: EnemyState) -> Variant:
+	var next := room.copy()
+	next.hero = NOWHERE
+	for enemy in next.enemies:
+		if enemy.id == patrol.id:
+			var tile := enemy.pos - enemy.facing
+			if _advance(next, enemy) or tile == next.exit or _is_wall(next, tile) or _enemy_at(next, tile) != null:
+				return null
+			return tile
+		_act(next, enemy)
+	return null
 
 
 ## The tiles an enemy is watching, nearest first, so the game can show them.

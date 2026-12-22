@@ -100,6 +100,38 @@ func test_watched_tiles(t) -> void:
 		t.check(Array(Rules.watched_tiles(room, room.enemies[0])) == case[1], case[2])
 
 
+## The orange skull: where a patrol strikes because it turns around this turn.
+func test_where_a_turning_patrol_strikes(t) -> void:
+	for case: Array in [
+		["..r#E\nS....", 0, Vector2i(1, 0), "behind a patrol at a wall"],
+		[".r.#E\nS....", 0, null, "not while it can still walk on"],
+		["#r#.E\nS....", 0, null, "not into a wall"],
+		["..R#E\nS....", 0, null, "a guard does not turn"],
+		["..rL.\nS...E", 0, Vector2i(1, 0), "also when another enemy is in its way"],
+		["..^..\n.....\n..u..\nS...E", 1, null, "nothing in its way"],
+		["....r\n.....\nS...E", 0, Vector2i(3, 0), "at the edge of the room"],
+	]:
+		var room := RoomParser.parse(case[0])
+		t.check(Rules.next_danger(room, room.enemies[case[1]]) == case[2], case[3])
+	# Whoever stands on the skull and waits is caught.
+	var room := RoomParser.parse(".Sr#E")
+	t.check(Rules.next_danger(room, room.enemies[0]) == room.hero, "the skull is under the hero")
+	t.check(Rules.step(room, Rules.WAIT).status == DEAD, "and it is right")
+	# Every skull in every room, a while long: true for whoever would stand there.
+	for number in range(1, 16):
+		var state := RoomParser.parse(FileAccess.get_file_as_string("res://rooms/%02d.txt" % number))
+		for turn in 24:
+			for enemy in state.enemies:
+				var danger: Variant = Rules.next_danger(state, enemy)
+				if danger != null:
+					var there := state.copy()
+					there.hero = danger
+					var after := Rules.step(there, Rules.WAIT)
+					t.check(after.status == DEAD, "room %d, turn %d: caught on the skull" % [number, turn])
+			state.hero = Vector2i(-9, -9)
+			state = Rules.step(state, Rules.WAIT)
+
+
 func test_undo_restores_every_step(t) -> void:
 	var session := RoomSession.new(RoomParser.parse("S...u\n.....\n..L.E\n\nshadow_step 1\ndistract 1"))
 	t.check(not session.undo(), "nothing to undo at the start")
