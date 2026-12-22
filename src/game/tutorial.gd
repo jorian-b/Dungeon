@@ -57,6 +57,14 @@ func _init(number: int) -> void:
 	room = number
 
 
+## What there is to say about an ability, such as "shadow_step".
+static func about(ability: String) -> Dictionary:
+	for number in LEARNED:
+		if LEARNED[number].name.to_snake_case() == ability:
+			return LEARNED[number]
+	return {}
+
+
 static func teaches(number: int) -> bool:
 	return number in [1, 2, 3, 7, 11]
 

@@ -106,7 +106,7 @@ Ideas for later movement abilities: a **blink** for the mage and a **dash** for 
 
 Variations on these may follow later.
 
-**The tutorial comes first (decided):** a new player goes straight into rooms 1 to 6, without abilities. After room 6 the characters appear. The game remembers that, so from then on it starts with choosing a character.
+**The tutorial comes first (decided):** a new player goes straight into rooms 1 to 6, without abilities. After room 6 the characters appear, with the rogue chosen: you go on as him, now with his abilities, or pick someone else. The game remembers that, so from then on it starts with choosing a character.
 
 **Choosing a character:** after the tutorial, when the game starts, and from the settings. Squares on the left, with question marks for the characters that are still to come, and on the right what the chosen one can do, with what stealth is. Changing character starts the room again, or goes to the first room of that character.
 
@@ -357,7 +357,7 @@ Proposed:
 - Room 1: a hand swipes up from the hero until the player moves. Then the guard and its red square are lit with the stealth rule at the bottom, and after a tap the exit. Each of these two waits for a tap, and that tap is no move.
 - Room 2: the tile behind the guard is lit until the first move, and keeps an arrow after that. Standing there, the hand swipes into the guard's back.
 - Room 3: the hand taps, and nothing but waiting a turn is accepted until the player has waited once. This is the only place where a move is refused.
-- Rooms 7 and 11 open with a "New ability" screen for distract and shadow step. The ability's button is only lit at a moment when the shortest way out starts with it: used earlier it is wasted and the room can no longer be won.
+- The first room of a character opens with a "New ability" screen for each of its abilities: distract in room 7, distract and then shadow step in room 11. The ability's button is only lit at a moment when the shortest way out starts with it: used earlier it is wasted and the room can no longer be won.
 - The tutorial plays every time one of these rooms is loaded. Undo and reset do not bring a finished step back.
 - Wall bricks have square corners: at game size the rounding did not show, and it was a quarter of a room's triangles.
 - All three enemies are plainly skeletons, and all are hopping bags like the rogue: no arms, ribs or feet. The guard's bag is worn leather, not bone-coloured, under a small cap pushed back so the skull shows from above. Standing still, a skeleton tips its skull to one side now and then with a short rattle; it never turns it, so where it looks stays plain. The guard weighs its spear.
