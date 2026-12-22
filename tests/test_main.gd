@@ -423,7 +423,7 @@ func test_danger_squares(t) -> void:
 	var before: Vector3 = game.view._watched.get_child(0).position
 	await game.act(Rules.WAIT)
 	await t.process_frame
-	t.check(game.view._watched.get_child_count() == 1
+	t.check(game.view._watched.get_child_count() == 2
 		and game.view._watched.get_child(0).position.x > before.x, "move along with a patrol")
 	game.free()
 	var s := Rules.perform(RoomParser.parse("S....\n...LE" + KIT), HeroAction.distract(Vector2i.UP))

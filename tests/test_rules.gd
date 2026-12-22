@@ -100,15 +100,18 @@ func test_watched_tiles(t) -> void:
 		t.check(Array(Rules.watched_tiles(room, room.enemies[0])) == case[1], case[2])
 
 
-## The orange skull: where a patrol strikes because it turns around this turn.
-func test_where_a_turning_patrol_strikes(t) -> void:
+## The orange skull: where a patrol strikes after it has walked on or turned around this turn.
+func test_where_a_patrol_strikes_next(t) -> void:
 	for case: Array in [
 		["..r#E\nS....", 0, Vector2i(1, 0), "behind a patrol at a wall"],
-		[".r.#E\nS....", 0, null, "not while it can still walk on"],
+		["r...E\nS....", 0, Vector2i(2, 0), "two tiles ahead while it can walk on"],
+		[".r.#E\nS....", 0, null, "not into a wall behind the next tile"],
+		["..r.E\nS....", 0, null, "not on the exit, which always wins"],
+		["r.L..\nS...E", 0, null, "not where another enemy stands"],
 		["#r#.E\nS....", 0, null, "not into a wall"],
 		["..R#E\nS....", 0, null, "a guard does not turn"],
 		["..rL.\nS...E", 0, Vector2i(1, 0), "also when another enemy is in its way"],
-		["..^..\n.....\n..u..\nS...E", 1, null, "nothing in its way"],
+		["..^..\n.....\n..u..\nS...E", 1, null, "another enemy stands two tiles ahead"],
 		["....r\n.....\nS...E", 0, Vector2i(3, 0), "at the edge of the room"],
 	]:
 		var room := RoomParser.parse(case[0])
