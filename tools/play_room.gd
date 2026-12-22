@@ -33,8 +33,8 @@ func play(path: String) -> void:
 	if room == null:
 		print("%s: %s" % [path, RoomParser.last_error])
 		return
-	# As if it is the last room, so winning does not go on to a numbered one.
-	_game._room_number = _game.ROOM_COUNT
+	# Not a numbered room, so winning does not go on to the next.
+	_game._room_number = 0
 	# With the character it was made for.
 	_game._hero_id = room.hero_id
 	_game.start_room(room)

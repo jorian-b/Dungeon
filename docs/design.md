@@ -68,12 +68,14 @@ Each level gives you one hero. Later levels add shrine tiles where you swap to a
 
 **Fixed kit:** each room decides which hero and abilities you have. Unlocking an ability opens new rooms built around it, and never changes the old ones. So old rooms can be replayed without becoming easier.
 
-**Decided:** you play through the rooms as one character whose skills only grow. A skill is never taken away or swapped. For the rogue: rooms 1 to 6 without skills, 7 to 10 with distract, 11 to 15 with distract and shadow step. In room 11 the path along the bottom and up the right side is a trap: a patrol walks the first part and a hunter looks down the second. If you spend the distraction on beating the patrol, the hunter catches you on the way up. So you distract the hunter and shadow step to it. The only other way, past the patrol and luring the hunter down, takes 22 moves instead of 9. Room 10 is about luring a hunter away from its post, around a pillar, and running past. Room 13 introduces crossing two spikes in a row: turn the guard next to them and shadow step onto the first one. In room 14 you have to lure the guard there first, and the finale in room 15 brings it all together. You never start a room on a square an enemy is watching.
+**Decided:** a character's abilities are fixed, it does not learn any on the way. Each character has its own rooms: the novice, without abilities, plays rooms 1 to 6, the trickster, with distract, 7 to 10, and the rogue, with distract and shadow step, 11 to 15. After its last room you choose the next one. In room 11 the path along the bottom and up the right side is a trap: a patrol walks the first part and a hunter looks down the second. If you spend the distraction on beating the patrol, the hunter catches you on the way up. So you distract the hunter and shadow step to it. The only other way, past the patrol and luring the hunter down, takes 22 moves instead of 9. Room 10 is about luring a hunter away from its post, around a pillar, and running past. Room 13 introduces crossing two spikes in a row: turn the guard next to them and shadow step onto the first one. In room 14 you have to lure the guard there first, and the finale in room 15 brings it all together. You never start a room on a square an enemy is watching.
 
 | Hero | Basic rule | Abilities |
 |---|---|---|
 | Rogue | Backstab: kills by swiping into an enemy from directly behind. Never from the side or front. | Shadow step, distract |
-| Two-tile character (no name yet) | Moves two tiles at once | None for now |
+| Novice (provisional name) | Like the rogue | None |
+| Trickster (provisional name) | Like the rogue | Distract |
+| Two-tile character (no name yet) | Moves two tiles at once | Shadow step, distract |
 | Knight | Blocks attacks from the front, then strikes | None for now |
 | Mage | Fights from a distance, fragile up close | Fireball |
 
@@ -97,14 +99,14 @@ Ideas for later movement abilities: a **blink** for the mage and a **dash** for 
 
 **Decided:** the characters, in this order:
 
-1. The present rogue, who moves one tile.
-2. A new character who moves two tiles at once. He dashes straight past enemies you used to backstab, into danger.
+1. The present rogue, who moves one tile, as three characters: without abilities, with distract, and with distract and shadow step.
+2. A new character who moves two tiles at once. He dashes straight past enemies you used to backstab, into danger. He has both abilities too.
 3. The knight.
 4. The mage.
 
 Variations on these may follow later.
 
-**Choosing a character:** when the game starts, and from the settings. Squares on the left, with question marks for the characters that are still to come, and on the right what the chosen one can do, with what stealth is. Changing character starts the room again.
+**Choosing a character:** when the game starts, and from the settings. Squares on the left, with question marks for the characters that are still to come, and on the right what the chosen one can do, with what stealth is. Changing character starts the room again, or goes to the first room of that character.
 
 **How the two-tile character moves** (built as a test, choose him at the start or in the settings):
 
@@ -113,12 +115,12 @@ Variations on these may follow later.
 - The tile he runs over counts too. (Decided) So raised spikes and the red square of an enemy stop him there, and a hunter whose line he crosses spots him. (Proposed)
 - He can pass spikes with the tips showing, because he is off them before they rise. (Proposed)
 
-In the first 15 rooms he can win all but room 6, mostly in fewer moves and more easily. Rooms 14 and 15 fall apart, because he jumps their double spikes in one move. So most of his rooms have to be made for him.
+In the first 15 rooms he can win all but room 6, mostly in fewer moves and more easily. Rooms 14 and 15 fall apart, because he jumps their double spikes in one move. So most of his rooms have to be made for him. Until then he plays all 15, with both abilities.
 
 Still open:
 
 - The name and the look of the two-tile character.
-- Whether he gets abilities.
+- The names of the first two characters, and how they look different from the rogue.
 - The quirks of the knight and the mage. The knight's front block could be his.
 
 ### Knight details
