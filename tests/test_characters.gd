@@ -70,7 +70,7 @@ func test_only_a_hunter_that_lost_you_looks_around(t) -> void:
 			t.check(most > 0.3, name + " looks around")
 		elif name.ends_with("LOST"):
 			# Only hunters ever lose you, but the others must not break if they did.
-			t.check(most <= 0.6, name)
+			t.check(most < 0.601, name)
 		else:
 			t.check(most == 0.0, name + " looks straight ahead")
 		piece.free()

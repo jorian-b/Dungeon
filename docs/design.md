@@ -68,7 +68,7 @@ Each level gives you one hero. Later levels add shrine tiles where you swap to a
 
 **Fixed kit:** each room decides which hero and abilities you have. Unlocking an ability opens new rooms built around it, and never changes the old ones. So old rooms can be replayed without becoming easier.
 
-**Decided:** you play through the rooms as one character whose skills only grow. A skill is never taken away or swapped. For the rogue: rooms 1 to 6 without skills, 7 to 10 with distract, 11 to 14 with distract and shadow step. Room 10 introduces luring a guard away from its post with distract alone. Room 13 combines it with shadow step, and the finale in room 14 builds on that. You never start a room on a square an enemy is watching.
+**Decided:** you play through the rooms as one character whose skills only grow. A skill is never taken away or swapped. For the rogue: rooms 1 to 6 without skills, 7 to 10 with distract, 11 to 15 with distract and shadow step. Room 10 introduces luring a guard away from its post with distract alone. Room 13 introduces crossing two spikes in a row: turn the guard next to them and shadow step onto the first one. In room 14 you have to lure the guard there first, and the finale in room 15 brings it all together. You never start a room on a square an enemy is watching.
 
 | Hero | Basic rule | Abilities |
 |---|---|---|
@@ -203,7 +203,7 @@ Proposed:
 ## Build order (Proposed)
 
 1. **Prove the fun:** six rogue rooms with guards, patrols, hunters that chase, and spikes, using plain shapes. No abilities. Includes undo and restart, playable on the PC and then on an Android phone. Stop here and decide whether it is fun.
-2. **Add stealth and abilities** (built, with rooms 7 to 14)**:** hunters that return to their post, the rogue's stealth, shadow step and distract, with rooms built around them.
+2. **Add stealth and abilities** (built, with rooms 7 to 15)**:** hunters that return to their post, the rogue's stealth, shadow step and distract, with rooms built around them.
 3. **Add variety:** the knight, the mage with fireball, and the slime, with a few rooms each.
 4. **Add the look:** Tunic-style models, colours, animation and sound.
 5. **Add swapping:** shrine tiles, and rooms that need more than one hero.

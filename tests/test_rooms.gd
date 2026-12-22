@@ -17,7 +17,7 @@ func test_solver_can_get_stuck(t) -> void:
 
 
 func test_nobody_stares_at_a_wall(t) -> void:
-	for number in range(1, 15):
+	for number in range(1, 16):
 		var room := load_room(t, number)
 		for enemy in room.enemies:
 			var to := enemy.pos + enemy.facing
@@ -98,7 +98,7 @@ func check_danger_matters(t, room: RoomState) -> void:
 
 
 func test_nobody_sees_you_at_the_start(t) -> void:
-	for number in range(1, 15):
+	for number in range(1, 16):
 		var room := load_room(t, number)
 		for enemy in room.enemies:
 			t.check(not room.hero in Rules.watched_tiles(room, enemy), "room %d: seen from %s" % [number, enemy.pos])
@@ -106,7 +106,7 @@ func test_nobody_sees_you_at_the_start(t) -> void:
 
 ## Skills only ever grow: none, then distract, then distract and shadow step.
 func test_skills_are_never_taken_away(t) -> void:
-	for number in range(1, 15):
+	for number in range(1, 16):
 		var room := load_room(t, number)
 		t.check(room.distracts == (1 if number >= 7 else 0), "distract in room %d" % number)
 		t.check(room.shadow_steps == (1 if number >= 11 else 0), "shadow step in room %d" % number)
@@ -150,19 +150,32 @@ func test_room_12_turn_the_corner(t) -> void:
 		room = Rules.perform(room, action)
 
 
-func test_room_13_lure_and_shadow_step(t) -> void:
-	check_ability_room(t, 13, 8, 12)
+## You can't walk over two spikes in a row, but a shadow step onto the first one gets you across.
+func test_room_13_cross_double_spikes(t) -> void:
+	check_ability_room(t, 13, 5, 8)
 	check_doomed(t, 13)
 	var room := load_room(t, 13)
+	for action in Solver.solve(room):
+		room = Rules.perform(room, action)
+		if action.kind == HeroAction.Kind.SHADOW_STEP:
+			t.check(room.spikes.has(room.hero), "lands on the spikes")
+		t.check(room.enemies.all(func(e: EnemyState) -> bool: return e.mode == EnemyState.Mode.CALM),
+			"nobody has to chase you")
+
+
+func test_room_14_lure_and_shadow_step(t) -> void:
+	check_ability_room(t, 14, 8, 12)
+	check_doomed(t, 14)
+	var room := load_room(t, 14)
 	t.check(count(room, GUARD) == 1 and room.enemies.size() == 1, "one guard")
 	t.check(not can_win_unnoticed(room), "the guard has to chase you")
 
 
-func test_room_14_finale(t) -> void:
-	check_ability_room(t, 14, 20, 26)
-	check_doomed(t, 14)
+func test_room_15_finale(t) -> void:
+	check_ability_room(t, 15, 20, 26)
+	check_doomed(t, 15)
 	var uses: Array[int] = []
-	var solution := Solver.solve(load_room(t, 14))
+	var solution := Solver.solve(load_room(t, 15))
 	for i in solution.size():
 		if solution[i].kind != HeroAction.Kind.MOVE:
 			uses.append(i)

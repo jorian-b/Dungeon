@@ -78,11 +78,11 @@ func test_stairs_lead_down_to_a_start_at_the_edge(t) -> void:
 		t.check((box.end.x > 2.2) == (side == Vector2i.RIGHT), name + ": stairs on the right")
 		dungeon.free()
 	var bottom_row := 0
-	for number in range(1, 15):
+	for number in range(1, 16):
 		var room := RoomParser.parse(FileAccess.get_file_as_string("res://rooms/%02d.txt" % number))
 		if DungeonArt.entrance_side(room) != Vector2i.ZERO:
 			bottom_row += 1
-	t.check(bottom_row == 13, "every numbered room but 13 starts at an edge, found %d" % bottom_row)
+	t.check(bottom_row == 14, "every numbered room but 14 starts at an edge, found %d" % bottom_row)
 
 
 func open_game(t) -> Node:
@@ -131,8 +131,8 @@ func test_a_move_cuts_the_walk_in_short(t) -> void:
 
 func test_no_walk_in_without_an_entrance(t) -> void:
 	var game := await open_game(t)
-	game.load_room(13)
-	t.check(not game.view.is_entering(), "room 13 starts in the middle")
+	game.load_room(14)
+	t.check(not game.view.is_entering(), "room 14 starts in the middle")
 	t.check(game.view._hero.position.is_equal_approx(game.view._to_world(game.session.state.hero)), "already there")
 	game.free()
 
