@@ -148,6 +148,10 @@ static func _act(room: RoomState, enemy: EnemyState) -> void:
 	if is_dazed(room, enemy):
 		if in_front:
 			_notice(room, enemy)
+		elif enemy.mode != EnemyState.Mode.CALM:
+			# Too slow to follow, but it keeps watching where the hero goes.
+			if not _notice(room, enemy) and enemy.mode == EnemyState.Mode.CHASING:
+				_lose_sight(room, enemy)
 		elif room.distracted == 1:
 			_look_back(room, enemy)
 		return
@@ -189,10 +193,7 @@ static func _hunt(room: RoomState, enemy: EnemyState) -> void:
 		_return_to_post(room, enemy)
 		return
 	if enemy.mode == EnemyState.Mode.CHASING:
-		# It saw the hero step out of its line, so it knows which way to turn.
-		var left := room.hero - enemy.target
-		enemy.heading = left if left.length_squared() == 1 else Vector2i.ZERO
-		enemy.mode = EnemyState.Mode.LOST
+		_lose_sight(room, enemy)
 	if enemy.pos == enemy.target:
 		_look_around(room, enemy)
 		return
@@ -202,6 +203,13 @@ static func _hunt(room: RoomState, enemy: EnemyState) -> void:
 		enemy.facing = enemy.heading
 		enemy.heading = Vector2i.ZERO
 		_notice(room, enemy)
+
+
+## It saw the hero step out of its line, so it knows which way to turn.
+static func _lose_sight(room: RoomState, enemy: EnemyState) -> void:
+	var left := room.hero - enemy.target
+	enemy.heading = left if left.length_squared() == 1 else Vector2i.ZERO
+	enemy.mode = EnemyState.Mode.LOST
 
 
 ## One step along a shortest path. Prefers to keep going the way it faces.

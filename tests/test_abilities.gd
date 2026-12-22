@@ -72,6 +72,16 @@ func test_distracted_enemies_chase_instead_of_catching(t) -> void:
 		t.check(s.enemies[0].pos == Vector2i(1, 0), "comes after you")
 
 
+func test_a_distracted_enemy_follows_you_with_its_eyes(t) -> void:
+	# Straight up, or first away from it in full view and then up: it sees you go either way.
+	for way: Array in [[Vector2i.UP, Vector2i.UP], [Vector2i.LEFT, Vector2i.UP]]:
+		var s := Rules.perform(room("E....\n.....\n.....\n..SD.\n....."), HeroAction.distract(Vector2i.LEFT))
+		for direction: Vector2i in way:
+			s = Rules.step(s, direction)
+		s = Rules.step(s, Rules.WAIT)
+		t.check(s.enemies[0].mode == EnemyState.Mode.CHASING, "still after you: %s" % [way])
+
+
 func test_guard_goes_back_after_a_chase(t) -> void:
 	var s := RoomParser.parse("S....\n.###.\n...LE")
 	s.enemies[0].pos = Vector2i(1, 2)
