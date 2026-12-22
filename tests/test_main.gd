@@ -287,7 +287,7 @@ func test_room_picker(t) -> void:
 	var game := await open(t)
 	tap(t, center_of(game.settings_button))
 	await t.process_frame
-	t.check(game.room_buttons.size() == 13, "a button for every room")
+	t.check(game.room_buttons.size() == 14, "a button for every room")
 	t.check(game.room_buttons[0].button_pressed, "room 1 is marked as the current one")
 	tap(t, center_of(game.room_buttons[8]))
 	await t.process_frame

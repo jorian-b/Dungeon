@@ -17,7 +17,7 @@ func test_solver_can_get_stuck(t) -> void:
 
 
 func test_nobody_stares_at_a_wall(t) -> void:
-	for number in range(1, 14):
+	for number in range(1, 15):
 		var room := load_room(t, number)
 		for enemy in room.enemies:
 			var to := enemy.pos + enemy.facing
@@ -99,10 +99,10 @@ func check_danger_matters(t, room: RoomState) -> void:
 
 ## Skills only ever grow: none, then distract, then distract and shadow step.
 func test_skills_are_never_taken_away(t) -> void:
-	for number in range(1, 14):
+	for number in range(1, 15):
 		var room := load_room(t, number)
 		t.check(room.distracts == (1 if number >= 7 else 0), "distract in room %d" % number)
-		t.check(room.shadow_steps == (1 if number >= 10 else 0), "shadow step in room %d" % number)
+		t.check(room.shadow_steps == (1 if number >= 11 else 0), "shadow step in room %d" % number)
 
 
 func test_room_07_distract(t) -> void:
@@ -119,15 +119,23 @@ func test_room_09_distract_hunters(t) -> void:
 	check_doomed(t, 9)
 
 
-func test_room_10_both(t) -> void:
+func test_room_10_lure_a_guard(t) -> void:
 	check_ability_room(t, 10)
 	check_doomed(t, 10)
+	var room := load_room(t, 10)
+	t.check(room.spikes.is_empty() and count(room, GUARD) == room.enemies.size(), "only guards")
+	t.check(not can_win_unnoticed(room), "a guard has to chase you")
 
 
-func test_room_11_turn_the_corner(t) -> void:
+func test_room_11_both(t) -> void:
 	check_ability_room(t, 11)
 	check_doomed(t, 11)
-	var room := load_room(t, 11)
+
+
+func test_room_12_turn_the_corner(t) -> void:
+	check_ability_room(t, 12)
+	check_doomed(t, 12)
+	var room := load_room(t, 12)
 	for action in Solver.solve(room):
 		if action.kind == HeroAction.Kind.SHADOW_STEP:
 			t.check(room.enemies.any(func(e: EnemyState) -> bool: return e.mode == EnemyState.Mode.LOST),
@@ -135,19 +143,19 @@ func test_room_11_turn_the_corner(t) -> void:
 		room = Rules.perform(room, action)
 
 
-func test_room_12_lure_a_guard(t) -> void:
-	check_ability_room(t, 12)
-	check_doomed(t, 12)
-	var room := load_room(t, 12)
+func test_room_13_lure_and_shadow_step(t) -> void:
+	check_ability_room(t, 13, 8, 12)
+	check_doomed(t, 13)
+	var room := load_room(t, 13)
 	t.check(count(room, GUARD) == 1 and room.enemies.size() == 1, "one guard")
 	t.check(not can_win_unnoticed(room), "the guard has to chase you")
 
 
-func test_room_13_finale(t) -> void:
-	check_ability_room(t, 13, 20, 26)
-	check_doomed(t, 13)
+func test_room_14_finale(t) -> void:
+	check_ability_room(t, 14, 20, 26)
+	check_doomed(t, 14)
 	var uses: Array[int] = []
-	var solution := Solver.solve(load_room(t, 13))
+	var solution := Solver.solve(load_room(t, 14))
 	for i in solution.size():
 		if solution[i].kind != HeroAction.Kind.MOVE:
 			uses.append(i)
