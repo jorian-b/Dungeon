@@ -123,11 +123,12 @@ func animate_to(state: RoomState) -> void:
 		_tween.tween_callback(_hero.face.bind(hero_facing)).set_delay(STEP_TIME)
 	elif not target.is_equal_approx(_hero.position):
 		var step := target - _hero.position
-		hero_facing = Vector2i(roundi(step.x), roundi(step.z))
+		hero_facing = Vector2i(roundi(step.x), roundi(step.z)).sign()
 		_hero.turn(hero_facing, _tween)
 		_tween.tween_property(_hero, "position", target, STEP_TIME)
 		if state.status == RoomState.Status.PLAYING:
 			_touch_down(_hero, target, STEP_TIME)
+	var middle := (_hero.position + target) / 2.0
 	var left := {}
 	for enemy in state.enemies:
 		left[enemy.id] = true
@@ -143,7 +144,10 @@ func animate_to(state: RoomState) -> void:
 		if not left.has(id):
 			if id == state.caught_by:
 				_enemies[id].turn(state.hero - state.beaten[id], _tween, STEP_TIME)
-			_beat_enemy(_enemies[id], state.beaten[id], state.hero, STRIKE_TIME if id == state.caught_by else 0.0)
+			# A dash also beats an enemy halfway.
+			var stabbed: bool = (state.beaten[id] == state.hero
+				or _to_world(state.beaten[id]).is_equal_approx(Vector3(middle.x, 0, middle.z)))
+			_beat_enemy(_enemies[id], state.beaten[id], stabbed, STRIKE_TIME if id == state.caught_by else 0.0)
 			_enemies.erase(id)
 	for spike in _spikes:
 		var height: float = SPIKE_HEIGHTS[state.spike_phase()]
@@ -434,8 +438,8 @@ func _shake(delay: float, strength := 1.0) -> void:
 
 ## A backstabbed enemy is thrown forward. One on spikes walks onto them first, and finishes what
 ## it is doing for `extra` seconds before it falls.
-func _beat_enemy(piece: PieceView, tile: Vector2i, hero: Vector2i, extra := 0.0) -> void:
-	if tile == hero:
+func _beat_enemy(piece: PieceView, tile: Vector2i, stabbed: bool, extra := 0.0) -> void:
+	if stabbed:
 		piece.fly_back(piece.basis.z * 0.45, STEP_TIME / 2)
 		_burst(_to_world(tile), STEP_TIME / 2)
 		_vanish(piece, STEP_TIME / 2 + 0.5)
