@@ -33,11 +33,13 @@ const LEARNED := {
 		"kind": HeroAction.Kind.DISTRACT,
 		"name": "Distract",
 		"text": "Every enemy looks the way you swipe, for three turns. Meanwhile they can't catch you.",
+		"short": "All enemies look the way you swipe.",
 	},
 	11: {
 		"kind": HeroAction.Kind.SHADOW_STEP,
 		"name": "Shadow step",
 		"text": "Appear right behind an enemy. It takes no turn, so you can backstab at once.",
+		"short": "Appear right behind an enemy.",
 	},
 }
 

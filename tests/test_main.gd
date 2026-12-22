@@ -195,13 +195,51 @@ func test_settings_menu(t) -> void:
 	game.free()
 
 
+func test_the_game_starts_with_choosing_a_character(t) -> void:
+	var game: Node = load("res://scenes/main.tscn").instantiate()
+	t.root.add_child(game)
+	await t.process_frame
+	await t.process_frame
+	t.check(game.heroes.is_visible_in_tree() and game.heroes.squares.size() == 2, "two to choose from")
+	var marks: Array = game.heroes.get_node("%HeroSquares").get_children().filter(
+		func(square: Button) -> bool: return square.text == "?" and square.disabled)
+	t.check(marks.size() == 6, "and question marks for the rest")
+	press_key(t, KEY_UP)
+	t.check(game.session.state.turn == 0, "no moves behind it")
+	# The shape of a short phone. The window of the tests is wider.
+	game.heroes.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	game.heroes.size = Vector2(1080, 1920)
+	await t.process_frame
+	for i in [1, 0]:
+		tap(t, center_of(game.heroes.squares[i]))
+		await t.process_frame
+		await t.process_frame
+		var lit: Array = game.heroes.squares.filter(func(square: Button) -> bool: return square.button_pressed)
+		t.check(lit == [game.heroes.squares[i]], "only the chosen square is lit")
+		t.check(game.heroes.get_node("%HeroScreen").get_combined_minimum_size().y <= 1920, "fits on a short phone")
+	game.heroes.open(2)
+	t.check(not game.heroes.squares[0].button_pressed, "also when it opens with the other one")
+	game.heroes.open(1)
+	tap(t, center_of(game.heroes.play_button))
+	t.check(not game.heroes.visible and game._title.text == "Room 1", "then room 1 starts")
+	t.check(game._tutorial != null, "with its lesson")
+	await game.act(Vector2i.UP)
+	game._open_heroes()
+	game.heroes.pick()
+	t.check(game.session.state.turn == 1, "keeping your character keeps your progress")
+	game.free()
+
+
 func test_switch_to_the_hero_who_dashes(t) -> void:
 	var game := await open(t, "S.R.E\n.....\n.R...")
 	tap(t, center_of(game.settings_button))
 	await t.process_frame
 	tap(t, center_of(game.hero_button))
 	await t.process_frame
-	t.check(not game.menu.visible and "2 tiles" in game.hero_button.text, "chosen in the settings")
+	t.check(game.heroes.visible and not game.menu.visible, "the settings lead to the characters")
+	tap(t, center_of(game.heroes.squares[1]))
+	tap(t, center_of(game.heroes.play_button))
+	t.check(not game.heroes.visible, "chosen")
 	await game.act(Vector2i.DOWN)
 	t.check(stands_on(game, Vector2i(0, 2)) and looks(game.view._hero, Vector2i.DOWN), "two tiles down")
 	await game.act(Vector2i.RIGHT)
@@ -209,7 +247,7 @@ func test_switch_to_the_hero_who_dashes(t) -> void:
 	game.undo()
 	await settle(t, game)
 	t.check(stands_on(game, Vector2i(0, 2)) and game.view._enemies.size() == 2, "undo brings both back")
-	game.switch_hero()
+	game.choose_hero(1)
 	await game.act(Vector2i.DOWN)
 	t.check(stands_on(game, Vector2i(0, 1)), "and back to the rogue")
 	game.free()

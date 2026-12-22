@@ -104,7 +104,9 @@ Ideas for later movement abilities: a **blink** for the mage and a **dash** for 
 
 Variations on these may follow later.
 
-**How the two-tile character moves** (built as a test, switch to him in the settings):
+**Choosing a character:** when the game starts, and from the settings. Squares on the left, with question marks for the characters that are still to come, and on the right what the chosen one can do, with what stealth is. Changing character starts the room again.
+
+**How the two-tile character moves** (built as a test, choose him at the start or in the settings):
 
 - He moves two tiles in one turn. If a wall is in the way he moves one, so walls let him turn into corridors he would otherwise run past. (Decided)
 - He can't pass an enemy from the front or side. From behind he dashes straight through it and knocks it out. (Decided)
