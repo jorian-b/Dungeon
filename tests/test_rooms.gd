@@ -86,3 +86,45 @@ func check_danger_matters(t, room: RoomState) -> void:
 	harmless.enemies.clear()
 	harmless.spikes = {}
 	t.check(Solver.solve(room).size() > Solver.solve(harmless).size(), "danger makes it longer")
+
+
+func test_room_07_shadow_step(t) -> void:
+	check_ability_room(t, 7, 1, 0)
+
+
+func test_room_08_distract(t) -> void:
+	check_ability_room(t, 8, 0, 1)
+
+
+func test_room_09_shadow_step_past_hunter(t) -> void:
+	check_ability_room(t, 9, 1, 0)
+
+
+func test_room_10_distract_patrol(t) -> void:
+	check_ability_room(t, 10, 0, 1)
+
+
+func test_room_11_both(t) -> void:
+	check_ability_room(t, 11, 1, 1)
+
+
+func test_room_12_finale(t) -> void:
+	check_ability_room(t, 12, 1, 1)
+
+
+## The room can be solved, but not if any one of its abilities is taken away.
+func check_ability_room(t, number: int, shadow_steps: int, distracts: int) -> void:
+	var room := load_room(t, number)
+	t.check(room.shadow_steps == shadow_steps and room.distracts == distracts, "the right kit")
+	check_length(t, room, 8, 20)
+	if shadow_steps > 0:
+		var without := room.copy()
+		without.shadow_steps = 0
+		t.check(Solver.solve(without).is_empty(), "needs shadow step")
+	if distracts > 0:
+		var without := room.copy()
+		without.distracts = 0
+		t.check(Solver.solve(without).is_empty(), "needs distract")
+	# Rooms 7 and 8 only introduce an ability.
+	if number >= 9:
+		t.check(Solver.can_get_stuck(room), "a bad plan can doom you")

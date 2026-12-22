@@ -197,7 +197,7 @@ Proposed:
 ## Build order (Proposed)
 
 1. **Prove the fun:** six rogue rooms with guards, patrols, hunters that chase, and spikes, using plain shapes. No abilities. Includes undo and restart, playable on the PC and then on an Android phone. Stop here and decide whether it is fun.
-2. **Add stealth and abilities:** hunters that return to their post, the rogue's stealth, shadow step and distract, with rooms built around them.
+2. **Add stealth and abilities** (shadow step and distract are built, with rooms 7 to 12; returning to a post and the rogue's stealth are not)**:** hunters that return to their post, the rogue's stealth, shadow step and distract, with rooms built around them.
 3. **Add variety:** the knight, the mage with fireball, and the slime, with a few rooms each.
 4. **Add the look:** Tunic-style models, colours, animation and sound.
 5. **Add swapping:** shrine tiles, and rooms that need more than one hero.
