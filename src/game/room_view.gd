@@ -187,6 +187,10 @@ func hero_screen_position() -> Vector2:
 	return _camera.unproject_position(_hero.position + Vector3(0, 0.4, 0))
 
 
+func tile_screen_position(tile: Vector2i) -> Vector2:
+	return _camera.unproject_position(_to_world(tile))
+
+
 func enemy_screen_position(id: int) -> Vector2:
 	return _camera.unproject_position(_enemies[id].position + Vector3(0, 0.35, 0))
 

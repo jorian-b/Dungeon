@@ -475,3 +475,81 @@ func test_not_hidden_on_a_watched_tile(t) -> void:
 	var game := await open_with_kit(t, "S..<E")
 	t.check(not game.view._hero.faded, "in plain view of the hunter")
 	game.free()
+
+
+## Waits until the tutorial's cue has faded in.
+func fade_in(t, game: Node) -> void:
+	for i in 3000:
+		if game.cues.shown > 0.9:
+			return
+		await t.process_frame
+
+
+func test_the_tutorial_waits_for_a_swipe(t) -> void:
+	var game := await open(t)
+	await settle(t, game)
+	t.check(game.cues.cue().point == Tutorial.Point.SWIPE, "room 1 starts with a swipe to copy")
+	await fade_in(t, game)
+	t.check(game.cues.shown > 0.9, "the cue is on screen")
+	t.check(game.cues.caption.is_visible_in_tree() and "Swipe" in game.cues.caption.text, "with what to do")
+	t.check(game.cues._shade.visible and game.cues.spots().size() == 1, "and the rest of the screen dark")
+	var lit: Array = game.cues.spots()[0]
+	var hero: Vector2 = game.view.hero_screen_position()
+	t.check(lit[0] == lit[1] and absf(lit[0].x - hero.x) < 1.0 and lit[0].y < hero.y, "one round light, from the hero upwards")
+	await game.act(Vector2i.UP)
+	await game.act(Vector2i.UP)
+	t.check(game.session.state.turn == 1, "after the move, a second swipe right away does nothing")
+	t.check(game.cues.cue().point == Tutorial.Point.AREA, "the guard and its red square are lit instead")
+	t.check(game.cues.cue().tiles == [Vector2i(3, 2), Vector2i(2, 2)], "both of them")
+	await fade_in(t, game)
+	t.check("hidden" in game.cues.caption.text, "with the words about hiding")
+	t.check(game.cues.caption.position.y > 1200, "at the bottom")
+	tap(t, Vector2(540, 300))
+	t.check(game.cues.cue().tiles == [game.session.state.exit], "a tap anywhere shows the exit")
+	await fade_in(t, game)
+	t.check("leave" in game.cues.caption.text, "and says what it is for")
+	tap(t, Vector2(540, 300))
+	t.check(game.cues.cue().point == Tutorial.Point.NOTHING, "and another tap ends the tutorial")
+	t.check(game.session.state.turn == 1, "none of those taps was a move")
+	await game.act(Vector2i.LEFT)
+	t.check(game.session.state.turn == 2, "then you play on")
+	game.free()
+
+
+func test_the_tutorial_makes_you_wait_once(t) -> void:
+	var game := await open(t)
+	game.load_room(3)
+	await settle(t, game)
+	await game.act(Vector2i.UP)
+	t.check(game.session.state.turn == 0, "a swipe does nothing yet")
+	tap(t, game.view.hero_screen_position())
+	await settle(t, game)
+	t.check(game.session.state.turn == 1, "tapping the hero waits")
+	await game.act(Vector2i.UP)
+	t.check(game.session.state.turn == 2, "and then you are free to move")
+	game.free()
+
+
+func test_a_new_ability_gets_its_own_screen(t) -> void:
+	var game := await open(t)
+	t.check(not game.learned.visible, "not in room 1")
+	game.load_room(7)
+	await settle(t, game)
+	t.check(game.learned.is_visible_in_tree() and game.get_node("%LearnedName").text == "Distract", "distract in room 7")
+	drag(t, Vector2(300, 900), Vector2(310, 700))
+	await settle(t, game)
+	t.check(game.session.state.turn == 0, "no move behind it")
+	tap(t, center_of(game.get_node("%CloseLearned")))
+	t.check(not game.learned.visible, "closed with its button")
+	t.check(game.cues.cue().point == Tutorial.Point.NOTHING, "the button is not pointed out yet")
+	for direction in [Vector2i.RIGHT, Vector2i.UP, Vector2i.UP, Vector2i.LEFT]:
+		await game.act(direction)
+	t.check(game.cues.cue().point == Tutorial.Point.BUTTON, "but it is where the guards block the way")
+	tap(t, center_of(game.distract_button))
+	t.check(game.cues.cue().point == Tutorial.Point.NOTHING, "which goes away once it is pressed")
+	game.load_room(11)
+	t.check(game.get_node("%LearnedName").text == "Shadow step", "shadow step in room 11")
+	game.start_room(RoomParser.parse("S...E"))
+	t.check(not game.learned.visible and game.cues.cue().point == Tutorial.Point.NOTHING, "nothing in other rooms")
+	t.check(game.cues.caption.text == "", "and no text")
+	game.free()
