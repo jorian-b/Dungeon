@@ -185,3 +185,9 @@ func test_no_shadow_step_while_chased(t) -> void:
 	await game.act(Rules.WAIT)
 	t.check(game.shadow_button.disabled, "not while chased")
 	game.free()
+
+
+func test_no_shadow_step_without_a_landing(t) -> void:
+	var game := await open_with_kit(t, "S.L#E\n.....")
+	t.check(game.shadow_button.disabled, "a wall behind the only enemy")
+	game.free()

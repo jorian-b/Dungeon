@@ -102,10 +102,7 @@ func _set_aim(kind: HeroAction.Kind) -> void:
 	distract_button.set_pressed_no_signal(kind == HeroAction.Kind.DISTRACT)
 	var landings: Array[Vector2i] = []
 	if kind == HeroAction.Kind.SHADOW_STEP:
-		for enemy in session.state.enemies:
-			var landing: Variant = Rules.shadow_step_target(session.state, enemy)
-			if landing != null:
-				landings.append(landing)
+		landings = _landings()
 	view.show_landings(landings)
 	_message.text = {
 		HeroAction.Kind.MOVE: "",
@@ -114,11 +111,21 @@ func _set_aim(kind: HeroAction.Kind) -> void:
 	}[kind]
 
 
+func _landings() -> Array[Vector2i]:
+	var tiles: Array[Vector2i] = []
+	for enemy in session.state.enemies:
+		var tile: Variant = Rules.shadow_step_target(session.state, enemy)
+		if tile != null:
+			tiles.append(tile)
+	return tiles
+
+
 func _update_abilities() -> void:
 	var state := session.state
 	_abilities.visible = state.status == RoomState.Status.PLAYING
 	shadow_button.text = "Shadow step (%d)" % state.shadow_steps
-	shadow_button.disabled = state.shadow_steps < 1 or not Rules.can_shadow_step(state)
+	shadow_button.disabled = (state.shadow_steps < 1 or not Rules.can_shadow_step(state)
+		or _landings().is_empty())
 	distract_button.text = "Distract (%d)" % state.distracts
 	distract_button.disabled = state.distracts < 1 or state.enemies.is_empty()
 
