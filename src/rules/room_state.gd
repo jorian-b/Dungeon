@@ -53,11 +53,16 @@ func copy() -> RoomState:
 	return other
 
 
-## Two states with the same key play out the same way from here on.
+## Two states with the same key play out the same way from here on. It leaves out what no longer
+## matters, so the solver has fewer states to try.
 func key() -> String:
-	var parts := [hero, spike_phase(), status, shadow_steps, distracts, distracted]
+	var parts := [hero, status, shadow_steps, distracts, distracted]
+	if not spikes.is_empty():
+		parts.append(spike_phase())
 	for enemy in enemies:
-		parts.append_array([enemy.id, enemy.pos, enemy.facing, enemy.mode, enemy.target, enemy.heading])
+		parts.append_array([enemy.id, enemy.pos, enemy.facing, enemy.mode])
+		if enemy.mode != EnemyState.Mode.CALM:
+			parts.append_array([enemy.target, enemy.heading])
 		if distracted > 0:
 			parts.append(enemy.facing_before)
 	return str(parts)

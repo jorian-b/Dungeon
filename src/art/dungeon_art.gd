@@ -28,7 +28,12 @@ const TO_CAMERA := Vector3(0, 0.8191520, 0.5735764)
 var _kit := MeshKit.new()
 var _room: RoomState
 var _critters: CritterPlan
+## Moss tufts are a few pixels wide, so they are rounded off roughly: a room with a lot of moss
+## stays cheap to draw.
+const MOSS_SEGMENTS := 10
+
 var _random := RandomNumberGenerator.new()
+var _look := 0
 
 
 ## Which way out of the room the entrance stairs lead from the hero's tile, or ZERO if the hero
@@ -79,15 +84,26 @@ static func _spike_offsets() -> Array[Vector2]:
 		Vector2(-0.23, 0.23), Vector2(0.23, 0.23)]
 
 
+## A number that belongs to this room's layout. Everything that is scattered by chance (cracks,
+## moss, litter, shades of stone, critters) starts from it, so each room looks different and a
+## room looks the same every time you come back to it.
+static func look(room: RoomState) -> int:
+	var walls: Array[Vector2i] = []
+	walls.assign(room.walls.keys())
+	walls.sort()
+	return hash([room.size, walls, room.exit])
+
+
 func _build(room: RoomState) -> Node3D:
 	_room = room
+	_look = look(room)
 	_critters = CritterPlan.make(room)
 	var root := Node3D.new()
 	_add_surroundings()
 	for y in room.size.y:
 		for x in room.size.x:
 			var tile := Vector2i(x, y)
-			_random.seed = hash(tile)
+			_random.seed = hash([_look, tile])
 			var at := Vector3(x - (room.size.x - 1) / 2.0, 0, y - (room.size.y - 1) / 2.0)
 			if tile == room.exit:
 				_add_stairs(at)
@@ -123,7 +139,7 @@ func _add_surroundings() -> void:
 		_kit.box(Vector3(0.22, 0.36, deep + 0.5), 0.07, CAP, Vector3(side * (wide / 2 + 0.14), -0.08, 0))
 	_kit.box(Vector3(wide + 0.5, 0.36, 0.22), 0.07, CAP, Vector3(0, -0.08, deep / 2 + 0.14))
 	var back := -deep / 2 - 0.17
-	_random.seed = 7
+	_random.seed = hash([_look, "back wall"])
 	if _room.exit.y == 0:
 		# Leaves a hole for the doorway, with a lintel above it.
 		_add_back_wall(-wide / 2 - 0.25, exit.x - STAIR_HALF, exit.x - 0.46, back)
@@ -253,7 +269,7 @@ func _add_moss(at: Vector3, spread: Vector3, tufts := 7) -> void:
 		var color := MOSS.darkened(_random.randf_range(0.1, 0.3)).lerp(FLOOR_DARK, 0.15)
 		_kit.ball(Vector3(size, size * 0.3, size * _random.randf_range(0.7, 1.0)), color,
 			at + Vector3(cos(angle) * far * spread.x, 0.004, sin(angle) * far * spread.z),
-			Vector3(0, _random.randf() * PI, 0), 0.15)
+			Vector3(0, _random.randf() * PI, 0), 0.15, MOSS_SEGMENTS)
 
 
 func _add_wall(tile: Vector2i, at: Vector3) -> void:
@@ -286,7 +302,7 @@ func _add_wall(tile: Vector2i, at: Vector3) -> void:
 ## cracks and moss where they were.
 func _add_litter(tile: Vector2i, at: Vector3) -> void:
 	var dice := RandomNumberGenerator.new()
-	dice.seed = hash([tile, "litter"])
+	dice.seed = hash([_look, tile, "litter"])
 	if dice.randf() > 0.22:
 		return
 	var spot := at + Vector3(dice.randf_range(-0.12, 0.12), 0, dice.randf_range(-0.12, 0.1))

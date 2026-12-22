@@ -18,11 +18,13 @@ const SPIKE_HEIGHTS := {
 }
 const MARKER := preload("res://src/art/marker.gdshader")
 
-enum Mark {CAUGHT, SEEN, LANDING}
+enum Mark {CAUGHT, WARNING, SEEN, LANDING}
 
 static var _mark_materials: Dictionary[Mark, ShaderMaterial] = {}
 
 var busy := false
+## Which way the hero looks, or will once it has finished moving.
+var hero_facing := Vector2i.DOWN
 
 var _hero: PieceView
 var _enemies: Dictionary[int, PieceView] = {}
@@ -40,6 +42,7 @@ var _dungeon_plan: Array
 var _size: Vector2i
 var _shadow_steps: int
 var _tween: Tween
+var _rewinding := false
 ## The hero's walk down the entrance stairs. Only for show: a move cuts it short.
 var _entry: Tween
 var _entry_end: Vector3
@@ -53,12 +56,14 @@ func _ready() -> void:
 
 
 ## Shows a state at once, without animation.
-func show_room(state: RoomState) -> void:
+func show_room(state: RoomState, facing := Vector2i.DOWN) -> void:
 	if _tween != null:
 		_tween.kill()
 	if _entry != null:
 		_entry.kill()
 	busy = false
+	_rewinding = false
+	hero_facing = facing
 	_camera.h_offset = 0.0
 	_size = state.size
 	_shadow_steps = state.shadow_steps
@@ -76,6 +81,7 @@ func show_room(state: RoomState) -> void:
 	_pieces.add_child(_landings)
 	_hero = PieceView.make_hero()
 	_hero.position = _to_world(state.hero)
+	_hero.face(facing)
 	_pieces.add_child(_hero)
 	for enemy in state.enemies:
 		var piece := PieceView.make_enemy(enemy)
@@ -94,6 +100,7 @@ func show_room(state: RoomState) -> void:
 
 ## The hero moves first, then the enemies and spikes, the same order as the rules.
 func animate_to(state: RoomState) -> void:
+	_finish_rewind()
 	busy = true
 	_stop_entering()
 	_tween = create_tween().set_parallel()
@@ -107,10 +114,15 @@ func animate_to(state: RoomState) -> void:
 	if state.distracted == Rules.DISTRACTION - 1:
 		_shake(0.0, 0.4)
 	if state.shadow_steps < _shadow_steps:
-		_vanish_and_appear(target, state)
+		_vanish_and_appear(target)
+		for enemy in state.enemies:
+			if enemy.pos - enemy.facing == state.hero:
+				hero_facing = enemy.facing
+		_tween.tween_callback(_hero.face.bind(hero_facing)).set_delay(STEP_TIME)
 	elif not target.is_equal_approx(_hero.position):
 		var step := target - _hero.position
-		_hero.turn(Vector2i(roundi(step.x), roundi(step.z)), _tween)
+		hero_facing = Vector2i(roundi(step.x), roundi(step.z))
+		_hero.turn(hero_facing, _tween)
 		_tween.tween_property(_hero, "position", target, STEP_TIME)
 		if state.status == RoomState.Status.PLAYING:
 			_touch_down(_hero, target, STEP_TIME)
@@ -142,6 +154,62 @@ func animate_to(state: RoomState) -> void:
 		RoomState.Status.WON:
 			_leave(_to_world(state.hero))
 	_tween.chain().tween_callback(func() -> void: busy = false)
+
+
+## Goes back to an earlier state by playing the last move backwards: the enemies and spikes first,
+## then the hero, which ends up facing the way it did. Only for show, like walking in: the state
+## counts at once and the next move cuts this short.
+func rewind(state: RoomState, facing: Vector2i) -> void:
+	var hero_at := _hero.position
+	var hero_turn := _hero.rotation.y
+	var shadow_step := state.shadow_steps > _shadow_steps
+	var before: Dictionary[int, Transform3D] = {}
+	for id in _enemies:
+		before[id] = Transform3D(Basis(Vector3.UP, _enemies[id].rotation.y), _enemies[id].position)
+	var heights: Array[float] = []
+	for spike in _spikes:
+		heights.append(spike.position.y)
+	show_room(state, facing)
+	_rewinding = true
+	_tween = create_tween().set_parallel()
+	var others_time := 0.0
+	for enemy in state.enemies:
+		var piece := _enemies[enemy.id]
+		var home := piece.transform
+		if not before.has(enemy.id):
+			piece.scale = Vector3.ONE * 0.01
+			_tween.tween_property(piece, "scale", Vector3.ONE, STEP_TIME)
+			others_time = STEP_TIME
+		elif not before[enemy.id].is_equal_approx(home):
+			piece.transform = before[enemy.id]
+			_tween.tween_property(piece, "position", home.origin, STEP_TIME)
+			piece.turn(enemy.facing, _tween)
+			others_time = STEP_TIME
+	for i in mini(heights.size(), _spikes.size()):
+		var height := _spikes[i].position.y
+		_spikes[i].position.y = heights[i]
+		_tween.tween_property(_spikes[i], "position:y", height, STEP_TIME)
+	var target := _hero.position
+	_hero.position = hero_at
+	_hero.rotation.y = hero_turn
+	if shadow_step:
+		_vanish_and_appear(target)
+		_tween.tween_callback(_hero.face.bind(facing)).set_delay(STEP_TIME)
+	else:
+		_tween.tween_property(_hero, "position", target, STEP_TIME).set_delay(others_time)
+		_hero.turn(facing, _tween, others_time + STEP_TIME)
+	_tween.chain().tween_callback(func() -> void: _rewinding = false)
+
+
+func is_rewinding() -> bool:
+	return _rewinding
+
+
+func _finish_rewind() -> void:
+	if _rewinding:
+		_tween.custom_step(10.0)
+		_tween.kill()
+		_rewinding = false
 
 
 ## Plays the rest of the current move faster, so the next one flows on from it.
@@ -199,6 +267,8 @@ func enemy_screen_position(id: int) -> Vector2:
 ## of its tile. Give the tile you would land on for each enemy id. Nothing shows where you
 ## would land until one of them is hovered.
 func show_targets(landings: Dictionary[int, Vector2i]) -> void:
+	if not landings.is_empty():
+		_finish_rewind()
 	for child in _landings.get_children():
 		child.free()
 	_targets.clear()
@@ -270,7 +340,7 @@ func _touch_down(piece: PieceView, _to: Vector3, delay: float) -> void:
 		_pieces.add_child(puff)).set_delay(delay - STEP_TIME * 0.6)
 
 
-func _vanish_and_appear(target: Vector3, state: RoomState) -> void:
+func _vanish_and_appear(target: Vector3) -> void:
 	# Gone in a puff of smoke, and out of another one behind the enemy.
 	_smoke(_hero.position, 0.0)
 	_tween.tween_property(_hero, "scale", Vector3(0.3, 1.3, 0.3) * 0.2, STEP_TIME * 0.7) \
@@ -280,9 +350,6 @@ func _vanish_and_appear(target: Vector3, state: RoomState) -> void:
 	_smoke(target, STEP_TIME * 0.8)
 	_tween.tween_property(_hero, "scale", Vector3.ONE, STEP_TIME * 1.5).set_delay(STEP_TIME * 2.0) \
 		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	for enemy in state.enemies:
-		if enemy.pos - enemy.facing == state.hero:
-			_tween.tween_callback(_hero.face.bind(enemy.facing)).set_delay(STEP_TIME)
 
 
 func _smoke(at: Vector3, delay: float) -> void:
@@ -439,8 +506,8 @@ static func _marks(state: RoomState) -> Dictionary[Vector3i, bool]:
 			else:
 				tiles.get_or_add(tile, Mark.SEEN)
 		var danger: Variant = Rules.next_danger(state, enemy)
-		if danger != null:
-			tiles[danger] = Mark.CAUGHT
+		if danger != null and tiles.get(danger) != Mark.CAUGHT:
+			tiles[danger] = Mark.WARNING
 	for tile in tiles:
 		marks[Vector3i(tile.x, tile.y, tiles[tile])] = true
 	return marks
@@ -458,6 +525,7 @@ func _make_marker(tile: Vector2i, mark: Mark, height: float) -> MeshInstance3D:
 
 
 ## Red with a cross: you get caught here. Dashed orange: you get seen here.
+## Dashed orange with a skull: an enemy looks back here at the end of the turn, and catches you.
 static func _mark_material(mark: Mark) -> ShaderMaterial:
 	if not _mark_materials.has(mark):
 		var material := ShaderMaterial.new()
@@ -466,13 +534,14 @@ static func _mark_material(mark: Mark) -> ShaderMaterial:
 		material.render_priority = MeshKit.DRAWN_FIRST
 		var colors: Array = {
 			Mark.CAUGHT: [Color("e8433f", 0.7), Color("ffd3c6")],
+			Mark.WARNING: [Color("f0a13a", 0.35), Color("ffd08a")],
 			Mark.SEEN: [Color("f0a13a", 0.35), Color("ffd08a")],
 			Mark.LANDING: [Color("48d19a", 0.6), Color("c4ffe4")],
 		}[mark]
 		material.set_shader_parameter("fill", colors[0])
 		material.set_shader_parameter("edge", colors[1])
-		material.set_shader_parameter("skull", mark == Mark.CAUGHT)
-		material.set_shader_parameter("dashed", mark == Mark.SEEN)
+		material.set_shader_parameter("skull", mark in [Mark.CAUGHT, Mark.WARNING])
+		material.set_shader_parameter("dashed", mark in [Mark.SEEN, Mark.WARNING])
 		material.set_shader_parameter("throb", 0.12 if mark == Mark.CAUGHT else 0.0)
 		_mark_materials[mark] = material
 	return _mark_materials[mark]

@@ -19,6 +19,8 @@ var _current := ""
 
 func _initialize() -> void:
 	OS.add_logger(_crashes)
+	# So nobody waits for the animations.
+	Engine.time_scale = 5.0
 	var files := Array(DirAccess.get_files_at("res://tests"))
 	files.sort()
 	for file: String in files:

@@ -42,7 +42,7 @@ The reference is **Snakebird**: small hand-made rooms where you plan every move,
 4. Traps trigger last, and hurt enemies as well as the hero.
 
 - One hit kills, for heroes and enemies alike. There is no health. The knight's front block is the only exception. (Decided)
-- Nobody visibly dies: a hero who is hit gets crosses for eyes, and the game fades behind an Undo and a Reset button in the middle of the screen. Tapping next to them, or the space bar, also resets. "Kill" and "die" in this document mean this knockout. (Decided; doing the same for enemies is proposed)
+- Nobody visibly dies: a hero who is hit gets crosses for eyes, and the game fades behind an Undo and a Reset button in the middle of the screen. Tapping next to them, or the space bar, is also an undo. "Kill" and "die" in this document mean this knockout. (Decided; doing the same for enemies is proposed)
 - Swiping into a wall does nothing and does not use a turn.
 - Everything is predictable: the same moves always give the same result.
 - Restart is instant, and undo steps back one turn at a time, including after death.
@@ -52,7 +52,7 @@ The reference is **Snakebird**: small hand-made rooms where you plan every move,
 | Action | Input |
 |---|---|
 | Move, or attack the next tile | Swipe |
-| Wait a turn | Tap the hero |
+| Wait a turn | Tap anywhere |
 | Shadow step (later) | Press its button, then tap an enemy |
 | Distract (later) | Press its button, then swipe the direction |
 | Fireball (later) | Press its button, then tap a tile |
@@ -68,7 +68,7 @@ Each level gives you one hero. Later levels add shrine tiles where you swap to a
 
 **Fixed kit:** each room decides which hero and abilities you have. Unlocking an ability opens new rooms built around it, and never changes the old ones. So old rooms can be replayed without becoming easier.
 
-**Decided:** you play through the rooms as one character whose skills only grow. A skill is never taken away or swapped. For the rogue: rooms 1 to 6 without skills, 7 to 10 with distract, 11 to 15 with distract and shadow step. Room 10 is about luring a hunter away from its post, around a pillar, and running past. Room 13 introduces crossing two spikes in a row: turn the guard next to them and shadow step onto the first one. In room 14 you have to lure the guard there first, and the finale in room 15 brings it all together. You never start a room on a square an enemy is watching.
+**Decided:** you play through the rooms as one character whose skills only grow. A skill is never taken away or swapped. For the rogue: rooms 1 to 6 without skills, 7 to 10 with distract, 11 to 15 with distract and shadow step. In room 11 the path along the bottom and up the right side is a trap: a patrol walks the first part and a hunter looks down the second. If you spend the distraction on beating the patrol, the hunter catches you on the way up. So you distract the hunter and shadow step to it. The only other way, past the patrol and luring the hunter down, takes 22 moves instead of 9. Room 10 is about luring a hunter away from its post, around a pillar, and running past. Room 13 introduces crossing two spikes in a row: turn the guard next to them and shadow step onto the first one. In room 14 you have to lure the guard there first, and the finale in room 15 brings it all together. You never start a room on a square an enemy is watching.
 
 | Hero | Basic rule | Abilities |
 |---|---|---|
@@ -81,7 +81,7 @@ Each level gives you one hero. Later levels add shrine tiles where you swap to a
 | Ability | What it does | Details (Proposed) |
 |---|---|---|
 | Shadow step | Puts the rogue right behind an enemy | Works on any enemy in the room if the tile behind it is free and has no raised spikes. Does not use a turn, so the rogue can backstab straight away. |
-| Distract | Makes every enemy look in one direction | You choose the direction. Uses a turn. **Decided:** enemies stand still and count down: "!!!", "!", "...", one turn each. Then they look back the way they did before, and a hunter has forgotten you. While the mark shows they can't knock you out, and their square is orange. If you stand where one looks back to, it strikes at once, so that square turns red one turn ahead. Stepping on the orange square doesn't catch you, but it spots you and starts chasing. On the red square of an enemy that isn't distracted, you lose at once. |
+| Distract | Makes every enemy look in one direction | You choose the direction. Uses a turn. **Decided:** enemies stand still and count down: "!!!", "!", "...", one turn each. Then they look back the way they did before, and a hunter has forgotten you. While the mark shows they can't knock you out, and their square is orange. If you stand where one looks back to, it strikes at once, so one turn ahead that square turns dashed orange with a skull. Stepping on the orange square doesn't catch you, but it spots you and starts chasing. On the red square of an enemy that isn't distracted, you lose at once. |
 | Fireball | Explodes over 3 by 3 tiles | Aimed at a tile in a clear straight line. Uses a turn. Kills everything in the blast, including the mage if too close. |
 
 **Proposed:** each room gives a fixed number of uses per ability, shown on its button. Without a limit, shadow step and fireball would solve every room.
@@ -144,6 +144,50 @@ The enemy that chases is the **hunter**:
 This lets the player lure a guard away from a door. The rogue has some form of stealth, and how an enemy reacts can depend on the hero.
 
 **Proposed:** enemies see in a straight line in the direction they face, and walls block their view. 
+
+### Placing enemies
+
+**Decided.** Every enemy has to make sense where it stands:
+
+1. **It guards something:** the exit, a corridor or crossing you have to pass, or the tile another enemy has to be beaten from. No enemies in a corner you never need to visit.
+2. **It matters:** without it the room gets shorter or has more solutions. If removing it changes nothing, move it or leave it out.
+3. **It doesn't stare at a wall.**
+4. **It doesn't walk into spikes by itself.** Luring it there is up to you.
+5. **It doesn't see you at the start.**
+
+The tests check 3, 4 and 5 for every room. Check 1 and 2 when you add or change a room.
+
+Checked on 2026-12-22, all rooms ("moves" is the shortest solution):
+
+| Room | Moves | Enemy (column, row, counted from 1 at the top left) | What it does | Without it |
+|---|---|---|---|---|
+| 1 | 10 | Guard (4, 3) | Watches the straight way up | 6 moves |
+| 2 | 13 | Guard (4, 5) | Stands in the only way through | 9 moves |
+| 3 | 17 | Patrol (4, 2) | Walks the corridor to the exit | 9 moves |
+| 5 | 14 | Hunter (4, 4) | Watches the middle row | 8 moves |
+| 6 | 14 | Hunter (3, 4) | Watches the crossing on the right | 8 moves |
+| 6 | 14 | Patrol (2, 2) | Walks the row before the exit | 14 moves: its timing leaves the shortest way alone on purpose |
+| 7 | 13 | Guard (2, 3) | Watches the crossing in the middle | Twenty shortest solutions instead of five |
+| 7 | 13 | Guard (4, 4) | Watches the way up on the right | 12 moves |
+| 8 | 19 | Patrol (2, 2) | Walks the row before the exit | 18 moves |
+| 8 | 19 | Guard (4, 4) | Watches the way up on the right | 18 moves |
+| 9 | 21 | Hunter (2, 1) | Stands before the exit and watches its corridor | 15 moves |
+| 9 | 21 | Guard (5, 4) | Watches the way up on the right | Many more solutions |
+| 9 | 21 | Hunter (4, 5) | Watches the row above the start | Many more solutions |
+| 10 | 20 | Hunter (1, 1) | Watches the whole left corridor | 12 moves |
+| 10 | 20 | Guard (4, 1) | Watches the corridor to the exit | 14 moves |
+| 11 | 9 | Hunter (5, 1) | Stands in the corner and watches the whole path up the right side | The path is free once you are past the patrol |
+| 11 | 9 | Patrol (4, 7) | Walks the bottom row, so you can't follow the path | Can also be won with distract alone, in 24 moves |
+| 12 | 8 | Guard (3, 4) | The only way across: shadow step behind it | Can't be solved |
+| 12 | 8 | Guard (1, 6) | Watches the way right | 6 moves |
+| 12 | 8 | Guard (3, 7) | Watches the way right from the start | 7 moves |
+| 13 | 6 | Guard (4, 4) | The way over the double spikes | Can't be solved |
+| 14 | 12 | Guard (5, 5) | The way over the double spikes, once lured | Can't be solved |
+| 15 | 21 | Hunter (2, 3) | A red herring, on purpose: you can lure it to the tile below the double spikes, but there it is always chasing you, so you can't shadow step to it | The same |
+| 15 | 21 | Guard (5, 6) | The way over the double spikes | Can't be solved |
+| 15 | 21 | Patrol (1, 7) | Walks the bottom row, the only way out of the start | Many more solutions |
+
+Room 4 has only spikes.
 
 **Later, for the rogue levels:** keys and guards. The exact rule is still to be settled, for example a guard who carries the key to a locked exit.
 
@@ -220,7 +264,7 @@ Proposed:
 **Decided:** the torchlit crypt (mood B in `docs/art/concept.png`): soft, rounded shapes, cool stone and warm torches. The exit is a stone arch with a black doorway that the hero walks into.
 
 - Enemies are skeletons, told apart by shape as well as colour: guard with helmet, shield and spear; patrol with feathered cap, sword and lantern; hunter with horns and an axe.
-- Floor markings differ in pattern as well as colour: red with a skull is caught, dashed orange is spotted, plain green is where shadow step lands.
+- Floor markings differ in pattern as well as colour: red with a skull is caught, dashed orange is spotted, dashed orange with a skull is caught at the end of this turn, plain green is where shadow step lands.
 - Undo is a return arrow at the top left, as in Snakebird. Reset is behind the settings cog at the top right.
 - The room is alive while you think: everyone breathes and blinks, the patrol's lantern swings, dust drifts and the torches flicker. Standing still never turns a body, because facing is part of the puzzle. Only a hunter that lost you looks around, and only with its head.
 - Small creatures live in the walls: mice peek out of crevices and hide when someone stands in front, beetles walk the walls, a spider hangs from the back wall. They never come onto the floor, so nothing there can be taken for a piece.
@@ -228,3 +272,14 @@ Proposed:
 - See-through things are drawn in a fixed order: floor markings first, then the shape of each see-through piece, then its colours, then dust. That keeps the parts of a piece from showing through each other. Dithering was tried for the rogue in stealth and looked worse.
 - Shadow step: while aiming, every enemy you can step behind has four arrows pointing in at it from the corners of its tile. Hovering one (a mouse over it, or a finger held on it) slides the arrows out and lights the square you would land on in green. Lifting the finger there takes the step. The rogue vanishes in a puff of dark smoke and grows out of a second puff behind the enemy.
 - Where the tile in front of the exit is shut and only one side is open, the exit stairs start at that side and turn a quarter to go down through the arch: three wedge-shaped steps round the corner, then straight on.
+- Cracks, moss, litter and the shades of the stones are scattered from the room's layout: every room is dressed differently, and a room looks the same each time you come back to it.
+
+## Tutorial
+
+**Decided:** rooms teach by showing, in the room where an idea first matters. A step darkens the screen except for what it is about, with one or two lines of text next to the light, and stays until the player has done it.
+
+- Room 1: a hand swipes up from the hero until the player moves. Then the guard and its red square are lit with the stealth rule at the bottom, and after a tap the exit. Each of these two waits for a tap, and that tap is no move.
+- Room 2: the tile behind the guard is lit until the first move, and keeps an arrow after that. Standing there, the hand swipes into the guard's back.
+- Room 3: the hand taps, and nothing but waiting a turn is accepted until the player has waited once. This is the only place where a move is refused.
+- Rooms 7 and 11 open with a "New ability" screen for distract and shadow step. The ability's button is only lit at a moment when the shortest way out starts with it: used earlier it is wasted and the room can no longer be won.
+- The tutorial plays every time one of these rooms is loaded. Undo and reset do not bring a finished step back.
