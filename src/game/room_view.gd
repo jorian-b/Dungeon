@@ -18,7 +18,7 @@ const SPIKE_HEIGHTS := {
 }
 const MARKER := preload("res://src/art/marker.gdshader")
 
-enum Mark {CAUGHT, SEEN, LANDING}
+enum Mark {CAUGHT, WARNING, SEEN, LANDING}
 
 static var _mark_materials: Dictionary[Mark, ShaderMaterial] = {}
 
@@ -179,12 +179,6 @@ func _stop_entering() -> void:
 	_hero.face(Vector2i.DOWN)
 	_hero.stop_emerging()
 	_hero.land(create_tween().set_parallel(), 0.0)
-
-
-func hero_screen_position() -> Vector2:
-	if is_entering():
-		return _camera.unproject_position(_entry_end + Vector3(0, 0.4, 0))
-	return _camera.unproject_position(_hero.position + Vector3(0, 0.4, 0))
 
 
 func enemy_screen_position(id: int) -> Vector2:
@@ -435,8 +429,8 @@ static func _marks(state: RoomState) -> Dictionary[Vector3i, bool]:
 			else:
 				tiles.get_or_add(tile, Mark.SEEN)
 		var danger: Variant = Rules.next_danger(state, enemy)
-		if danger != null:
-			tiles[danger] = Mark.CAUGHT
+		if danger != null and tiles.get(danger) != Mark.CAUGHT:
+			tiles[danger] = Mark.WARNING
 	for tile in tiles:
 		marks[Vector3i(tile.x, tile.y, tiles[tile])] = true
 	return marks
@@ -454,6 +448,7 @@ func _make_marker(tile: Vector2i, mark: Mark, height: float) -> MeshInstance3D:
 
 
 ## Red with a cross: you get caught here. Dashed orange: you get seen here.
+## Dashed orange with a skull: an enemy looks back here at the end of the turn, and catches you.
 static func _mark_material(mark: Mark) -> ShaderMaterial:
 	if not _mark_materials.has(mark):
 		var material := ShaderMaterial.new()
@@ -462,13 +457,14 @@ static func _mark_material(mark: Mark) -> ShaderMaterial:
 		material.render_priority = MeshKit.DRAWN_FIRST
 		var colors: Array = {
 			Mark.CAUGHT: [Color("e8433f", 0.7), Color("ffd3c6")],
+			Mark.WARNING: [Color("f0a13a", 0.35), Color("ffd08a")],
 			Mark.SEEN: [Color("f0a13a", 0.35), Color("ffd08a")],
 			Mark.LANDING: [Color("48d19a", 0.6), Color("c4ffe4")],
 		}[mark]
 		material.set_shader_parameter("fill", colors[0])
 		material.set_shader_parameter("edge", colors[1])
-		material.set_shader_parameter("skull", mark == Mark.CAUGHT)
-		material.set_shader_parameter("dashed", mark == Mark.SEEN)
+		material.set_shader_parameter("skull", mark in [Mark.CAUGHT, Mark.WARNING])
+		material.set_shader_parameter("dashed", mark in [Mark.SEEN, Mark.WARNING])
 		material.set_shader_parameter("throb", 0.12 if mark == Mark.CAUGHT else 0.0)
 		_mark_materials[mark] = material
 	return _mark_materials[mark]
