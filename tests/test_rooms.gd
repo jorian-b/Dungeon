@@ -69,6 +69,10 @@ func test_room_06_everything(t) -> void:
 	t.check(count(room, HUNTER) == 1 and room.enemies.size() == 2, "a hunter and one other enemy")
 	t.check(room.spikes.size() >= 1, "spikes")
 	check_length(t, room, 10, 22)
+	for enemy in room.enemies:
+		var easier := room.copy()
+		easier.enemies = easier.enemies.filter(func(e: EnemyState) -> bool: return e.id != enemy.id)
+		t.check(Solver.solve(easier).size() < Solver.solve(room).size(), "enemy %d is in the way" % enemy.id)
 	check_danger_matters(t, room)
 	t.check(Solver.can_get_stuck(room), "a bad plan can doom you")
 
@@ -102,6 +106,18 @@ func test_nobody_sees_you_at_the_start(t) -> void:
 		var room := load_room(t, number)
 		for enemy in room.enemies:
 			t.check(not room.hero in Rules.watched_tiles(room, enemy), "room %d: seen from %s" % [number, enemy.pos])
+
+
+## Patrols repeat themselves well within this many turns.
+func test_no_enemy_dies_by_itself(t) -> void:
+	for number in range(1, 16):
+		var room := load_room(t, number)
+		var enemies := room.enemies.size()
+		for i in 48:
+			room = Rules.step(room, Rules.WAIT)
+			if room == null:
+				break
+		t.check(room != null and room.enemies.size() == enemies, "room %d, while you wait at the start" % number)
 
 
 ## Skills only ever grow: none, then distract, then distract and shadow step.
