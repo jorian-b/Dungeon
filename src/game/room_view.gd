@@ -110,7 +110,7 @@ func _build_tiles(state: RoomState) -> void:
 			var pos := Vector2i(x, y)
 			var at := _to_world(pos)
 			if state.walls.has(pos):
-				_add_box(Vector3(0.96, 0.7, 0.96), WALL_COLOR, at + Vector3(0, 0.25, 0))
+				_add_box(Vector3(0.96, 0.45, 0.96), WALL_COLOR, at + Vector3(0, 0.125, 0))
 				continue
 			var color := EXIT_COLOR if pos == state.exit else FLOOR_COLORS[(x + y) % 2]
 			_add_box(Vector3(0.96, 0.2, 0.96), color, at + Vector3(0, -0.1, 0))
