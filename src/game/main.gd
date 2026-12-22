@@ -61,6 +61,8 @@ var _tutorial: Tutorial
 @onready var cues: TutorialCues = %Cues
 ## Shows the ability a room hands out, before that room starts.
 @onready var learned: Control = %Learned
+## Chooses the character, when the game starts and from the settings.
+@onready var heroes: HeroPicker = %Heroes
 @onready var _screen: MarginContainer = %Screen
 
 
@@ -69,7 +71,8 @@ func _ready() -> void:
 	settings_button.pressed.connect(menu.show)
 	%CloseMenu.pressed.connect(menu.hide)
 	retry_button.pressed.connect(retry)
-	hero_button.pressed.connect(switch_hero)
+	hero_button.pressed.connect(_open_heroes)
+	heroes.picked.connect(choose_hero)
 	big_undo_button.pressed.connect(undo)
 	big_retry_button.pressed.connect(retry)
 	fallen.gui_input.connect(_tap_outside)
@@ -85,6 +88,7 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_avoid_cutout)
 	_avoid_cutout()
 	load_room(1)
+	_open_heroes()
 
 
 func _process(_delta: float) -> void:
@@ -135,12 +139,17 @@ func load_room(number: int) -> void:
 	for i in room_buttons.size():
 		room_buttons[i].set_pressed_no_signal(i == number - 1)
 	_title.text = "Room %d" % number
+	_begin(room)
+
+
+## Starts the room with everything around it: its lesson and the walk down the stairs.
+func _begin(room: RoomState) -> void:
 	start_room(room)
 	# The lessons are about the rogue.
-	if Tutorial.teaches(number) and _stride == 1:
-		_tutorial = Tutorial.new(number)
+	if Tutorial.teaches(_room_number) and _stride == 1:
+		_tutorial = Tutorial.new(_room_number)
 		_show_cue()
-	_show_learned(number)
+	_show_learned(_room_number)
 	view.enter(room)
 
 
@@ -296,12 +305,18 @@ func retry() -> void:
 		_refresh()
 
 
-## Starts the room again with the other character. A test: he looks like the rogue for now.
-func switch_hero() -> void:
-	_stride = 3 - _stride
-	hero_button.text = "Hero: moves %d tile%s" % [_stride, "s" if _stride > 1 else ""]
+func _open_heroes() -> void:
+	menu.hide()
+	heroes.open(_stride)
+
+
+## Starts the room again, unless you are halfway and kept the same character.
+func choose_hero(stride: int) -> void:
+	if session == null or (stride == _stride and session.state.turn > 0):
+		return
+	_stride = stride
 	session.restart()
-	start_room(session.state.copy())
+	_begin(session.state.copy())
 
 
 func _refresh(undone := false) -> void:
@@ -310,6 +325,7 @@ func _refresh(undone := false) -> void:
 	menu.hide()
 	fallen.hide()
 	learned.hide()
+	heroes.hide()
 	play_again_button.hide()
 	_show_message("")
 	undo_button.disabled = false
@@ -351,7 +367,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		# A mouse hovers. A finger does too, for as long as it is down.
 		_hover(event.position)
 	elif event is InputEventKey and event.pressed and not event.echo and not menu.visible:
-		if learned.visible:
+		if heroes.visible:
+			if event.keycode in [KEY_SPACE, KEY_ENTER]:
+				heroes.pick()
+		elif learned.visible:
 			if event.keycode in [KEY_SPACE, KEY_ENTER]:
 				learned.hide()
 		elif fallen.visible and event.keycode == KEY_SPACE:
@@ -427,5 +446,6 @@ func _avoid_cutout() -> void:
 		var scale_y := get_viewport().get_visible_rect().size.y / window.y
 		top = safe.position.y * scale_y
 		bottom = maxf(0.0, window.y - safe.end.y) * scale_y
-	_screen.add_theme_constant_override("margin_top", int(top) + 50)
-	_screen.add_theme_constant_override("margin_bottom", int(bottom) + 60)
+	for screen: MarginContainer in [_screen, %HeroScreen]:
+		screen.add_theme_constant_override("margin_top", int(top) + 50)
+		screen.add_theme_constant_override("margin_bottom", int(bottom) + 60)

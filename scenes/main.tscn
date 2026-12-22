@@ -1,4 +1,4 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="Script" path="res://src/game/main.gd" id="1"]
 [ext_resource type="Script" path="res://src/game/room_view.gd" id="2"]
@@ -7,6 +7,7 @@
 [ext_resource type="Texture2D" path="res://src/art/icons/shadow_step.svg" id="5"]
 [ext_resource type="Script" path="res://src/game/tutorial_cues.gd" id="6"]
 [ext_resource type="Texture2D" path="res://src/art/icons/distract.svg" id="7"]
+[ext_resource type="Script" path="res://src/game/hero_picker.gd" id="8"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
@@ -349,7 +350,7 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(560, 140)
 layout_mode = 2
 focus_mode = 0
-text = "Hero: moves 1 tile"
+text = "Character"
 
 [node name="RoomsHeading" type="Label" parent="UI/Menu/Center/Panel/Options"]
 layout_mode = 2
@@ -369,3 +370,100 @@ custom_minimum_size = Vector2(560, 140)
 layout_mode = 2
 focus_mode = 0
 text = "Close"
+
+[node name="Heroes" type="ColorRect" parent="UI"]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme = SubResource("theme")
+color = Color(0.1, 0.095, 0.18, 1)
+script = ExtResource("8")
+
+[node name="HeroScreen" type="MarginContainer" parent="UI/Heroes"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_constants/margin_left = 50
+theme_override_constants/margin_right = 50
+
+[node name="Rows" type="VBoxContainer" parent="UI/Heroes/HeroScreen"]
+layout_mode = 2
+theme_override_constants/separation = 50
+
+[node name="Heading" type="Label" parent="UI/Heroes/HeroScreen/Rows"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 64
+text = "Choose your character"
+horizontal_alignment = 1
+
+[node name="Columns" type="HBoxContainer" parent="UI/Heroes/HeroScreen/Rows"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 50
+
+[node name="HeroSquares" type="GridContainer" parent="UI/Heroes/HeroScreen/Rows/Columns"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 0
+theme_override_constants/h_separation = 24
+theme_override_constants/v_separation = 24
+columns = 2
+
+[node name="Info" type="VBoxContainer" parent="UI/Heroes/HeroScreen/Rows/Columns"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 14
+
+[node name="HeroPortrait" type="TextureRect" parent="UI/Heroes/HeroScreen/Rows/Columns/Info"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 260)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="HeroName" type="Label" parent="UI/Heroes/HeroScreen/Rows/Columns/Info"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 68
+
+[node name="HeroText" type="Label" parent="UI/Heroes/HeroScreen/Rows/Columns/Info"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 38
+autowrap_mode = 3
+
+[node name="StealthHeading" type="Label" parent="UI/Heroes/HeroScreen/Rows/Columns/Info"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.776, 0.24, 1)
+theme_override_font_sizes/font_size = 48
+text = "Stealth"
+
+[node name="StealthText" type="Label" parent="UI/Heroes/HeroScreen/Rows/Columns/Info"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 38
+text = "You are in stealth while no enemy sees you or chases you. Abilities only work in stealth."
+autowrap_mode = 3
+
+[node name="AbilitiesHeading" type="Label" parent="UI/Heroes/HeroScreen/Rows/Columns/Info"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.776, 0.24, 1)
+theme_override_font_sizes/font_size = 48
+text = "Learns on the way"
+
+[node name="HeroAbilities" type="VBoxContainer" parent="UI/Heroes/HeroScreen/Rows/Columns/Info"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="PlayHero" type="Button" parent="UI/Heroes/HeroScreen/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(560, 150)
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 0
+theme_override_font_sizes/font_size = 60
+text = "Play"
