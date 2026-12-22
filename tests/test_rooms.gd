@@ -88,43 +88,68 @@ func check_danger_matters(t, room: RoomState) -> void:
 	t.check(Solver.solve(room).size() > Solver.solve(harmless).size(), "danger makes it longer")
 
 
-func test_room_07_shadow_step(t) -> void:
-	check_ability_room(t, 7, 1, 0)
+## Skills only ever grow: none, then distract, then distract and shadow step.
+func test_skills_are_never_taken_away(t) -> void:
+	for number in range(1, 13):
+		var room := load_room(t, number)
+		t.check(room.distracts == (1 if number >= 7 else 0), "distract in room %d" % number)
+		t.check(room.shadow_steps == (1 if number >= 10 else 0), "shadow step in room %d" % number)
 
 
-func test_room_08_distract(t) -> void:
-	check_ability_room(t, 8, 0, 1)
+func test_room_07_distract(t) -> void:
+	check_ability_room(t, 7)
 
 
-func test_room_09_shadow_step_past_hunter(t) -> void:
-	check_ability_room(t, 9, 1, 0)
+func test_room_08_distract_patrol(t) -> void:
+	check_ability_room(t, 8)
+	check_doomed(t, 8)
 
 
-func test_room_10_distract_patrol(t) -> void:
-	check_ability_room(t, 10, 0, 1)
+func test_room_09_distract_hunters(t) -> void:
+	check_ability_room(t, 9)
+	check_doomed(t, 9)
 
 
-func test_room_11_both(t) -> void:
-	check_ability_room(t, 11, 1, 1)
+func test_room_10_both(t) -> void:
+	check_ability_room(t, 10)
+	check_doomed(t, 10)
+
+
+func test_room_11_turn_the_corner(t) -> void:
+	check_ability_room(t, 11)
+	check_doomed(t, 11)
+	var room := load_room(t, 11)
+	for action in Solver.solve(room):
+		if action.kind == HeroAction.Kind.SHADOW_STEP:
+			t.check(room.enemies.any(func(e: EnemyState) -> bool: return e.mode == EnemyState.Mode.LOST),
+				"shadow step while a hunter has just lost you")
+		room = Rules.perform(room, action)
 
 
 func test_room_12_finale(t) -> void:
-	check_ability_room(t, 12, 1, 1)
+	check_ability_room(t, 12, 20, 26)
+	check_doomed(t, 12)
+	var uses: Array[int] = []
+	var solution := Solver.solve(load_room(t, 12))
+	for i in solution.size():
+		if solution[i].kind != HeroAction.Kind.MOVE:
+			uses.append(i)
+	t.check(uses.size() == 2 and uses[0] >= 5 and uses[1] - uses[0] >= 5, "skills at different moments")
+
+
+func check_doomed(t, number: int) -> void:
+	t.check(Solver.can_get_stuck(load_room(t, number)), "a bad plan can doom you")
 
 
 ## The room can be solved, but not if any one of its abilities is taken away.
-func check_ability_room(t, number: int, shadow_steps: int, distracts: int) -> void:
+func check_ability_room(t, number: int, least := 8, most := 20) -> void:
 	var room := load_room(t, number)
-	t.check(room.shadow_steps == shadow_steps and room.distracts == distracts, "the right kit")
-	check_length(t, room, 8, 20)
-	if shadow_steps > 0:
+	check_length(t, room, least, most)
+	if room.shadow_steps > 0:
 		var without := room.copy()
 		without.shadow_steps = 0
 		t.check(Solver.solve(without).is_empty(), "needs shadow step")
-	if distracts > 0:
+	if room.distracts > 0:
 		var without := room.copy()
 		without.distracts = 0
 		t.check(Solver.solve(without).is_empty(), "needs distract")
-	# Rooms 7 and 8 only introduce an ability.
-	if number >= 9:
-		t.check(Solver.can_get_stuck(room), "a bad plan can doom you")
