@@ -4,6 +4,8 @@ extends Node3D
 
 const STEP_TIME := 0.12
 const LEAVE_TIME := 0.55
+## How long an enemy takes to strike and stand up straight again.
+const STRIKE_TIME := 0.42
 ## How much faster the rest of a move plays when the next one is already waiting.
 const HURRY := 2.5
 const ENTER_TIME := 0.5
@@ -135,9 +137,13 @@ func animate_to(state: RoomState) -> void:
 		_tween.tween_property(piece, "position", _to_world(enemy.pos), STEP_TIME).set_delay(STEP_TIME)
 		piece.turn(enemy.facing, _tween, STEP_TIME)
 		_tween.tween_callback(piece.set_mark.bind(enemy, state.distracted)).set_delay(STEP_TIME * 2)
+	# It may fall on spikes in the same turn that it strikes, so it is not always in the new state.
+	var striker: PieceView = _enemies.get(state.caught_by)
 	for id: int in _enemies.keys():
 		if not left.has(id):
-			_beat_enemy(_enemies[id], state.beaten[id], state.hero)
+			if id == state.caught_by:
+				_enemies[id].turn(state.hero - state.beaten[id], _tween, STEP_TIME)
+			_beat_enemy(_enemies[id], state.beaten[id], state.hero, STRIKE_TIME if id == state.caught_by else 0.0)
 			_enemies.erase(id)
 	for spike in _spikes:
 		var height: float = SPIKE_HEIGHTS[state.spike_phase()]
@@ -150,7 +156,7 @@ func animate_to(state: RoomState) -> void:
 			_hero.set_faded(_is_hidden(state), _tween)
 		RoomState.Status.DEAD:
 			_hero.set_faded(false, _tween)
-			_fall(state)
+			_fall(state, striker)
 		RoomState.Status.WON:
 			_leave(_to_world(state.hero))
 	_tween.chain().tween_callback(func() -> void: busy = false)
@@ -372,14 +378,17 @@ func _is_hidden(state: RoomState) -> bool:
 			return state.hero in Rules.watched_tiles(state, enemy)))
 
 
-func _fall(state: RoomState) -> void:
+func _fall(state: RoomState, striker: PieceView) -> void:
 	var impact := STEP_TIME
-	if state.caught_by >= 0:
+	if striker != null:
+		# A patrol that turned around to strike needs time to finish turning.
+		impact = striker.strike(STEP_TIME * 1.6)
+		var from: Vector2i = state.beaten.get(state.caught_by, Vector2i.ZERO)
 		for enemy in state.enemies:
 			if enemy.id == state.caught_by:
-				# A patrol that turned around to strike needs time to finish turning.
-				impact = _enemies[enemy.id].strike(STEP_TIME * 1.6)
-				_fly_back.call_deferred(_hero, Vector3(enemy.facing.x, 0, enemy.facing.y) * 0.2, impact - 0.02)
+				from = enemy.pos
+		var away := state.hero - from
+		_fly_back.call_deferred(_hero, Vector3(away.x, 0, away.y) * 0.2, impact - 0.02)
 	else:
 		_hero.impale(impact)
 	_burst(_to_world(state.hero), impact)
@@ -425,16 +434,17 @@ func _shake(delay: float, strength := 1.0) -> void:
 		_tween.tween_property(_camera, "h_offset", side, 0.04).set_delay(delay + i * 0.04)
 
 
-## A backstabbed enemy is thrown forward. One on spikes walks onto them first.
-func _beat_enemy(piece: PieceView, tile: Vector2i, hero: Vector2i) -> void:
+## A backstabbed enemy is thrown forward. One on spikes walks onto them first, and finishes what
+## it is doing for `extra` seconds before it falls.
+func _beat_enemy(piece: PieceView, tile: Vector2i, hero: Vector2i, extra := 0.0) -> void:
 	if tile == hero:
 		piece.fly_back(piece.basis.z * 0.45, STEP_TIME / 2)
 		_burst(_to_world(tile), STEP_TIME / 2)
 		_vanish(piece, STEP_TIME / 2 + 0.5)
 		return
 	_tween.tween_property(piece, "position", _to_world(tile), STEP_TIME).set_delay(STEP_TIME)
-	piece.impale(STEP_TIME * 1.6)
-	_vanish(piece, STEP_TIME * 1.6 + 0.6)
+	piece.impale(STEP_TIME * 1.6 + extra)
+	_vanish(piece, STEP_TIME * 1.6 + extra + 0.6)
 
 
 func _vanish(piece: PieceView, delay: float) -> void:
