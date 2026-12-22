@@ -145,6 +145,49 @@ This lets the player lure a guard away from a door. The rogue has some form of s
 
 **Proposed:** enemies see in a straight line in the direction they face, and walls block their view. 
 
+### Placing enemies
+
+**Decided.** Every enemy has to make sense where it stands:
+
+1. **It guards something:** the exit, a corridor or crossing you have to pass, or the tile another enemy has to be beaten from. No enemies in a corner you never need to visit.
+2. **It matters:** without it the room gets shorter or has more solutions. If removing it changes nothing, move it or leave it out.
+3. **It doesn't stare at a wall.**
+4. **It doesn't walk into spikes by itself.** Luring it there is up to you.
+5. **It doesn't see you at the start.**
+
+The tests check 3, 4 and 5 for every room. Check 1 and 2 when you add or change a room.
+
+Checked on 2026-12-22, all rooms ("moves" is the shortest solution):
+
+| Room | Moves | Enemy (column, row, counted from 1 at the top left) | What it does | Without it |
+|---|---|---|---|---|
+| 1 | 10 | Guard (4, 3) | Watches the straight way up | 6 moves |
+| 2 | 13 | Guard (4, 5) | Stands in the only way through | 9 moves |
+| 3 | 17 | Patrol (4, 2) | Walks the corridor to the exit | 9 moves |
+| 5 | 14 | Hunter (4, 4) | Watches the middle row | 8 moves |
+| 6 | 14 | Hunter (3, 4) | Watches the crossing on the right | 8 moves |
+| 6 | 14 | Patrol (2, 2) | Walks the row before the exit | 14 moves: its timing leaves the shortest way alone on purpose |
+| 7 | 13 | Guard (2, 3) | Watches the crossing in the middle | Twenty shortest solutions instead of five |
+| 7 | 13 | Guard (4, 4) | Watches the way up on the right | 12 moves |
+| 8 | 19 | Patrol (2, 2) | Walks the row before the exit | 18 moves |
+| 8 | 19 | Guard (4, 4) | Watches the way up on the right | 18 moves |
+| 9 | 21 | Hunter (2, 1) | Stands before the exit and watches its corridor | 15 moves |
+| 9 | 21 | Guard (5, 4) | Watches the way up on the right | Many more solutions |
+| 9 | 21 | Hunter (4, 5) | Watches the row above the start | Many more solutions |
+| 10 | 20 | Hunter (1, 1) | Watches the whole left corridor | 12 moves |
+| 10 | 20 | Guard (4, 1) | Watches the corridor to the exit | 14 moves |
+| 11 | 10 | Hunter (3, 5) | The only way across: shadow step behind it | Can't be solved |
+| 12 | 8 | Guard (3, 4) | The only way across: shadow step behind it | Can't be solved |
+| 12 | 8 | Guard (1, 6) | Watches the way right | 6 moves |
+| 12 | 8 | Guard (3, 7) | Watches the way right from the start | 7 moves |
+| 13 | 6 | Guard (4, 4) | The way over the double spikes | Can't be solved |
+| 14 | 12 | Guard (5, 5) | The way over the double spikes, once lured | Can't be solved |
+| 15 | 21 | Hunter (3, 6) | Watches the column in the middle | The same: a decoy that chases you, on purpose |
+| 15 | 21 | Guard (5, 6) | The way over the double spikes | Can't be solved |
+| 15 | 21 | Patrol (1, 7) | Walks the bottom row, the only way out of the start | Many more solutions |
+
+Room 4 has only spikes.
+
 **Later, for the rogue levels:** keys and guards. The exact rule is still to be settled, for example a guard who carries the key to a locked exit.
 
 **Later:** an enemy that charges in a straight line, levers and pushable blocks.
