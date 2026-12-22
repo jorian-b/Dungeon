@@ -8,6 +8,8 @@ config/quit_on_go_back=false
 run/main_scene="res://scenes/main.tscn"
 config/icon="res://icon.svg"
 config/features=PackedStringArray("4.8", "GL Compatibility")
+boot_splash/show_image=false
+boot_splash/bg_color=Color(0.1, 0.095, 0.18, 1)
 
 [display]
 

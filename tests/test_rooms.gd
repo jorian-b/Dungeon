@@ -66,7 +66,9 @@ func test_every_room_can_be_solved(t) -> void:
 
 func test_room_02_needs_the_backstab(t) -> void:
 	var room := load_room(2)
+	# The square it watches is as good as a wall while it stands there.
 	room.walls[room.enemies[0].pos] = true
+	room.walls[room.enemies[0].pos + room.enemies[0].facing] = true
 	room.enemies.clear()
 	t.check(Solver.solve(room).is_empty(), "no way around the guard")
 
