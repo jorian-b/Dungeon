@@ -6,6 +6,7 @@ uniform vec4 fill : source_color;
 uniform vec4 edge : source_color;
 uniform bool dashed;
 uniform bool crossed;
+instance uniform float strength = 1.0;
 
 float cover(float distance_to_shape) {
 	float blur = max(fwidth(distance_to_shape), 0.0001);
@@ -28,5 +29,5 @@ void fragment() {
 	}
 	vec4 color = mix(fill, edge, line);
 	ALBEDO = color.rgb;
-	ALPHA = color.a * cover(outside);
+	ALPHA = color.a * cover(outside) * strength;
 }

@@ -260,3 +260,38 @@ func press_key(t, key: Key) -> void:
 	event.keycode = key
 	event.pressed = true
 	t.root.push_input(event, true)
+
+
+func test_markings_stay_while_nothing_changes(t) -> void:
+	var game := await open_with_kit(t, "S....\n...LE")
+	var marker: Node = game.view._watched.get_child(0)
+	game.act(Vector2i.RIGHT)
+	while game.view.busy:
+		t.check(is_instance_valid(marker) and marker.get_parent() == game.view._watched, "never taken away")
+		await t.process_frame
+	t.check(game.view._watched.get_children() == [marker], "same marking afterwards")
+	game.free()
+
+
+func test_markings_follow_a_moving_enemy(t) -> void:
+	var game := await open_with_kit(t, "r....\nS...E")
+	var before: Vector3 = game.view._watched.get_child(0).position
+	await game.act(Rules.WAIT)
+	await t.process_frame
+	t.check(game.view._watched.get_child_count() == 1, "only the new one is left")
+	t.check(game.view._watched.get_child(0).position.x > before.x, "one tile further")
+	game.free()
+
+
+func test_room_picker(t) -> void:
+	var game := await open(t)
+	tap(t, center_of(game.settings_button))
+	await t.process_frame
+	t.check(game.room_buttons.size() == 12, "a button for every room")
+	t.check(game.room_buttons[0].button_pressed, "room 1 is marked as the current one")
+	tap(t, center_of(game.room_buttons[8]))
+	await t.process_frame
+	t.check(game._title.text == "Room 9", "opens room 9")
+	t.check(not game.menu.visible, "menu is closed")
+	t.check(game.room_buttons[8].button_pressed and not game.room_buttons[0].button_pressed, "room 9 is marked")
+	game.free()

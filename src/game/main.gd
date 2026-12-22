@@ -2,6 +2,7 @@ extends Node3D
 ## Turns input into actions and moves from room to room.
 
 const ROOM_COUNT := 12
+const CHOSEN := preload("res://scenes/chosen_button.tres")
 const TAP_RADIUS := 110.0
 const KEYS := {
 	KEY_UP: Vector2i.UP, KEY_RIGHT: Vector2i.RIGHT, KEY_DOWN: Vector2i.DOWN,
@@ -9,6 +10,7 @@ const KEYS := {
 }
 
 var session: RoomSession
+var room_buttons: Array[Button] = []
 var _room_number := 1
 var _pressing := false
 var _press_start: Vector2
@@ -39,9 +41,26 @@ func _ready() -> void:
 	shadow_button.pressed.connect(toggle_aim.bind(HeroAction.Kind.SHADOW_STEP))
 	distract_button.pressed.connect(toggle_aim.bind(HeroAction.Kind.DISTRACT))
 	play_again_button.pressed.connect(load_room.bind(1))
+	_add_room_buttons()
 	get_viewport().size_changed.connect(_avoid_cutout)
 	_avoid_cutout()
 	load_room(1)
+
+
+func _add_room_buttons() -> void:
+	var group := ButtonGroup.new()
+	for number in range(1, ROOM_COUNT + 1):
+		var button := Button.new()
+		button.text = str(number)
+		button.custom_minimum_size = Vector2(150, 130)
+		button.focus_mode = Control.FOCUS_NONE
+		button.toggle_mode = true
+		button.add_theme_stylebox_override("pressed", CHOSEN)
+		button.add_theme_stylebox_override("hover_pressed", CHOSEN)
+		button.button_group = group
+		button.pressed.connect(load_room.bind(number))
+		%Rooms.add_child(button)
+		room_buttons.append(button)
 
 
 func load_room(number: int) -> void:
@@ -52,6 +71,7 @@ func load_room(number: int) -> void:
 		_show_message("Room %d is broken" % number)
 		return
 	_room_number = number
+	room_buttons[number - 1].set_pressed_no_signal(true)
 	_title.text = "Room %d" % number
 	start_room(room)
 

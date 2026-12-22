@@ -19,6 +19,7 @@ var _hero: PieceView
 var _enemies: Dictionary[int, PieceView] = {}
 var _spikes: Array[Node3D] = []
 var _watched: Node3D
+var _markers: Dictionary[Vector3i, MeshInstance3D] = {}
 var _landings: Node3D
 var _pieces := Node3D.new()
 var _dungeon: Node3D
@@ -45,6 +46,7 @@ func show_room(state: RoomState) -> void:
 	for child in _pieces.get_children():
 		child.free()
 	_enemies.clear()
+	_markers.clear()
 	_spikes.clear()
 	_build_dungeon(state)
 	_watched = Node3D.new()
@@ -61,7 +63,7 @@ func show_room(state: RoomState) -> void:
 		piece.set_mark(enemy, state.distracted > 0)
 		_pieces.add_child(piece)
 		_enemies[enemy.id] = piece
-	_show_watched(state)
+	_show_watched(state, false)
 	_hero.faded = _slipped_away(state)
 	if state.status == RoomState.Status.DEAD:
 		_hero.knock_out()
@@ -71,8 +73,8 @@ func show_room(state: RoomState) -> void:
 ## The hero moves first, then the enemies and spikes, the same order as the rules.
 func animate_to(state: RoomState) -> void:
 	busy = true
-	_clear_watched()
 	_tween = create_tween().set_parallel()
+	_show_watched(state, true)
 	var target := _to_world(state.hero)
 	if state.shadow_steps < _shadow_steps:
 		_vanish_and_appear(target, state)
@@ -129,7 +131,6 @@ func _vanish_and_appear(target: Vector3, state: RoomState) -> void:
 func _finish(state: RoomState) -> void:
 	if state.status == RoomState.Status.DEAD:
 		_hero.knock_out()
-	_show_watched(state)
 	_hero.faded = _slipped_away(state)
 	busy = false
 
@@ -181,19 +182,51 @@ func _leave(door: Vector3) -> void:
 	_tween.chain().tween_callback(_hero.hide)
 
 
-func _show_watched(state: RoomState) -> void:
-	_clear_watched()
+## Markings that stay the same are left alone. The others fade in or out as the enemies move.
+func _show_watched(state: RoomState, fade: bool) -> void:
+	var marks := _marks(state)
+	for key: Vector3i in _markers.keys():
+		if marks.has(key):
+			continue
+		var marker := _markers[key]
+		_markers.erase(key)
+		if fade:
+			_fade(marker, 1.0, 0.0)
+			_tween.tween_callback(marker.free).set_delay(STEP_TIME * 2)
+		else:
+			marker.free()
+	for key: Vector3i in marks:
+		if _markers.has(key):
+			continue
+		var marker := _make_marker(Vector2i(key.x, key.y), key.z as Mark, 0.03)
+		_watched.add_child(marker)
+		_markers[key] = marker
+		if fade:
+			_fade(marker, 0.0, 1.0)
+
+
+func _fade(marker: MeshInstance3D, from: float, to: float) -> void:
+	var set_strength := func(strength: float) -> void:
+		marker.set_instance_shader_parameter("strength", strength)
+	set_strength.call(from)
+	_tween.tween_method(set_strength, from, to, STEP_TIME).set_delay(STEP_TIME)
+
+
+## Which markings to show, as a set of tile x, tile y and Mark.
+static func _marks(state: RoomState) -> Dictionary[Vector3i, bool]:
+	var tiles: Dictionary[Vector2i, Mark] = {}
+	var marks: Dictionary[Vector3i, bool] = {}
 	if state.status != RoomState.Status.PLAYING:
-		return
-	var tiles := {}
+		return marks
 	for enemy in state.enemies:
 		for tile in Rules.watched_tiles(state, enemy):
 			if tile == enemy.pos + enemy.facing and state.distracted == 0:
 				tiles[tile] = Mark.CAUGHT
 			else:
 				tiles.get_or_add(tile, Mark.SEEN)
-	for tile: Vector2i in tiles:
-		_watched.add_child(_make_marker(tile, tiles[tile], 0.03))
+	for tile in tiles:
+		marks[Vector3i(tile.x, tile.y, tiles[tile])] = true
+	return marks
 
 
 func _make_marker(tile: Vector2i, mark: Mark, height: float) -> MeshInstance3D:
@@ -223,11 +256,6 @@ static func _mark_material(mark: Mark) -> ShaderMaterial:
 		material.set_shader_parameter("dashed", mark == Mark.SEEN)
 		_mark_materials[mark] = material
 	return _mark_materials[mark]
-
-
-func _clear_watched() -> void:
-	for child in _watched.get_children():
-		child.free()
 
 
 func _to_world(pos: Vector2i) -> Vector3:
