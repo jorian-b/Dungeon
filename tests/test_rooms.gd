@@ -31,6 +31,22 @@ func test_solver(t) -> void:
 	t.check(not Solver.can_get_stuck(RoomParser.parse("S.E")), "always a way out")
 
 
+## If this fails after changing a room, a character or a rule, run tools/count_turns.gd.
+func test_the_fewest_turns_are_up_to_date(t) -> void:
+	for number in LENGTHS:
+		for id in Heroes.ALL:
+			var room := load_room(number)
+			var kit := [room.shadow_steps, room.distracts]
+			Heroes.enter(room, id)
+			Heroes.equip(room, id)
+			var fewest: int = BestTurns.TURNS.get(BestTurns.fingerprint(room), -2)
+			t.check(fewest != -2, "room %d with %s is worked out" % [number, id])
+			if room.stride == 1 and kit == [room.shadow_steps, room.distracts]:
+				# A shadow step is an action, but not a turn.
+				var actions := solution(number).size()
+				t.check(fewest in range(actions - room.shadow_steps, actions + 1), "room %d: %d turns" % [number, fewest])
+
+
 ## See "Placing enemies" in docs/design.md.
 func test_every_room_follows_the_rules(t) -> void:
 	for number in LENGTHS:

@@ -120,10 +120,23 @@ icon = ExtResource("3")
 icon_alignment = 1
 expand_icon = true
 
-[node name="Title" type="Label" parent="UI/Screen/Rows/Top"]
-unique_name_in_owner = true
+[node name="Titles" type="VBoxContainer" parent="UI/Screen/Rows/Top"]
 layout_mode = 2
 size_flags_horizontal = 3
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_constants/separation = -4
+
+[node name="Title" type="Label" parent="UI/Screen/Rows/Top/Titles"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+
+[node name="TurnCounter" type="Label" parent="UI/Screen/Rows/Top/Titles"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.74, 0.95, 1)
+theme_override_font_sizes/font_size = 38
 horizontal_alignment = 1
 
 [node name="Settings" type="Button" parent="UI/Screen/Rows/Top"]

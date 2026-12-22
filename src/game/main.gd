@@ -26,6 +26,7 @@ var _facings: Array[Vector2i] = []
 var room_buttons: Array[Button] = []
 ## Whether choosing a character leaves you in the room you are in.
 var _keep_room := false
+var _fewest_turns := "?"
 ## The abilities that still have to be explained before the room starts.
 var _cards: Array[String] = []
 var _room_number := 1
@@ -62,6 +63,8 @@ var _tutorial: Tutorial
 @onready var _abilities: Control = %Abilities
 @onready var _title: Label = %Title
 @onready var _message: Label = %Message
+## For whoever makes the game: the turns used, and the fewest this character needs here.
+@onready var turn_counter: Label = %TurnCounter
 @onready var cues: TutorialCues = %Cues
 ## Shows the ability a room hands out, before that room starts.
 @onready var learned: Control = %Learned
@@ -90,6 +93,7 @@ func _ready() -> void:
 		HeroAction.Kind.SHADOW_STEP: shadow_button, HeroAction.Kind.DISTRACT: distract_button,
 	}
 	_add_room_buttons()
+	turn_counter.visible = OS.is_debug_build()
 	get_viewport().size_changed.connect(_avoid_cutout)
 	_avoid_cutout()
 	load_room(1)
@@ -170,6 +174,7 @@ func _begin(room: RoomState) -> void:
 func start_room(room: RoomState) -> void:
 	Heroes.enter(room, _hero_id)
 	session = RoomSession.new(room)
+	_fewest_turns = BestTurns.tell(room)
 	_tutorial = null
 	_facings.clear()
 	shadow_button.visible = room.shadow_steps > 0
@@ -200,6 +205,7 @@ func perform(action: HeroAction) -> void:
 		_tutorial.saw(action)
 	_set_aim(HeroAction.Kind.MOVE)
 	_facings.append(view.hero_facing)
+	_count_turns()
 	_shown += 1
 	var showing := _shown
 	view.animate_to(session.state)
@@ -384,6 +390,11 @@ func _refresh(undone := false) -> void:
 		view.show_room(session.state)
 	_set_aim(HeroAction.Kind.MOVE)
 	_update_abilities()
+	_count_turns()
+
+
+func _count_turns() -> void:
+	turn_counter.text = "Turn %d / %s" % [session.turns(), _fewest_turns]
 
 
 func _show_message(text: String) -> void:
