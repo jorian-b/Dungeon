@@ -3,6 +3,8 @@ extends RefCounted
 ## Everything that is true about a room at one moment.
 
 enum Status { PLAYING, WON, DEAD }
+## Only flat spikes are safe to step on. With the tips showing they rise that same turn.
+enum Spikes { FLAT, TIPS, UP }
 
 var size: Vector2i
 ## Used as sets, keyed by Vector2i. They never change, so copies share them.
@@ -22,8 +24,12 @@ var distracted: int = 0
 var status: Status = Status.PLAYING
 
 
+func spike_phase() -> Spikes:
+	return (turn % Spikes.size()) as Spikes
+
+
 func spikes_up() -> bool:
-	return turn % 2 == 1
+	return spike_phase() == Spikes.UP
 
 
 ## Leaves out `beaten`, which only describes the turn that led here.
@@ -46,7 +52,7 @@ func copy() -> RoomState:
 
 ## Two states with the same key play out the same way from here on.
 func key() -> String:
-	var parts := [hero, turn % 2, status, shadow_steps, distracts, distracted]
+	var parts := [hero, spike_phase(), status, shadow_steps, distracts, distracted]
 	for enemy in enemies:
 		parts.append_array([enemy.id, enemy.pos, enemy.facing, enemy.mode, enemy.target, enemy.heading])
 	return str(parts)

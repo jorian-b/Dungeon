@@ -4,7 +4,9 @@ extends Node3D
 
 const STEP_TIME := 0.12
 const LEAVE_TIME := 0.25
-const SPIKES_DOWN := -0.3
+const SPIKE_HEIGHTS := {
+	RoomState.Spikes.FLAT: -0.42, RoomState.Spikes.TIPS: -0.2, RoomState.Spikes.UP: 0.06,
+}
 const MARKER := preload("res://src/art/marker.gdshader")
 
 enum Mark {CAUGHT, SEEN, LANDING}
@@ -91,7 +93,7 @@ func animate_to(state: RoomState) -> void:
 			_beat_enemy(_enemies[id], state.beaten[id], state.hero)
 			_enemies.erase(id)
 	for spike in _spikes:
-		var height := 0.0 if state.spikes_up() else SPIKES_DOWN
+		var height: float = SPIKE_HEIGHTS[state.spike_phase()]
 		_tween.tween_property(spike, "position:y", height, STEP_TIME).set_delay(STEP_TIME)
 	_shadow_steps = state.shadow_steps
 	if state.status == RoomState.Status.WON:
@@ -166,7 +168,7 @@ func _build_dungeon(state: RoomState) -> void:
 		add_child(_dungeon)
 	for tile: Vector2i in state.spikes:
 		var spike := DungeonArt.make_spikes()
-		spike.position = _to_world(tile) + Vector3(0, 0.0 if state.spikes_up() else SPIKES_DOWN, 0)
+		spike.position = _to_world(tile) + Vector3(0, SPIKE_HEIGHTS[state.spike_phase()], 0)
 		_pieces.add_child(spike)
 		_spikes.append(spike)
 

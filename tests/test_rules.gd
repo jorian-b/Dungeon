@@ -79,16 +79,23 @@ func test_patrol_catches(t) -> void:
 
 
 func test_spikes_catch(t) -> void:
-	t.check(play(t, "Sx.E", "r").status == DEAD, "spikes came up")
+	t.check(play(t, "Sx.E", "rw").status == DEAD, "they rise under you if you stay")
+	t.check(play(t, "Sx.E", "wr").status == DEAD, "with the tips showing they are about to rise")
+	var s := play(t, "Sx.E", "wwr")
+	t.check(s.status == DEAD, "never walk onto raised spikes")
+	t.check(s.spikes_up(), "still up, so you can see why")
 
 
 func test_spikes_timed(t) -> void:
-	var s := play(t, "Sx.E", "wr")
-	t.check(s.status == PLAYING and s.hero == Vector2i(1, 0), "safe on spikes that went down")
+	var s := play(t, "Sx.E", "rr")
+	t.check(s.status == PLAYING and s.hero == Vector2i(2, 0), "safe to cross while flat")
+	s = play(t, "Sx.E", "wwwrr")
+	t.check(s.status == PLAYING and s.hero == Vector2i(2, 0), "flat again after three turns")
 
 
 func test_spikes_catch_enemy(t) -> void:
-	t.check(play(t, "rx..\nS..E", "w").enemies.is_empty(), "patrol walked onto spikes")
+	t.check(play(t, "r.x.\nS..E", "ww").enemies.is_empty(), "they rose under the patrol")
+	t.check(play(t, "r..x\nS..E", "www").enemies.is_empty(), "patrol walked onto raised spikes")
 
 
 func test_hunter_chases(t) -> void:
@@ -142,7 +149,7 @@ func test_hunter_looks_around_when_it_did_not_see(t) -> void:
 
 
 func test_hunter_lured(t) -> void:
-	var s := play(t, "Sx<E", "w")
+	var s := play(t, "Sx.<E", "ww")
 	t.check(s.enemies.is_empty() and s.status == PLAYING, "walked onto spikes")
 
 
@@ -174,7 +181,7 @@ func test_exit_is_never_watched(t) -> void:
 
 
 func test_reports_where_enemies_were_beaten(t) -> void:
-	t.check(play(t, "Sx<E", "w").get("beaten") == {0: Vector2i(1, 0)}, "on the spikes")
+	t.check(play(t, "Sx.<E", "ww").get("beaten") == {0: Vector2i(1, 0)}, "on the spikes")
 	t.check(play(t, "SR.E", "r").get("beaten") == {0: Vector2i(1, 0)}, "where it was stabbed")
 	t.check(play(t, "SR.E", "rw").get("beaten") == {}, "only for that turn")
 

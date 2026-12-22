@@ -122,7 +122,7 @@ Still open: whether fireball stays next to these spells, and what breaks a ward.
 | Skeleton guard | Stands still, facing one way. Attacks if you are on the tile in front of it. |
 | Skeleton patrol | Walks straight, and turns around when blocked. Turning takes its turn. Attacks if you are on the tile in front of it. |
 | Slime | Moves opposite to you: you go left, it goes right. Attacks if that move takes it into you. |
-| Spikes | Up every other turn. They kill whatever is standing on them. |
+| Spikes | **Decided:** three steps that repeat: flat, tips showing, up. Only step on them while they are flat, and move on straight away. Raised spikes always knock you out, whether they rise under you or you walk onto them. The same goes for enemies. |
 
 The call described a slime that copies your moves. One that copies them exactly always keeps the same distance in open space, so it is hardly a threat. Moving opposite keeps the idea and makes it dangerous.
 

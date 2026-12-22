@@ -44,6 +44,9 @@ static func step(state: RoomState, action: Vector2i) -> RoomState:
 	if next.hero == next.exit:
 		next.status = RoomState.Status.WON
 		return next
+	if next.spikes_up() and next.spikes.has(next.hero):
+		next.status = RoomState.Status.DEAD
+		return next
 	_end_turn(next)
 	return next
 
@@ -84,6 +87,9 @@ static func _end_turn(room: RoomState) -> void:
 	for enemy in room.enemies:
 		_act(room, enemy)
 	room.distracted = maxi(0, room.distracted - 1)
+	# Enemies may have walked onto raised spikes, or stand on spikes that rise now.
+	if room.spikes_up():
+		_trigger_spikes(room)
 	room.turn += 1
 	if room.spikes_up():
 		_trigger_spikes(room)

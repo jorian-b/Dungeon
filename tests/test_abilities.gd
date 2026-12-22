@@ -64,7 +64,7 @@ func test_distract_only_from_stealth(t) -> void:
 func test_shadow_step_not_onto_raised_spikes(t) -> void:
 	var down := room("S...E\n..Lx.")
 	t.check(Rules.perform(down, HeroAction.shadow_step(0)) != null, "fine while they are down")
-	var up := Rules.step(down, Rules.WAIT)
+	var up := Rules.step(Rules.step(down, Rules.WAIT), Rules.WAIT)
 	t.check(up.spikes_up() and Rules.perform(up, HeroAction.shadow_step(0)) == null, "not while they are up")
 
 

@@ -109,9 +109,10 @@ func test_cancelled_touch_does_nothing(t) -> void:
 
 func test_lured_enemy_reaches_the_spikes(t) -> void:
 	var game := await open(t)
-	game.start_room(RoomParser.parse("Sx<E"))
+	game.start_room(RoomParser.parse("Sx.<E"))
 	var piece: Node3D = game.view._enemies[0]
 	var spikes: Vector3 = game.view._to_world(Vector2i(1, 0))
+	await game.act(Rules.WAIT)
 	game.act(Rules.WAIT)
 	await settle(t, game)
 	t.check(piece.position.is_equal_approx(spikes), "beaten on the spikes, not before them")
