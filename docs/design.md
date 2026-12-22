@@ -283,3 +283,4 @@ Proposed:
 - Room 3: the hand taps, and nothing but waiting a turn is accepted until the player has waited once. This is the only place where a move is refused.
 - Rooms 7 and 11 open with a "New ability" screen for distract and shadow step. The ability's button is only lit at a moment when the shortest way out starts with it: used earlier it is wasted and the room can no longer be won.
 - The tutorial plays every time one of these rooms is loaded. Undo and reset do not bring a finished step back.
+- Wall bricks have square corners: at game size the rounding did not show, and it was a quarter of a room's triangles.

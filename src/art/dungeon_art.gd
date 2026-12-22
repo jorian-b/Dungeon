@@ -332,7 +332,7 @@ func _add_bricks(at: Vector3, width: float, top: float) -> void:
 			x += 0.3
 			if right - left < 0.08:
 				continue
-			_kit.box(Vector3(right - left - 0.025, high - 0.025, 0.05), 0.02,
+			_kit.box(Vector3(right - left - 0.025, high - 0.025, 0.05), 0.0,
 				WALL.lightened(_random.randf_range(0.07, 0.15)),
 				at + Vector3((left + right) / 2, (row + 0.5) * high, 0))
 

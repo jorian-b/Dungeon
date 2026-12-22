@@ -92,3 +92,15 @@ func _points(room: RoomState) -> PackedVector3Array:
 			points.append_array(mesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX])
 	built.free()
 	return points
+
+
+func test_a_box_with_square_corners_is_twelve_triangles(t) -> void:
+	var kit := MeshKit.new()
+	kit.box(Vector3(0.3, 0.15, 0.05), 0.0, Color.WHITE)
+	var arrays := kit.build().surface_get_arrays(0)
+	t.check(arrays[Mesh.ARRAY_INDEX].size() == 36, "two triangles a side")
+	var straight := true
+	for normal: Vector3 in arrays[Mesh.ARRAY_NORMAL]:
+		# Stored normals are packed, so they come back a hair off.
+		straight = straight and absf(normal.abs().dot(Vector3.ONE) - 1.0) < 0.001
+	t.check(straight, "every side faces straight out")
