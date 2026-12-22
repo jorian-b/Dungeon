@@ -144,6 +144,47 @@ func drop_hidden(to_camera: Vector3) -> void:
 	_indices = indices
 
 
+## A flat-topped block with any outline, given as points in x and z. For shapes a box cannot
+## make, such as the wedge-shaped steps of a stair that turns.
+func prism(outline: PackedVector2Array, top: float, bottom: float, color: Color, at := Vector3.ZERO,
+		shade := 0.25) -> void:
+	var points := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var indices := PackedInt32Array()
+	var corners := Geometry2D.triangulate_polygon(outline)
+	for i in range(0, corners.size(), 3):
+		var face: Array[Vector3] = []
+		for j in 3:
+			var corner := outline[corners[i + j]]
+			face.append(Vector3(corner.x, top, corner.y))
+		_face(points, normals, indices, face, Vector3.UP)
+	var middle := Vector2.ZERO
+	for corner in outline:
+		middle += corner / outline.size()
+	for i in outline.size():
+		var from := outline[i]
+		var to := outline[(i + 1) % outline.size()]
+		var out := (to - from).orthogonal().normalized()
+		if out.dot((from + to) / 2 - middle) < 0:
+			out = -out
+		var side: Array[Vector3] = [Vector3(from.x, top, from.y), Vector3(to.x, top, to.y),
+			Vector3(to.x, bottom, to.y), Vector3(from.x, bottom, from.y)]
+		_face(points, normals, indices, [side[0], side[1], side[2]], Vector3(out.x, 0, out.y))
+		_face(points, normals, indices, [side[0], side[2], side[3]], Vector3(out.x, 0, out.y))
+	_add(points, normals, indices, color, at, Vector3.ZERO, shade)
+
+
+## One flat triangle, wound so that it is seen from the side its normal points to.
+static func _face(points: PackedVector3Array, normals: PackedVector3Array, indices: PackedInt32Array,
+		corners: Array[Vector3], normal: Vector3) -> void:
+	if (corners[1] - corners[0]).cross(corners[2] - corners[0]).dot(normal) > 0:
+		corners = [corners[0], corners[2], corners[1]]
+	for corner in corners:
+		indices.append(points.size())
+		points.append(corner)
+		normals.append(normal)
+
+
 func build() -> ArrayMesh:
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)

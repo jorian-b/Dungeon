@@ -45,6 +45,22 @@ static func entrance_side(room: RoomState) -> Vector2i:
 	return Vector2i.ZERO
 
 
+## Which way the exit stairs turn: 0 when they run straight down from the room. When the tile in
+## front of the exit is shut and only one side is open, the hero comes in from that side, so the
+## stairs start there and turn a quarter to go down through the arch: -1 from the left, 1 from
+## the right.
+static func exit_turn(room: RoomState) -> int:
+	var open := func(tile: Vector2i) -> bool:
+		return Rect2i(Vector2i.ZERO, room.size).has_point(tile) and not room.walls.has(tile)
+	if open.call(room.exit + Vector2i.DOWN):
+		return 0
+	var left: bool = open.call(room.exit + Vector2i.LEFT)
+	var right: bool = open.call(room.exit + Vector2i.RIGHT)
+	if left == right:
+		return 0
+	return -1 if left else 1
+
+
 ## All of it is one mesh, apart from the torches. Give it the room as it is at the start, because
 ## the entrance is built where the hero stands.
 static func build(room: RoomState) -> Node3D:
@@ -316,17 +332,50 @@ func _add_stairs(at: Vector3) -> void:
 		# The sides of the stairwell, below the floor.
 		_kit.box(Vector3(0.06, 1.3, top - DOOR_BACK), 0.005, WALL.darkened(0.55),
 			at + Vector3(side * (STAIR_HALF + 0.03), -0.72, (top + DOOR_BACK) / 2), Vector3.ZERO, 0.9)
-	var deep := (top - DOOR_BACK) / STEPS
-	for i in STEPS:
-		var dark := clampf(0.1 + i * 0.17, 0.0, 1.0)
-		var middle := at + Vector3(0, -0.12 * (i + 1), top - deep * (i + 0.5))
-		_kit.box(Vector3(STAIR_HALF * 2, 0.3, deep), 0.012, STONE.darkened(dark),
-			middle + Vector3(0, -0.15, 0), Vector3.ZERO, 0.0)
-		# The step above throws a shadow, and the edge catches the light.
-		_kit.box(Vector3(STAIR_HALF * 2, 0.01, deep * 0.4), 0.002, STONE.darkened(minf(1.0, dark + 0.35)),
-			middle + Vector3(0, 0.001, deep * 0.3), Vector3.ZERO, 0.0)
-		_kit.box(Vector3(STAIR_HALF * 2, 0.014, deep * 0.14), 0.002, STONE.darkened(maxf(0.0, dark - 0.12)),
-			middle + Vector3(0, 0.001, -deep * 0.42), Vector3.ZERO, 0.0)
+	var turn := exit_turn(_room)
+	if turn == 0:
+		for i in STEPS:
+			_add_step(at, top, (top - DOOR_BACK) / STEPS, i, i)
+		return
+	# Three wedge-shaped steps fan round the corner between the open side and the arch, and the
+	# rest run straight on down. The hero steps in from the side and turns with them.
+	var half := STAIR_HALF
+	var pivot := Vector2(turn * half, -half)
+	var edge: Array[Vector2] = [Vector2(turn * half, half), Vector2(turn * -0.046, half),
+		Vector2(-turn * half, half), Vector2(-turn * half, 0.046), Vector2(-turn * half, -half)]
+	var wedges: Array[Array] = [[edge[0], edge[1]], [edge[1], edge[2], edge[3]], [edge[3], edge[4]]]
+	for i in wedges.size():
+		var outline := PackedVector2Array([pivot])
+		outline.append_array(PackedVector2Array(wedges[i]))
+		var dark := 0.1 + i * 0.17
+		var high := -0.12 * (i + 1)
+		_kit.prism(outline, high, -1.4, STONE.darkened(dark), at, 0.5)
+		# As on the straight steps, the edge you step down from catches the light.
+		var first: Vector2 = wedges[i][0]
+		var along := first - pivot
+		var inward := along.orthogonal().normalized() * 0.018
+		if inward.dot(Vector2(wedges[i][-1]) - first) < 0:
+			inward = -inward
+		var middle := pivot + along / 2 + inward
+		_kit.box(Vector3(0.032, 0.014, along.length() - 0.03), 0.002, STONE.darkened(maxf(0.0, dark - 0.16)),
+			at + Vector3(middle.x, high + 0.001, middle.y), Vector3(0, atan2(along.x, along.y), 0), 0.0)
+	var straight := STEPS - wedges.size()
+	for i in straight:
+		_add_step(at, -half, (-half - DOOR_BACK) / straight, i, i + wedges.size())
+
+
+## One straight step of the exit stairs. `index` counts along the run that starts at `from`, and
+## `down` counts from the floor: every step is lower and darker than the last.
+func _add_step(at: Vector3, from: float, deep: float, index: int, down: int) -> void:
+	var dark := clampf(0.1 + down * 0.17, 0.0, 1.0)
+	var middle := at + Vector3(0, -0.12 * (down + 1), from - deep * (index + 0.5))
+	_kit.box(Vector3(STAIR_HALF * 2, 0.3, deep), 0.012, STONE.darkened(dark),
+		middle + Vector3(0, -0.15, 0), Vector3.ZERO, 0.0)
+	# The step above throws a shadow, and the edge catches the light.
+	_kit.box(Vector3(STAIR_HALF * 2, 0.01, deep * 0.4), 0.002, STONE.darkened(minf(1.0, dark + 0.35)),
+		middle + Vector3(0, 0.001, deep * 0.3), Vector3.ZERO, 0.0)
+	_kit.box(Vector3(STAIR_HALF * 2, 0.014, deep * 0.14), 0.002, STONE.darkened(maxf(0.0, dark - 0.12)),
+		middle + Vector3(0, 0.001, -deep * 0.42), Vector3.ZERO, 0.0)
 
 
 ## Where the hero came in: stairs that come down to its tile from outside the room, and fade
