@@ -90,6 +90,18 @@ Shadow step and distract also solve a problem with backstabs: a patrol moves awa
 
 Ideas for later movement abilities: a **blink** for the mage and a **dash** for the knight.
 
+### A quirk for each character (later)
+
+**Decided as a direction, not built:** every character has its own quirk that changes how a room plays. The same room then needs a different solution with another character.
+
+Example: a rogue who moves two tiles at once. He dashes straight past enemies you used to backstab, into danger.
+
+Still open:
+
+- Whether the two-tile rogue is a new character or replaces the present one. The rooms so far are built for a rogue who moves one tile.
+- What happens on the tile he passes over: spikes, an enemy, a watched square. And what he does when only one tile is free.
+- The quirks of the knight and the mage. The knight's front block could be his.
+
 ### Knight details
 
 Decided: he can block a single hit from the front. If he is attacked from more than one direction, he dies. He can block and counterattack at most once per turn.
