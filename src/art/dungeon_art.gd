@@ -174,24 +174,66 @@ func _add_floor(tile: Vector2i, at: Vector3) -> void:
 	if _random.randf() < 0.25:
 		_add_crack(at, color.darkened(0.25))
 	if _random.randf() < 0.18:
-		_add_moss(at + Vector3(_random.randf_range(-0.25, 0.25), 0, -0.36), 0.34)
+		# In a corner or along an edge, where feet do not wear it away.
+		var spot := Vector3(_random.randf_range(-0.34, 0.34), 0, -0.36)
+		_add_moss(at + spot.rotated(Vector3.UP, (_random.randi() % 4) * PI / 2), Vector3(0.14, 0, 0.07))
 
 
+## One of four kinds of crack, turned and mirrored, so that no two tiles need look alike.
 func _add_crack(at: Vector3, color: Color) -> void:
-	var from := at + Vector3(_random.randf_range(-0.3, 0.1), 0.0, -0.4)
-	for i in 3:
-		var to := from + Vector3(0.09 if i % 2 == 0 else -0.05, 0, 0.13)
-		var step := to - from
-		_kit.box(Vector3(0.02, 0.006, step.length() + 0.01), 0.002, color, (from + to) / 2,
-			Vector3(0, atan2(step.x, step.z), 0), 0.0)
-		from = to
+	var lines: Array[PackedVector2Array] = []
+	var start := Vector2(_random.randf_range(-0.25, 0.25), -0.42)
+	match _random.randi() % 4:
+		0:
+			# A short one in from the edge.
+			lines.append(_wander(start, Vector2(0.02, 0.13), 3))
+		1:
+			# One that splits in two.
+			var stem := _wander(start, Vector2(0.0, 0.13), 2)
+			lines.append(stem)
+			lines.append(_wander(stem[-1], Vector2(0.09, 0.09), 2))
+			lines.append(_wander(stem[-1], Vector2(-0.08, 0.1), 2))
+		2:
+			# A chipped corner.
+			lines.append(_wander(Vector2(-0.42, -0.12), Vector2(0.1, -0.1), 3))
+		3:
+			# A long one, most of the way across.
+			lines.append(_wander(start, Vector2(_random.randf_range(-0.03, 0.03), 0.13), 5))
+	var turn := (_random.randi() % 4) * PI / 2
+	var flip := -1.0 if _random.randf() < 0.5 else 1.0
+	for line in lines:
+		for i in line.size() - 1:
+			var from := Vector3(line[i].x * flip, 0, line[i].y).rotated(Vector3.UP, turn)
+			var to := Vector3(line[i + 1].x * flip, 0, line[i + 1].y).rotated(Vector3.UP, turn)
+			var step := to - from
+			# Thinner towards its end.
+			var wide := lerpf(0.022, 0.012, i / maxf(1.0, line.size() - 2.0))
+			_kit.box(Vector3(wide, 0.006, step.length() + 0.01), 0.002, color, at + (from + to) / 2,
+				Vector3(0, atan2(step.x, step.z), 0), 0.0)
 
 
-func _add_moss(at: Vector3, width: float, clumps := 5) -> void:
-	for i in clumps:
-		var size := _random.randf_range(0.06, 0.09)
-		_kit.ball(Vector3(size, size * 0.5, size * 0.75), MOSS.darkened(_random.randf() * 0.15),
-			at + Vector3((i / (clumps - 1.0) - 0.5) * width, 0, _random.randf_range(-0.03, 0.03)))
+## A jagged line of this many steps, each roughly `step` long, that stays on the tile.
+func _wander(from: Vector2, step: Vector2, steps: int) -> PackedVector2Array:
+	var line := PackedVector2Array([from])
+	var side := step.orthogonal().normalized()
+	for i in steps:
+		var jag := (0.05 if i % 2 == 0 else -0.05) + _random.randf_range(-0.025, 0.025)
+		var next := line[-1] + step * _random.randf_range(0.8, 1.2) + side * jag
+		line.append(next.clamp(Vector2(-0.42, -0.42), Vector2(0.42, 0.42)))
+	return line
+
+
+## A patch of moss: flat tufts of different sizes, thick in the middle and thinning out, with
+## no two patches the same. `spread` is how far it reaches along x and z.
+func _add_moss(at: Vector3, spread: Vector3, tufts := 7) -> void:
+	for i in tufts:
+		var far := sqrt(_random.randf())
+		var angle := _random.randf() * TAU
+		var size := lerpf(0.095, 0.035, far) * _random.randf_range(0.8, 1.2)
+		var color := MOSS.darkened(_random.randf_range(0.1, 0.3)).lerp(FLOOR_DARK, 0.15)
+		_kit.ball(Vector3(size, size * 0.3, size * _random.randf_range(0.7, 1.0)), color,
+			at + Vector3(cos(angle) * far * spread.x, 0.004, sin(angle) * far * spread.z),
+			Vector3(0, _random.randf() * PI, 0), 0.15)
 
 
 func _add_wall(tile: Vector2i, at: Vector3) -> void:
@@ -211,7 +253,13 @@ func _add_wall(tile: Vector2i, at: Vector3) -> void:
 		_kit.box(Vector3(0.26, 0.19, 0.05), 0.09, Color("0d0b18"), hole + Vector3(0, 0.015, 0.0), Vector3.ZERO, 0.0)
 		_kit.box(Vector3(0.3, 0.035, 0.03), 0.014, WALL.lightened(0.22), hole + Vector3(0, 0.125, 0.01))
 	if _random.randf() < 0.35:
-		_add_moss(at + Vector3(0, WALL_TOP + 0.05, 0.42), 0.8, 9)
+		# Creeps over the front edge of the wall and a little way down its face.
+		var along := _random.randf_range(-0.22, 0.22)
+		_add_moss(at + Vector3(along, WALL_TOP + 0.06, 0.38), Vector3(0.22, 0, 0.08), 9)
+		for i in _random.randi_range(2, 4):
+			var size := _random.randf_range(0.025, 0.04)
+			_kit.ball(Vector3(size, size * 1.3, size * 0.5), MOSS.darkened(_random.randf_range(0.2, 0.35)),
+				at + Vector3(along + _random.randf_range(-0.2, 0.2), WALL_TOP - _random.randf_range(0.03, 0.1), 0.51))
 
 
 ## On the odd wall top: a few loose stones, or a bone. Has its own dice, so adding it left the

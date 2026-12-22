@@ -224,4 +224,4 @@ Proposed:
 - The room is alive while you think: everyone breathes and blinks, the patrol's lantern swings, dust drifts and the torches flicker. Standing still never turns a body, because facing is part of the puzzle. Only a hunter that lost you looks around, and only with its head.
 - Small creatures live in the walls: mice peek out of crevices and hide when someone stands in front, beetles walk the walls, a spider hangs from the back wall. They never come onto the floor, so nothing there can be taken for a piece.
 - Where the hero starts at the bottom or a side edge, stairs come down to that tile from outside the room and fade into the dark. They stay low, so they never hide the hero.
-- See-through things are drawn in a fixed order: floor markings first, then the pieces, then dust. Dithering was tried for the rogue in stealth and looked worse.
+- See-through things are drawn in a fixed order: floor markings first, then the shape of each see-through piece, then its colours, then dust. That keeps the parts of a piece from showing through each other. Dithering was tried for the rogue in stealth and looked worse.

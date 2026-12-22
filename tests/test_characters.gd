@@ -123,17 +123,30 @@ func test_landing_ends_at_full_size(t) -> void:
 func test_see_through_things_are_drawn_in_a_fixed_order(t) -> void:
 	var hero := PieceView.make_hero()
 	hero.set_faded(true)
-	var skin := hero._meshes[0].material_override as StandardMaterial3D
+	var skin := hero._skin
 	t.check(skin.albedo_color == PieceView.STEALTH_TINT, "tinted at once")
-	t.check(skin.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS,
-		"its own parts do not show through each other")
-	t.check(hero._meshes.all(func(mesh: MeshInstance3D) -> bool: return mesh.material_override == skin),
-		"the scarf too")
+	var shown := hero._meshes[0].material_override as ShaderMaterial
+	t.check(shown != null and shown.shader == MeshKit.DEPTH_ONLY and shown.next_pass == skin,
+		"its shape is drawn first and its colours after")
+	t.check(shown.render_priority < skin.render_priority, "for every piece, before any colours")
+	t.check(skin.depth_draw_mode == BaseMaterial3D.DEPTH_DRAW_DISABLED, "the colours leave the depth alone")
+	t.check(hero._meshes.size() == 3 and hero._meshes.all(func(mesh: MeshInstance3D) -> bool:
+		return mesh.material_override == shown), "body, head and scarf alike")
 	for mark: RoomView.Mark in RoomView.Mark.values():
-		t.check(RoomView._mark_material(mark).render_priority < skin.render_priority,
+		t.check(RoomView._mark_material(mark).render_priority < shown.render_priority,
 			"markings are drawn before the hero")
 	var dust := AirArt.dust(Vector2i(5, 7))
 	t.check(dust.mesh.surface_get_material(0).render_priority > skin.render_priority,
 		"dust is drawn after the hero")
 	dust.free()
+	hero.free()
+
+
+func test_the_scarf_never_swings_into_the_body(t) -> void:
+	var hero := PieceView.make_hero()
+	var least := INF
+	for i in 400:
+		hero.idle(0.05)
+		least = minf(least, hero._dangle.rotation.x)
+	t.check(least >= 0.0, "it only swings away from the back, least was %.2f" % least)
 	hero.free()

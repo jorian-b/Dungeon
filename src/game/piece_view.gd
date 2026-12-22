@@ -101,7 +101,7 @@ func idle(delta: float) -> void:
 	_head.rotation.y = move_toward(_head.rotation.y, look, delta * 3.0)
 	_head.rotation.x = HEAD_TILT + 0.03 * sway * sin(_time * 2.3 - 0.8)
 	if _dangle != null:
-		_dangle.rotation = Vector3(0.22 * sin(_time * 2.1), 0, 0.14 * sin(_time * 1.6 + 1.0)) * sway
+		_dangle.rotation = Vector3(_art.dangle_lean + 0.22 * sin(_time * 2.1), 0, 0.14 * sin(_time * 1.6 + 1.0)) * sway
 	if _art.blinks:
 		_blink_in -= delta
 		if _blink_in < -0.1:
@@ -208,8 +208,9 @@ func _show_crosses() -> void:
 func _tint(color: Color, time: float, tween: Tween, delay := 0.0) -> void:
 	if _skin == null:
 		_skin = MeshKit.ghost_material()
+		var shown := MeshKit.see_through(_skin)
 		for mesh in _meshes:
-			mesh.material_override = _skin
+			mesh.material_override = shown
 	if tween == null:
 		_skin.albedo_color = color
 	else:

@@ -135,3 +135,21 @@ func test_no_walk_in_without_an_entrance(t) -> void:
 	t.check(not game.view.is_entering(), "room 13 starts in the middle")
 	t.check(game.view._hero.position.is_equal_approx(game.view._to_world(game.session.state.hero)), "already there")
 	game.free()
+
+
+func test_cracks_stay_on_their_tile_and_differ(t) -> void:
+	var art := DungeonArt.new()
+	var shapes := {}
+	for seed in 200:
+		art._random.seed = seed
+		art._kit = MeshKit.new()
+		art._add_crack(Vector3.ZERO, Color.BLACK)
+		var box := art._kit.build().get_aabb()
+		t.check(box.position.x > -0.46 and box.end.x < 0.46 and box.position.z > -0.46 and box.end.z < 0.46,
+			"crack %d stays on its tile" % seed)
+		shapes[Vector3i(box.size * 20) + Vector3i(box.get_center() * 20) * 100] = true
+	t.check(shapes.size() > 40, "many different cracks, found %d" % shapes.size())
+
+
+func test_edges_are_smoothed(t) -> void:
+	t.check(ProjectSettings.get_setting("rendering/anti_aliasing/quality/msaa_3d") > 0, "anti-aliasing is on")

@@ -28,6 +28,8 @@ var eye_size: Vector3
 ## A loose part that swings while its owner stands still, or null. Drawn around `dangle_at`.
 var dangle: ArrayMesh
 var dangle_at: Vector3
+## How far it hangs away from the body, so that swinging never takes it inside.
+var dangle_lean := 0.0
 ## The light the loose part gives off. See-through means none.
 var glow := Color(0, 0, 0, 0)
 ## How much it moves while standing still.
@@ -71,6 +73,7 @@ func _make_rogue() -> void:
 	kit.box(Vector3(0.12, 0.3, 0.05), 0.02, GOLD, Vector3(-0.03, -0.13, -0.05), Vector3(0.35, 0, -0.25))
 	dangle = kit.build()
 	dangle_at = Vector3(-0.1, 0.53, -0.18)
+	dangle_lean = 0.24
 
 	kit = MeshKit.new()
 	var hood := GREEN.lightened(0.12)
