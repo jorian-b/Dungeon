@@ -150,10 +150,10 @@ func _set_aim(kind: HeroAction.Kind) -> void:
 	_aiming = kind
 	shadow_button.set_pressed_no_signal(kind == HeroAction.Kind.SHADOW_STEP)
 	distract_button.set_pressed_no_signal(kind == HeroAction.Kind.DISTRACT)
-	var landings: Array[Vector2i] = []
+	var targets: Dictionary[int, Vector2i] = {}
 	if kind == HeroAction.Kind.SHADOW_STEP:
-		landings = _landings()
-	view.show_landings(landings)
+		targets = _targets()
+	view.show_targets(targets)
 	_message.text = {
 		HeroAction.Kind.MOVE: "",
 		HeroAction.Kind.SHADOW_STEP: "Tap an enemy",
@@ -161,13 +161,14 @@ func _set_aim(kind: HeroAction.Kind) -> void:
 	}[kind]
 
 
-func _landings() -> Array[Vector2i]:
-	var tiles: Array[Vector2i] = []
+## The enemies a shadow step can reach, each with the tile you would land on.
+func _targets() -> Dictionary[int, Vector2i]:
+	var targets: Dictionary[int, Vector2i] = {}
 	for enemy in session.state.enemies:
 		var tile: Variant = Rules.shadow_step_target(session.state, enemy)
 		if tile != null:
-			tiles.append(tile)
-	return tiles
+			targets[enemy.id] = tile
+	return targets
 
 
 func _update_abilities() -> void:
@@ -175,7 +176,7 @@ func _update_abilities() -> void:
 	_abilities.visible = state.status == RoomState.Status.PLAYING
 	shadow_button.text = "Shadow step (%d)" % state.shadow_steps
 	shadow_button.disabled = (state.shadow_steps < 1 or not Rules.is_in_stealth(state)
-		or _landings().is_empty())
+		or _targets().is_empty())
 	distract_button.text = "Distract (%d)" % state.distracts
 	distract_button.disabled = (state.distracts < 1 or state.enemies.is_empty()
 		or not Rules.is_in_stealth(state))
@@ -226,10 +227,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.pressed:
 			_pressing = true
 			_press_start = event.position
+			_hover(event.position)
 		elif _pressing:
 			_pressing = false
 			if not event.canceled:
 				_release(event.position)
+	elif event is InputEventMouseMotion:
+		# A mouse hovers. A finger does too, for as long as it is down.
+		_hover(event.position)
 	elif event is InputEventKey and event.pressed and not event.echo and not menu.visible:
 		if fallen.visible and event.keycode == KEY_SPACE:
 			retry()
@@ -246,11 +251,16 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _release(at: Vector2) -> void:
+	if _aiming == HeroAction.Kind.SHADOW_STEP:
+		# Wherever the finger went down: it steps to the target it is lifted from.
+		var target := _target_near(at)
+		view.hover_target(-1)
+		if target >= 0:
+			perform(HeroAction.shadow_step(target))
+		return
 	var direction := SwipeInput.classify(_press_start, at)
 	if direction != Vector2i.ZERO:
 		_use_direction(direction)
-	elif _aiming == HeroAction.Kind.SHADOW_STEP:
-		_shadow_step_near(at)
 	elif _aiming != HeroAction.Kind.MOVE:
 		return
 	elif at.distance_to(view.hero_screen_position()) < TAP_RADIUS:
@@ -266,16 +276,21 @@ func _use_direction(direction: Vector2i) -> void:
 				perform(HeroAction.distract(direction))
 
 
-func _shadow_step_near(at: Vector2) -> void:
+func _hover(at: Vector2) -> void:
+	if _aiming == HeroAction.Kind.SHADOW_STEP and not view.busy:
+		view.hover_target(_target_near(at))
+
+
+## The enemy a shadow step can reach that is nearest to this point on the screen, or -1.
+func _target_near(at: Vector2) -> int:
 	var nearest := -1
 	var distance := TAP_RADIUS
-	for enemy in session.state.enemies:
-		var away := at.distance_to(view.enemy_screen_position(enemy.id))
+	for id in _targets():
+		var away := at.distance_to(view.enemy_screen_position(id))
 		if away < distance:
 			distance = away
-			nearest = enemy.id
-	if nearest >= 0:
-		perform(HeroAction.shadow_step(nearest))
+			nearest = id
+	return nearest
 
 
 ## Keeps the buttons and title clear of camera cutouts and rounded corners.

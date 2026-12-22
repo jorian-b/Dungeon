@@ -7,6 +7,10 @@ const LEAVE_TIME := 0.55
 ## How much faster the rest of a move plays when the next one is already waiting.
 const HURRY := 2.5
 const ENTER_TIME := 0.5
+const TARGET_COLOR := Color("c4ffe4")
+## How far the points of the target arrows are from the middle of the tile.
+const ARROWS_IN := 0.34
+const ARROWS_OUT := 0.47
 const SPIKE_HEIGHTS := {
 	RoomState.Spikes.FLAT: -0.42, RoomState.Spikes.TIPS: -0.2, RoomState.Spikes.UP: 0.06,
 }
@@ -24,6 +28,10 @@ var _spikes: Array[Node3D] = []
 var _watched: Node3D
 var _markers: Dictionary[Vector3i, MeshInstance3D] = {}
 var _landings: Node3D
+## What a shadow step can reach: for each enemy id, the arrows around it and where you would land.
+var _targets: Dictionary[int, Dictionary] = {}
+var _hovered := -1
+var _time := 0.0
 var _pieces := Node3D.new()
 var _dungeon: Node3D
 var _dungeon_plan: Array
@@ -56,6 +64,8 @@ func show_room(state: RoomState) -> void:
 		child.free()
 	_enemies.clear()
 	_markers.clear()
+	_targets.clear()
+	_hovered = -1
 	_spikes.clear()
 	_build_dungeon(state)
 	_watched = Node3D.new()
@@ -178,12 +188,59 @@ func enemy_screen_position(id: int) -> Vector2:
 	return _camera.unproject_position(_enemies[id].position + Vector3(0, 0.35, 0))
 
 
-## Marks where a shadow step to each of these enemies would land.
-func show_landings(tiles: Array[Vector2i]) -> void:
+## Marks the enemies a shadow step can reach: four arrows pointing in at each, from the corners
+## of its tile. Give the tile you would land on for each enemy id. Nothing shows where you
+## would land until one of them is hovered.
+func show_targets(landings: Dictionary[int, Vector2i]) -> void:
 	for child in _landings.get_children():
 		child.free()
-	for tile in tiles:
-		_landings.add_child(_make_marker(tile, Mark.LANDING, 0.045))
+	_targets.clear()
+	_hovered = -1
+	for id in landings:
+		var ring := Node3D.new()
+		ring.position = _enemies[id].position + Vector3(0, 0.055, 0)
+		for corner in 4:
+			var arrow := AirArt.arrow(TARGET_COLOR)
+			# Tail outwards, point towards the enemy.
+			arrow.rotation.y = PI / 4 + corner * PI / 2 + PI
+			ring.add_child(arrow)
+		_landings.add_child(ring)
+		var landing := _make_marker(landings[id], Mark.LANDING, 0.045)
+		landing.hide()
+		_landings.add_child(landing)
+		_targets[id] = {ring = ring, landing = landing, reach = ARROWS_IN}
+	_place_arrows(0.0)
+
+
+## The target under the finger or the mouse, or -1 for none. Its arrows open up and the square
+## you would land on lights up green.
+func hover_target(id: int) -> void:
+	_hovered = id if _targets.has(id) else -1
+	for target: int in _targets:
+		_targets[target].landing.visible = target == _hovered
+
+
+func hovered_target() -> int:
+	return _hovered
+
+
+func _process(delta: float) -> void:
+	_time += delta
+	if not _targets.is_empty():
+		_place_arrows(delta)
+
+
+## The arrows breathe in and out a little, and slide out when their target is hovered.
+func _place_arrows(delta: float) -> void:
+	for id: int in _targets:
+		var target := _targets[id]
+		var goal := ARROWS_OUT if id == _hovered else ARROWS_IN + 0.02 * sin(_time * 5.0)
+		target.reach = goal if delta == 0.0 else move_toward(target.reach, goal, delta * 0.9)
+		var ring: Node3D = target.ring
+		for corner in 4:
+			var arrow: Node3D = ring.get_child(corner)
+			# Its point is 0.21 from its tail, so this is how far the tail sits from the middle.
+			arrow.position = Vector3.BACK.rotated(Vector3.UP, PI / 4 + corner * PI / 2) * (target.reach + 0.21)
 
 
 ## The mice want to know who is standing in front of their hole.
@@ -206,12 +263,25 @@ func _touch_down(piece: PieceView, at: Vector3, delay: float) -> void:
 
 
 func _vanish_and_appear(target: Vector3, state: RoomState) -> void:
-	_tween.tween_property(_hero, "scale", Vector3.ONE * 0.05, STEP_TIME)
+	# Gone in a puff of smoke, and out of another one behind the enemy.
+	_smoke(_hero.position, 0.0)
+	_tween.tween_property(_hero, "scale", Vector3(0.3, 1.3, 0.3) * 0.2, STEP_TIME * 0.7) \
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	_tween.tween_property(_hero, "position", target, 0.0).set_delay(STEP_TIME)
-	_tween.tween_property(_hero, "scale", Vector3.ONE, STEP_TIME).set_delay(STEP_TIME * 1.1)
+	# The second puff is there first, and the rogue grows out of the middle of it.
+	_smoke(target, STEP_TIME * 0.8)
+	_tween.tween_property(_hero, "scale", Vector3.ONE, STEP_TIME * 1.5).set_delay(STEP_TIME * 2.0) \
+		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	for enemy in state.enemies:
 		if enemy.pos - enemy.facing == state.hero:
-			_hero.face(enemy.facing)
+			_tween.tween_callback(_hero.face.bind(enemy.facing)).set_delay(STEP_TIME)
+
+
+func _smoke(at: Vector3, delay: float) -> void:
+	_tween.tween_callback(func() -> void:
+		var cloud := AirArt.smoke()
+		cloud.position = at + Vector3(0, 0.45, 0.1)
+		_pieces.add_child(cloud)).set_delay(delay)
 
 
 ## In a room with enemies, the hero is see-through whenever nobody is after it or looking at it.

@@ -43,6 +43,53 @@ static func puff() -> CPUParticles3D:
 	return specks
 
 
+## A burst of dark smoke, for the rogue to vanish into and step out of. Goes away by itself.
+static func smoke() -> CPUParticles3D:
+	var cloud := _make("Smoke", 18, 0.65, 0.17, Color("2c2748"))
+	cloud.one_shot = true
+	cloud.explosiveness = 0.9
+	cloud.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	cloud.emission_sphere_radius = 0.26
+	cloud.direction = Vector3.UP
+	cloud.spread = 70.0
+	cloud.initial_velocity_min = 0.4
+	cloud.initial_velocity_max = 1.0
+	cloud.damping_min = 2.5
+	cloud.damping_max = 2.5
+	cloud.gravity = Vector3(0, 0.5, 0)
+	cloud.scale_amount_min = 0.7
+	cloud.scale_amount_max = 1.3
+	# Each wisp swells as it thins out.
+	var swell := Curve.new()
+	swell.add_point(Vector2(0.0, 0.55))
+	swell.add_point(Vector2(1.0, 1.0))
+	cloud.scale_amount_curve = swell
+	var fade := Gradient.new()
+	fade.offsets = PackedFloat32Array([0.0, 0.1, 0.5, 1.0])
+	fade.colors = PackedColorArray([Color("2c2748", 0.0), Color("2c2748", 0.9), Color("4a4370", 0.6),
+		Color("4a4370", 0.0)])
+	cloud.color_ramp = fade
+	cloud.finished.connect(cloud.queue_free)
+	return cloud
+
+
+## An arrow lying flat on the floor, pointing along +Z from its tail at the middle.
+static func arrow(color: Color) -> MeshInstance3D:
+	var outline := PackedVector2Array([Vector2(-0.03, 0.0), Vector2(0.03, 0.0), Vector2(0.03, 0.1),
+		Vector2(0.085, 0.1), Vector2(0.0, 0.21), Vector2(-0.085, 0.1), Vector2(-0.03, 0.1)])
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for index in Geometry2D.triangulate_polygon(outline):
+		tool.add_vertex(Vector3(outline[index].x, 0, outline[index].y))
+	var node := MeshInstance3D.new()
+	node.mesh = tool.commit()
+	var material := MeshKit.flat_material(color)
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	node.material_override = material
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return node
+
+
 ## Every speck fades in and out, so none pops into view.
 static func _make(name: String, amount: int, lifetime: float, radius: float, color: Color) -> CPUParticles3D:
 	var particles := CPUParticles3D.new()
@@ -54,10 +101,12 @@ static func _make(name: String, amount: int, lifetime: float, radius: float, col
 	var mesh := SphereMesh.new()
 	mesh.radius = radius
 	mesh.height = radius * 2
-	mesh.radial_segments = 6
-	mesh.rings = 3
+	mesh.radial_segments = 6 if radius < 0.1 else 12
+	mesh.rings = 3 if radius < 0.1 else 6
 	var material := MeshKit.flat_material(Color(1, 1, 1, 0.99))
 	material.vertex_color_use_as_albedo = true
+	# Or every colour here comes out paler than it was written.
+	material.vertex_color_is_srgb = true
 	material.render_priority = MeshKit.DRAWN_LAST
 	mesh.material = material
 	particles.mesh = mesh
