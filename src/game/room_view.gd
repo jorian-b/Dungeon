@@ -19,7 +19,10 @@ const SPIKE_HEIGHTS := {
 	RoomState.Spikes.FLAT: -0.42, RoomState.Spikes.TIPS: -0.2, RoomState.Spikes.UP: 0.06,
 }
 ## How far a plate stands out of the floor until someone steps on it.
-const PLATE_UP := 0.055
+const PLATE_UP := 0.14
+## Pressed, it lies just above the dark slot under it.
+const PLATE_DOWN := 0.012
+const PRESSED_COLOR := Color(0.74, 0.74, 0.8)
 const MARKER := preload("res://src/art/marker.gdshader")
 
 enum Mark {CAUGHT, WARNING, SEEN, LANDING}
@@ -501,7 +504,13 @@ func _build_dungeon(state: RoomState) -> void:
 		var lid := DungeonArt.make_plate() if state.plates.has(tile) else DungeonArt.make_gate()
 		lid.position = _to_world(tile) + Vector3(0, _lid_height(state, tile), 0)
 		_pieces.add_child(lid)
+		if state.plates.has(tile):
+			(lid as MeshInstance3D).material_override.albedo_color = _plate_color(lid.position.y)
 		_lids[tile] = lid
+
+
+static func _plate_color(height: float) -> Color:
+	return PRESSED_COLOR if is_equal_approx(height, PLATE_DOWN) else Color.WHITE
 
 
 func _things_that_rise() -> Array[Node3D]:
@@ -514,7 +523,7 @@ static func _lid_height(state: RoomState, tile: Vector2i) -> float:
 		return 0.0 if Rules.is_closed(state, tile) else -0.05 - DungeonArt.GATE_TOP
 	var pressed := state.hero == tile or state.enemies.any(
 		func(enemy: EnemyState) -> bool: return enemy.pos == tile)
-	return 0.0 if pressed else PLATE_UP
+	return PLATE_DOWN if pressed else PLATE_UP
 
 
 ## A gate opens as soon as someone reaches the plate, and closes when everybody has moved.
@@ -528,6 +537,8 @@ func _move_lids(state: RoomState) -> void:
 		var delay := STEP_TIME * 2
 		if height < lid.position.y:
 			delay = STEP_TIME * (0.7 if by_hero else 1.6)
+		if _plates.has(tile):
+			_tween.tween_property(lid, "material_override:albedo_color", _plate_color(height), STEP_TIME).set_delay(delay)
 		_tween.tween_property(lid, "position:y", height, STEP_TIME).set_delay(delay) \
 			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
