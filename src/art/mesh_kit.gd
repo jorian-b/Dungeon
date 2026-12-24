@@ -119,6 +119,48 @@ func cone(bottom: float, top: float, height: float, color: Color, at := Vector3.
 	_add_primitive(mesh, color, at, turn, shade, Vector3.ONE)
 
 
+## A round rod along a bent line, as thick at each point as its radius there, ending in a point.
+## It is one smooth shape, for a horn or a tail: a row of balls would show as beads and cost far
+## more. The colour runs from `from` at the start to `to` at the tip. The start is left open, so
+## sink it into something.
+func tube(path: PackedVector3Array, radii: PackedFloat32Array, from: Color, to: Color, sides := 8) -> void:
+	var first := _points.size()
+	var across := Vector3.UP
+	for i in path.size():
+		var along := (path[mini(i + 1, path.size() - 1)] - path[maxi(i - 1, 0)]).normalized()
+		# Carried from ring to ring, so the rod never twists.
+		if absf(across.dot(along)) > 0.99:
+			across = Vector3.RIGHT
+		across = (across - along * across.dot(along)).normalized()
+		var other := along.cross(across)
+		for side in sides:
+			var out := across * cos(TAU * side / sides) + other * sin(TAU * side / sides)
+			_points.append(path[i] + out * radii[i])
+			_normals.append(out)
+			_colors.append(from.lerp(to, i / (path.size() - 1.0)))
+	var tip := _points.size()
+	var end := (path[-1] - path[-2]).normalized()
+	_points.append(path[-1] + end * radii[-1])
+	_normals.append(end)
+	_colors.append(to)
+	for i in path.size():
+		for side in sides:
+			var a := first + i * sides + side
+			var b := first + i * sides + (side + 1) % sides
+			if i == path.size() - 1:
+				_wind(a, b, tip)
+			else:
+				_wind(a, b, b + sides)
+				_wind(a, b + sides, a + sides)
+
+
+## Adds a triangle of points that are already there, wound so that it is seen from outside.
+func _wind(a: int, b: int, c: int) -> void:
+	var out := (_points[c] - _points[a]).cross(_points[b] - _points[a])
+	var faces := _normals[a] + _normals[b] + _normals[c]
+	_indices.append_array([a, b, c] if out.dot(faces) > 0.0 else [a, c, b])
+
+
 ## Leaves out every triangle that faces away from a camera in this direction, for models that
 ## never turn. Judged by the triangle itself, because the normals are rounded off.
 func drop_hidden(to_camera: Vector3) -> void:

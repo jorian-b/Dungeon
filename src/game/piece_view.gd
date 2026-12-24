@@ -3,6 +3,9 @@ extends Node3D
 ## The hero or an enemy. Its front points along +Z.
 
 const CROSS_COLOR := Color("fff0c8")
+const STAR_COLOR := Color("ffd24a")
+## How far the stars of a stun circle from the middle.
+const STAR_RING := 0.26
 ## The camera looks down, so heads look up a little to show their faces.
 const HEAD_TILT := -0.35
 ## How long a skeleton holds its skull to one side, and how much of that its bones rattle.
@@ -38,6 +41,8 @@ var _eyes := Node3D.new()
 var _eye_meshes: Array[MeshInstance3D] = []
 var _crosses := Node3D.new()
 var _mark := Label3D.new()
+## Stars that circle over the head of whoever is stunned: one for each move it still lasts.
+var _stars := Node3D.new()
 ## Only made when the piece needs a tint of its own.
 var _skin: StandardMaterial3D
 
@@ -118,6 +123,9 @@ func idle(delta: float) -> void:
 	var look := 0.6 * sin(_time * 1.9) if _mode == EnemyState.Mode.LOST else 0.0
 	_head.rotation.y = move_toward(_head.rotation.y, look, delta * 3.0)
 	_leaning = move_toward(_leaning, _bow, delta * 5.0)
+	_stars.rotation.y -= delta * 3.5
+	for star: Node3D in _stars.get_children():
+		star.rotation.y += delta * 6.0
 	_head.rotation.x = HEAD_TILT + _leaning + 0.03 * sway * sin(_time * 2.3 - 0.8)
 	if _art.rattles:
 		_cock_in -= delta
@@ -175,10 +183,24 @@ func set_mark(enemy: EnemyState, distracted: int) -> void:
 	}[enemy.mode]
 	if enemy.kind == EnemyState.Kind.BULL:
 		_bow = 0.75 if enemy.mode == EnemyState.Mode.CHASING else (0.45 if enemy.stuck > 0 else 0.0)
-		if enemy.stuck > 0:
-			_mark.text = ["", "...", "!", "!!!"][enemy.stuck]
+		# Stuck is stunned, not alarmed: stars, not the marks of a distraction.
+		_show_stars(enemy.stuck)
 	# A chase has the same mark as a fading distraction, so it gets the colour of danger.
 	_mark.modulate = Color("ff5a4a") if enemy.mode == EnemyState.Mode.CHASING else Color("ffd24a")
+
+
+## Shows this many stars, spread evenly round the ring.
+func _show_stars(count: int) -> void:
+	for i in _stars.get_child_count():
+		var star: Node3D = _stars.get_child(i)
+		star.visible = i < count
+		if star.visible:
+			star.position = Vector3(STAR_RING, 0, 0).rotated(Vector3.UP, TAU * i / count)
+
+
+## How many stars circle over its head.
+func stars() -> int:
+	return _stars.get_children().filter(func(star: Node3D) -> bool: return star.visible).size()
 
 
 ## Crosses for eyes, turned to the camera and leaning back.
@@ -242,6 +264,7 @@ func _show_crosses() -> void:
 	_eyes.hide()
 	_crosses.show()
 	_mark.text = ""
+	_show_stars(0)
 
 
 ## Without a tween, the tint changes at once.
@@ -298,6 +321,20 @@ func _init(art: CharacterArt) -> void:
 			var bar := BoxMesh.new()
 			bar.size = Vector3(0.13, 0.035, 0.03)
 			_add_flat(_crosses, bar, CROSS_COLOR, at + Vector3(0, 0, 0.02)).rotation.z = tilt * PI / 4
+	var ring := Node3D.new()
+	ring.position.y = 1.48
+	# Tipped towards the camera, so it reads as a ring and not as a line.
+	ring.rotation.x = 0.25
+	add_child(ring)
+	ring.add_child(_stars)
+	var points := PackedVector2Array()
+	for i in 10:
+		points.append(Vector2.from_angle(TAU * i / 10) * (0.085 if i % 2 == 0 else 0.038))
+	var kit := MeshKit.new()
+	kit.prism(points, 0.012, -0.012, STAR_COLOR)
+	var star := kit.build()
+	for i in 3:
+		_add_flat(_stars, star, STAR_COLOR, Vector3.ZERO).hide()
 	_mark.position.y = 1.72
 	_mark.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_mark.no_depth_test = true

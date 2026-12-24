@@ -531,7 +531,14 @@ func _build_dungeon(state: RoomState) -> void:
 		_pieces.add_child(spike)
 		_spikes.append(spike)
 	for tile: Vector2i in state.plates.keys() + state.gates.keys():
-		var lid := DungeonArt.make_plate() if state.plates.has(tile) else DungeonArt.make_gate()
+		var lid: Node3D
+		if state.plates.has(tile):
+			lid = DungeonArt.make_plate()
+		elif state.plates.is_empty():
+			# No plate opens it: it waits for the boss to fall, and looks like nothing else.
+			lid = DungeonArt.make_bars(DungeonArt.gate_side(state, tile))
+		else:
+			lid = DungeonArt.make_gate()
 		lid.position = _to_world(tile) + Vector3(0, _lid_height(state, tile), 0)
 		_pieces.add_child(lid)
 		if state.plates.has(tile):
