@@ -108,3 +108,20 @@ func test_it_sees_the_same_trick_in_another_room(t) -> void:
 func test_a_mirrored_room_is_the_same_room(t) -> void:
 	t.check(RoomMaker.difference("E#...\n...#.\n.....\n###..\n..R..\n..#.#\n#..S.",
 		"...#E\n.#...\n.....\n..###\n..L..\n#.#..\n.S..#") == 0, "no difference")
+
+
+func test_it_sees_that_an_enemy_has_to_hold_the_gate(t) -> void:
+	# You run over the plate, and the hunter that follows you ends up on it.
+	var room := RoomParser.parse("#.E.#\n##.##\n.=.##\n..###\no..<.\n.###.\n..S..")
+	t.check(RoomCheck.quick_problems(room).is_empty(), "nothing wrong with it")
+	var needed := RoomCheck.needs(room, RoomCheck.best(room))
+	t.check("lure" in needed and "an enemy holds the gate" in needed, "needs both: %s" % [needed])
+	var staring := RoomParser.parse("....E\n.....\n.R=..\n.....\no....\n.....\nS....")
+	t.check("stares at a wall" in ", ".join(RoomCheck.quick_problems(staring)), "a closed gate is a wall")
+	var broken := RoomParser.parse("....E\n.....\n..=..\n.....\n.....\n.....\nS....")
+	t.check("need each other" in ", ".join(RoomCheck.quick_problems(broken)), "a gate without a plate")
+
+
+func test_the_search_for_ways_to_get_stuck_can_give_up(t) -> void:
+	var room := load_room(5)
+	t.check(Solver.can_get_stuck(room) and not Solver.can_get_stuck(room, 5), "too many states to tell")

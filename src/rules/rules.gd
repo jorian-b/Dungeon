@@ -137,6 +137,9 @@ static func next_danger(room: RoomState, enemy: EnemyState) -> Variant:
 ## it have their turn first.
 static func _patrol_danger(room: RoomState, patrol: EnemyState) -> Variant:
 	var next := room.copy()
+	# If the hero holds a gate open, it stays open.
+	if room.plates.has(room.hero):
+		next.gates = {}
 	next.hero = NOWHERE
 	for enemy in next.enemies:
 		if enemy.id == patrol.id:
@@ -252,7 +255,11 @@ static func _hunt(room: RoomState, enemy: EnemyState) -> void:
 		_look_around(room, enemy)
 		return
 	# The target was seen straight ahead, so walking forward always leads to it.
-	_advance(room, enemy)
+	if not _advance(room, enemy) and is_closed(room, enemy.pos + enemy.facing):
+		# A gate closed in front of it, so it gives up here.
+		enemy.target = enemy.pos
+		_look_around(room, enemy)
+		return
 	if enemy.pos == enemy.target and enemy.heading != Vector2i.ZERO:
 		enemy.facing = enemy.heading
 		enemy.heading = Vector2i.ZERO
@@ -283,6 +290,9 @@ static func _return_to_post(room: RoomState, enemy: EnemyState) -> void:
 				queue.append(to)
 	var options: Array[Vector2i] = [enemy.facing]
 	options.append_array(LOOK_ORDER)
+	if not steps.has(enemy.pos):
+		# Shut out by a gate, so it waits where it is.
+		options.clear()
 	for direction in options:
 		if steps.get(enemy.pos + direction, -1) == steps.get(enemy.pos, 0) - 1:
 			enemy.facing = direction
@@ -345,8 +355,20 @@ static func _trigger_spikes(room: RoomState) -> void:
 		room.status = RoomState.Status.DEAD
 
 
+## A closed gate is a wall in every way. It opens while anyone stands on a plate, and never closes
+## on someone who is in it.
+static func is_closed(room: RoomState, gate: Vector2i) -> bool:
+	if not room.gates.has(gate) or room.hero == gate or room.plates.has(room.hero):
+		return false
+	for enemy in room.enemies:
+		if enemy.pos == gate or room.plates.has(enemy.pos):
+			return false
+	return true
+
+
 static func _is_wall(room: RoomState, pos: Vector2i) -> bool:
-	return room.walls.has(pos) or not Rect2i(Vector2i.ZERO, room.size).has_point(pos)
+	return (room.walls.has(pos) or not Rect2i(Vector2i.ZERO, room.size).has_point(pos)
+		or is_closed(room, pos))
 
 
 static func _enemy_at(room: RoomState, pos: Vector2i) -> EnemyState:

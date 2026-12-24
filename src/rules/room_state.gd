@@ -10,6 +10,10 @@ var size: Vector2i
 ## Used as sets, keyed by Vector2i. They never change, so copies share them.
 var walls: Dictionary = {}
 var spikes: Dictionary = {}
+## Every gate is open while someone stands on any plate. Who stands where says it all, so whether
+## a gate is open is not kept here: see Rules.is_closed.
+var plates: Dictionary = {}
+var gates: Dictionary = {}
 var exit: Vector2i
 var hero: Vector2i
 ## Who the hero is, from Heroes. What that changes is in the fields for its traits.
@@ -44,6 +48,8 @@ func copy() -> RoomState:
 	other.size = size
 	other.walls = walls
 	other.spikes = spikes
+	other.plates = plates
+	other.gates = gates
 	other.exit = exit
 	other.hero = hero
 	other.hero_id = hero_id

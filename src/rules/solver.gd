@@ -17,8 +17,11 @@ static func solve(start: RoomState) -> Array[HeroAction]:
 
 
 ## True if the player can reach a point where they are not caught yet, but can no longer win.
-static func can_get_stuck(start: RoomState) -> bool:
-	var graph := _explore(start, false)
+## With a limit, a room with more states than that counts as one where you can't.
+static func can_get_stuck(start: RoomState, most_states := 0) -> bool:
+	var graph := _explore(start, false, most_states)
+	if graph.is_empty():
+		return false
 	# Walk back from every win. Any state still in play that this misses is hopeless.
 	var hopeful := {}
 	var queue: Array = graph.wins.duplicate()
@@ -48,7 +51,7 @@ static func _actions(state: RoomState) -> Array[HeroAction]:
 	return actions
 
 
-static func _explore(start: RoomState, stop_at_win: bool) -> Dictionary:
+static func _explore(start: RoomState, stop_at_win: bool, most_states := 0) -> Dictionary:
 	var came_from := {start.key(): null}
 	var parents := {}
 	var playing: Array[String] = []
@@ -57,6 +60,8 @@ static func _explore(start: RoomState, stop_at_win: bool) -> Dictionary:
 	var keys: Array[String] = [start.key()]
 	var index := 0
 	while index < queue.size():
+		if most_states > 0 and queue.size() > most_states:
+			return {}
 		var state := queue[index]
 		var key := keys[index]
 		index += 1

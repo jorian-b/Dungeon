@@ -44,6 +44,11 @@ static var PRINCIPLES: Dictionary[String, Callable] = {
 	"run over spikes": func(from: RoomState, action: HeroAction, to: RoomState) -> bool:
 		return (from.stride > 1 and action.kind == HeroAction.Kind.MOVE
 			and from.spikes.has(from.hero + action.direction) and to.hero != from.hero + action.direction),
+	"go through a gate": func(from: RoomState, _action: HeroAction, to: RoomState) -> bool:
+		return to.gates.has(to.hero) and to.hero != from.hero,
+	"an enemy holds the gate": func(from: RoomState, _action: HeroAction, to: RoomState) -> bool:
+		return (to.gates.has(to.hero) and to.hero != from.hero
+			and from.enemies.any(func(e: EnemyState) -> bool: return from.plates.has(e.pos))),
 	"shadow step to a lured enemy": func(from: RoomState, action: HeroAction, _to: RoomState) -> bool:
 		if action.kind != HeroAction.Kind.SHADOW_STEP:
 			return false
@@ -54,12 +59,13 @@ static var PRINCIPLES: Dictionary[String, Callable] = {
 
 ## The room that teaches each principle. Room 3 has its lesson in the tutorial, and in
 ## room 6 the shortest way shows it: in both you could do without. 0 is for the character who
-## moves two tiles, so new rooms for him may need several at once.
+## moves two tiles and for the plate and its gate, so new rooms for him may need several at once.
 const TAUGHT_IN: Dictionary[String, int] = {
 	"backstab": 2, "wait": 3, "cross spikes": 4, "lure": 5, "spike trap": 6, "distract": 7,
 	"shadow step": 11, "shadow step while distracted": 12, "shadow step onto spikes": 13,
 	"shadow step to a lured enemy": 14, "shadow step first": 15,
 	"run through an enemy": 0, "stop at an enemy": 0, "run over spikes": 0,
+	"go through a gate": 0, "an enemy holds the gate": 0,
 }
 
 
@@ -210,10 +216,12 @@ static func quick_problems(room: RoomState) -> Array[String]:
 	if room.shadow_steps == 0 and not reachable(room, room.hero).has(room.exit):
 		problems.append("no path to the exit")
 	for enemy in room.enemies:
-		if not is_open(room, enemy.pos + enemy.facing):
+		if not is_open(room, enemy.pos + enemy.facing) or Rules.is_closed(room, enemy.pos + enemy.facing):
 			problems.append("%s stares at a wall" % describe(enemy))
 		if room.hero in Rules.watched_tiles(room, enemy):
 			problems.append("%s sees you at the start" % describe(enemy))
+	if room.plates.is_empty() != room.gates.is_empty():
+		problems.append("a plate and a gate need each other")
 	var later := room
 	for i in WATCH_TURNS:
 		later = Rules.step(later, Rules.WAIT) if later != null else null
@@ -362,7 +370,7 @@ static func idle_spikes(room: RoomState, whole: Dictionary) -> Array[Vector2i]:
 ## slow, so in rooms with distract it looks for a direction to waste it in.
 static func can_be_doomed(room: RoomState, known := {}) -> bool:
 	if room.distracts == 0:
-		return Solver.can_get_stuck(room)
+		return Solver.can_get_stuck(room, MOST_STATES)
 	for direction in DIRECTIONS:
 		var wasted := Rules.perform(room, HeroAction.distract(direction))
 		if (wasted != null and wasted.status == RoomState.Status.PLAYING
