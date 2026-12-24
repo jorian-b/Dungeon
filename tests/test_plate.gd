@@ -4,6 +4,7 @@ extends RefCounted
 const MOVES: Dictionary[String, Vector2i] = {
 	"u": Vector2i.UP, "r": Vector2i.RIGHT, "d": Vector2i.DOWN, "l": Vector2i.LEFT, "w": Vector2i.ZERO,
 }
+const DEAD := RoomState.Status.DEAD
 const CALM := EnemyState.Mode.CALM
 const CHASING := EnemyState.Mode.CHASING
 
@@ -18,16 +19,41 @@ func play(room: String, moves: String) -> RoomState:
 
 func test_it_is_open_while_someone_stands_on_the_plate(t) -> void:
 	t.check(play("S=..E\n....o", "r") == null, "closed, it is a wall")
-	t.check(play("So=.E", "rr") != null, "right next to it you just slip through")
 	t.check(play("So.=E", "rrr") == null, "it closes when you step off")
 	t.check(play("S.=E\nr.o#", "rr") == null, "the patrol is not there yet")
 	t.check(play("S.=E\nr.o#", "rwrr").status == RoomState.Status.WON, "a patrol holds it open")
 
 
-func test_it_never_closes_on_anyone(t) -> void:
-	var s := play("So=.E", "rrw")
-	t.check(not Rules.is_closed(s, Vector2i(2, 0)), "stays open around you")
-	t.check(Rules.is_closed(Rules.step(s, Vector2i.RIGHT), Vector2i(2, 0)), "and closes behind you")
+func test_it_knocks_out_whoever_is_in_it(t) -> void:
+	t.check(play("So=.E", "rr").status == DEAD, "you, when you step off the plate into it")
+	# The patrol steps on, turns around and steps off.
+	var patrol := "S.=.E\nr.o##"
+	t.check(play(patrol, "rwr").status == RoomState.Status.PLAYING, "not while the patrol is on the plate")
+	var s := play(patrol, "rwrw")
+	t.check(s.status == DEAD and s.caught_by < 0, "you, when the patrol steps off")
+	t.check(play(patrol, "rwrr").status == RoomState.Status.PLAYING, "unless you are out in time")
+	s = play("So=<E", "rl")
+	t.check(s.enemies.is_empty() and s.beaten.has(0), "an enemy, when you step off")
+	t.check(s.status == RoomState.Status.PLAYING, "and you are safe")
+
+
+func test_a_shadow_step_off_the_plate_closes_it(t) -> void:
+	var s := RoomParser.parse("So=.E\n.....\n.R...\n\nshadow_step 1")
+	s = Rules.step(s, Vector2i.RIGHT)
+	s.enemies.append(s.enemies[0].copy())
+	s.enemies[1].id = 1
+	s.enemies[1].pos = Vector2i(2, 0)
+	s = Rules.perform(s, HeroAction.shadow_step(0))
+	t.check(s.enemies.size() == 1 and s.beaten.has(1), "on the enemy in the gate")
+
+
+func test_the_warning_before_it_closes(t) -> void:
+	var patrol := "S.=.E\nr.o##"
+	t.check(Rules.deadly_gates(play(patrol, "")).is_empty(), "closed")
+	t.check(Rules.deadly_gates(play(patrol, "rw")).is_empty(), "the patrol turns around first")
+	t.check(Rules.deadly_gates(play(patrol, "rwr")) == ([Vector2i(2, 0)] as Array[Vector2i]), "it is about to step off")
+	t.check(Rules.deadly_gates(play("So=.E", "r")) == ([Vector2i(2, 0)] as Array[Vector2i]), "you would step off yourself")
+	t.check(Rules.deadly_gates(play("So.=E", "r")).is_empty(), "not when you are too far away to do so")
 
 
 func test_a_closed_gate_blocks_the_view(t) -> void:
@@ -49,9 +75,9 @@ func test_enemies_at_a_closed_gate(t) -> void:
 	t.check(Rules.step(shut_out, Rules.WAIT).enemies[0].pos == Vector2i(3, 0), "without a way home it waits")
 
 
-func test_a_dash_reaches_the_gate_from_the_plate(t) -> void:
+func test_a_dash_off_the_plate_is_no_quicker(t) -> void:
 	var s := play("S.o=.\n....E\n\nhero two_tiles", "rr")
-	t.check(s != null and s.hero == Vector2i(4, 0), "through it in one go")
+	t.check(s.status == DEAD and s.hero == Vector2i(3, 0), "it still catches him in the gate")
 
 
 func test_the_warning_counts_on_you_holding_the_gate(t) -> void:
@@ -85,4 +111,16 @@ func test_you_see_them_move(t) -> void:
 	while game.view.is_rewinding():
 		await t.process_frame
 	t.check(game.view._lids[Vector2i(3, 0)].position.y < -0.4, "undo opens it")
+	game.start_room(RoomParser.parse("So=.E\n....."))
+	await game.act(Vector2i.RIGHT)
+	var marks := RoomView._marks(game.session.state)
+	t.check(marks.has(Vector3i(2, 0, RoomView.Mark.WARNING)), "a skull on the gate next to you")
+	await game.act(Vector2i.RIGHT)
+	while game.view.busy:
+		await t.process_frame
+	t.check(is_equal_approx(game.view._hero.position.y, DungeonArt.GATE_TOP), "the gate lifts you up")
+	game.undo()
+	while game.view.is_rewinding():
+		await t.process_frame
+	t.check(is_zero_approx(game.view._hero.position.y), "and undo puts you down again")
 	game.free()

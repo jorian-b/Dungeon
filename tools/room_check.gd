@@ -24,6 +24,8 @@ static var PRINCIPLES: Dictionary[String, Callable] = {
 		return to.enemies.any(func(e: EnemyState) -> bool: return e.mode != EnemyState.Mode.CALM),
 	"spike trap": func(_from: RoomState, _action: HeroAction, to: RoomState) -> bool:
 		return to.beaten.values().any(func(at: Vector2i) -> bool: return to.spikes.has(at) and at != to.hero),
+	"gate trap": func(_from: RoomState, _action: HeroAction, to: RoomState) -> bool:
+		return to.beaten.values().any(func(at: Vector2i) -> bool: return to.gates.has(at) and at != to.hero),
 	"distract": func(_from: RoomState, action: HeroAction, _to: RoomState) -> bool:
 		return action.kind == HeroAction.Kind.DISTRACT,
 	"shadow step": func(_from: RoomState, action: HeroAction, _to: RoomState) -> bool:
@@ -65,7 +67,7 @@ const TAUGHT_IN: Dictionary[String, int] = {
 	"shadow step": 11, "shadow step while distracted": 12, "shadow step onto spikes": 13,
 	"shadow step to a lured enemy": 14, "shadow step first": 15,
 	"run through an enemy": 0, "stop at an enemy": 0, "run over spikes": 0,
-	"go through a gate": 0, "an enemy holds the gate": 0,
+	"go through a gate": 0, "gate trap": 0, "an enemy holds the gate": 0,
 }
 
 
@@ -228,7 +230,7 @@ static func quick_problems(room: RoomState) -> Array[String]:
 	if later == null or later.status != RoomState.Status.PLAYING:
 		problems.append("you get caught standing still at the start")
 	elif later.enemies.size() < room.enemies.size():
-		problems.append("an enemy walks into spikes by itself")
+		problems.append("an enemy walks into spikes or a closing gate by itself")
 	return problems
 
 

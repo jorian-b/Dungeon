@@ -273,7 +273,12 @@ func _set_aim(kind: HeroAction.Kind) -> void:
 	if kind == HeroAction.Kind.SHADOW_STEP:
 		targets = _targets()
 	var state := session.state if session != null else RoomState.new()
-	view.show_targets(targets, state.spikes if state.spikes_up() else {})
+	# Onto raised spikes, or off a plate into its gate.
+	var deadly := {}
+	for id in targets:
+		if Rules.perform(state, HeroAction.shadow_step(id)).status == RoomState.Status.DEAD:
+			deadly[targets[id]] = true
+	view.show_targets(targets, deadly)
 	_message.text = {
 		HeroAction.Kind.MOVE: "",
 		HeroAction.Kind.SHADOW_STEP: "Tap an enemy",

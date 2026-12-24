@@ -48,7 +48,9 @@ static func step(state: RoomState, action: Vector2i) -> RoomState:
 	if action != WAIT:
 		if not _move_hero(next, action):
 			return null
-		_run_on(next, action)
+		_close_gates(next)
+		if next.status == RoomState.Status.PLAYING:
+			_run_on(next, action)
 		if next.status == RoomState.Status.DEAD:
 			return next
 	if next.hero == next.exit:
@@ -75,6 +77,7 @@ static func _shadow_step(state: RoomState, enemy_id: int) -> RoomState:
 			next.shadow_steps -= 1
 			if next.spikes_up() and next.spikes.has(to):
 				next.status = RoomState.Status.DEAD
+			_close_gates(next)
 			return next
 	return null
 
@@ -98,8 +101,11 @@ static func _distract(state: RoomState, direction: Vector2i) -> RoomState:
 
 
 static func _end_turn(room: RoomState) -> void:
-	for enemy in room.enemies:
-		_act(room, enemy)
+	for enemy: EnemyState in room.enemies.duplicate():
+		# A gate may have crushed it before its turn.
+		if enemy in room.enemies:
+			_act(room, enemy)
+			_close_gates(room)
 	room.distracted = maxi(0, room.distracted - 1)
 	# Enemies may have walked onto raised spikes, or stand on spikes that rise now.
 	if room.spikes_up():
@@ -141,7 +147,9 @@ static func _patrol_danger(room: RoomState, patrol: EnemyState) -> Variant:
 	if room.plates.has(room.hero):
 		next.gates = {}
 	next.hero = NOWHERE
-	for enemy in next.enemies:
+	for enemy: EnemyState in next.enemies.duplicate():
+		if not enemy in next.enemies:
+			continue
 		if enemy.id == patrol.id:
 			if not _advance(next, enemy):
 				enemy.facing = -enemy.facing
@@ -149,7 +157,28 @@ static func _patrol_danger(room: RoomState, patrol: EnemyState) -> Variant:
 			var blocked := tile == next.exit or _is_wall(next, tile) or _enemy_at(next, tile) != null
 			return null if blocked else tile
 		_act(next, enemy)
+		_close_gates(next)
 	return null
+
+
+## The gates that knock you out if you are in them at the end of this turn, because an enemy is
+## about to step off the plate.
+static func deadly_gates(room: RoomState) -> Array[Vector2i]:
+	var deadly: Array[Vector2i] = []
+	for gate: Vector2i in room.gates:
+		var away := (gate - room.hero).abs()
+		# If only you hold it open, it matters no sooner than when you could step in.
+		if (is_closed(room, gate) or _enemy_at(room, gate) != null
+				or (room.plates.has(room.hero) and away.x + away.y > room.stride)):
+			continue
+		var next := room.copy()
+		next.hero = gate
+		_close_gates(next)
+		if next.status == RoomState.Status.PLAYING:
+			_end_turn(next)
+		if next.status == RoomState.Status.DEAD and next.caught_by < 0:
+			deadly.append(gate)
+	return deadly
 
 
 ## The tiles an enemy is watching, nearest first, so the game can show them.
@@ -198,6 +227,7 @@ static func _run_on(room: RoomState, direction: Vector2i) -> void:
 			if other.pos + other.facing == room.hero or _sees_far(other):
 				_notice(room, other)
 		_move_hero(room, direction)
+		_close_gates(room)
 
 
 static func _act(room: RoomState, enemy: EnemyState) -> void:
@@ -355,13 +385,22 @@ static func _trigger_spikes(room: RoomState) -> void:
 		room.status = RoomState.Status.DEAD
 
 
-## A closed gate is a wall in every way. It opens while anyone stands on a plate, and never closes
-## on someone who is in it.
+## A gate comes up as soon as the last one steps off a plate, and knocks out whoever is in it.
+static func _close_gates(room: RoomState) -> void:
+	for enemy: EnemyState in room.enemies.duplicate():
+		if is_closed(room, enemy.pos):
+			room.enemies.erase(enemy)
+			room.beaten[enemy.id] = enemy.pos
+	if is_closed(room, room.hero):
+		room.status = RoomState.Status.DEAD
+
+
+## A closed gate is a wall in every way. It is open while anyone stands on a plate.
 static func is_closed(room: RoomState, gate: Vector2i) -> bool:
-	if not room.gates.has(gate) or room.hero == gate or room.plates.has(room.hero):
+	if not room.gates.has(gate) or room.plates.has(room.hero):
 		return false
 	for enemy in room.enemies:
-		if enemy.pos == gate or room.plates.has(enemy.pos):
+		if room.plates.has(enemy.pos):
 			return false
 	return true
 
