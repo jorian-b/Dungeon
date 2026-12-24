@@ -91,7 +91,6 @@ func test_a_copy_keeps_them(t) -> void:
 
 
 func test_you_see_them_move(t) -> void:
-	Progress.path = "user://test_progress.cfg"
 	var game: Node = load("res://scenes/main.tscn").instantiate()
 	t.root.add_child(game)
 	await t.process_frame

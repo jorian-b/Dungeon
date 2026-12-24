@@ -285,9 +285,10 @@ func test_the_turn_counter(t) -> void:
 
 func test_any_character_can_play_any_room(t) -> void:
 	var game := await open(t)
-	for id in Heroes.ALL:
-		game.choose_hero(id)
-		for number in range(1, game.ROOM_COUNT + 1):
+	# Room by room, because building a dungeon takes a moment and the next character reuses it.
+	for number in range(1, game.ROOM_COUNT + 1):
+		for id in Heroes.ALL:
+			game._hero_id = id
 			game.room_buttons[number - 1].pressed.emit()
 			var state: RoomState = game.session.state
 			var kit := RoomState.new()
