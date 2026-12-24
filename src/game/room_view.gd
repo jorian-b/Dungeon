@@ -15,8 +15,8 @@ const TARGET_COLOR := Color("c4ffe4")
 ## How far the points of the target arrows are from the middle of the enemy.
 const ARROWS_IN := 0.4
 const ARROWS_OUT := 0.5
-## How far what you aim at is moved towards the camera, so no wall or enemy hides it. The camera
-## has no perspective, so it stays at the same place on the screen.
+## How far the target arrows are moved towards the camera, so no wall or enemy hides them. The camera
+## has no perspective, so they stay at the same place on the screen.
 const IN_FRONT := 4.0
 const SPIKE_HEIGHTS := {
 	RoomState.Spikes.FLAT: -0.42, RoomState.Spikes.TIPS: -0.2, RoomState.Spikes.UP: 0.06,
@@ -323,10 +323,6 @@ func show_targets(landings: Dictionary[int, Vector2i], deadly: Dictionary = {}) 
 		_landings.add_child(ring)
 		var landing := _make_marker(landings[id],
 			Mark.CAUGHT if deadly.has(landings[id]) else Mark.LANDING, 0.045)
-		landing.position += _camera.basis.z * IN_FRONT
-		# Over the see-through hero too, not under it like the markings on the floor.
-		landing.material_override = landing.material_override.duplicate()
-		landing.material_override.render_priority = MeshKit.DRAWN_LAST
 		landing.hide()
 		_landings.add_child(landing)
 		_targets[id] = {ring = ring, landing = landing, reach = ARROWS_IN}
@@ -642,7 +638,7 @@ static func _mark_material(mark: Mark) -> ShaderMaterial:
 			Mark.CAUGHT: [Color("e8433f", 0.7), Color("ffd3c6")],
 			Mark.WARNING: [Color("f0a13a", 0.35), Color("ffd08a")],
 			Mark.SEEN: [Color("f0a13a", 0.35), Color("ffd08a")],
-			Mark.LANDING: [Color("48d19a", 0.35), Color("c4ffe4")],
+			Mark.LANDING: [Color("48d19a", 0.6), Color("c4ffe4")],
 		}[mark]
 		material.set_shader_parameter("fill", colors[0])
 		material.set_shader_parameter("edge", colors[1])
