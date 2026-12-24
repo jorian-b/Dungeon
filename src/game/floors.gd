@@ -15,11 +15,6 @@ static func rooms(number: int) -> Array:
 	return range(1 if number == 1 else LAST_ROOMS[number - 2] + 1, LAST_ROOMS[number - 1] + 1)
 
 
-## Whether this is the first room of its floor: the one you reach by the stairs from above.
-static func is_first(room: int) -> bool:
-	return room == 1 or room - 1 in LAST_ROOMS
-
-
 ## A boss is the last thing on its floor.
 static func is_boss(room: int) -> bool:
 	return room in BOSSES

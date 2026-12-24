@@ -221,9 +221,8 @@ func _begin(room: RoomState) -> void:
 
 
 func start_room(room: RoomState) -> void:
-	# Stairs only where the floor ends or begins. Its other rooms are next to each other.
+	# Stairs only where the floor ends. Its other rooms are next to each other.
 	view.stairs_down = Floors.is_boss(_room_number)
-	view.stairs_in = Floors.is_first(_room_number)
 	Heroes.enter(room, _hero_id)
 	session = RoomSession.new(room)
 	_fewest_turns = BestTurns.tell(room)

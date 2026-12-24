@@ -1,23 +1,20 @@
 class_name FloorMap
 extends ColorRect
-## The screen to choose a room: the plan of one floor. Its rooms are small copies of the real
-## ones, joined by corridors in the order you play them. Stairs lead down after the last.
+## The screen to choose a room: the plan of one floor. A corridor winds through it, with the
+## rooms along it as numbered chambers in the order you play them. Stairs lead down after a boss.
 
 signal picked(room: int)
 
 const CHOSEN := preload("res://scenes/chosen_button.tres")
 const BOSS := preload("res://src/art/icons/boss.svg")
-const COLUMNS := 3
-## The size of one tile of a room on the plan.
-const CELL := 34.0
-const FRAME := 14.0
-const GAP := 90.0
-const ROOM := Vector2(5, 7) * CELL + Vector2(FRAME, FRAME) * 2
+## The plan is a grid of places. A corridor winds through it, and the rooms lie along it.
+const GRID := Vector2i(4, 6)
+const PLACE := Vector2(200, 200)
+const CHAMBER := Vector2(124, 124)
+const BOSS_CHAMBER := Vector2(180, 136)
 const CORRIDOR := Color("585f88")
-const WALL := Color("2a2d4d")
-const FLOOR := Color("a3a7c4")
-const SPIKES := Color("7d82a6")
-const GOLD := Color("ffc63d")
+## Side passages that lead nowhere.
+const DEAD_END := Color("353a5e")
 
 ## The button of every room, on all floors.
 var tiles: Dictionary[int, Button] = {}
@@ -41,12 +38,45 @@ static func stops(floor_number: int, with_boss: bool) -> Array[int]:
 	return all
 
 
-## Where the stop with this index lies on the plan: rows from the top, each running back the other
-## way, so that every stop is next to the one before it.
-static func cell(index: int) -> Vector2i:
-	var row := index / COLUMNS
-	var column := index % COLUMNS
-	return Vector2i(column if row % 2 == 0 else COLUMNS - 1 - column, row)
+## The places the corridor of a floor passes, from its first room to its last. It wanders, so no
+## two floors look alike, but a floor always looks the same. `count` is how many stops lie on it.
+static func corridor(floor_number: int, count: int) -> Array[Vector2i]:
+	var random := RandomNumberGenerator.new()
+	random.seed = hash(["floor map", floor_number])
+	# Longer than the stops need, so there are bends between them.
+	var length := mini(GRID.x * GRID.y, count + count / 2 + 2)
+	var path: Array[Vector2i] = [Vector2i(random.randi_range(0, GRID.x - 1), 0)]
+	_wander(path, length, random)
+	return path
+
+
+## The index in the corridor of each stop: spread out, with the first and last at its ends.
+static func places(length: int, count: int) -> Array[int]:
+	var all: Array[int] = []
+	for i in count:
+		all.append(0 if count < 2 else roundi(i * (length - 1.0) / (count - 1.0)))
+	return all
+
+
+## Goes on from the end of the path until it has this length, never crossing itself. False if
+## that cannot be done from here.
+static func _wander(path: Array[Vector2i], length: int, random: RandomNumberGenerator) -> bool:
+	if path.size() == length:
+		return true
+	var ways: Array[Vector2i] = [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]
+	for i in range(ways.size() - 1, 0, -1):
+		var other := random.randi_range(0, i)
+		var kept := ways[i]
+		ways[i] = ways[other]
+		ways[other] = kept
+	for way in ways:
+		var to := path[-1] + way
+		if Rect2i(Vector2i.ZERO, GRID).has_point(to) and not to in path:
+			path.append(to)
+			if _wander(path, length, random):
+				return true
+			path.pop_back()
+	return false
 
 
 func _init() -> void:
@@ -110,90 +140,69 @@ func mark(room: int) -> void:
 func _make_plan(floor_number: int) -> Control:
 	var boss := 100 + floor_number
 	var all := stops(floor_number, Floors.is_boss(boss))
+	var path := corridor(floor_number, all.size())
 	var plan := Plan.new()
-	for i in all.size():
-		plan.centers.append(Vector2(cell(i)) * (ROOM + Vector2(GAP, GAP)) + ROOM / 2)
-	plan.custom_minimum_size = Vector2(COLUMNS, cell(all.size() - 1).y + 1) * (ROOM + Vector2(GAP, GAP)) \
-		- Vector2(GAP, GAP)
-	# The stairs lead on from the last stop, the way its row was going, and need room at that end.
-	var last_row := cell(all.size() - 1).y
-	plan.onward = Vector2.RIGHT if last_row % 2 == 0 else Vector2.LEFT
+	plan.custom_minimum_size = Vector2(GRID) * PLACE
+	for place in path:
+		plan.path.append((Vector2(place) + Vector2(0.5, 0.5)) * PLACE)
+	var random := RandomNumberGenerator.new()
+	random.seed = hash(["dead ends", floor_number])
+	var taken := path.duplicate()
+	for place in path:
+		for way: Vector2i in [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]:
+			var to := place + way
+			if random.randf() < 0.3 and Rect2i(Vector2i.ZERO, GRID).has_point(to) and not to in taken:
+				taken.append(to)
+				var from := (Vector2(place) + Vector2(0.5, 0.5)) * PLACE
+				plan.dead_ends.append([from, from + Vector2(way) * PLACE * random.randf_range(0.6, 1.0)])
+	# The stairs lead on from the boss, to where nothing else is.
+	plan.stairs = Floors.is_boss(boss)
+	for way: Vector2i in [path[-1] - path[-2], Vector2i.RIGHT, Vector2i.LEFT, Vector2i.DOWN, Vector2i.UP]:
+		if not path[-1] + way in taken:
+			plan.onward = Vector2(way)
+			break
+	var at := places(path.size(), all.size())
 	for i in all.size():
 		var tile := Button.new()
-		tile.position = plan.centers[i] - ROOM / 2
-		tile.size = ROOM
+		tile.text = "Boss" if all[i] == boss else str(all[i])
+		tile.size = BOSS_CHAMBER if all[i] == boss else CHAMBER
+		tile.position = plan.path[at[i]] - tile.size / 2
 		tile.focus_mode = Control.FOCUS_NONE
 		tile.toggle_mode = true
 		tile.button_group = _group
+		tile.add_theme_font_size_override("font_size", 56)
 		tile.add_theme_stylebox_override("pressed", CHOSEN)
 		tile.add_theme_stylebox_override("hover_pressed", CHOSEN)
 		tile.pressed.connect(func() -> void: picked.emit(all[i]))
-		var small := Small.new()
-		small.room = RoomParser.parse(FileAccess.get_file_as_string(_path(all[i])))
-		small.title = str(all[i])
-		small.boss = all[i] == boss
-		small.size = ROOM
-		small.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		tile.add_child(small)
 		plan.add_child(tile)
 		tiles[all[i]] = tile
 	return plan
 
 
-func _path(room: int) -> String:
-	return "res://rooms/%02d.txt" % room
-
-
-## The corridors between the rooms of a floor, and the stairs down at the end.
+## The corridor through a floor, its dead ends, and the stairs down after a boss.
 class Plan:
 	extends Control
 
-	var centers: Array[Vector2] = []
+	var path: Array[Vector2] = []
+	## Pairs of points.
+	var dead_ends: Array[Array] = []
 	var onward := Vector2.RIGHT
+	## Whether stairs lead down from the last stop.
+	var stairs := false
 
 	func _draw() -> void:
-		for i in range(1, centers.size()):
-			draw_line(centers[i - 1], centers[i], CORRIDOR, 30.0)
+		for passage in dead_ends:
+			draw_line(passage[0], passage[1], DEAD_END, 22.0)
+			draw_circle(passage[1], 20.0, DEAD_END)
+		for i in range(1, path.size()):
+			draw_line(path[i - 1], path[i], CORRIDOR, 28.0)
+			draw_circle(path[i], 14.0, CORRIDOR)
+		if not stairs:
+			return
 		# Every step is narrower and darker than the last, like the stairs in the room.
-		var from := centers[-1] + onward * (ROOM.x / 2 + 8)
+		var across := Vector2(onward.y, onward.x)
+		var from := path[-1] + onward * 78
 		for i in 4:
 			var at := from + onward * (8 + i * 16)
-			var half := Vector2(0, 34 - i * 5)
+			var half := across * (34 - i * 5)
 			draw_line(at - half, at + half, CORRIDOR.darkened(i * 0.15).lightened(0.25), 10.0)
-
-
-## A room as you would see it from above.
-class Small:
-	extends Control
-
-	var room: RoomState
-	var title := ""
-	## A boss has a skull instead of a number.
-	var boss := false
-
-	func _draw() -> void:
-		var corner := Vector2(FRAME, FRAME)
-		if room != null:
-			# Smaller rooms stand in the middle.
-			corner += (Vector2(5, 7) - Vector2(room.size)) * CELL / 2
-			for y in room.size.y:
-				for x in room.size.x:
-					var tile := Vector2i(x, y)
-					var shade := WALL if room.walls.has(tile) else FLOOR
-					if room.spikes.has(tile):
-						shade = SPIKES
-					if tile == room.exit:
-						shade = Color.BLACK
-					draw_rect(Rect2(corner + Vector2(tile) * CELL, Vector2(CELL, CELL)).grow(-1), shade)
-		if boss:
-			var icon := Rect2(size / 2 - Vector2(55, 55), Vector2(110, 110))
-			for i in 16:
-				var edge := Vector2.from_angle(TAU * i / 16) * 7
-				draw_texture_rect(BOSS, Rect2(icon.position + edge, icon.size), false, Color(0.07, 0.07, 0.14) / Color("fff5de"))
-			draw_texture_rect(BOSS, icon, false, GOLD)
-			return
-		var font := get_theme_default_font()
-		var text_size := font.get_string_size(title, HORIZONTAL_ALIGNMENT_CENTER, -1, 72)
-		var at := (size - text_size) / 2 + Vector2(0, font.get_ascent(72))
-		draw_string_outline(font, at, title, HORIZONTAL_ALIGNMENT_LEFT, -1, 72, 14, Color(0.07, 0.07, 0.14))
-		draw_string(font, at, title, HORIZONTAL_ALIGNMENT_LEFT, -1, 72, GOLD)

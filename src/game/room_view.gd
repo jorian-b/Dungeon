@@ -50,10 +50,8 @@ var _targets: Dictionary[int, Dictionary] = {}
 var _hovered := -1
 var _time := 0.0
 var _pieces := Node3D.new()
-## Whether this room's way out goes down a floor, and whether its way in came down from one.
-## Set them before showing the room.
+## Whether this room's way out goes down a floor. Set it before showing the room.
 var stairs_down := false
-var stairs_in := false
 var _dungeon: Node3D
 var _dungeon_plan: Array
 var _size: Vector2i
@@ -272,7 +270,7 @@ func enter(state: RoomState) -> void:
 		return
 	_entry_end = _hero.position
 	_hero.position += Vector3(side.x, 0, side.y) * (0.5 + 0.17 * DungeonArt.ENTRANCE_STEPS)
-	_hero.position.y += 0.6 if stairs_in else DungeonArt.SILL
+	_hero.position.y += DungeonArt.SILL
 	_hero.face(-side)
 	_entry = create_tween().set_parallel()
 	_entry.tween_property(_hero, "position", _entry_end, ENTER_TIME)
@@ -520,11 +518,11 @@ func _vanish(piece: PieceView, delay: float) -> void:
 ## Building it takes a moment, so undo and retry keep the one that is there.
 func _build_dungeon(state: RoomState) -> void:
 	var plan := [state.size, state.walls.duplicate(), state.spikes.duplicate(), state.plates.duplicate(),
-		state.gates.duplicate(), state.exit, stairs_down, stairs_in]
+		state.gates.duplicate(), state.exit, stairs_down]
 	if _dungeon == null or plan != _dungeon_plan:
 		if _dungeon != null:
 			_dungeon.free()
-		_dungeon = DungeonArt.build(state, stairs_down, stairs_in)
+		_dungeon = DungeonArt.build(state, stairs_down)
 		_dungeon_plan = plan
 		add_child(_dungeon)
 	for tile: Vector2i in state.spikes:
