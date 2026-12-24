@@ -28,6 +28,19 @@ Four heroes deal with enemies differently, so the same room reads differently de
 
 **Loop:** enter a room, read the enemies, plan a route, try it, maybe die, adjust, get through. The next room adds a twist. A handful of rooms makes a floor, and each floor introduces a new enemy or trap.
 
+**Floors (decided):**
+
+| Floor | Rooms | Brings |
+|---|---|---|
+| 1 | 1 to 6 | The tutorial: moving, backstabs, spikes, luring |
+| 2 | 7 to 15 | Distract and shadow step |
+| 3 | 16 to 21 | The pressure plate and its gate |
+| 4 | 22 to 24 | The character who moves two tiles (provisional place) |
+
+The floor stands above the room title, and the settings list the rooms per floor. Rooms keep one running number. The list is in `src/game/floors.gd`.
+
+**Bosses (proposed, the user likes the idea):** each floor ends with a boss that takes several hits, by backstabs or by the terrain: spikes and gates. How a hit works, what the boss does after one and which floor gets the first are still open.
+
 **Decisions:** wait or go now, short way or safe way, avoid an enemy or get into position to kill it, lure it into a trap.
 
 ### How rooms should feel
@@ -68,7 +81,7 @@ Each level gives you one hero. Later levels add shrine tiles where you swap to a
 
 **Fixed kit:** each room decides which hero and abilities you have. Unlocking an ability opens new rooms built around it, and never changes the old ones. So old rooms can be replayed without becoming easier.
 
-**Decided:** a character's abilities are fixed, it does not learn any on the way. Each character has rooms made for it: the novice, without abilities, plays rooms 1 to 6, the trickster, with distract, 7 to 10, and the rogue, with distract and shadow step, 11 to 15. After its last room you choose the next one. You can play any room with any character, even if that character can't win it. (Decided, for now) In room 11 the path along the bottom and up the right side is a trap: a patrol walks the first part and a hunter looks down the second. If you spend the distraction on beating the patrol, the hunter catches you on the way up. So you distract the hunter and shadow step to it. Without shadow step the rogue can't win it. Room 10 is about luring a hunter away from its post, around a pillar, and running past. Room 13 introduces crossing two spikes in a row: turn the guard next to them and shadow step onto the first one. In room 14 you have to lure the guard there first, and the finale in room 15 brings it all together. You never start a room on a square an enemy is watching.
+**Decided:** a character's abilities are fixed, it does not learn any on the way. Each character has rooms made for it: the novice, without abilities, plays rooms 1 to 6 and 16 to 20, the trickster, with distract, 7 to 10, and the rogue, with distract and shadow step, 11 to 15 and 21. After its last room you choose the next one. You can play any room with any character, even if that character can't win it. (Decided, for now) In room 11 the path along the bottom and up the right side is a trap: a patrol walks the first part and a hunter looks down the second. If you spend the distraction on beating the patrol, the hunter catches you on the way up. So you distract the hunter and shadow step to it. Without shadow step the rogue can't win it. Room 10 is about luring a hunter away from its post, around a pillar, and running past. Room 13 introduces crossing two spikes in a row: turn the guard next to them and shadow step onto the first one. In room 14 you have to lure the guard there first, and the finale in room 15 brings it all together. You never start a room on a square an enemy is watching.
 
 | Hero | Basic rule | Abilities |
 |---|---|---|
@@ -117,7 +130,7 @@ Variations on these may follow later.
 - The tile he runs over counts too. (Decided) So raised spikes and the red square of an enemy stop him there, and a hunter whose line he crosses spots him. (Proposed)
 - He can pass spikes with the tips showing, because he is off them before they rise. (Proposed)
 
-Of the first 15 rooms he can win 1 to 5, 11, 14 and 15. Rooms 14 and 15 fall apart, because he jumps their double spikes in one move. So he has rooms of his own, 16 to 18, found by the generator. Room 16 comes first because it needs what only he can do: running through an enemy and over spikes. Room 17 uses a hunter as a brake, and in room 18 one of two hunters has to die on the spikes. The novice, who has no abilities either, can't win room 16.
+Of the first 15 rooms he can win 1 to 5, 11, 14 and 15. Rooms 14 and 15 fall apart, because he jumps their double spikes in one move. So he has rooms of his own, 22 to 24, found by the generator. Room 22 comes first because it needs what only he can do: running through an enemy and over spikes. Room 23 uses a hunter as a brake, and in room 24 one of two hunters has to die on the spikes. The novice, who has no abilities either, can't win room 22.
 
 Still open:
 
@@ -235,12 +248,25 @@ Checked on 2026-12-22, all rooms ("moves" is the shortest solution):
 | 14 | 12 | Guard (5, 5) | The way over the double spikes, once lured | Can't be solved |
 | 15 | 17 | Guard (1, 5) | The way over the double spikes, once lured. The square it watches at the start is one you never need, on purpose | 29 moves |
 | 15 | 17 | Hunter (4, 5) | A red herring, on purpose: you can lure it below the double spikes too, but a shadow step to it never gets you out | More solutions |
-| 16 | 11 | Guard (3, 3) | You run through him, from the spikes to the left side | Two shortest solutions instead of one |
-| 16 | 11 | Guard (5, 3) | Blocks the straight way to the exit | 3 moves |
-| 16 | 11 | Hunter (1, 4) | Looks down the left edge | Two shortest solutions instead of one |
-| 17 | 15 | Hunter (3, 4) | You need it as a brake, to stop where you can turn | Can't be solved |
-| 18 | 17 | Hunter (3, 4) | Watches the way along the left | 10 moves |
-| 18 | 17 | Hunter (2, 6) | Watches the way right from the start | 11 moves |
+| 16 | 10 | Hunter (4, 5) | Has to hold the gate open for you | Can't be solved |
+| 17 | 14 | Hunter (5, 5) | Watches the crossing; the gate comes up while it is in it | 9 moves |
+| 18 | 11 | Guard (1, 1) | Watches the way to the exit | 7 moves |
+| 18 | 11 | Guard (2, 3) | Watches the way to the gate | Four shortest solutions instead of one |
+| 18 | 11 | Hunter (3, 6) | Has to hold the gate open for you | Can't be solved |
+| 19 | 17 | Hunter (1, 6) | One of the two that block each other | Can't be solved |
+| 19 | 17 | Hunter (5, 6) | One of the two that block each other | Can't be solved |
+| 20 | 18 | Hunter (3, 3) | Stands behind the gate | 11 moves |
+| 20 | 18 | Guard (5, 3) | Watches the way up on the right | 9 moves |
+| 20 | 18 | Hunter (1, 7) | Has to hold the gate open for you | Can't be solved |
+| 21 | 17 | Guard (4, 2) | Watches the way to the gate | As long, but you no longer need a backstab |
+| 21 | 17 | Hunter (2, 4) | Watches the plate and later blocks the guard on it | Can't be solved |
+| 21 | 17 | Guard (4, 6) | Has to hold the gate open for you | Can't be solved |
+| 22 | 11 | Guard (3, 3) | You run through him, from the spikes to the left side | Two shortest solutions instead of one |
+| 22 | 11 | Guard (5, 3) | Blocks the straight way to the exit | 3 moves |
+| 22 | 11 | Hunter (1, 4) | Looks down the left edge | Two shortest solutions instead of one |
+| 23 | 15 | Hunter (3, 4) | You need it as a brake, to stop where you can turn | Can't be solved |
+| 24 | 17 | Hunter (3, 4) | Watches the way along the left | 10 moves |
+| 24 | 17 | Hunter (2, 6) | Watches the way right from the start | 11 moves |
 
 Room 4 has only spikes.
 
@@ -262,8 +288,11 @@ A room needs a principle if you can't win without it. New principles so far:
 | Shadow step while they are distracted | Room 12 |
 | Shadow step onto spikes | Room 13 |
 | Shadow step to an enemy you lured | Room 14 |
+| Let an enemy hold the gate open | Room 16 |
+| Beat an enemy with the gate | Room 17 shows it |
+| Make two enemies block each other's way back | Room 19, and room 21 with abilities |
 
-Room 1 teaches moving and staying off the red squares. Rooms 6, 8, 10 and 15 combine earlier principles.
+Room 1 teaches moving and staying off the red squares. Rooms 6, 8, 10, 15, 18 and 20 combine earlier principles. In room 20 the obvious way is exactly one turn too slow.
 
 Rooms with both abilities also need their own trick: what you do with the abilities, in order. "Distract, then shadow step onto the spikes" is the trick of rooms 13 and 14, so a third room with it feels like the same room, whatever it looks like.
 

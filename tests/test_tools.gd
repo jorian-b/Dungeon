@@ -13,7 +13,7 @@ func test_it_knows_what_a_room_teaches(t) -> void:
 	for name in RoomCheck.PRINCIPLES:
 		t.check(RoomCheck.TAUGHT_IN.has(name), name + " is taught somewhere")
 	# Room 3 teaches waiting in the tutorial only, and room 6 shows its principle without needing it.
-	for number: int in [2, 4, 5, 7, 11, 12, 13, 14]:
+	for number: int in [2, 4, 5, 7, 11, 12, 13, 14, 16, 19]:
 		var name: String = RoomCheck.TAUGHT_IN.find_key(number)
 		var room := load_room(number)
 		t.check(name in RoomCheck.needs(room, RoomCheck.best(room), [name]), "room %d needs %s" % [number, name])

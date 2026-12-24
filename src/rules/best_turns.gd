@@ -20,9 +20,15 @@ const TURNS: Dictionary[int, int] = {
 	3456723857: -1, # novice:13
 	2603127552: -1, # novice:14
 	3726837350: -1, # novice:15
-	643211309: -1, # novice:16
-	1644282992: 10, # novice:17
-	1932998261: 16, # novice:18
+	3640059653: 10, # novice:16
+	2670797257: 14, # novice:17
+	772857467: 11, # novice:18
+	1224135251: 17, # novice:19
+	138816565: 18, # novice:20
+	4075139242: -1, # novice:21
+	643211309: -1, # novice:22
+	1644282992: 10, # novice:23
+	1932998261: 16, # novice:24
 	262112011: 3, # rogue:01
 	674692860: 8, # rogue:02
 	2845892657: 3, # rogue:03
@@ -38,9 +44,15 @@ const TURNS: Dictionary[int, int] = {
 	2185825587: 5, # rogue:13
 	1332229282: 11, # rogue:14
 	3453952584: 16, # rogue:15
-	3340320335: 1, # rogue:16
-	373384722: 7, # rogue:17
-	1660113495: 4, # rogue:18
+	143540455: 10, # rogue:16
+	3469245355: 5, # rogue:17
+	4078159069: 2, # rogue:18
+	2908122741: 11, # rogue:19
+	3444118167: 4, # rogue:20
+	788304844: 17, # rogue:21
+	3340320335: 1, # rogue:22
+	373384722: 7, # rogue:23
+	1660113495: 4, # rogue:24
 	1855460970: 7, # trickster:01
 	2024481403: 10, # trickster:02
 	144274320: 10, # trickster:03
@@ -56,9 +68,15 @@ const TURNS: Dictionary[int, int] = {
 	1863374898: -1, # trickster:13
 	1009778593: -1, # trickster:14
 	3446577703: -1, # trickster:15
-	3859193614: 6, # trickster:16
-	50934033: 10, # trickster:17
-	1652738614: 8, # trickster:18
+	2603567558: 10, # trickster:16
+	1634305162: 10, # trickster:17
+	1492163452: 8, # trickster:18
+	1273659444: 12, # trickster:19
+	858122550: 10, # trickster:20
+	2366167563: -1, # trickster:21
+	3859193614: 6, # trickster:22
+	50934033: 10, # trickster:23
+	1652738614: 8, # trickster:24
 	900198282: 5, # two_tiles:01
 	43276187: 7, # two_tiles:02
 	3483978928: 12, # two_tiles:03
@@ -74,9 +92,15 @@ const TURNS: Dictionary[int, int] = {
 	2261753170: -1, # two_tiles:13
 	1408156865: 2, # two_tiles:14
 	1327194951: 3, # two_tiles:15
-	70118446: 11, # two_tiles:16
-	449312305: 15, # two_tiles:17
-	3828323158: 17, # two_tiles:18
+	2981425894: 6, # two_tiles:16
+	2012163498: 12, # two_tiles:17
+	3573533852: 9, # two_tiles:18
+	4272336212: 15, # two_tiles:19
+	2939492950: 11, # two_tiles:20
+	3718772523: -1, # two_tiles:21
+	70118446: 11, # two_tiles:22
+	449312305: 15, # two_tiles:23
+	3828323158: 17, # two_tiles:24
 }
 
 

@@ -191,7 +191,7 @@ func test_settings_menu(t) -> void:
 	await t.process_frame
 	t.check(game._title.text == "Room 9" and not game.menu.visible, "opens room 9")
 	var marked: Array = game.room_buttons.filter(func(button: Button) -> bool: return button.button_pressed)
-	t.check(game.room_buttons.size() == 18 and marked == [game.room_buttons[8]], "only room 9 is marked")
+	t.check(game.room_buttons.size() == 24 and marked == [game.room_buttons[8]], "only room 9 is marked")
 	game.free()
 
 
@@ -253,11 +253,29 @@ func test_the_game_starts_with_choosing_a_character(t) -> void:
 
 func test_every_character_has_its_own_abilities_and_rooms(t) -> void:
 	var game := await open(t)
-	for case: Array in [["novice", 1, 0, 0], ["trickster", 7, 1, 0], ["rogue", 11, 1, 1], ["two_tiles", 16, 0, 0]]:
+	for case: Array in [["novice", 1, 0, 0], ["trickster", 7, 1, 0], ["rogue", 11, 1, 1], ["two_tiles", 22, 0, 0]]:
 		game.choose_hero(case[0])
 		var state: RoomState = game.session.state
 		t.check(game._title.text == "Room %d" % case[1], "%s starts in room %d" % [case[0], case[1]])
 		t.check(state.distracts == case[2] and state.shadow_steps == case[3], "with the right abilities")
+	game.free()
+
+
+func test_the_floors(t) -> void:
+	t.check(Floors.LAST_ROOMS.back() == load("res://src/game/main.gd").ROOM_COUNT, "every room is on a floor")
+	t.check(Floors.rooms(1) == range(1, 7) and Floors.rooms(2) == range(7, 16), "the tutorial, then the abilities")
+	var game := await open(t)
+	for case: Array in [[1, 1], [6, 1], [7, 2], [15, 2], [16, 3], [24, 4]]:
+		game.load_room(case[0])
+		t.check(game.get_node("%Floor").text == "Floor %d" % case[1], "room %d is on floor %d" % case)
+	# The last room of the second floor, and then the first of the third.
+	game.choose_hero("rogue")
+	game.start_room(RoomParser.parse("SE"))
+	game._room_number = 15
+	await game.act(Vector2i.RIGHT)
+	t.check(game.heroes.visible and game.heroes.squares[0].button_pressed, "the novice comes next")
+	game.heroes.pick()
+	t.check(game._title.text == "Room 16" and game._hero_id == "novice", "and goes on, not back to room 1")
 	game.free()
 
 
@@ -351,7 +369,7 @@ func test_after_the_last_room_comes_the_next_character(t) -> void:
 	t.check(game.heroes.visible, "back to the characters")
 	t.check(game.heroes.squares[2].button_pressed, "with the rogue chosen")
 	game.choose_hero("novice")
-	t.check(game._title.text == "Room 1" and game.session.state.turn == 0, "or the same one again")
+	t.check(game._title.text == "Room 16" and game.session.state.turn == 0, "or the same one again, in his next room")
 	game.free()
 
 

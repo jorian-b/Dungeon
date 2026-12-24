@@ -7,7 +7,8 @@ const RoomCheck := preload("res://tools/room_check.gd")
 const LENGTHS: Dictionary[int, Array] = {
 	1: [5, 10], 2: [6, 14], 3: [7, 18], 4: [7, 18], 5: [7, 16], 6: [10, 22], 7: [8, 20], 8: [8, 20],
 	9: [8, 22], 10: [8, 20], 11: [8, 20], 12: [7, 20], 13: [5, 8], 14: [8, 12], 15: [15, 20],
-	16: [9, 13], 17: [12, 17], 18: [14, 19],
+	16: [8, 12], 17: [12, 16], 18: [9, 13], 19: [14, 18], 20: [16, 20], 21: [16, 20],
+	22: [9, 13], 23: [12, 17], 24: [14, 19],
 }
 ## In the first rooms, and in room 7, you can always still win.
 const FORGIVING: Array[int] = [1, 2, 3, 4, 7]
@@ -107,13 +108,28 @@ func test_rooms_10_and_14_need_a_chase(t) -> void:
 		t.check(not can_win_unnoticed(load_room(number)), "room %d" % number)
 
 
-func test_room_16_is_only_for_who_dashes(t) -> void:
-	var walking := load_room(16)
+func test_room_22_is_only_for_who_dashes(t) -> void:
+	var walking := load_room(22)
 	Heroes.enter(walking, "novice")
 	t.check(Solver.solve(walking).is_empty(), "without abilities, one tile at a time is not enough")
-	var room := load_room(16)
+	var room := load_room(22)
 	t.check(RoomCheck.needs(room, RoomCheck.best(room), ["run through an enemy", "run over spikes"]).size() == 2,
 		"it takes a run through an enemy and over spikes")
+
+
+func test_the_rooms_with_a_plate(t) -> void:
+	var needs := {
+		16: ["an enemy holds the gate"], 18: ["an enemy holds the gate", "backstab"],
+		19: ["an enemy holds the gate", "enemies block each other"], 20: ["an enemy holds the gate"],
+		21: ["an enemy holds the gate", "enemies block each other", "shadow step first"],
+	}
+	for number: int in needs:
+		var room := load_room(number)
+		var needed := RoomCheck.needs(room, RoomCheck.best(room), needs[number])
+		t.check(needed.size() == needs[number].size(), "room %d needs %s, not only %s" % [number, needs[number], needed])
+	var trap := load_room(17)
+	t.check(RoomCheck.uses(trap, RoomCheck.best(trap).actions, RoomCheck.PRINCIPLES["gate trap"]),
+		"room 17 shows how to beat an enemy with the gate")
 
 
 func test_room_13_crosses_the_double_spikes(t) -> void:
