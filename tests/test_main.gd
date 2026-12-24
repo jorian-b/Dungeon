@@ -215,10 +215,19 @@ func test_settings_menu(t) -> void:
 func test_the_map_of_a_floor(t) -> void:
 	t.check(FloorMap.stops(1, false) == [1, 2, 3, 4, 5, 6], "the rooms of the floor")
 	t.check(FloorMap.stops(1, true) == [1, 2, 3, 4, 5, 6, 101], "and its boss at the end")
-	# Each row runs back the other way, so the corridor never crosses the plan.
-	for i in range(1, 12):
-		var step := FloorMap.cell(i) - FloorMap.cell(i - 1)
-		t.check(absi(step.x) + absi(step.y) == 1, "stop %d is next to the one before" % i)
+	for number in range(1, Floors.LAST_ROOMS.size() + 1):
+		var path := FloorMap.corridor(number, 10)
+		t.check(path == FloorMap.corridor(number, 10), "floor %d always looks the same" % number)
+		t.check(path.size() >= 10, "with a place for every room")
+		for i in path.size():
+			t.check(Rect2i(Vector2i.ZERO, FloorMap.GRID).has_point(path[i]) and path.find(path[i]) == i,
+				"the corridor stays on the plan and never crosses itself")
+			t.check(i == 0 or (path[i] - path[i - 1]).length_squared() == 1, "and goes from place to place")
+	t.check(FloorMap.corridor(1, 7) != FloorMap.corridor(2, 7), "every floor has its own plan")
+	var at := FloorMap.places(17, 10)
+	t.check(at[0] == 0 and at[-1] == 16, "the rooms lie from one end of the corridor to the other")
+	for i in range(1, at.size()):
+		t.check(at[i] > at[i - 1], "in the order you play them")
 	var map := FloorMap.new()
 	for room: int in map.tiles:
 		var others: Array = map.tiles.keys().filter(func(other: int) -> bool:
@@ -228,9 +237,7 @@ func test_the_map_of_a_floor(t) -> void:
 	map.free()
 
 
-func test_stairs_only_between_floors(t) -> void:
-	t.check(Floors.is_first(1) and Floors.is_first(7) and Floors.is_first(16), "the first room of a floor")
-	t.check(not Floors.is_first(2) and not Floors.is_first(6) and not Floors.is_first(15), "and the others")
+func test_stairs_only_after_a_boss(t) -> void:
 	t.check(Floors.is_boss(101) and not Floors.is_boss(6) and not Floors.is_boss(24), "the boss ends a floor")
 	var game := await open(t, "SE")
 	var view: RoomView = game.view
@@ -242,17 +249,14 @@ func test_stairs_only_between_floors(t) -> void:
 		while view.busy:
 			await t.process_frame
 		t.check((view._hero.position.y < -0.5) == down, "walks %s" % ("down the stairs" if down else "out on the level"))
-	for from_above: bool in [false, true]:
-		var room := RoomParser.parse(".....\n....E\nS....")
-		view.stairs_in = from_above
-		view.show_room(room)
-		view.enter(room)
-		t.check(view.is_entering() and (view._hero.position.y > 0.5) == from_above,
-			"comes in %s" % ("down the stairs" if from_above else "on the level"))
+	var room := RoomParser.parse(".....\n....E\nS....")
+	view.show_room(room)
+	view.enter(room)
+	t.check(view.is_entering() and view._hero.position.y < 0.2, "comes in on the level")
 	game.load_room(1)
-	t.check(view.stairs_in and not view.stairs_down, "room 1 is reached from above")
-	game.load_room(6)
-	t.check(not view.stairs_in and not view.stairs_down, "room 6 lies between its neighbours")
+	t.check(not view.stairs_down, "no stairs in room 1")
+	game.load_room(101)
+	t.check(view.stairs_down, "the boss has stairs down")
 	game.free()
 
 
