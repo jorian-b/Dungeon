@@ -6,6 +6,7 @@ extends ColorRect
 signal picked(room: int)
 
 const CHOSEN := preload("res://scenes/chosen_button.tres")
+const BOSS := preload("res://src/art/icons/boss.svg")
 const COLUMNS := 3
 ## The size of one tile of a room on the plan.
 const CELL := 34.0
@@ -129,7 +130,8 @@ func _make_plan(floor_number: int) -> Control:
 		tile.pressed.connect(func() -> void: picked.emit(all[i]))
 		var small := Small.new()
 		small.room = RoomParser.parse(FileAccess.get_file_as_string(_path(all[i])))
-		small.title = "Boss" if all[i] == boss else str(all[i])
+		small.title = str(all[i])
+		small.boss = all[i] == boss
 		small.size = ROOM
 		small.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		tile.add_child(small)
@@ -166,6 +168,8 @@ class Small:
 
 	var room: RoomState
 	var title := ""
+	## A boss has a skull instead of a number.
+	var boss := false
 
 	func _draw() -> void:
 		var corner := Vector2(FRAME, FRAME)
@@ -181,6 +185,13 @@ class Small:
 					if tile == room.exit:
 						shade = Color.BLACK
 					draw_rect(Rect2(corner + Vector2(tile) * CELL, Vector2(CELL, CELL)).grow(-1), shade)
+		if boss:
+			var icon := Rect2(size / 2 - Vector2(55, 55), Vector2(110, 110))
+			for i in 16:
+				var edge := Vector2.from_angle(TAU * i / 16) * 7
+				draw_texture_rect(BOSS, Rect2(icon.position + edge, icon.size), false, Color(0.07, 0.07, 0.14) / Color("fff5de"))
+			draw_texture_rect(BOSS, icon, false, GOLD)
+			return
 		var font := get_theme_default_font()
 		var text_size := font.get_string_size(title, HORIZONTAL_ALIGNMENT_CENTER, -1, 72)
 		var at := (size - text_size) / 2 + Vector2(0, font.get_ascent(72))

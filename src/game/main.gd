@@ -197,7 +197,9 @@ func load_room(number: int) -> void:
 	_room_number = number
 	Heroes.equip(room, _hero_id)
 	_mark_room()
-	_title.text = "Boss" if Floors.is_boss(number) else "Room %d" % number
+	_title.text = "Room %d" % number
+	_title.visible = not Floors.is_boss(number)
+	%BossIcon.visible = Floors.is_boss(number)
 	%Floor.text = "Floor %d" % Floors.of(number)
 	_begin(room)
 
@@ -214,8 +216,6 @@ func _begin(room: RoomState) -> void:
 	_cards.clear()
 	if lessons and _room_number == hero.rooms[0]:
 		_cards.append_array(hero.abilities)
-	if Tutorial.BOSSES.has(_room_number):
-		_cards.append(Tutorial.BOSSES[_room_number].name.to_snake_case())
 	_next_card()
 	view.enter(room)
 
@@ -363,11 +363,7 @@ func _next_card() -> void:
 	if learned.visible:
 		%LearnedHeading.text = "New ability"
 		var ability := Tutorial.about(_cards.pop_front())
-		%LearnedIcon.visible = ability.has("kind")
-		if ability.has("kind"):
-			%LearnedIcon.texture = ICONS[ability.kind]
-		else:
-			%LearnedHeading.text = "Boss"
+		%LearnedIcon.texture = ICONS[ability.kind]
 		%LearnedName.text = ability.name
 		%LearnedText.text = ability.text
 

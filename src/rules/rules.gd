@@ -7,6 +7,8 @@ const WAIT := Vector2i.ZERO
 const DISTRACTION := 4
 ## While at least this many are left, even an enemy that spotted the hero is too slow to follow.
 const STUNNED := 3
+## How many hits the bull takes.
+const BULL_HITS := 3
 ## How many moves you have to hit the bull after it ran into something.
 const STUCK := 3
 const LOOK_ORDER: Array[Vector2i] = [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]
@@ -111,10 +113,10 @@ static func _end_turn(room: RoomState) -> void:
 	room.distracted = maxi(0, room.distracted - 1)
 	# Enemies may have walked onto raised spikes, or stand on spikes that rise now.
 	if room.spikes_up():
-		_trigger_spikes(room)
+		_trigger_spikes(room, false)
 	room.turn += 1
 	if room.spikes_up():
-		_trigger_spikes(room)
+		_trigger_spikes(room, true)
 
 
 ## Too distracted to catch the hero. It can still spot the hero right in front and start a chase.
@@ -132,10 +134,6 @@ static func is_away(enemy: EnemyState) -> bool:
 ## The tile where an enemy strikes after it has looked back, turned around or walked on this coming
 ## turn, or null if there is none.
 static func next_danger(room: RoomState, enemy: EnemyState) -> Variant:
-	# Spikes are about to hit the bull, and it lands on the next tile.
-	if (enemy.kind == EnemyState.Kind.BULL and enemy.hits > 1 and room.spikes.has(enemy.pos)
-			and room.spike_phase() == RoomState.Spikes.TIPS):
-		return room.leaps[1 - enemy.hits]
 	if enemy.kind == EnemyState.Kind.PATROL and enemy.mode == EnemyState.Mode.CALM and room.distracted == 0:
 		return _patrol_danger(room, enemy)
 	var tile := enemy.pos + enemy.facing_before
@@ -226,9 +224,12 @@ static func _move_hero(room: RoomState, direction: Vector2i) -> bool:
 	if enemy != null:
 		if enemy.facing != direction:
 			return false
-	room.hero = to
 	if enemy != null:
 		_hit(room, enemy)
+		# An enemy that is still up is in the way.
+		if enemy.hits > 0:
+			return true
+	room.hero = to
 	return true
 
 
@@ -236,6 +237,8 @@ static func _move_hero(room: RoomState, direction: Vector2i) -> bool:
 ## front or side of an enemy.
 static func _run_on(room: RoomState, direction: Vector2i) -> void:
 	for i in room.stride - 1:
+		if not room.hurt.is_empty():
+			return
 		var enemy := _enemy_at(room, room.hero + direction)
 		if (room.hero == room.exit or _is_wall(room, room.hero + direction)
 				or (enemy != null and enemy.facing != direction)):
@@ -255,7 +258,7 @@ static func _run_on(room: RoomState, direction: Vector2i) -> void:
 		_close_gates(room)
 
 
-## Beats an enemy, or takes one of its hits and makes it leap to the next tile.
+## Beats an enemy, or takes one of its hits. That shakes the bull loose at once.
 static func _hit(room: RoomState, enemy: EnemyState) -> void:
 	enemy.hits -= 1
 	if enemy.hits < 1:
@@ -263,11 +266,8 @@ static func _hit(room: RoomState, enemy: EnemyState) -> void:
 		room.beaten[enemy.id] = enemy.pos
 		return
 	room.hurt[enemy.id] = enemy.pos
-	enemy.pos = room.leaps[-enemy.hits]
 	enemy.mode = EnemyState.Mode.CALM
 	enemy.stuck = 0
-	if enemy.pos == room.hero:
-		_catch_hero(room, enemy)
 
 
 ## The bull turns to the hero in any straight line and lowers its head. The turn after, it runs
@@ -445,9 +445,11 @@ static func _sees_hero(room: RoomState, enemy: EnemyState, direction: Vector2i) 
 	return false
 
 
-static func _trigger_spikes(room: RoomState) -> void:
+static func _trigger_spikes(room: RoomState, rising: bool) -> void:
 	for enemy: EnemyState in room.enemies.duplicate():
-		if room.spikes.has(enemy.pos):
+		# A bull that survived the spikes when they rose is not hit again until the next time.
+		var again := enemy.kind == EnemyState.Kind.BULL and not rising and enemy.stuck < STUCK
+		if room.spikes.has(enemy.pos) and not again:
 			_hit(room, enemy)
 	if room.spikes.has(room.hero):
 		room.status = RoomState.Status.DEAD

@@ -39,17 +39,18 @@ Four heroes deal with enemies differently, so the same room reads differently de
 
 The floor stands above the room title. The settings only have a button for each floor; a floor opens its map, a screen of its own where you choose the room. The map is a plan of the floor: its rooms as small copies of the real ones, joined by a corridor in the order you play them, with stairs down after the last. Arrows turn to the other floors. All rooms of a floor lie next to each other, so only the boss has stairs down at its exit, and only the first room has stairs coming in (decided). Rooms keep one running number. The list is in `src/game/floors.gd`.
 
-**Bosses (the user likes the idea):** each floor ends with a boss that takes several hits, by backstabs or by the terrain. A boss room has no place in the running number: it is called "Boss" and its file is `rooms/101.txt` for floor 1. A card before the first try says how to hurt it. Floor 1 has one; which bosses the other floors get is still open.
+**Bosses (the user likes the idea):** each floor ends with a boss that takes several hits, by backstabs or by the terrain. A boss room has no place in the running number: it has a skull instead of a number, above the room and on the map (Decided), and its file is `rooms/101.txt` for floor 1. Nothing explains the boss before you start; you find out how to beat it. (Decided) Floor 1 has one; which bosses the other floors get is still open.
 
 **The Bone Bull, floor 1 (first version, Proposed):** a big horned skeleton, beaten without abilities. The numbers and the ways to hurt it can still change after playing.
 
 - It stands still and looks down all four straight lines, as far as the wall. If you are in one of them at the end of a turn, it turns to you and lowers its head. Its line gets the orange skull.
 - The turn after, it charges down that line until something stops it, whether or not you are still there. If you are in the way, you are caught.
 - Then it is stuck for three of your moves, with the same "!!!", "!", "..." as a distracted enemy. It sees nothing. After that it looks around again from where it is.
-- It takes three hits: a backstab, or spikes that rise under it. After each hit but the last it loses a shoulder plate and leaps to the next numbered tile (1, then 2). You see those tiles from the start. Standing on one when it lands there gets you caught.
+- It takes three hits. After each hit but the last it loses a shoulder plate, stays where it is, turns to you and lowers its head at once. You stay where you are too, so the next turn you have to step out of its way. It never leaps to another tile: that felt odd. (Decided)
+- Spikes that rise under it also take a hit, but the room of floor 1 has none: they added nothing there. (Decided)
 - The gate to the exit opens with the last hit.
-- In a room file: `B` is the bull, `1` and `2` are the tiles it leaps to, and it takes one hit more than there are tiles. A gate in a room without a plate opens when the bull is beaten.
-- The room asks for a backstab, then spikes, then a backstab. It can't be won without both.
+- In a room file, `B` is the bull. A gate in a room without a plate opens when it is beaten.
+- You steer it with where you stand. The room asks for three hits from three different sides, each on another tile, and one of them takes two charges to line up.
 - The characters can already be chosen after room 6, so a hard boss never locks the rest of the game. (Proposed)
 
 **Decisions:** wait or go now, short way or safe way, avoid an enemy or get into position to kill it, lure it into a trap.

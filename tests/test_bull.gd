@@ -41,44 +41,47 @@ func test_it_is_stuck_for_three_moves(t) -> void:
 	t.check(Rules.watched_tiles(play(room, "ud"), play(room, "ud").enemies[0]).is_empty(), "sees nothing until then")
 
 
-func test_a_backstab_takes_a_hit_and_it_leaps(t) -> void:
-	var state := RoomParser.parse("E.1\nS..\nB..")
+func test_a_backstab_takes_a_hit_and_it_turns_on_you(t) -> void:
+	var state := RoomParser.parse("..E\nS..\nB..\n...")
+	state.enemies[0].facing = Vector2i.DOWN
+	state.enemies[0].stuck = 3
+	state = Rules.step(state, Vector2i.DOWN)
+	var bull := state.enemies[0]
+	t.check(bull.hits == 2 and state.hurt == {0: Vector2i(0, 2)} and state.beaten.is_empty(), "one hit less")
+	t.check(bull.pos == Vector2i(0, 2) and state.hero == Vector2i(0, 1), "both stay where they are")
+	t.check(bull.stuck == 0 and bull.facing == Vector2i.UP and bull.mode == LOWERED, "about to charge you")
+	t.check(Rules.step(state, Rules.WAIT).status == RoomState.Status.DEAD, "so you can't stay")
+	var aside := Rules.step(state, Vector2i.RIGHT)
+	t.check(aside.status == RoomState.Status.PLAYING and aside.enemies[0].pos == Vector2i(0, 0), "but have time to step aside")
+
+
+func test_a_dash_hits_it_once(t) -> void:
+	var state := RoomParser.parse("S..E\nB...\n....")
+	state.stride = 2
 	state.enemies[0].facing = Vector2i.DOWN
 	state = Rules.step(state, Vector2i.DOWN)
-	t.check(state.enemies[0].hits == 1 and state.hurt == {0: Vector2i(0, 2)} and state.beaten.is_empty(), "one hit less")
-	t.check(state.enemies[0].pos == Vector2i(2, 0) and state.hero == Vector2i(0, 2), "leaps to its tile")
+	t.check(state.enemies[0].hits == 2 and state.hero == Vector2i(0, 0), "and stops there")
 
 
-func test_it_has_as_many_hits_as_tiles_to_leap_to_and_one(t) -> void:
-	t.check(RoomParser.parse("SE1B2").enemies[0].hits == 3, "three")
-	t.check(RoomParser.parse("SEB").enemies[0].hits == 1, "one")
-	t.check(RoomParser.parse("SEB2") == null, "a 2 without a 1")
-
-
-func test_spikes_hit_it_where_it_is_stuck(t) -> void:
-	var state := play("E.1..\nB...x\n#..S.", "uuw")
-	t.check(state.hurt.has(0) or state.enemies[0].hits == 1, "within the time it is stuck")
-	state = RoomParser.parse("E....\nB...x\n#..S1")
-	state.turn = 1
-	state.enemies[0].pos = Vector2i(4, 1)
-	state.enemies[0].stuck = 3
-	t.check(Rules.next_danger(state, state.enemies[0]) == Vector2i(4, 2), "it is about to land there")
-	t.check(Rules.step(state, Vector2i.RIGHT).status == RoomState.Status.DEAD, "on top of you")
-	t.check(Rules.step(state, Rules.WAIT).status == RoomState.Status.PLAYING, "or next to you")
+func test_spikes_hit_it_too(t) -> void:
+	var state := play("E....\nB...x\n#..S.", "uu")
+	t.check(state.enemies[0].hits == 2 and state.hurt.has(0) and state.enemies[0].pos == Vector2i(4, 1), "where it is stuck")
+	t.check(play("E....\nB...x\n#..S.", "uuww").enemies[0].hits == 2, "once each time they rise")
 
 
 func test_the_gate_opens_when_it_is_beaten(t) -> void:
 	var state := RoomParser.parse("E=S\n#.B")
 	t.check(Rules.is_closed(state, Vector2i(1, 0)), "closed")
+	state.enemies[0].hits = 1
 	state = Rules.step(state, Vector2i.DOWN)
 	t.check(state.enemies.is_empty() and not Rules.is_closed(state, Vector2i(1, 0)), "open")
 	t.check(state.status == RoomState.Status.PLAYING, "without harm")
 
 
 func test_the_solver_tells_its_states_apart(t) -> void:
-	var state := RoomParser.parse("SE1B")
+	var state := RoomParser.parse("SE.B")
 	var other := state.copy()
-	t.check(other.key() == state.key() and other.leaps == state.leaps, "a copy is the same")
+	t.check(other.key() == state.key(), "a copy is the same")
 	other.enemies[0].stuck = 2
 	t.check(other.key() != state.key() and state.enemies[0].stuck == 0, "stuck matters")
 	other = state.copy()
