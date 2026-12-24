@@ -238,7 +238,8 @@ static func quick_problems(room: RoomState) -> Array[String]:
 			problems.append("%s stares at a wall" % describe(enemy))
 		if room.hero in Rules.watched_tiles(room, enemy):
 			problems.append("%s sees you at the start" % describe(enemy))
-	if room.plates.is_empty() != room.gates.is_empty() and room.leaps.is_empty():
+	if room.plates.is_empty() != room.gates.is_empty() \
+			and not room.enemies.any(func(enemy: EnemyState) -> bool: return enemy.kind == EnemyState.Kind.BULL):
 		problems.append("a plate and a gate need each other")
 	var later := room
 	for i in WATCH_TURNS:

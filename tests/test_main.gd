@@ -270,7 +270,8 @@ func test_a_new_player_starts_with_the_tutorial(t) -> void:
 	t.check(game._title.text == "Room 6" and not Progress.is_tutorial_done(), "room 6 is part of it")
 	game.start_room(RoomParser.parse("SE"))
 	await game.act(Vector2i.RIGHT)
-	t.check(game._title.text == "Boss" and game.learned.visible, "then the boss, with a card about it")
+	t.check(game.get_node("%BossIcon").visible and not game._title.visible, "then the boss, with a skull for a title")
+	t.check(not game.learned.visible, "and not a word about it")
 	t.check(game.floor_map.tiles[101].button_pressed and not game.floor_map.tiles[6].button_pressed, "marked on the map")
 	t.check(game.hero_button.visible, "where you can already choose someone else")
 	game.start_room(RoomParser.parse("SE"))
@@ -345,19 +346,18 @@ func test_the_floors(t) -> void:
 	game.free()
 
 
-func test_the_bull_takes_a_hit_and_leaps(t) -> void:
-	var game := await open(t, "E.1\nS..\nB..")
+func test_the_bull_takes_a_hit(t) -> void:
+	var game := await open(t, "..E\nS..\nB..\n...")
 	var view: RoomView = game.view
-	t.check(view._leaps.size() == 1 and view._leaps[0].visible, "you see where it will leap to")
-	t.check(view._enemies[0]._armour[0].visible and not view._enemies[0]._armour[1].visible, "one piece of armour")
+	t.check(view._enemies[0]._armour.all(func(part: Node3D) -> bool: return part.visible), "two pieces of armour")
 	await game.act(Vector2i.DOWN)
 	await settle(t, game)
-	t.check(view._enemies[0].position.is_equal_approx(view._to_world(Vector2i(2, 0))), "it is there now")
-	t.check(not view._enemies[0]._armour[0].visible and not view._leaps[0].visible, "without its armour")
+	t.check(view._enemies[0].position.is_equal_approx(view._to_world(Vector2i(0, 2))), "it stays there")
+	t.check(view._hero.position.is_equal_approx(view._to_world(Vector2i(0, 1))), "and so do you")
+	t.check(view._enemies[0]._armour[0].visible and not view._enemies[0]._armour[1].visible, "without a piece")
 	game.undo()
 	await settle(t, game)
-	t.check(view._enemies[0].position.is_equal_approx(view._to_world(Vector2i(0, 2))) and view._leaps[0].visible, "undo")
-	t.check(view._enemies[0]._armour[0].visible, "gives it back")
+	t.check(view._enemies[0]._armour[1].visible, "undo gives it back")
 	game.free()
 
 

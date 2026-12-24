@@ -8,7 +8,7 @@ const LENGTHS: Dictionary[int, Array] = {
 	1: [5, 10], 2: [6, 14], 3: [7, 18], 4: [7, 18], 5: [7, 16], 6: [10, 22], 7: [8, 20], 8: [8, 20],
 	9: [8, 22], 10: [8, 20], 11: [8, 20], 12: [7, 20], 13: [5, 8], 14: [8, 12], 15: [15, 20],
 	16: [8, 12], 17: [12, 16], 18: [9, 13], 19: [14, 18], 20: [16, 20], 21: [16, 20],
-	22: [9, 13], 23: [12, 17], 24: [14, 19], 101: [13, 19],
+	22: [9, 13], 23: [12, 17], 24: [14, 19], 101: [17, 23],
 }
 ## In the first rooms, and in room 7, you can always still win.
 const FORGIVING: Array[int] = [1, 2, 3, 4, 7]
@@ -132,15 +132,9 @@ func test_the_rooms_with_a_plate(t) -> void:
 		"room 17 shows how to beat an enemy with the gate")
 
 
-func test_the_boss_needs_both_kinds_of_hits(t) -> void:
+func test_the_boss(t) -> void:
 	var room := load_room(101)
-	t.check(room.enemies.size() == 1 and room.enemies[0].hits == 3, "three hits")
-	var by_spikes := func(_from: RoomState, _action: HeroAction, to: RoomState) -> bool:
-		return (to.hurt.values() + to.beaten.values()).any(func(at: Vector2i) -> bool: return at != to.hero)
-	var by_dagger := func(_from: RoomState, _action: HeroAction, to: RoomState) -> bool:
-		return (to.hurt.values() + to.beaten.values()).any(func(at: Vector2i) -> bool: return at == to.hero)
-	t.check(RoomCheck.best(room, by_spikes).length == 0, "not without the spikes")
-	t.check(RoomCheck.best(room, by_dagger).length == 0, "nor without a backstab")
+	t.check(room.enemies.size() == 1 and room.enemies[0].hits == 3 and room.spikes.is_empty(), "three hits, all by dagger")
 
 
 func test_room_13_crosses_the_double_spikes(t) -> void:

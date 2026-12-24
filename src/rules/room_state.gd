@@ -14,8 +14,6 @@ var spikes: Dictionary = {}
 ## a gate is open is not kept here: see Rules.is_closed.
 var plates: Dictionary = {}
 var gates: Dictionary = {}
-## Where the bull leaps to after each hit but the last, in that order.
-var leaps: Array[Vector2i] = []
 var exit: Vector2i
 var hero: Vector2i
 ## Who the hero is, from Heroes. What that changes is in the fields for its traits.
@@ -54,7 +52,6 @@ func copy() -> RoomState:
 	other.spikes = spikes
 	other.plates = plates
 	other.gates = gates
-	other.leaps = leaps
 	other.exit = exit
 	other.hero = hero
 	other.hero_id = hero_id

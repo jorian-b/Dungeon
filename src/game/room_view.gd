@@ -11,8 +11,6 @@ const HURRY := 2.5
 const ENTER_TIME := 0.5
 ## How long after arriving a piece squashes.
 const LAND_DELAY := 0.08
-## How long the bull is in the air after a hit.
-const LEAP_TIME := 0.32
 const TARGET_COLOR := Color("c4ffe4")
 ## How far the points of the target arrows are from the middle of the enemy.
 const ARROWS_IN := 0.4
@@ -30,7 +28,7 @@ const PLATE_DOWN := 0.012
 const PRESSED_COLOR := Color(0.74, 0.74, 0.8)
 const MARKER := preload("res://src/art/marker.gdshader")
 
-enum Mark {CAUGHT, WARNING, SEEN, LANDING, LEAP}
+enum Mark {CAUGHT, WARNING, SEEN, LANDING}
 
 static var _mark_materials: Dictionary[Mark, ShaderMaterial] = {}
 
@@ -45,8 +43,6 @@ var _spikes: Array[Node3D] = []
 var _lids: Dictionary[Vector2i, Node3D] = {}
 var _plates: Dictionary = {}
 var _watched: Node3D
-## The numbered tiles the bull leaps to, in that order.
-var _leaps: Array[Node3D] = []
 var _markers: Dictionary[Vector3i, MeshInstance3D] = {}
 var _landings: Node3D
 ## What a shadow step can reach: for each enemy id, the arrows around it and where you would land.
@@ -96,12 +92,10 @@ func show_room(state: RoomState, facing := Vector2i.DOWN) -> void:
 	_hovered = -1
 	_spikes.clear()
 	_lids.clear()
-	_leaps.clear()
 	_plates = state.plates
 	_build_dungeon(state)
 	_watched = Node3D.new()
 	_pieces.add_child(_watched)
-	_add_leaps(state)
 	_landings = Node3D.new()
 	_pieces.add_child(_landings)
 	_hero = PieceView.make_hero()
@@ -157,7 +151,7 @@ func animate_to(state: RoomState) -> void:
 		left[enemy.id] = true
 		var piece := _enemies[enemy.id]
 		if state.hurt.has(enemy.id):
-			_leap(state, enemy, piece)
+			_hurt(state, enemy, piece)
 			continue
 		if enemy.kind == EnemyState.Kind.BULL and enemy.stuck == Rules.STUCK:
 			_shake(STEP_TIME * 2, 0.7)
@@ -424,7 +418,7 @@ func _fall(state: RoomState, striker: PieceView, arrival: float) -> void:
 	var impact := arrival
 	if striker != null:
 		# A patrol that turned around to strike needs time to finish turning.
-		impact = striker.strike(STEP_TIME * 1.6 + (LEAP_TIME + STEP_TIME if state.hurt.has(state.caught_by) else 0.0))
+		impact = striker.strike(STEP_TIME * 1.6)
 		var from: Vector2i = state.beaten.get(state.caught_by, Vector2i.ZERO)
 		for enemy in state.enemies:
 			if enemy.id == state.caught_by:
@@ -493,57 +487,21 @@ func _beat_enemy(piece: PieceView, tile: Vector2i, stabbed: bool, extra := 0.0) 
 	_vanish(piece, impact + 0.6)
 
 
-## The numbered tiles, for as long as the bull still has to go there.
-func _add_leaps(state: RoomState) -> void:
-	for i in state.leaps.size():
-		var spot := Node3D.new()
-		var marker := _make_marker(state.leaps[i], Mark.LEAP, 0.02)
-		spot.add_child(marker)
-		var number := Label3D.new()
-		number.text = str(i + 1)
-		number.font_size = 120
-		number.pixel_size = 0.004
-		number.outline_size = 0
-		number.modulate = Color("e4d8ff")
-		number.rotation.x = -PI / 2
-		number.position = marker.position + Vector3(0, 0.005, 0)
-		number.render_priority = MeshKit.DRAWN_FIRST
-		spot.add_child(number)
-		spot.visible = _is_ahead(state, i)
-		_pieces.add_child(spot)
-		_leaps.append(spot)
-
-
-static func _is_ahead(state: RoomState, leap: int) -> bool:
-	return state.enemies.any(func(enemy: EnemyState) -> bool:
-		return enemy.kind == EnemyState.Kind.BULL and leap > state.leaps.size() - enemy.hits)
-
-
-## The bull takes a hit, loses a piece of armour and leaps to its next tile.
-func _leap(state: RoomState, enemy: EnemyState, piece: PieceView) -> void:
-	var tile: Vector2i = state.hurt[enemy.id]
-	var impact := STEP_TIME / 2
-	if tile != state.hero:
-		_tween.tween_property(piece, "position", _to_world(tile), STEP_TIME).set_delay(STEP_TIME)
-		impact = STEP_TIME * 2.2
-	_burst(_to_world(tile), impact)
+## The bull takes a hit and loses a piece of armour. Then it turns to whoever did that.
+func _hurt(state: RoomState, enemy: EnemyState, piece: PieceView) -> void:
+	var away: Vector2i = state.hurt[enemy.id] - state.hero
+	var impact := STEP_TIME * 2.2
+	if absi(away.x) + absi(away.y) == 1:
+		hero_facing = away
+		_hero.turn(hero_facing, _tween)
+		var run_up := STEP_TIME if not _hero.position.is_equal_approx(_to_world(state.hero)) else 0.0
+		impact = _hero.strike(run_up)
+	_tween.tween_property(piece, "position", _to_world(enemy.pos), STEP_TIME).set_delay(STEP_TIME)
+	_burst(_to_world(state.hurt[enemy.id]), impact)
 	_shake(impact)
 	_tween.tween_callback(piece.show_hits.bind(enemy.hits)).set_delay(impact)
-	var up := impact + STEP_TIME
-	var to := _to_world(enemy.pos)
-	_tween.tween_property(piece, "position:x", to.x, LEAP_TIME).set_delay(up)
-	_tween.tween_property(piece, "position:z", to.z, LEAP_TIME).set_delay(up)
-	_tween.tween_property(piece, "position:y", 1.3, LEAP_TIME / 2).set_delay(up) \
-		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	_tween.tween_property(piece, "position:y", 0.0, LEAP_TIME / 2).set_delay(up + LEAP_TIME / 2) \
-		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	piece.land(_tween, up + LEAP_TIME)
-	_shake(up + LEAP_TIME, 0.7)
-	piece.turn(enemy.facing, _tween, up + LEAP_TIME)
-	_tween.tween_callback(func() -> void:
-		piece.set_mark(enemy, state.distracted)
-		for i in _leaps.size():
-			_leaps[i].visible = _is_ahead(state, i)).set_delay(up + LEAP_TIME)
+	piece.turn(enemy.facing, _tween, impact + STEP_TIME * 1.5)
+	_tween.tween_callback(piece.set_mark.bind(enemy, state.distracted)).set_delay(impact + STEP_TIME * 2)
 
 
 ## Speared by the gate that rises under it, and left hanging near the tips.
@@ -713,7 +671,6 @@ static func _mark_material(mark: Mark) -> ShaderMaterial:
 			Mark.WARNING: [Color("f0a13a", 0.35), Color("ffd08a")],
 			Mark.SEEN: [Color("f0a13a", 0.35), Color("ffd08a")],
 			Mark.LANDING: [Color("48d19a", 0.6), Color("c4ffe4")],
-			Mark.LEAP: [Color("8d6fd1", 0.4), Color("cdb9ff")],
 		}[mark]
 		material.set_shader_parameter("fill", colors[0])
 		material.set_shader_parameter("edge", colors[1])

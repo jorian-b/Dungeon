@@ -41,14 +41,6 @@ const LEARNED := {
 	},
 }
 
-## What the card before a boss says.
-const BOSSES := {
-	101: {
-		"name": "Bone Bull",
-		"text": "It charges at you in a straight line. Step aside, and hit it three times while it is stuck: from behind, or with spikes.",
-	},
-}
-
 var room: int
 var _moves := 0
 var _waited := false
@@ -68,9 +60,6 @@ static func about(ability: String) -> Dictionary:
 	for number in LEARNED:
 		if LEARNED[number].name.to_snake_case() == ability:
 			return LEARNED[number]
-	for number in BOSSES:
-		if BOSSES[number].name.to_snake_case() == ability:
-			return BOSSES[number]
 	return {}
 
 
