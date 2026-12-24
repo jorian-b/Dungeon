@@ -129,6 +129,14 @@ func _points(room: RoomState) -> PackedVector3Array:
 	return points
 
 
+func test_a_mark_is_never_hidden_by_a_see_through_hero(t) -> void:
+	var piece := PieceView.new(CharacterArt.enemy(EnemyState.Kind.GUARD))
+	var hero := MeshKit.ghost_material().render_priority
+	t.check(piece._mark.outline_render_priority > hero and piece._mark.render_priority > piece._mark.outline_render_priority,
+		"its edge and then the mark itself are drawn after the hero")
+	piece.free()
+
+
 func test_a_horn_is_one_smooth_shape(t) -> void:
 	var kit := MeshKit.new()
 	kit.tube(PackedVector3Array([Vector3.ZERO, Vector3(0, 0.2, 0), Vector3(0, 0.4, 0)]),

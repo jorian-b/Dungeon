@@ -338,6 +338,9 @@ func _init(art: CharacterArt) -> void:
 	_mark.position.y = 1.72
 	_mark.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_mark.no_depth_test = true
+	# Over everything, also a see-through hero standing right behind it, which is drawn late.
+	_mark.outline_render_priority = MeshKit.DRAWN_LAST + 1
+	_mark.render_priority = MeshKit.DRAWN_LAST + 2
 	_mark.font_size = 160
 	_mark.outline_size = 48
 	_mark.outline_modulate = Color("2a1c14")
