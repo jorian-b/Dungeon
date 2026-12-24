@@ -8,7 +8,7 @@ const IDLE_FPS := 30
 ## How long after the last touch or move the full speed stays on, in ms. Covers the smoke, sparks
 ## and falling pieces that go on after a move.
 const LIVELY_TIME := 1200
-const ROOM_COUNT := 24
+const ROOM_COUNT := 21
 const CHOSEN := preload("res://scenes/chosen_button.tres")
 const TAP_RADIUS := 110.0
 const ICONS := {
@@ -27,16 +27,12 @@ var _facings: Array[Vector2i] = []
 var floor_buttons: Array[Button] = []
 ## The screen to choose a room, floor by floor.
 var floor_map := FloorMap.new()
-## Whether choosing a character leaves you in the room you are in.
-var _keep_room := false
-## The room you had just won when the characters appeared. 0 if they appeared for another reason.
-var _finished := 0
 var _fewest_turns := "?"
 ## The abilities that still have to be explained before the room starts.
 var _cards: Array[String] = []
 var _room_number := 1
 ## The chosen character, from Heroes.
-var _hero_id := "novice"
+var _hero_id := "rogue"
 var _pressing := false
 var _press_start: Vector2
 ## Until this moment (in ms) a tap still means undo, for whoever keeps tapping the big undo button.
@@ -73,7 +69,7 @@ var _tutorial: Tutorial
 @onready var cues: TutorialCues = %Cues
 ## Shows the ability a room hands out, before that room starts.
 @onready var learned: Control = %Learned
-## Chooses the character, when the game starts and from the settings.
+## The start menu, where you choose a character.
 @onready var heroes: HeroPicker = %Heroes
 @onready var _screen: MarginContainer = %Screen
 
@@ -83,7 +79,7 @@ func _ready() -> void:
 	settings_button.pressed.connect(menu.show)
 	%CloseMenu.pressed.connect(menu.hide)
 	retry_button.pressed.connect(retry)
-	hero_button.pressed.connect(_switch_hero)
+	hero_button.pressed.connect(_open_heroes)
 	heroes.picked.connect(choose_hero)
 	heroes.asked.connect(_explain)
 	big_undo_button.pressed.connect(undo)
@@ -91,7 +87,7 @@ func _ready() -> void:
 	fallen.gui_input.connect(_tap_outside)
 	shadow_button.pressed.connect(toggle_aim.bind(HeroAction.Kind.SHADOW_STEP))
 	distract_button.pressed.connect(toggle_aim.bind(HeroAction.Kind.DISTRACT))
-	play_again_button.pressed.connect(func() -> void: load_room(Heroes.ALL[_hero_id].rooms[0]))
+	play_again_button.pressed.connect(func() -> void: load_room(1))
 	%CloseLearned.pressed.connect(_next_card)
 	cues.view = view
 	cues.buttons = {
@@ -106,11 +102,7 @@ func _ready() -> void:
 	turn_counter.visible = OS.is_debug_build()
 	get_viewport().size_changed.connect(_avoid_cutout)
 	_avoid_cutout()
-	load_room(1)
-	# Rooms 1 to 6 are the tutorial. The characters come after it.
-	hero_button.visible = Progress.is_tutorial_done()
-	if hero_button.visible:
-		_open_heroes()
+	_open_heroes()
 
 
 func _process(_delta: float) -> void:
@@ -196,6 +188,8 @@ func load_room(number: int) -> void:
 		return
 	_room_number = number
 	Heroes.equip(room, _hero_id)
+	if number in Heroes.ALL[_hero_id].rooms:
+		Progress.set_room(_hero_id, number)
 	_mark_room()
 	_title.text = "Room %d" % number
 	_title.visible = not Floors.is_boss(number)
@@ -207,15 +201,13 @@ func load_room(number: int) -> void:
 ## Starts the room with everything around it: its lesson and the walk down the stairs.
 func _begin(room: RoomState) -> void:
 	start_room(room)
-	# The lessons are for whoever moves one tile at a time, in the rooms made for them.
-	var hero := Heroes.ALL[_hero_id]
-	var lessons: bool = hero.traits.is_empty() and _room_number in hero.rooms
+	var lessons: bool = _room_number in Heroes.ALL[_hero_id].rooms
 	if lessons and Tutorial.teaches(_room_number):
 		_tutorial = Tutorial.new(_room_number)
 		_show_cue()
 	_cards.clear()
-	if lessons and _room_number == hero.rooms[0]:
-		_cards.append_array(hero.abilities)
+	if lessons and Tutorial.LEARNED.has(_room_number):
+		_cards.append(Tutorial.LEARNED[_room_number].name.to_snake_case())
 	_next_card()
 	view.enter(room)
 
@@ -286,16 +278,7 @@ func perform(action: HeroAction) -> void:
 			await get_tree().create_timer(0.6).timeout
 			if _shown != showing:
 				return
-			if _room_number == Floors.LAST_ROOMS[0]:
-				# The boss can be hard, so the characters don't have to wait for it.
-				Progress.set_tutorial_done(true)
-				hero_button.show()
-			var next_hero := Heroes.next_after(_hero_id, _room_number)
-			if next_hero != "":
-				_open_heroes(next_hero)
-				_finished = _room_number
-			else:
-				load_room(Floors.next(_room_number))
+			load_room(Floors.next(_room_number))
 
 
 ## Picks an ability to aim, or cancels it when it was already picked.
@@ -349,14 +332,14 @@ func _show_cue() -> void:
 	cues.show_cue(cue)
 
 
-## What an ability on the character screen does.
+## What an ability in the start menu does.
 func _explain(ability: String) -> void:
 	_cards = [ability]
 	_next_card()
 	%LearnedHeading.text = "Ability"
 
 
-## Explains the next ability of this character, or goes on to the room after the last one.
+## Explains the next new ability, or goes on to the room after the last one.
 func _next_card() -> void:
 	learned.visible = not _cards.is_empty()
 	if learned.visible:
@@ -402,33 +385,17 @@ func retry() -> void:
 		_refresh()
 
 
-## From the settings: someone else, in the same room.
-func _switch_hero() -> void:
-	_open_heroes()
-	_keep_room = true
-
-
-func _open_heroes(chosen := _hero_id) -> void:
-	_keep_room = false
-	_finished = 0
+func _open_heroes() -> void:
 	menu.hide()
-	heroes.open(chosen)
+	heroes.open(_hero_id)
 
 
-## Goes to the next room made for this character, or starts the same room again if you came from
-## the settings. Goes on where you were if you are halfway and kept the same character.
+## Goes on in the room where this character was. A room you had not finished is still as you left it.
 func choose_hero(hero_id: String) -> void:
-	var playing := session != null and session.state.status == RoomState.Status.PLAYING
-	if playing and hero_id == _hero_id and session.state.turn > 0:
+	if hero_id == _hero_id and session != null and session.state.status == RoomState.Status.PLAYING:
 		return
 	_hero_id = hero_id
-	if not playing or not _keep_room:
-		load_room(Heroes.first_room(hero_id, _finished))
-		return
-	session.restart()
-	var room := session.state.copy()
-	Heroes.equip(room, hero_id)
-	_begin(room)
+	load_room(Progress.room(hero_id))
 
 
 func _refresh(undone := false) -> void:

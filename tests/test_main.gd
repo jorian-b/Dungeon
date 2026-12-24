@@ -186,8 +186,9 @@ func test_settings_menu(t) -> void:
 	tap(t, center_of(game.retry_button))
 	t.check(game.session.state.turn == 0 and not game.menu.visible, "reset closes the menu")
 	tap(t, center_of(game.settings_button))
+	game._mark_room()
 	await t.process_frame
-	t.check(game.floor_buttons.size() == 4 and game.floor_buttons[0].button_pressed, "the floor you are on is marked")
+	t.check(game.floor_buttons.size() == 3 and game.floor_buttons[0].button_pressed, "the floor you are on is marked")
 	tap(t, center_of(game.floor_buttons[1]))
 	await t.process_frame
 	var map: FloorMap = game.floor_map
@@ -199,7 +200,7 @@ func test_settings_menu(t) -> void:
 	await t.process_frame
 	t.check(game._title.text == "Room 9" and not map.visible, "opens room 9")
 	var marked: Array = map.tiles.keys().filter(func(room: int) -> bool: return map.tiles[room].button_pressed)
-	t.check(map.tiles.size() == 25 and marked == [9], "only room 9 is marked")
+	t.check(map.tiles.size() == 22 and marked == [9], "only room 9 is marked")
 	t.check(game.floor_buttons[1].button_pressed and not game.floor_buttons[0].button_pressed, "and its floor")
 	tap(t, center_of(game.settings_button))
 	await t.process_frame
@@ -262,75 +263,79 @@ func test_stairs_only_after_a_boss(t) -> void:
 	game.free()
 
 
-func test_a_new_player_starts_with_the_tutorial(t) -> void:
-	Progress.set_tutorial_done(false)
-	var game: Node = load("res://scenes/main.tscn").instantiate()
-	t.root.add_child(game)
-	await t.process_frame
-	t.check(not game.heroes.visible and game._title.text == "Room 1", "straight into room 1")
-	t.check(game._hero_id == "novice" and game._tutorial != null, "without abilities, with the first lesson")
-	t.check(not game.hero_button.visible, "no other characters in the settings yet")
-	game.start_room(RoomParser.parse("SE"))
-	game._room_number = 5
-	await game.act(Vector2i.RIGHT)
-	t.check(game._title.text == "Room 6" and not Progress.is_tutorial_done(), "room 6 is part of it")
-	game.start_room(RoomParser.parse("SE"))
-	await game.act(Vector2i.RIGHT)
-	t.check(game.get_node("%BossIcon").visible and not game._title.visible, "then the boss, with a skull for a title")
-	t.check(not game.learned.visible, "and not a word about it")
-	t.check(game.floor_map.tiles[101].button_pressed and not game.floor_map.tiles[6].button_pressed, "marked on the map")
-	t.check(game.hero_button.visible, "where you can already choose someone else")
-	game.start_room(RoomParser.parse("SE"))
-	await game.act(Vector2i.RIGHT)
-	t.check(game.heroes.visible and game.hero_button.visible, "after the boss you choose a character")
-	t.check(game.heroes.squares[2].button_pressed, "and can go on as the rogue, now with abilities")
-	t.check(Progress.is_tutorial_done(), "which is remembered")
-	game.free()
-
-
-func test_the_game_starts_with_choosing_a_character(t) -> void:
+func start(t) -> Node:
 	var game: Node = load("res://scenes/main.tscn").instantiate()
 	t.root.add_child(game)
 	await t.process_frame
 	await t.process_frame
-	t.check(game.heroes.is_visible_in_tree() and game.heroes.squares.size() == 4, "four to choose from")
+	return game
+
+
+func test_the_start_menu(t) -> void:
+	Progress.set_room("rogue", 1)
+	var game := await start(t)
+	t.check(game.heroes.is_visible_in_tree() and game.heroes.squares.size() == 1, "one character to choose")
+	t.check(game.heroes.squares[0].button_pressed and game.get_node("%HeroName").text == "Rogue", "the rogue")
 	var marks: Array = game.heroes.get_node("%HeroSquares").get_children().filter(
 		func(square: Button) -> bool: return square.text == "?" and square.disabled)
-	t.check(marks.size() == 4, "and question marks for the rest")
-	t.check(game.hero_button.visible, "also in the settings")
+	t.check(marks.size() == game.heroes.SQUARES - 1, "and question marks for the rest")
 	press_key(t, KEY_UP)
-	t.check(game.session.state.turn == 0, "no moves behind it")
+	t.check(game.session == null, "no moves behind it")
 	# The shape of a short phone. The window of the tests is wider.
 	game.heroes.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	game.heroes.size = Vector2(1080, 1920)
 	await t.process_frame
-	for i in [1, 2, 3, 0]:
-		tap(t, center_of(game.heroes.squares[i]))
-		await t.process_frame
-		await t.process_frame
-		var lit: Array = game.heroes.squares.filter(func(square: Button) -> bool: return square.button_pressed)
-		t.check(lit == [game.heroes.squares[i]], "only the chosen square is lit")
-		t.check(game.heroes.get_node("%HeroScreen").get_combined_minimum_size().y <= 1920, "fits on a short phone")
-	game.heroes.open("two_tiles")
-	t.check(not game.heroes.squares[0].button_pressed, "also when it opens with the other one")
-	game.heroes.open("novice")
+	t.check(game.heroes.get_node("%HeroScreen").get_combined_minimum_size().y <= 1920, "fits on a short phone")
 	tap(t, center_of(game.heroes.play_button))
 	t.check(not game.heroes.visible and game._title.text == "Room 1", "then room 1 starts")
-	t.check(game._tutorial != null, "with its lesson")
+	t.check(game._tutorial != null and game.session.state.distracts == 0, "with its lesson, without abilities")
 	await game.act(Vector2i.UP)
-	game._open_heroes()
+	tap(t, center_of(game.settings_button))
+	await t.process_frame
+	tap(t, center_of(game.hero_button))
+	t.check(game.heroes.visible and not game.menu.visible, "the settings lead back to it")
 	game.heroes.pick()
-	t.check(game.session.state.turn == 1, "keeping your character keeps your progress")
+	t.check(not game.heroes.visible and game.session.state.turn == 1, "and your room is as you left it")
 	game.free()
 
 
-func test_every_character_has_its_own_abilities_and_rooms(t) -> void:
+func test_you_go_on_where_you_were(t) -> void:
+	Progress.set_room("rogue", 9)
+	var game := await start(t)
+	game.heroes.pick()
+	t.check(game._title.text == "Room 9", "in the room you were in")
+	game.load_room(12)
+	t.check(Progress.room("rogue") == 12, "which is remembered")
+	Progress.set_room("rogue", 99)
+	t.check(Progress.room("rogue") == 1, "a room that no longer exists is not")
+	game.free()
+
+
+func test_the_boss_lies_between_two_floors(t) -> void:
+	var game := await open(t, "SE")
+	game._room_number = 6
+	await game.act(Vector2i.RIGHT)
+	t.check(game.get_node("%BossIcon").visible and not game._title.visible, "the boss, with a skull for a title")
+	t.check(not game.learned.visible, "and not a word about it")
+	t.check(game.floor_map.tiles[101].button_pressed and not game.floor_map.tiles[6].button_pressed, "marked on the map")
+	game.start_room(RoomParser.parse("SE"))
+	await game.act(Vector2i.RIGHT)
+	t.check(not game.heroes.visible and game._title.text == "Room 7", "and straight on to the next floor")
+	game.free()
+
+
+func test_each_room_decides_your_abilities(t) -> void:
 	var game := await open(t)
-	for case: Array in [["novice", 1, 0, 0], ["trickster", 7, 1, 0], ["rogue", 11, 1, 1], ["two_tiles", 22, 0, 0]]:
-		game.choose_hero(case[0])
+	for case: Array in [[1, 0, 0], [7, 1, 0], [11, 1, 1], [16, 0, 0], [21, 1, 1], [101, 0, 0]]:
+		game.load_room(case[0])
 		var state: RoomState = game.session.state
-		t.check(game._title.text == "Room %d" % case[1], "%s starts in room %d" % [case[0], case[1]])
-		t.check(state.distracts == case[2] and state.shadow_steps == case[3], "with the right abilities")
+		t.check(state.distracts == case[1] and state.shadow_steps == case[2], "room %d" % case[0])
+	# Someone who has none does not get them from a room.
+	game._hero_id = "two_tiles"
+	game.load_room(11)
+	t.check(game.session.state.distracts + game.session.state.shadow_steps == 0, "only what the character has")
+	t.check(game.session.state.stride == 2 and not game.learned.visible, "and no lesson about it")
+	t.check(Heroes.playable() == ["rogue"], "but you can't choose that one yet")
 	game.free()
 
 
@@ -338,17 +343,14 @@ func test_the_floors(t) -> void:
 	t.check(Floors.LAST_ROOMS.back() == load("res://src/game/main.gd").ROOM_COUNT, "every room is on a floor")
 	t.check(Floors.rooms(1) == range(1, 7) and Floors.rooms(2) == range(7, 16), "the tutorial, then the abilities")
 	var game := await open(t)
-	for case: Array in [[1, 1], [6, 1], [7, 2], [15, 2], [16, 3], [24, 4]]:
+	for case: Array in [[1, 1], [6, 1], [7, 2], [15, 2], [16, 3], [21, 3]]:
 		game.load_room(case[0])
 		t.check(game.get_node("%Floor").text == "Floor %d" % case[1], "room %d is on floor %d" % case)
 	# The last room of the second floor, and then the first of the third.
-	game.choose_hero("rogue")
 	game.start_room(RoomParser.parse("SE"))
 	game._room_number = 15
 	await game.act(Vector2i.RIGHT)
-	t.check(game.heroes.visible and game.heroes.squares[0].button_pressed, "the novice comes next")
-	game.heroes.pick()
-	t.check(game._title.text == "Room 16" and game._hero_id == "novice", "and goes on, not back to room 1")
+	t.check(game._title.text == "Room 16" and game.get_node("%Floor").text == "Floor 3", "straight on")
 	game.free()
 
 
@@ -375,8 +377,10 @@ func test_the_turn_counter(t) -> void:
 	t.check(game.turn_counter.text == "Turn 1 / 10", "one turn later")
 	game.undo()
 	t.check(game.turn_counter.text == "Turn 0 / 10", "undo takes it back")
+	game._hero_id = "two_tiles"
 	game.load_room(12)
-	t.check(game.turn_counter.text == "Turn 0 / ∞", "the novice can't win room 12")
+	t.check(game.turn_counter.text == "Turn 0 / ∞", "without abilities you can't win room 12")
+	game._hero_id = "rogue"
 	# Without a number, so it stays in this room after winning.
 	game._room_number = 0
 	game.start_room(RoomParser.parse("S.R.E" + KIT))
@@ -389,34 +393,9 @@ func test_the_turn_counter(t) -> void:
 	game.free()
 
 
-func test_any_character_can_play_any_room(t) -> void:
-	var game := await open(t)
-	# Room by room, because building a dungeon takes a moment and the next character reuses it.
-	for number in range(1, game.ROOM_COUNT + 1):
-		for id in Heroes.ALL:
-			game._hero_id = id
-			game.floor_map.tiles[number].pressed.emit()
-			var state: RoomState = game.session.state
-			var kit := RoomState.new()
-			Heroes.equip(kit, id)
-			t.check(game._hero_id == id and state.hero_id == id, "still %s in room %d" % [id, number])
-			t.check(state.distracts == kit.distracts and state.shadow_steps == kit.shadow_steps, "with the same abilities")
-	game.load_room(9)
-	game.hero_button.pressed.emit()
-	game.heroes.squares[0].pressed.emit()
-	game.heroes.pick()
-	t.check(game._title.text == "Room 9" and game._hero_id == "novice", "another character, the same room")
-	game.load_room(7)
-	t.check(not game.learned.visible and game._tutorial == null, "no lesson about what he can't do")
-	game.start_room(RoomParser.parse("SE"))
-	await game.act(Vector2i.RIGHT)
-	t.check(game._title.text == "Room 8" and game._hero_id == "novice", "and on to the next room")
-	game.free()
-
-
 func test_an_ability_icon_explains_itself(t) -> void:
 	var game := await open(t)
-	game._open_heroes("rogue")
+	game._open_heroes()
 	await t.process_frame
 	await t.process_frame
 	var icons: Array = game.heroes.get_node("%HeroAbilities").get_children()
@@ -431,46 +410,15 @@ func test_an_ability_icon_explains_itself(t) -> void:
 	await t.process_frame
 	tap(t, center_of(game.get_node("%CloseLearned")))
 	t.check(not game.learned.visible and game.heroes.visible, "and so does its button")
-	game.choose_hero("trickster")
-	t.check(game.get_node("%LearnedHeading").text == "New ability", "in his first room it is new")
+	game.load_room(7)
+	t.check(game.get_node("%LearnedHeading").text == "New ability", "in room 7 it is new")
 	game.free()
 
 
-func test_the_rogue_starts_with_both_abilities_explained(t) -> void:
+func test_the_hero_who_dashes(t) -> void:
 	var game := await open(t)
-	game.choose_hero("rogue")
-	var names: Array[String] = []
-	while game.learned.visible and names.size() < 5:
-		names.append(game.get_node("%LearnedName").text)
-		press_key(t, KEY_SPACE)
-	t.check(names == (["Distract", "Shadow step"] as Array[String]), "one after the other: %s" % [names])
-	t.check(game.session.state.turn == 0, "without using a turn")
-	game.load_room(12)
-	t.check(not game.learned.visible, "only in the first room")
-	game.free()
-
-
-func test_after_the_last_room_comes_the_next_character(t) -> void:
-	var game := await open(t, "SE")
-	game._room_number = 101
-	await game.act(Vector2i.RIGHT)
-	t.check(game.heroes.visible, "back to the characters")
-	t.check(game.heroes.squares[2].button_pressed, "with the rogue chosen")
-	game.choose_hero("novice")
-	t.check(game._title.text == "Room 16" and game.session.state.turn == 0, "or the same one again, in his next room")
-	game.free()
-
-
-func test_switch_to_the_hero_who_dashes(t) -> void:
-	var game := await open(t, "S.R.E\n.....\n.R...")
-	tap(t, center_of(game.settings_button))
-	await t.process_frame
-	tap(t, center_of(game.hero_button))
-	await t.process_frame
-	t.check(game.heroes.visible and not game.menu.visible, "the settings lead to the characters")
-	tap(t, center_of(game.heroes.squares[3]))
-	tap(t, center_of(game.heroes.play_button))
-	t.check(not game.heroes.visible, "chosen")
+	game._hero_id = "two_tiles"
+	game.start_room(RoomParser.parse("S.R.E\n.....\n.R..."))
 	await game.act(Vector2i.DOWN)
 	t.check(stands_on(game, Vector2i(0, 2)) and looks(game.view._hero, Vector2i.DOWN), "two tiles down")
 	await game.act(Vector2i.RIGHT)
@@ -478,9 +426,6 @@ func test_switch_to_the_hero_who_dashes(t) -> void:
 	game.undo()
 	await settle(t, game)
 	t.check(stands_on(game, Vector2i(0, 2)) and game.view._enemies.size() == 2, "undo brings both back")
-	game.choose_hero("novice")
-	await game.act(Vector2i.DOWN)
-	t.check(stands_on(game, Vector2i(0, 1)), "and back to the rogue")
 	game.free()
 
 
@@ -663,14 +608,8 @@ func fade_in(t, game: Node) -> void:
 
 
 ## Opens a numbered room the way the game does, tutorial included.
-## Whose lessons are in this room.
-func who_learns(number: int) -> String:
-	return Heroes.ALL.keys().filter(func(id: String) -> bool: return number in Heroes.ALL[id].rooms)[0]
-
-
 func open_room(t, number: int) -> Node:
 	var game := await open(t)
-	game._hero_id = who_learns(number)
 	game.load_room(number)
 	await settle(t, game)
 	return game
@@ -721,7 +660,6 @@ func test_the_tutorial_makes_you_wait_once(t) -> void:
 func test_a_new_ability_gets_its_own_screen(t) -> void:
 	var game := await open_room(t, 1)
 	t.check(not game.learned.visible, "not in room 1")
-	game._hero_id = who_learns(7)
 	game.load_room(7)
 	await settle(t, game)
 	t.check(game.learned.is_visible_in_tree() and game.get_node("%LearnedName").text == "Distract", "distract in room 7")
@@ -739,11 +677,10 @@ func test_a_new_ability_gets_its_own_screen(t) -> void:
 	t.check(game.cues.cue().point == Tutorial.Point.BUTTON, "it is pointed out where the guards block the way")
 	tap(t, center_of(game.distract_button))
 	t.check(game.cues.cue().point == Tutorial.Point.NOTHING, "which goes away once it is pressed")
-	game._hero_id = who_learns(11)
 	game.load_room(11)
-	await t.process_frame
-	tap(t, center_of(game.get_node("%CloseLearned")))
-	t.check(game.get_node("%LearnedName").text == "Shadow step", "shadow step in room 11, after distract")
+	t.check(game.learned.visible and game.get_node("%LearnedName").text == "Shadow step", "shadow step in room 11")
+	game.load_room(12)
+	t.check(not game.learned.visible, "and only there")
 	game.start_room(RoomParser.parse("S...E"))
 	t.check(not game.learned.visible and game.cues.cue().point == Tutorial.Point.NOTHING, "nothing in other rooms")
 	t.check(game.cues.caption.text == "", "and no text")

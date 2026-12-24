@@ -35,7 +35,6 @@ Four heroes deal with enemies differently, so the same room reads differently de
 | 1 | 1 to 6 | The tutorial: moving, backstabs, spikes, luring |
 | 2 | 7 to 15 | Distract and shadow step |
 | 3 | 16 to 21 | The pressure plate and its gate |
-| 4 | 22 to 24 | The character who moves two tiles (provisional place) |
 
 The floor stands above the room title. The settings only have a button for each floor; a floor opens its map, a screen of its own where you choose the room. The map is a plan of the floor: a corridor that winds across the screen, differently on every floor, with the rooms along it as numbered chambers in the order you play them, a few dead ends, stairs coming in at the first room and stairs down after a boss. The boss is a skull instead of a number. Arrows turn to the other floors. All rooms of a floor lie next to each other, so only the boss has stairs: down, at its exit. No other room has stairs, in or out (decided). Rooms keep one running number. The list is in `src/game/floors.gd`.
 
@@ -51,7 +50,7 @@ The floor stands above the room title. The settings only have a button for each 
 - The gate to the exit opens with the last hit.
 - In a room file, `B` is the bull. A gate in a room without a plate opens when it is beaten.
 - You steer it with where you stand. The room asks for three hits from three different sides, each on another tile, and one of them takes two charges to line up.
-- The characters can already be chosen after room 6, so a hard boss never locks the rest of the game. (Proposed)
+- After the boss you walk down the stairs into room 7, without a screen in between. (Decided)
 
 **Decisions:** wait or go now, short way or safe way, avoid an enemy or get into position to kill it, lure it into a trap.
 
@@ -93,14 +92,12 @@ Each level gives you one hero. Later levels add shrine tiles where you swap to a
 
 **Fixed kit:** each room decides which hero and abilities you have. Unlocking an ability opens new rooms built around it, and never changes the old ones. So old rooms can be replayed without becoming easier.
 
-**Decided:** a character's abilities are fixed, it does not learn any on the way. Each character has rooms made for it: the novice, without abilities, plays rooms 1 to 6 and 16 to 20, the trickster, with distract, 7 to 10, and the rogue, with distract and shadow step, 11 to 15 and 21. After its last room you choose the next one. You can play any room with any character, even if that character can't win it. (Decided, for now) In room 11 the path along the bottom and up the right side is a trap: a patrol walks the first part and a hunter looks down the second. If you spend the distraction on beating the patrol, the hunter catches you on the way up. So you distract the hunter and shadow step to it. Without shadow step the rogue can't win it. Room 10 is about luring a hunter away from its post, around a pillar, and running past. Room 13 introduces crossing two spikes in a row: turn the guard next to them and shadow step onto the first one. In room 14 you have to lure the guard there first, and the finale in room 15 brings it all together. You never start a room on a square an enemy is watching.
+**Decided:** each character has its own floors. Everything there is now belongs to the rogue: rooms 1 to 21 and the boss. Each room decides which of the character's abilities you have there: none in rooms 1 to 6, 16 to 20 and against the boss, distract in 7 to 10, distract and shadow step in 11 to 15 and 21. In room 11 the path along the bottom and up the right side is a trap: a patrol walks the first part and a hunter looks down the second. If you spend the distraction on beating the patrol, the hunter catches you on the way up. So you distract the hunter and shadow step to it. Without shadow step the rogue can't win it. Room 10 is about luring a hunter away from its post, around a pillar, and running past. Room 13 introduces crossing two spikes in a row: turn the guard next to them and shadow step onto the first one. In room 14 you have to lure the guard there first, and the finale in room 15 brings it all together. You never start a room on a square an enemy is watching.
 
 | Hero | Basic rule | Abilities |
 |---|---|---|
 | Rogue | Backstab: kills by swiping into an enemy from directly behind. Never from the side or front. | Shadow step, distract |
-| Novice (provisional name) | Like the rogue | None |
-| Trickster (provisional name) | Like the rogue | Distract |
-| Two-tile character (no name yet) | Moves two tiles at once | None |
+| Two-tile character (set aside) | Moves two tiles at once | None |
 | Knight | Blocks attacks from the front, then strikes | None for now |
 | Mage | Fights from a distance, fragile up close | Fireball |
 
@@ -124,30 +121,27 @@ Ideas for later movement abilities: a **blink** for the mage and a **dash** for 
 
 **Decided:** the characters, in this order:
 
-1. The present rogue, who moves one tile, as three characters: without abilities, with distract, and with distract and shadow step.
-2. A new character who moves two tiles at once. He dashes straight past enemies you used to backstab, into danger. He has no abilities. (Decided)
+1. The rogue, who moves one tile, with distract and shadow step.
+2. To be decided. Moving two tiles at once may become a quirk; how is still open. That character is set aside for now: the code and its three rooms are kept, but it cannot be chosen. (Decided)
 3. The knight.
 4. The mage.
 
 Variations on these may follow later.
 
-**The tutorial comes first (decided):** a new player goes straight into rooms 1 to 6, without abilities. After room 6 the characters appear, with the rogue chosen: you go on as him, now with his abilities, or pick someone else. The game remembers that, so from then on it starts with choosing a character.
+**The start menu (decided):** the game opens with its name, a column of squares with the rogue chosen and question marks for the characters to come, and next to it what the rogue can do, with what stealth is. All its abilities are listed there, also those you do not have yet; tapping one opens a pop-up with what it does. Play goes on in the room you were in last, which the game remembers for each character. A new player starts in room 1. The settings lead back to this menu, and Play then returns to your room as you left it.
 
-**Choosing a character:** after the tutorial, when the game starts, and from the settings. Squares on the left, with question marks for the characters that are still to come, and on the right what the chosen one can do, with what stealth is. Its abilities are icons; tapping one opens a pop-up with what it does. Choosing one at the start goes to the first room made for it. Changing in the settings starts the same room again.
-
-**How the two-tile character moves** (built as a test, choose him at the start or in the settings):
+**How the two-tile character moves** (built as a test, set aside for now):
 
 - He moves two tiles in one turn. If a wall is in the way he moves one, so walls let him turn into corridors he would otherwise run past. (Decided)
 - He can't pass an enemy from the front or side. From behind he dashes straight through it and knocks it out. (Decided)
 - The tile he runs over counts too. (Decided) So raised spikes and the red square of an enemy stop him there, and a hunter whose line he crosses spots him. (Proposed)
 - He can pass spikes with the tips showing, because he is off them before they rise. (Proposed)
 
-Of the first 15 rooms he can win 1 to 5, 11, 14 and 15. Rooms 14 and 15 fall apart, because he jumps their double spikes in one move. So he has rooms of his own, 22 to 24, found by the generator. Room 22 comes first because it needs what only he can do: running through an enemy and over spikes. Room 23 uses a hunter as a brake, and in room 24 one of two hunters has to die on the spikes. The novice, who has no abilities either, can't win room 22.
+Of the first 15 rooms he can win 1 to 5, 11, 14 and 15. Rooms 14 and 15 fall apart, because he jumps their double spikes in one move. So he has three rooms of his own in `rooms/two_tiles`, found by the generator. Room 1 comes first because it needs what only he can do: running through an enemy and over spikes. Room 2 uses a hunter as a brake, and in room 3 one of two hunters has to die on the spikes. Without abilities, the rogue can't win room 1 of these.
 
 Still open:
 
 - The name and the look of the two-tile character.
-- The names of the first two characters, and how they look different from the rogue.
 - The quirks of the knight and the mage. The knight's front block could be his.
 
 ### Knight details
@@ -320,7 +314,7 @@ Rooms 1 to 6 are the tutorial and may be easier than the generator allows. Harde
 
 The generator only changes tiles and enemies; the abilities follow from the place. It mixes the walls of two rooms, or random tiles, puts everything else in new places, and then improves the room bit by bit. Give it at least five minutes. It never overwrites rooms it found earlier. With `hard=1` it looks for difficult rooms without abilities, and with `gate=1` for rooms where an enemy has to hold a gate open, or has to be beaten with the gate if you add `needs="gate trap"`.
 
-**Other characters:** `hero=two_tiles` makes rooms for that character, and tells how the rogue would do in them. Every character is listed once, in `src/rules/heroes.gd`; the game, the character screen, the room files (`hero two_tiles`) and the generator all read that list. The limits of the generator come from the rogue's rooms, so for others they are set wider. What a character can do that no one else can also needs a line in `PRINCIPLES`.
+**Other characters:** `hero=two_tiles` makes rooms for that character, and tells how the rogue would do in them. Every character is listed once, in `src/rules/heroes.gd`; the game, the start menu, the room files (`hero two_tiles`) and the generator all read that list. The limits of the generator come from the rogue's rooms, so for others they are set wider. What a character can do that no one else can also needs a line in `PRINCIPLES`.
 
 **How hard a room is:** the chance that someone who wanders about without dying, leaning towards the exit, gets out within 60 moves. The number of moves says little: rooms of 20 and 28 moves turned out to be easy. Those had a chance above 1 in 100. The rooms that felt hard are below 1 in 10,000.
 
@@ -420,7 +414,7 @@ Proposed:
 - Room 1: a hand swipes up from the hero until the player moves. Then the guard and its red square are lit with the stealth rule at the bottom, and after a tap the exit. Each of these two waits for a tap, and that tap is no move.
 - Room 2: the tile behind the guard is lit until the first move, and keeps an arrow after that. Standing there, the hand swipes into the guard's back.
 - Room 3: the hand taps, and nothing but waiting a turn is accepted until the player has waited once. This is the only place where a move is refused.
-- The first room of a character opens with a "New ability" screen for each of its abilities: distract in room 7, distract and then shadow step in room 11. The ability's button is only lit at a moment when the shortest way out starts with it: used earlier it is wasted and the room can no longer be won.
+- An ability is explained on a "New ability" screen in the first room that has it: distract in room 7, shadow step in room 11. The ability's button is only lit at a moment when the shortest way out starts with it: used earlier it is wasted and the room can no longer be won.
 - The tutorial plays every time one of these rooms is loaded. Undo and reset do not bring a finished step back.
 - Wall bricks have square corners: at game size the rounding did not show, and it was a quarter of a room's triangles.
 - All three enemies are plainly skeletons, and all are hopping bags like the rogue: no arms, ribs or feet. The guard's bag is worn leather, not bone-coloured, under a small cap pushed back so the skull shows from above. Standing still, a skeleton tips its skull to one side now and then with a short rattle; it never turns it, so where it looks stays plain. The guard weighs its spear.

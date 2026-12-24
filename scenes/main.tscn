@@ -321,7 +321,7 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(560, 140)
 layout_mode = 2
 focus_mode = 0
-text = "Character"
+text = "Main menu"
 
 [node name="Rooms" type="VBoxContainer" parent="UI/Menu/Center/Panel/Options"]
 unique_name_in_owner = true
@@ -360,8 +360,8 @@ theme_override_constants/separation = 50
 
 [node name="Heading" type="Label" parent="UI/Heroes/HeroScreen/Rows"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 64
-text = "Choose your character"
+theme_override_font_sizes/font_size = 150
+text = "Dungeon"
 horizontal_alignment = 1
 
 [node name="Columns" type="HBoxContainer" parent="UI/Heroes/HeroScreen/Rows"]
@@ -375,7 +375,6 @@ layout_mode = 2
 size_flags_vertical = 0
 theme_override_constants/h_separation = 24
 theme_override_constants/v_separation = 24
-columns = 2
 
 [node name="Info" type="VBoxContainer" parent="UI/Heroes/HeroScreen/Rows/Columns"]
 layout_mode = 2

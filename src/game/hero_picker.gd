@@ -1,14 +1,14 @@
 class_name HeroPicker
 extends ColorRect
-## The screen to choose a character: a square for each on the left, what the chosen one can do on
-## the right.
+## The start of the game: its name, a column with a square for each character, and next to it what
+## the chosen one can do.
 
 signal picked(hero_id: String)
 ## Someone wants to know what this ability does.
 signal asked(ability: String)
 
 const CHOSEN := preload("res://scenes/chosen_button.tres")
-const SQUARES := 8
+const SQUARES := 6
 const GOLD := Color("ffc63d")
 
 ## Only the characters that can be played. The question marks are not in here.
@@ -27,7 +27,7 @@ func _ready() -> void:
 		square.custom_minimum_size = Vector2(200, 200)
 		square.focus_mode = Control.FOCUS_NONE
 		%HeroSquares.add_child(square)
-		if i >= Heroes.ALL.size():
+		if i >= Heroes.playable().size():
 			square.text = "?"
 			square.add_theme_font_size_override("font_size", 90)
 			square.disabled = true
@@ -40,16 +40,6 @@ func _ready() -> void:
 		square.add_theme_stylebox_override("pressed", CHOSEN)
 		square.add_theme_stylebox_override("hover_pressed", CHOSEN)
 		square.pressed.connect(_show_hero.bind(i))
-		var badge := Label.new()
-		badge.text = Heroes.ALL.values()[i].badge
-		var icons := HBoxContainer.new()
-		icons.position = Vector2(12, 138)
-		square.add_child(icons)
-		for ability: String in Heroes.ALL.values()[i].abilities:
-			icons.add_child(_icon(ability, 46))
-		badge.position = Vector2(18, 8)
-		badge.add_theme_font_size_override("font_size", 44)
-		square.add_child(badge)
 		squares.append(square)
 	%HeroPortrait.texture = _portrait.get_texture()
 	play_button.pressed.connect(pick)
@@ -59,21 +49,21 @@ func _ready() -> void:
 
 ## Shows the screen, with the character that is playing now chosen.
 func open(hero_id: String) -> void:
-	_show_hero(Heroes.ALL.keys().find(hero_id))
+	_show_hero(Heroes.playable().find(hero_id))
 	show()
 
 
 ## Goes on with the character that is shown.
 func pick() -> void:
 	hide()
-	picked.emit(Heroes.ALL.keys()[_index])
+	picked.emit(Heroes.playable()[_index])
 
 
 func _show_hero(index: int) -> void:
 	_index = index
 	for i in squares.size():
 		squares[i].set_pressed_no_signal(i == index)
-	var hero: Dictionary = Heroes.ALL.values()[index]
+	var hero: Dictionary = Heroes.ALL[Heroes.playable()[index]]
 	%HeroName.text = hero.name
 	%HeroText.text = hero.text
 	for old in %HeroAbilities.get_children():
@@ -86,15 +76,6 @@ func _show_hero(index: int) -> void:
 		none.text = "None"
 		none.add_theme_font_size_override("font_size", 38)
 		%HeroAbilities.add_child(none)
-
-
-func _icon(ability: String, wide: int) -> TextureRect:
-	var icon := TextureRect.new()
-	icon.texture = load("res://src/art/icons/%s.svg" % ability)
-	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icon.custom_minimum_size = Vector2(wide, wide)
-	return icon
 
 
 func _add_ability(ability: String) -> void:
