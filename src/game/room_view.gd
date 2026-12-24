@@ -469,9 +469,9 @@ func _beat_enemy(piece: PieceView, tile: Vector2i, stabbed: bool, extra := 0.0) 
 	_vanish(piece, impact + 0.6)
 
 
-## Thrown up by the gate that rises under it, and left on top.
+## Speared by the gate that rises under it, and left hanging near the tips.
 func _lift(piece: PieceView, delay: float) -> void:
-	_tween.tween_property(piece, "position:y", DungeonArt.GATE_TOP, STEP_TIME).set_delay(delay) \
+	_tween.tween_property(piece, "position:y", DungeonArt.GATE_TOP * 0.55, STEP_TIME).set_delay(delay) \
 		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
