@@ -8,7 +8,7 @@ const IDLE_FPS := 30
 ## How long after the last touch or move the full speed stays on, in ms. Covers the smoke, sparks
 ## and falling pieces that go on after a move.
 const LIVELY_TIME := 1200
-const ROOM_COUNT := 18
+const ROOM_COUNT := 24
 const CHOSEN := preload("res://scenes/chosen_button.tres")
 const TAP_RADIUS := 110.0
 const ICONS := {
@@ -26,6 +26,8 @@ var _facings: Array[Vector2i] = []
 var room_buttons: Array[Button] = []
 ## Whether choosing a character leaves you in the room you are in.
 var _keep_room := false
+## The room you had just won when the characters appeared. 0 if they appeared for another reason.
+var _finished := 0
 var _fewest_turns := "?"
 ## The abilities that still have to be explained before the room starts.
 var _cards: Array[String] = []
@@ -136,18 +138,35 @@ func _keep_icon_off_the_edge(button: Button) -> void:
 
 func _add_room_buttons() -> void:
 	var group := ButtonGroup.new()
+	var grid: GridContainer
 	for number in range(1, ROOM_COUNT + 1):
+		if number == Floors.rooms(Floors.of(number))[0]:
+			grid = add_floor("Floor %d" % Floors.of(number))
 		var button := Button.new()
 		button.text = str(number)
-		button.custom_minimum_size = Vector2(150, 130)
+		button.custom_minimum_size = Vector2(132, 104)
 		button.focus_mode = Control.FOCUS_NONE
 		button.toggle_mode = true
 		button.add_theme_stylebox_override("pressed", CHOSEN)
 		button.add_theme_stylebox_override("hover_pressed", CHOSEN)
 		button.button_group = group
 		button.pressed.connect(load_room.bind(number))
-		%Rooms.add_child(button)
+		grid.add_child(button)
 		room_buttons.append(button)
+
+
+## A heading in the settings with an empty grid for room buttons under it.
+func add_floor(title: String) -> GridContainer:
+	var heading := Label.new()
+	heading.text = title
+	heading.add_theme_font_size_override("font_size", 42)
+	%Rooms.add_child(heading)
+	var grid := GridContainer.new()
+	grid.columns = 6
+	grid.add_theme_constant_override("h_separation", 16)
+	grid.add_theme_constant_override("v_separation", 16)
+	%Rooms.add_child(grid)
+	return grid
 
 
 func load_room(number: int) -> void:
@@ -162,6 +181,7 @@ func load_room(number: int) -> void:
 	for i in room_buttons.size():
 		room_buttons[i].set_pressed_no_signal(i == number - 1)
 	_title.text = "Room %d" % number
+	%Floor.text = "Floor %d" % Floors.of(number)
 	_begin(room)
 
 
@@ -237,21 +257,20 @@ func perform(action: HeroAction) -> void:
 		RoomState.Status.WON:
 			undo_button.disabled = true
 			retry_button.disabled = true
-			var rooms: Array = Heroes.ALL[_hero_id].rooms
-			var next_hero: String = Heroes.ALL[_hero_id].next
-			var finished: bool = _room_number == rooms.back() and next_hero != ""
 			# A room without a number has nothing after it.
-			if _room_number < 1 or (_room_number == ROOM_COUNT and not finished):
+			if _room_number < 1 or _room_number == ROOM_COUNT:
 				_show_message("All rooms done")
 				play_again_button.show()
 				return
 			await get_tree().create_timer(0.6).timeout
 			if _shown != showing:
 				return
-			if finished:
+			var next_hero := Heroes.next_after(_hero_id, _room_number)
+			if next_hero != "":
 				Progress.set_tutorial_done(true)
 				hero_button.show()
 				_open_heroes(next_hero)
+				_finished = _room_number
 			else:
 				load_room(_room_number + 1)
 
@@ -368,11 +387,12 @@ func _switch_hero() -> void:
 
 func _open_heroes(chosen := _hero_id) -> void:
 	_keep_room = false
+	_finished = 0
 	menu.hide()
 	heroes.open(chosen)
 
 
-## Goes to the first room made for this character, or starts the same room again if you came from
+## Goes to the next room made for this character, or starts the same room again if you came from
 ## the settings. Goes on where you were if you are halfway and kept the same character.
 func choose_hero(hero_id: String) -> void:
 	var playing := session != null and session.state.status == RoomState.Status.PLAYING
@@ -380,7 +400,7 @@ func choose_hero(hero_id: String) -> void:
 		return
 	_hero_id = hero_id
 	if not playing or not _keep_room:
-		load_room(Heroes.ALL[hero_id].rooms[0])
+		load_room(Heroes.first_room(hero_id, _finished))
 		return
 	session.restart()
 	var room := session.state.copy()

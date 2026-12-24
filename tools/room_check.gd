@@ -51,6 +51,8 @@ static var PRINCIPLES: Dictionary[String, Callable] = {
 	"an enemy holds the gate": func(from: RoomState, _action: HeroAction, to: RoomState) -> bool:
 		return (to.gates.has(to.hero) and to.hero != from.hero
 			and from.enemies.any(func(e: EnemyState) -> bool: return from.plates.has(e.pos))),
+	"enemies block each other": func(from: RoomState, _action: HeroAction, to: RoomState) -> bool:
+		return block_each_other(to) and block_each_other(from),
 	"shadow step to a lured enemy": func(from: RoomState, action: HeroAction, _to: RoomState) -> bool:
 		if action.kind != HeroAction.Kind.SHADOW_STEP:
 			return false
@@ -60,15 +62,27 @@ static var PRINCIPLES: Dictionary[String, Callable] = {
 
 
 ## The room that teaches each principle. Room 3 has its lesson in the tutorial, and in
-## room 6 the shortest way shows it: in both you could do without. 0 is for the character who
-## moves two tiles and for the plate and its gate, so new rooms for him may need several at once.
+## room 6 the shortest way shows it: in both you could do without. Room 17 shows the gate trap the same
+## way. 0 is for the character who moves two tiles, so new rooms for him may need several at once.
 const TAUGHT_IN: Dictionary[String, int] = {
 	"backstab": 2, "wait": 3, "cross spikes": 4, "lure": 5, "spike trap": 6, "distract": 7,
 	"shadow step": 11, "shadow step while distracted": 12, "shadow step onto spikes": 13,
 	"shadow step to a lured enemy": 14, "shadow step first": 15,
 	"run through an enemy": 0, "stop at an enemy": 0, "run over spikes": 0,
-	"go through a gate": 0, "gate trap": 0, "an enemy holds the gate": 0,
+	"go through a gate": 16, "an enemy holds the gate": 16, "gate trap": 17, "enemies block each other": 19,
 }
+
+
+## Two enemies on their way back stand nose to nose, so neither ever gets home.
+static func block_each_other(room: RoomState) -> bool:
+	for one in room.enemies:
+		for other in room.enemies:
+			if (one.id < other.id and one.pos + one.facing == other.pos and other.pos + other.facing == one.pos
+					and one.pos != one.post and other.pos != other.post
+					and one.kind != EnemyState.Kind.PATROL and other.kind != EnemyState.Kind.PATROL
+					and one.mode == EnemyState.Mode.CALM and other.mode == EnemyState.Mode.CALM):
+				return true
+	return false
 
 
 ## The shortest way out: "length" (0 if there is none), "count" (how many are that short),

@@ -14,6 +14,7 @@ func _initialize() -> void:
 	root.add_child(_game)
 	await process_frame
 	var first: Button = _game.room_buttons[0]
+	var grid: GridContainer = _game.add_floor("Test rooms")
 	for file in DirAccess.get_files_at(FOLDER):
 		if file.ends_with(".txt"):
 			var button: Button = first.duplicate(0)
@@ -21,7 +22,7 @@ func _initialize() -> void:
 			button.button_group = first.button_group
 			button.set_pressed_no_signal(false)
 			button.pressed.connect(play.bind(FOLDER.path_join(file)))
-			first.get_parent().add_child(button)
+			grid.add_child(button)
 			_buttons[FOLDER.path_join(file)] = button
 	var arguments := OS.get_cmdline_user_args()
 	if not arguments.is_empty():
@@ -38,6 +39,7 @@ func play(path: String) -> void:
 	# With the character it was made for.
 	_game._hero_id = room.hero_id
 	_game.start_room(room)
+	_game.get_node("%Floor").text = "Test room"
 	_game._title.text = "Room " + path.get_file().get_basename()
 	for button: Button in _game.room_buttons:
 		button.set_pressed_no_signal(false)
