@@ -187,6 +187,7 @@ func _make_hunter() -> void:
 
 ## Wide and low, with a long skull and horns that point forward.
 func _make_bull() -> void:
+	const HORN_RINGS := 9
 	const HIDE := Color("4b3b63")
 	var kit := MeshKit.new()
 	kit.ball(Vector3(0.4, 0.1, 0.38), HIDE.darkened(0.4), Vector3(0, 0.1, 0))
@@ -208,10 +209,14 @@ func _make_bull() -> void:
 	kit.ball(Vector3(0.3, 0.23, 0.26), BONE, Vector3(0, 0.23, -0.02))
 	for side: float in [-1.0, 1.0]:
 		kit.ball(Vector3(0.03, 0.035, 0.02), SOCKET, Vector3(side * 0.06, 0.1, 0.35), Vector3.ZERO, 0.0)
-		for i in 8:
-			var along := i / 7.0
-			kit.ball(Vector3.ONE * lerpf(0.09, 0.022, along), WOOD.darkened(0.3).lerp(BONE, along),
-				Vector3(side * (0.26 + 0.2 * sin(along * 2.6)), 0.3 + 0.22 * along, -0.02 + 0.3 * along * along), Vector3.ZERO, 0.1)
+		# Each horn is one bent rod that sweeps out, up and forward to a point.
+		var path := PackedVector3Array()
+		var radii := PackedFloat32Array()
+		for i in HORN_RINGS:
+			var along := i / (HORN_RINGS - 1.0)
+			path.append(Vector3(side * (0.2 + 0.26 * sin(along * 2.6)), 0.3 + 0.22 * along, -0.02 + 0.3 * along * along))
+			radii.append(lerpf(0.085, 0.012, along * along * 0.4 + along * 0.6))
+		kit.tube(path, radii, WOOD.darkened(0.3), BONE, 10)
 	head = kit.build()
 
 	# A ring through its nose.

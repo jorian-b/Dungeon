@@ -129,6 +129,30 @@ func _points(room: RoomState) -> PackedVector3Array:
 	return points
 
 
+func test_a_horn_is_one_smooth_shape(t) -> void:
+	var kit := MeshKit.new()
+	kit.tube(PackedVector3Array([Vector3.ZERO, Vector3(0, 0.2, 0), Vector3(0, 0.4, 0)]),
+		PackedFloat32Array([0.1, 0.07, 0.02]), Color.BLACK, Color.WHITE, 8)
+	var arrays := kit.build().surface_get_arrays(0)
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	t.check(indices.size() / 3 == 2 * 2 * 8 + 8, "two triangles a side for each stretch, and a tip")
+	var outward := true
+	for i in range(0, indices.size(), 3):
+		var a := points[indices[i]]
+		var out := (points[indices[i + 2]] - a).cross(points[indices[i + 1]] - a)
+		var middle := (a + points[indices[i + 1]] + points[indices[i + 2]]) / 3
+		# Away from the line through the middle of the rod.
+		outward = outward and out.dot(Vector3(middle.x, 0, middle.z)) > 0.0
+	t.check(outward, "every triangle is seen from outside")
+	var bull := PieceView.new(CharacterArt.enemy(EnemyState.Kind.BULL))
+	var triangles := 0
+	for node: MeshInstance3D in bull.find_children("*", "MeshInstance3D", true, false):
+		triangles += node.mesh.get_faces().size() / 3
+	t.check(triangles < 9000, "%d triangles in the bull" % triangles)
+	bull.free()
+
+
 func test_a_box_with_square_corners_is_twelve_triangles(t) -> void:
 	var kit := MeshKit.new()
 	kit.box(Vector3(0.3, 0.15, 0.05), 0.0, Color.WHITE)

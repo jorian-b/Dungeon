@@ -369,6 +369,36 @@ func test_the_bull_takes_a_hit(t) -> void:
 	game.free()
 
 
+func test_a_stuck_bull_sees_stars(t) -> void:
+	var game := await open(t, "S...E\n.....\nB....")
+	var view: RoomView = game.view
+	for stuck in [3, 2, 1, 0]:
+		var state: RoomState = game.session.state.copy()
+		state.enemies[0].stuck = stuck
+		view.show_room(state)
+		t.check(view._enemies[0].stars() == stuck, "%d stars for %d moves" % [stuck, stuck])
+		t.check(view._enemies[0]._mark.text == "", "and no mark of alarm")
+	game.free()
+
+
+func test_the_gate_of_a_boss_is_its_own(t) -> void:
+	var game := await open(t)
+	game.load_room(101)
+	var state: RoomState = game.session.state
+	var gate: Vector2i = state.gates.keys()[0]
+	var side := DungeonArt.gate_side(state, gate)
+	t.check(not state.walls.has(gate + side) and gate + side != state.exit, "it faces the floor you come from")
+	var bars: MeshInstance3D = game.view._lids[gate]
+	var bounds := bars.mesh.get_aabb()
+	t.check(minf(bounds.size.x, bounds.size.z) < 0.3, "one row of spikes, not a block")
+	t.check(bounds.get_center().dot(Vector3(side.x, 0, side.y)) > 0.25, "at that edge of its tile")
+	# A gate with a plate keeps its block of nine.
+	game.start_room(RoomParser.parse("So=E"))
+	var block: MeshInstance3D = game.view._lids[Vector2i(2, 0)]
+	t.check(block.mesh.get_aabb().size.z > 0.6 and block.mesh.get_aabb().size.x > 0.6, "the plate's gate is a block")
+	game.free()
+
+
 func test_the_turn_counter(t) -> void:
 	var game := await open(t)
 	game.load_room(1)

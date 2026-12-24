@@ -13,6 +13,8 @@ const WALL_TOP := 0.42
 ## How high the spikes of a gate reach. Well above the timed ones, so you see that they shut the way.
 const GATE_TOP := 0.72
 const IRON := Color("6f7694")
+## How far from the middle of its tile the gate of a boss stands: at the edge you come from.
+const BARS_OUT := 0.36
 const BACK_TOP := 1.25
 ## How far the front of the doorway is behind the middle of its tile.
 const DOOR_FRONT := -0.37
@@ -108,6 +110,35 @@ static func make_gate() -> Node3D:
 	for offset in _gate_offsets():
 		kit.cone(0.1, 0.075, GATE_TOP - 0.24, IRON, Vector3(offset.x, (GATE_TOP - 0.24) / 2, offset.y), Vector3.ZERO, 0.45)
 		kit.cone(0.075, 0.0, 0.24, CharacterArt.STEEL, Vector3(offset.x, GATE_TOP - 0.12, offset.y), Vector3.ZERO, 0.2)
+	return kit.build_node()
+
+
+## The side of this gate that you come from: towards the floor next to it, not the exit.
+static func gate_side(room: RoomState, gate: Vector2i) -> Vector2i:
+	for side: Vector2i in [Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP]:
+		var tile := gate + side
+		if Rect2i(Vector2i.ZERO, room.size).has_point(tile) and not room.walls.has(tile) \
+				and not room.gates.has(tile) and tile != room.exit:
+			return side
+	return Vector2i.DOWN
+
+
+## Where the three spikes of a boss's gate stand on its tile.
+static func bar_offsets(side: Vector2i) -> Array[Vector3]:
+	var offsets: Array[Vector3] = []
+	for i: int in [-1, 0, 1]:
+		offsets.append(Vector3(side.x, 0, side.y) * BARS_OUT + Vector3(side.y, 0, side.x) * i * 0.3)
+	return offsets
+
+
+## The gate a boss keeps shut: one row of three heavy spikes across the way in, on the edge of
+## its tile that lies towards `side`. Not the block of nine, so nobody looks for a plate.
+static func make_bars(side: Vector2i) -> Node3D:
+	var kit := MeshKit.new()
+	for at in bar_offsets(side):
+		kit.cone(0.12, 0.09, GATE_TOP - 0.28, IRON.darkened(0.25), at + Vector3(0, (GATE_TOP - 0.28) / 2, 0), Vector3.ZERO, 0.45)
+		kit.cone(0.125, 0.125, 0.05, CharacterArt.GOLD, at + Vector3(0, GATE_TOP - 0.3, 0), Vector3.ZERO, 0.1)
+		kit.cone(0.09, 0.0, 0.3, CharacterArt.BONE, at + Vector3(0, GATE_TOP - 0.13, 0), Vector3.ZERO, 0.2)
 	return kit.build_node()
 
 
@@ -246,6 +277,14 @@ func _add_floor(tile: Vector2i, at: Vector3) -> void:
 		_kit.box(Vector3(0.78, 0.03, 0.78), 0.015, PIT.lightened(0.12), at)
 		for offset in _spike_offsets():
 			_kit.cone(0.105, 0.105, 0.01, PIT.darkened(0.5), at + Vector3(offset.x, 0.016, offset.y))
+		return
+	if _room.gates.has(tile) and _room.plates.is_empty():
+		# The gate of a boss leaves a strip with three holes at the edge you come from.
+		var side := gate_side(_room, tile)
+		_kit.box(Vector3(0.9 if side.x == 0 else 0.3, 0.012, 0.3 if side.x == 0 else 0.9), 0.004, color.darkened(0.3),
+			at + Vector3(side.x, 0, side.y) * BARS_OUT, Vector3.ZERO, 0.0)
+		for offset in bar_offsets(side):
+			_kit.cone(0.135, 0.135, 0.01, PIT.darkened(0.5), at + offset + Vector3(0, 0.006, 0))
 		return
 	if _room.gates.has(tile):
 		# What you see of an open gate: a slab with holes.
