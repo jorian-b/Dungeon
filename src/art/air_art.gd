@@ -2,6 +2,9 @@ class_name AirArt
 extends RefCounted
 ## Small things that float: dust in the light, embers over a flame, a puff under a foot.
 
+const ARROW_LENGTH := 0.22
+const ARROW_EDGE := Color("2f5a50")
+
 
 ## Slow motes all through the room. They are there from the first frame.
 static func dust(size: Vector2i) -> CPUParticles3D:
@@ -85,10 +88,19 @@ static func smoke() -> CPUParticles3D:
 	return cloud
 
 
-## An arrow lying flat on the floor, pointing along +Z from its tail at the middle.
+## A flat arrow with a thin dark edge, pointing along +Z from its tail at the middle. Seen from +Y.
 static func arrow(color: Color) -> MeshInstance3D:
-	var outline := PackedVector2Array([Vector2(-0.03, 0.0), Vector2(0.03, 0.0), Vector2(0.03, 0.1),
-		Vector2(0.085, 0.1), Vector2(0.0, 0.21), Vector2(-0.085, 0.1), Vector2(-0.03, 0.1)])
+	var tip := ARROW_LENGTH
+	var outline := PackedVector2Array([Vector2(-0.03, 0.0), Vector2(0.03, 0.0), Vector2(0.03, tip - 0.11),
+		Vector2(0.09, tip - 0.11), Vector2(0.0, tip), Vector2(-0.09, tip - 0.11), Vector2(-0.03, tip - 0.11)])
+	var node := _flat_shape(outline, color)
+	var edge := _flat_shape(Geometry2D.offset_polygon(outline, 0.014, Geometry2D.JOIN_ROUND)[0], ARROW_EDGE)
+	edge.position.y = -0.01
+	node.add_child(edge)
+	return node
+
+
+static func _flat_shape(outline: PackedVector2Array, color: Color) -> MeshInstance3D:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for index in Geometry2D.triangulate_polygon(outline):

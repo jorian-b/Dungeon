@@ -12,9 +12,12 @@ const ENTER_TIME := 0.5
 ## How long after arriving a piece squashes.
 const LAND_DELAY := 0.08
 const TARGET_COLOR := Color("c4ffe4")
-## How far the points of the target arrows are from the middle of the tile.
-const ARROWS_IN := 0.34
-const ARROWS_OUT := 0.47
+## How far the points of the target arrows are from the middle of the enemy.
+const ARROWS_IN := 0.4
+const ARROWS_OUT := 0.5
+## How far what you aim at is moved towards the camera, so no wall or enemy hides it. The camera
+## has no perspective, so it stays at the same place on the screen.
+const IN_FRONT := 4.0
 const SPIKE_HEIGHTS := {
 	RoomState.Spikes.FLAT: -0.42, RoomState.Spikes.TIPS: -0.2, RoomState.Spikes.UP: 0.06,
 }
@@ -297,8 +300,8 @@ func enemy_screen_position(id: int) -> Vector2:
 	return _camera.unproject_position(_enemies[id].position + Vector3(0, 0.35, 0))
 
 
-## Marks the enemies a shadow step can reach: four arrows pointing in at each, from the corners
-## of its tile. Give the tile you would land on for each enemy id. Nothing shows where you
+## Marks the enemies a shadow step can reach: four arrows pointing in at each, drawn over
+## everything else. Give the tile you would land on for each enemy id. Nothing shows where you
 ## would land until one of them is hovered. Landing on one of the deadly tiles shows the skull.
 func show_targets(landings: Dictionary[int, Vector2i], deadly: Dictionary = {}) -> void:
 	if not landings.is_empty():
@@ -309,7 +312,9 @@ func show_targets(landings: Dictionary[int, Vector2i], deadly: Dictionary = {}) 
 	_hovered = -1
 	for id in landings:
 		var ring := Node3D.new()
-		ring.position = _enemies[id].position + Vector3(0, 0.055, 0)
+		# Upright, facing the camera, around the middle of the body.
+		ring.basis = _camera.basis * Basis(Vector3.RIGHT, PI / 2)
+		ring.position = _enemies[id].position + Vector3(0, 0.45, 0) + _camera.basis.z * IN_FRONT
 		for corner in 4:
 			var arrow := AirArt.arrow(TARGET_COLOR)
 			# Tail outwards, point towards the enemy.
@@ -318,6 +323,10 @@ func show_targets(landings: Dictionary[int, Vector2i], deadly: Dictionary = {}) 
 		_landings.add_child(ring)
 		var landing := _make_marker(landings[id],
 			Mark.CAUGHT if deadly.has(landings[id]) else Mark.LANDING, 0.045)
+		landing.position += _camera.basis.z * IN_FRONT
+		# Over the see-through hero too, not under it like the markings on the floor.
+		landing.material_override = landing.material_override.duplicate()
+		landing.material_override.render_priority = MeshKit.DRAWN_LAST
 		landing.hide()
 		_landings.add_child(landing)
 		_targets[id] = {ring = ring, landing = landing, reach = ARROWS_IN}
@@ -351,8 +360,8 @@ func _place_arrows(delta: float) -> void:
 		var ring: Node3D = target.ring
 		for corner in 4:
 			var arrow: Node3D = ring.get_child(corner)
-			# Its point is 0.21 from its tail, so this is how far the tail sits from the middle.
-			arrow.position = Vector3.BACK.rotated(Vector3.UP, PI / 4 + corner * PI / 2) * (target.reach + 0.21)
+			arrow.position = Vector3.BACK.rotated(Vector3.UP, PI / 4 + corner * PI / 2) \
+				* (target.reach + AirArt.ARROW_LENGTH)
 
 
 ## The mice want to know who is standing in front of their hole.
@@ -633,7 +642,7 @@ static func _mark_material(mark: Mark) -> ShaderMaterial:
 			Mark.CAUGHT: [Color("e8433f", 0.7), Color("ffd3c6")],
 			Mark.WARNING: [Color("f0a13a", 0.35), Color("ffd08a")],
 			Mark.SEEN: [Color("f0a13a", 0.35), Color("ffd08a")],
-			Mark.LANDING: [Color("48d19a", 0.6), Color("c4ffe4")],
+			Mark.LANDING: [Color("48d19a", 0.35), Color("c4ffe4")],
 		}[mark]
 		material.set_shader_parameter("fill", colors[0])
 		material.set_shader_parameter("edge", colors[1])
