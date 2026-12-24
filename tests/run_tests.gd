@@ -1,5 +1,10 @@
 extends SceneTree
 ## Runs every test_* method in tests/test_*.gd. Exits 1 if anything failed.
+## Several processes share the work. Each is started with the files and "file:method"s it has to do.
+
+const Workers := preload("res://tools/workers.gd")
+## Longer than all others together, so its methods are shared out one by one.
+const SPLIT := "test_main.gd"
 
 ## Notices script errors, so a test that crashes halfway counts as failed.
 class CrashCounter extends Logger:
@@ -18,34 +23,79 @@ var _current := ""
 
 
 func _initialize() -> void:
-	OS.add_logger(_crashes)
-	Progress.path = "user://test_progress.cfg"
-	Progress.set_tutorial_done(true)
-	# So nobody waits for the animations.
-	Engine.time_scale = 5.0
-	var files := Array(DirAccess.get_files_at("res://tests"))
-	files.sort()
-	for file: String in files:
-		if file.begins_with("test_") and file.ends_with(".gd"):
-			await _run_file("res://tests/" + file)
+	var asked := OS.get_cmdline_user_args()
+	if asked.is_empty():
+		_share_out()
+	else:
+		OS.add_logger(_crashes)
+		# Each process has its own, or they would change each other's.
+		Progress.path = "user://test_progress_%d.cfg" % OS.get_process_id()
+		Progress.set_tutorial_done(true)
+		# So nobody waits for the animations.
+		Engine.time_scale = 5.0
+		for one in asked:
+			await _run(one.get_slice(":", 0), one.get_slice(":", 1) if ":" in one else "")
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
 	print("%d passed, %d failed" % [_passed, _failed])
 	quit(1 if _failed > 0 or _passed == 0 else 0)
 
 
-func _run_file(path: String) -> void:
-	var script := load(path) as GDScript
+func _share_out() -> void:
+	var work: Array[String] = []
+	for file in DirAccess.get_files_at("res://tests"):
+		var methods: Array[String] = []
+		if file == SPLIT:
+			methods = _tests_in(load("res://tests/" + file))
+		if not methods.is_empty():
+			for method in methods:
+				work.append(file + ":" + method)
+		elif file.begins_with("test_") and file.ends_with(".gd"):
+			work.push_front(file)
+	var jobs: Array[PackedStringArray] = []
+	for i in mini(Workers.how_many(), work.size()):
+		jobs.append(PackedStringArray())
+	for i in work.size():
+		jobs[i % jobs.size()].append(work[i])
+	var results := Workers.run("res://tests/run_tests.gd", jobs)
+	for i in results.size():
+		var finished := false
+		for line in results[i].replace("\r", "").split("\n"):
+			var words := line.split(" ")
+			if words.size() == 4 and words[1] == "passed," and words[3] == "failed":
+				finished = true
+				_passed += words[0].to_int()
+				_failed += words[2].to_int()
+			elif line != "" and not line.begins_with("Godot Engine"):
+				print(line)
+		if not finished:
+			_current = ", ".join(jobs[i])
+			check(false, "this process stopped halfway")
+
+
+static func _tests_in(script: GDScript) -> Array[String]:
+	var names: Array[String] = []
+	if script != null:
+		for method in script.get_script_method_list():
+			if method.name.begins_with("test_"):
+				names.append(method.name)
+	return names
+
+
+## Runs one test, or all tests in the file.
+func _run(file: String, only: String) -> void:
+	var script := load("res://tests/" + file) as GDScript
 	if script == null or not script.can_instantiate():
-		_current = path
+		_current = file
 		check(false, "script does not load")
 		return
 	var suite: Object = script.new()
-	for method in script.get_script_method_list():
-		if not method.name.begins_with("test_"):
+	for method in _tests_in(script):
+		if only != "" and method != only:
 			continue
-		_current = "%s:%s" % [path.get_file(), method.name]
+		_current = "%s:%s" % [file, method]
 		var before := _passed + _failed
 		var crashes_before := _crashes.count
-		await suite.call(method.name, self)
+		await suite.call(method, self)
 		check(_crashes.count == crashes_before, "script error, see above")
 		if _passed + _failed == before + 1:
 			check(false, "made no checks")
