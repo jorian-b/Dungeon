@@ -10,7 +10,8 @@ extends SceneTree
 ## replace  the number of a room we have that this one is to replace. Optional.
 ## hero     who it is for, by the name in Heroes, such as hero=two_tiles. The rogue if you leave it out.
 ## luck     how likely it may be to get out of a hard room by luck, 0.001 if you leave it out
-## gate     gate=1 puts a pressure plate and a gate in the room, and you need an enemy to hold it open
+## gate     gate=1 puts a pressure plate and a gate in the room, and you need an enemy to hold it open.
+##          With needs="gate trap" you need the gate to knock out an enemy instead.
 ## hard     hard=1 looks for a difficult room without abilities, with up to six enemies
 ##
 ## The rooms go to build/rooms/. Look at them before you use one: this finds rooms that follow
@@ -47,8 +48,6 @@ const LEAST_DISTANCE := 2
 ## Try another start after this many changes in a row that did not help.
 const PATIENCE := 200
 const ENEMIES := "URDLurdl^>v<"
-## Closer than this many steps to the plate, you can almost slip through the gate yourself.
-const LEAST_TO_GATE := 3
 
 var place := 16
 var wanted: Array[String] = []
@@ -89,7 +88,6 @@ func _initialize() -> void:
 				replace = parts[1].to_int()
 			"gate":
 				gate = true
-				wanted.append("an enemy holds the gate")
 			"hard":
 				hard = true
 				most_enemies = 6
@@ -107,6 +105,8 @@ func _initialize() -> void:
 		print("Unknown character '%s'. Choose from: %s" % [hero, ", ".join(Heroes.ALL.keys())])
 		quit(1)
 		return
+	if gate and not "gate trap" in wanted:
+		wanted.append("an enemy holds the gate")
 	if hero != "rogue":
 		# These limits come from the rogue's rooms. For someone else they are only a rough guide.
 		least_moves = 8
@@ -290,10 +290,7 @@ func _random_grid(random: RandomNumberGenerator) -> String:
 
 
 func _gate_fits(room: RoomState) -> bool:
-	if room.plates.size() != 1 or room.gates.size() != 1:
-		return false
-	var way: Vector2i = (room.plates.keys()[0] - room.gates.keys()[0]).abs()
-	return way.x + way.y >= LEAST_TO_GATE
+	return room.plates.size() == 1 and room.gates.size() == 1
 
 
 func _tile(random: RandomNumberGenerator) -> int:

@@ -163,7 +163,11 @@ func animate_to(state: RoomState) -> void:
 			move.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_move_lids(state)
 	# After a shadow step, the hero first has to appear again.
+	var crushed := state.gates.has(state.hero) and Rules.is_closed(state, state.hero)
 	var arrival := STEP_TIME * 3.5 if state.shadow_steps < _shadow_steps else STEP_TIME
+	if crushed:
+		arrival = maxf(arrival, STEP_TIME * 2)
+		_lift(_hero, arrival)
 	_shadow_steps = state.shadow_steps
 	match state.status:
 		RoomState.Status.PLAYING:
@@ -457,8 +461,18 @@ func _beat_enemy(piece: PieceView, tile: Vector2i, stabbed: bool, extra := 0.0) 
 		_vanish(piece, STEP_TIME / 2 + 0.5)
 		return
 	_tween.tween_property(piece, "position", _to_world(tile), STEP_TIME).set_delay(STEP_TIME)
-	piece.impale(STEP_TIME * 1.6 + extra)
-	_vanish(piece, STEP_TIME * 1.6 + extra + 0.6)
+	var impact := STEP_TIME * 1.6 + extra
+	if _lids.has(tile):
+		impact = STEP_TIME * 2
+		_lift(piece, impact)
+	piece.impale(impact)
+	_vanish(piece, impact + 0.6)
+
+
+## Thrown up by the gate that rises under it, and left on top.
+func _lift(piece: PieceView, delay: float) -> void:
+	_tween.tween_property(piece, "position:y", DungeonArt.GATE_TOP, STEP_TIME).set_delay(delay) \
+		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func _vanish(piece: PieceView, delay: float) -> void:
@@ -575,6 +589,9 @@ static func _marks(state: RoomState) -> Dictionary[Vector3i, bool]:
 		var danger: Variant = Rules.next_danger(state, enemy)
 		if danger != null and tiles.get(danger) != Mark.CAUGHT:
 			tiles[danger] = Mark.WARNING
+	for gate in Rules.deadly_gates(state):
+		if tiles.get(gate) != Mark.CAUGHT:
+			tiles[gate] = Mark.WARNING
 	for tile in tiles:
 		marks[Vector3i(tile.x, tile.y, tiles[tile])] = true
 	return marks
@@ -594,7 +611,7 @@ func _make_marker(tile: Vector2i, mark: Mark, height: float) -> MeshInstance3D:
 
 ## Red with a cross: you get caught here. Dashed orange: you get seen here.
 ## Dashed orange with a skull: an enemy looks back, turns around or walks up to here this turn,
-## or stands before you while it chases you or walks back. Move away, or it catches you.
+## or stands before you while it chases you or walks back. Or a gate comes up here this turn. Move away, or it catches you.
 static func _mark_material(mark: Mark) -> ShaderMaterial:
 	if not _mark_materials.has(mark):
 		var material := ShaderMaterial.new()
