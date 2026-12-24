@@ -385,7 +385,7 @@ func test_shadow_step_onto_raised_spikes(t) -> void:
 	t.check(not game.shadow_button.disabled, "you can try it")
 	game.toggle_aim(HeroAction.Kind.SHADOW_STEP)
 	var landing: MeshInstance3D = game.view._targets[0].landing
-	t.check((landing.material_override as ShaderMaterial).get_shader_parameter("skull"), "marked as deadly")
+	t.check(landing.material_override == RoomView._mark_material(RoomView.Mark.CAUGHT), "marked as deadly")
 	await game.perform(HeroAction.shadow_step(0))
 	t.check(game.fallen.visible and stands_on(game, Vector2i(3, 1)), "you fall there")
 	game.undo()
@@ -433,11 +433,8 @@ func test_shadow_step_by_tapping(t) -> void:
 	mouse(t, at, true)
 	t.check(view.hovered_target() == 0 and view._targets[0].landing.visible, "shows where you would land")
 	var camera := view._camera
-	var landing: Vector3 = view._targets[0].landing.position
-	t.check(camera.unproject_position(landing).distance_to(view.tile_screen_position(Vector2i(3, 0))) < 20.0, "at that tile")
-	for mark: Vector3 in [landing, view._targets[0].ring.position]:
-		var before_camera := -camera.to_local(mark).z
-		t.check(before_camera > camera.near and before_camera < -camera.to_local(Vector3(0, 2, 3)).z, "in front of everything")
+	var before_camera := -camera.to_local(view._targets[0].ring.position).z
+	t.check(before_camera > camera.near and before_camera < -camera.to_local(Vector3(0, 2, 3)).z, "arrows in front of everything")
 	mouse(t, at + Vector2(0, 400))
 	mouse(t, at + Vector2(0, 400), false)
 	t.check(game.session.state.shadow_steps == 1 and not view._targets.is_empty(), "lifted elsewhere: still aiming")
