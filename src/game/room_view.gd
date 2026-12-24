@@ -54,6 +54,10 @@ var _targets: Dictionary[int, Dictionary] = {}
 var _hovered := -1
 var _time := 0.0
 var _pieces := Node3D.new()
+## Whether this room's way out goes down a floor, and whether its way in came down from one.
+## Set them before showing the room.
+var stairs_down := false
+var stairs_in := false
 var _dungeon: Node3D
 var _dungeon_plan: Array
 var _size: Vector2i
@@ -128,7 +132,7 @@ func animate_to(state: RoomState) -> void:
 	_show_watched(state, true)
 	_tell_critters(state)
 	var target := _to_world(state.hero)
-	if state.status == RoomState.Status.WON:
+	if state.status == RoomState.Status.WON and stairs_down:
 		# The first step down is already a little lower than the floor. Where the stairs turn,
 		# the hero comes in from the side and is on the middle one of the turning steps.
 		target += Vector3(0, -0.05, 0.12) if DungeonArt.exit_turn(state) == 0 else Vector3(0, -0.22, 0.05)
@@ -273,7 +277,8 @@ func enter(state: RoomState) -> void:
 	if side == Vector2i.ZERO:
 		return
 	_entry_end = _hero.position
-	_hero.position += Vector3(side.x, 0, side.y) * (0.5 + 0.17 * DungeonArt.ENTRANCE_STEPS) + Vector3(0, 0.6, 0)
+	_hero.position += Vector3(side.x, 0, side.y) * (0.5 + 0.17 * DungeonArt.ENTRANCE_STEPS)
+	_hero.position.y += 0.6 if stairs_in else DungeonArt.SILL
 	_hero.face(-side)
 	_entry = create_tween().set_parallel()
 	_entry.tween_property(_hero, "position", _entry_end, ENTER_TIME)
@@ -557,11 +562,11 @@ func _vanish(piece: PieceView, delay: float) -> void:
 ## Building it takes a moment, so undo and retry keep the one that is there.
 func _build_dungeon(state: RoomState) -> void:
 	var plan := [state.size, state.walls.duplicate(), state.spikes.duplicate(), state.plates.duplicate(),
-		state.gates.duplicate(), state.exit]
+		state.gates.duplicate(), state.exit, stairs_down, stairs_in]
 	if _dungeon == null or plan != _dungeon_plan:
 		if _dungeon != null:
 			_dungeon.free()
-		_dungeon = DungeonArt.build(state)
+		_dungeon = DungeonArt.build(state, stairs_down, stairs_in)
 		_dungeon_plan = plan
 		add_child(_dungeon)
 	for tile: Vector2i in state.spikes:
@@ -612,11 +617,13 @@ func _move_lids(state: RoomState) -> void:
 			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 
-## The hero walks down the stairs and the dark closes around it.
+## The hero walks through the doorway, down the stairs if there are any, and the dark closes
+## around it.
 func _leave(door: Vector3) -> void:
 	_tween.chain().tween_callback(func() -> void: _hero.turn(Vector2i.UP))
 	_tween.tween_property(_hero, "position:z", door.z - 0.72, LEAVE_TIME)
-	_tween.tween_property(_hero, "position:y", -0.72, LEAVE_TIME)
+	if stairs_down:
+		_tween.tween_property(_hero, "position:y", -0.72, LEAVE_TIME)
 	_hero.swallow(_tween, LEAVE_TIME * 0.15, LEAVE_TIME * 0.8)
 	_tween.chain().tween_callback(_hero.hide)
 

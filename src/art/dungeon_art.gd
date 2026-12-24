@@ -24,6 +24,10 @@ const STEPS := 7
 ## What the entrance stairs fade into as they climb out of the light.
 const VOID := Color("1a1830")
 const ENTRANCE_STEPS := 5
+## The flagstones of a level way out.
+const PASSAGE_FLAGS := 4
+## How high a level way in lies: just over the rim around the room.
+const SILL := 0.11
 
 ## The camera never turns, so what faces away from it is left out of the room.
 const TO_CAMERA := Vector3(0, 0.8191520, 0.5735764)
@@ -37,6 +41,10 @@ const MOSS_SEGMENTS := 10
 
 var _random := RandomNumberGenerator.new()
 var _look := 0
+## Whether the way out goes down to the next floor, and whether the way in came down from the
+## last. Otherwise the next room is on the same floor, and both are level.
+var _stairs_down := false
+var _stairs_in := false
 
 
 ## Which way out of the room the entrance stairs lead from the hero's tile, or ZERO if the hero
@@ -70,9 +78,13 @@ static func exit_turn(room: RoomState) -> int:
 
 
 ## All of it is one mesh, apart from the torches. Give it the room as it is at the start, because
-## the entrance is built where the hero stands.
-static func build(room: RoomState) -> Node3D:
-	return DungeonArt.new()._build(room)
+## the entrance is built where the hero stands. Only the last room of a floor has stairs down, and
+## only the first has stairs coming in.
+static func build(room: RoomState, stairs_down := false, stairs_in := false) -> Node3D:
+	var art := DungeonArt.new()
+	art._stairs_down = stairs_down
+	art._stairs_in = stairs_in
+	return art._build(room)
 
 
 static func make_spikes() -> Node3D:
@@ -380,7 +392,8 @@ func _add_bricks(at: Vector3, width: float, top: float) -> void:
 				at + Vector3((left + right) / 2, (row + 0.5) * high, 0))
 
 
-## A stairwell cut into the exit tile. Every step is lower and darker than the last.
+## The way out on the exit tile. To the next floor it is a stairwell: every step is lower and
+## darker than the last. To the next room it is a level passage into the dark.
 func _add_stairs(at: Vector3) -> void:
 	var stone := FLOOR.darkened(0.04)
 	var top := 0.3
@@ -388,6 +401,13 @@ func _add_stairs(at: Vector3) -> void:
 	for side in [-1, 1]:
 		_kit.box(Vector3(0.475 - STAIR_HALF, 0.24, 0.78), 0.03, stone,
 			at + Vector3(side * (0.475 + STAIR_HALF) / 2, -0.12, -0.08))
+	if not _stairs_down:
+		var deep := (top - DOOR_BACK) / PASSAGE_FLAGS
+		for i in PASSAGE_FLAGS:
+			_kit.box(Vector3(STAIR_HALF * 2, 0.24, deep - 0.012), 0.012, stone.darkened(0.06 + i * 0.1),
+				at + Vector3(0, -0.12, top - deep * (i + 0.5)), Vector3.ZERO, 0.0)
+		return
+	for side in [-1, 1]:
 		# The sides of the stairwell, below the floor.
 		_kit.box(Vector3(0.06, 1.3, top - DOOR_BACK), 0.005, WALL.darkened(0.55),
 			at + Vector3(side * (STAIR_HALF + 0.03), -0.72, (top + DOOR_BACK) / 2), Vector3.ZERO, 0.9)
@@ -438,7 +458,8 @@ func _add_step(at: Vector3, from: float, deep: float, index: int, down: int) -> 
 
 
 ## Where the hero came in: stairs that come down to its tile from outside the room, and fade
-## into the dark as they climb. Low, so that they never hide the hero.
+## into the dark as they climb. Low, so that they never hide the hero. From a room on the same
+## floor it is a level path instead.
 func _add_entrance() -> void:
 	var side := entrance_side(_room)
 	if side == Vector2i.ZERO:
@@ -448,7 +469,7 @@ func _add_entrance() -> void:
 	var place := Transform3D(Basis.from_euler(turn), CritterPlan.tile_center(_room.hero, _room.size))
 	var deep := 0.17
 	for i in ENTRANCE_STEPS:
-		var top := 0.12 + 0.11 * i
+		var top := 0.12 + 0.11 * i if _stairs_in else SILL
 		var fade := 0.08 + 0.85 * i / (ENTRANCE_STEPS - 1.0)
 		var middle := Vector3(0, 0, 0.5 + deep * (i + 0.5))
 		_kit.box(Vector3(STAIR_HALF * 2, top + 0.3, deep), 0.012, STONE.lerp(VOID, fade),

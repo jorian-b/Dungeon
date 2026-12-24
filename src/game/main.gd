@@ -23,9 +23,10 @@ const KEYS := {
 var session: RoomSession
 ## Which way the hero looked before each move, for undo.
 var _facings: Array[Vector2i] = []
-var room_buttons: Array[Button] = []
-## The buttons of the bosses, by their room number.
-var boss_buttons: Dictionary[int, Button] = {}
+## One for each floor, in the settings. They open the map of that floor.
+var floor_buttons: Array[Button] = []
+## The screen to choose a room, floor by floor.
+var floor_map := FloorMap.new()
 ## Whether choosing a character leaves you in the room you are in.
 var _keep_room := false
 ## The room you had just won when the characters appeared. 0 if they appeared for another reason.
@@ -98,7 +99,10 @@ func _ready() -> void:
 	}
 	for button: Button in [shadow_button, distract_button]:
 		_keep_icon_off_the_edge(button)
-	_add_room_buttons()
+	_add_floor_buttons()
+	floor_map.theme = menu.theme
+	menu.add_sibling(floor_map)
+	floor_map.picked.connect(load_room)
 	turn_counter.visible = OS.is_debug_build()
 	get_viewport().size_changed.connect(_avoid_cutout)
 	_avoid_cutout()
@@ -138,30 +142,38 @@ func _keep_icon_off_the_edge(button: Button) -> void:
 		button.add_theme_stylebox_override(state, box)
 
 
-func _add_room_buttons() -> void:
+## The settings only choose the floor. Its rooms are on the map.
+func _add_floor_buttons() -> void:
 	var group := ButtonGroup.new()
-	var grid: GridContainer
-	for number in Floors.order():
-		var boss := number in Floors.BOSSES
-		if not boss and number == Floors.rooms(Floors.of(number))[0]:
-			grid = add_floor("Floor %d" % Floors.of(number))
+	var grid := add_floor("Floor")
+	for number in range(1, Floors.LAST_ROOMS.size() + 1):
 		var button := Button.new()
-		button.text = "Boss" if boss else str(number)
+		button.text = str(number)
 		button.custom_minimum_size = Vector2(132, 104)
 		button.focus_mode = Control.FOCUS_NONE
 		button.toggle_mode = true
 		button.add_theme_stylebox_override("pressed", CHOSEN)
 		button.add_theme_stylebox_override("hover_pressed", CHOSEN)
 		button.button_group = group
-		button.pressed.connect(load_room.bind(number))
+		button.pressed.connect(_open_map.bind(number))
 		grid.add_child(button)
-		if boss:
-			boss_buttons[number] = button
-		else:
-			room_buttons.append(button)
+		floor_buttons.append(button)
 
 
-## A heading in the settings with an empty grid for room buttons under it.
+func _open_map(number: int) -> void:
+	menu.hide()
+	floor_map.open(number)
+	_mark_room()
+
+
+## Marks the room that is being played and its floor, in the settings and on the map.
+func _mark_room() -> void:
+	floor_map.mark(_room_number)
+	for i in floor_buttons.size():
+		floor_buttons[i].set_pressed_no_signal(_room_number > 0 and i == Floors.of(_room_number) - 1)
+
+
+## A heading in the settings with an empty grid for buttons under it.
 func add_floor(title: String) -> GridContainer:
 	var heading := Label.new()
 	heading.text = title
@@ -184,11 +196,8 @@ func load_room(number: int) -> void:
 		return
 	_room_number = number
 	Heroes.equip(room, _hero_id)
-	for i in room_buttons.size():
-		room_buttons[i].set_pressed_no_signal(i == number - 1)
-	for boss in boss_buttons:
-		boss_buttons[boss].set_pressed_no_signal(boss == number)
-	_title.text = "Boss" if number in Floors.BOSSES else "Room %d" % number
+	_mark_room()
+	_title.text = "Boss" if Floors.is_boss(number) else "Room %d" % number
 	%Floor.text = "Floor %d" % Floors.of(number)
 	_begin(room)
 
@@ -212,6 +221,9 @@ func _begin(room: RoomState) -> void:
 
 
 func start_room(room: RoomState) -> void:
+	# Stairs only where the floor ends or begins. Its other rooms are next to each other.
+	view.stairs_down = Floors.is_boss(_room_number)
+	view.stairs_in = Floors.is_first(_room_number)
 	Heroes.enter(room, _hero_id)
 	session = RoomSession.new(room)
 	_fewest_turns = BestTurns.tell(room)
@@ -428,6 +440,7 @@ func _refresh(undone := false) -> void:
 	_shown += 1
 	_next = null
 	menu.hide()
+	floor_map.hide()
 	fallen.hide()
 	learned.hide()
 	heroes.hide()
@@ -476,7 +489,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventMouseMotion:
 		# A mouse hovers. A finger does too, for as long as it is down.
 		_hover(event.position)
-	elif event is InputEventKey and event.pressed and not event.echo and not menu.visible:
+	elif event is InputEventKey and event.pressed and not event.echo and not menu.visible \
+			and not floor_map.visible:
 		if learned.visible:
 			if event.keycode in [KEY_SPACE, KEY_ENTER]:
 				_next_card()
@@ -556,6 +570,6 @@ func _avoid_cutout() -> void:
 		var scale_y := get_viewport().get_visible_rect().size.y / window.y
 		top = safe.position.y * scale_y
 		bottom = maxf(0.0, window.y - safe.end.y) * scale_y
-	for screen: MarginContainer in [_screen, %HeroScreen]:
+	for screen: MarginContainer in [_screen, %HeroScreen, floor_map.screen]:
 		screen.add_theme_constant_override("margin_top", int(top) + 50)
 		screen.add_theme_constant_override("margin_bottom", int(bottom) + 60)
