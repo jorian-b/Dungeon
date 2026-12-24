@@ -18,6 +18,8 @@ const ARROWS_OUT := 0.47
 const SPIKE_HEIGHTS := {
 	RoomState.Spikes.FLAT: -0.42, RoomState.Spikes.TIPS: -0.2, RoomState.Spikes.UP: 0.06,
 }
+## How far a plate stands out of the floor until someone steps on it.
+const PLATE_UP := 0.055
 const MARKER := preload("res://src/art/marker.gdshader")
 
 enum Mark {CAUGHT, WARNING, SEEN, LANDING}
@@ -31,6 +33,9 @@ var hero_facing := Vector2i.DOWN
 var _hero: PieceView
 var _enemies: Dictionary[int, PieceView] = {}
 var _spikes: Array[Node3D] = []
+## The plates and gates, by tile. They go up and down.
+var _lids: Dictionary[Vector2i, Node3D] = {}
+var _plates: Dictionary = {}
 var _watched: Node3D
 var _markers: Dictionary[Vector3i, MeshInstance3D] = {}
 var _landings: Node3D
@@ -76,6 +81,8 @@ func show_room(state: RoomState, facing := Vector2i.DOWN) -> void:
 	_targets.clear()
 	_hovered = -1
 	_spikes.clear()
+	_lids.clear()
+	_plates = state.plates
 	_build_dungeon(state)
 	_watched = Node3D.new()
 	_pieces.add_child(_watched)
@@ -154,6 +161,7 @@ func animate_to(state: RoomState) -> void:
 		var move := _tween.tween_property(spike, "position:y", height, STEP_TIME).set_delay(STEP_TIME)
 		if state.spikes_up():
 			move.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_move_lids(state)
 	# After a shadow step, the hero first has to appear again.
 	var arrival := STEP_TIME * 3.5 if state.shadow_steps < _shadow_steps else STEP_TIME
 	_shadow_steps = state.shadow_steps
@@ -182,8 +190,8 @@ func rewind(state: RoomState, facing: Vector2i) -> void:
 	for id in _enemies:
 		before[id] = Transform3D(Basis(Vector3.UP, _enemies[id].rotation.y), _enemies[id].position)
 	var heights: Array[float] = []
-	for spike in _spikes:
-		heights.append(spike.position.y)
+	for thing in _things_that_rise():
+		heights.append(thing.position.y)
 	show_room(state, facing)
 	_rewinding = true
 	_tween = create_tween().set_parallel()
@@ -200,10 +208,11 @@ func rewind(state: RoomState, facing: Vector2i) -> void:
 			_tween.tween_property(piece, "position", home.origin, STEP_TIME)
 			piece.turn(enemy.facing, _tween)
 			others_time = STEP_TIME
-	for i in mini(heights.size(), _spikes.size()):
-		var height := _spikes[i].position.y
-		_spikes[i].position.y = heights[i]
-		_tween.tween_property(_spikes[i], "position:y", height, STEP_TIME)
+	var things := _things_that_rise()
+	for i in mini(heights.size(), things.size()):
+		var height := things[i].position.y
+		things[i].position.y = heights[i]
+		_tween.tween_property(things[i], "position:y", height, STEP_TIME)
 	if hurried:
 		others_time = 0.0
 		_tween.set_speed_scale(HURRY)
@@ -461,7 +470,8 @@ func _vanish(piece: PieceView, delay: float) -> void:
 
 ## Building it takes a moment, so undo and retry keep the one that is there.
 func _build_dungeon(state: RoomState) -> void:
-	var plan := [state.size, state.walls.duplicate(), state.spikes.duplicate(), state.exit]
+	var plan := [state.size, state.walls.duplicate(), state.spikes.duplicate(), state.plates.duplicate(),
+		state.gates.duplicate(), state.exit]
 	if _dungeon == null or plan != _dungeon_plan:
 		if _dungeon != null:
 			_dungeon.free()
@@ -473,6 +483,39 @@ func _build_dungeon(state: RoomState) -> void:
 		spike.position = _to_world(tile) + Vector3(0, SPIKE_HEIGHTS[state.spike_phase()], 0)
 		_pieces.add_child(spike)
 		_spikes.append(spike)
+	for tile: Vector2i in state.plates.keys() + state.gates.keys():
+		var lid := DungeonArt.make_plate() if state.plates.has(tile) else DungeonArt.make_gate()
+		lid.position = _to_world(tile) + Vector3(0, _lid_height(state, tile), 0)
+		_pieces.add_child(lid)
+		_lids[tile] = lid
+
+
+func _things_that_rise() -> Array[Node3D]:
+	return _spikes + _lids.values()
+
+
+## A plate goes down under whoever stands on it. A gate sinks away into the floor.
+static func _lid_height(state: RoomState, tile: Vector2i) -> float:
+	if state.gates.has(tile):
+		return 0.0 if Rules.is_closed(state, tile) else -0.05 - DungeonArt.GATE_TOP
+	var pressed := state.hero == tile or state.enemies.any(
+		func(enemy: EnemyState) -> bool: return enemy.pos == tile)
+	return 0.0 if pressed else PLATE_UP
+
+
+## A gate opens as soon as someone reaches the plate, and closes when everybody has moved.
+func _move_lids(state: RoomState) -> void:
+	var by_hero := state.plates.has(state.hero)
+	for tile in _lids:
+		var height := _lid_height(state, tile)
+		var lid := _lids[tile]
+		if is_equal_approx(lid.position.y, height):
+			continue
+		var delay := STEP_TIME * 2
+		if height < lid.position.y:
+			delay = STEP_TIME * (0.7 if by_hero else 1.6)
+		_tween.tween_property(lid, "position:y", height, STEP_TIME).set_delay(delay) \
+			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 
 ## The hero walks down the stairs and the dark closes around it.
@@ -544,7 +587,8 @@ func _make_marker(tile: Vector2i, mark: Mark, height: float) -> MeshInstance3D:
 	marker.mesh = mesh
 	marker.material_override = _mark_material(mark)
 	marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	marker.position = _to_world(tile) + Vector3(0, height, 0)
+	# On top of a plate, not hidden under it.
+	marker.position = _to_world(tile) + Vector3(0, height + (PLATE_UP if _plates.has(tile) else 0.0), 0)
 	return marker
 
 

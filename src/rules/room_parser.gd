@@ -51,6 +51,10 @@ static func parse(text: String) -> RoomState:
 					room.walls[pos] = true
 				"x":
 					room.spikes[pos] = true
+				"o":
+					room.plates[pos] = true
+				"=":
+					room.gates[pos] = true
 				"S":
 					room.hero = pos
 					heroes += 1

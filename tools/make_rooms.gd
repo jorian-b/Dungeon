@@ -10,6 +10,7 @@ extends SceneTree
 ## replace  the number of a room we have that this one is to replace. Optional.
 ## hero     who it is for, by the name in Heroes, such as hero=two_tiles. The rogue if you leave it out.
 ## luck     how likely it may be to get out of a hard room by luck, 0.001 if you leave it out
+## gate     gate=1 puts a pressure plate and a gate in the room, and you need an enemy to hold it open
 ## hard     hard=1 looks for a difficult room without abilities, with up to six enemies
 ##
 ## The rooms go to build/rooms/. Look at them before you use one: this finds rooms that follow
@@ -46,6 +47,8 @@ const LEAST_DISTANCE := 2
 ## Try another start after this many changes in a row that did not help.
 const PATIENCE := 200
 const ENEMIES := "URDLurdl^>v<"
+## Closer than this many steps to the plate, you can almost slip through the gate yourself.
+const LEAST_TO_GATE := 3
 
 var place := 16
 var wanted: Array[String] = []
@@ -54,6 +57,7 @@ var count := 5
 ## One of the processes that do the searching. It prints what it finds for the first one to read.
 var worker := false
 var hard := false
+var gate := false
 var replace := 0
 var most_enemies := 4
 var hero := "rogue"
@@ -83,6 +87,9 @@ func _initialize() -> void:
 				worker = true
 			"replace":
 				replace = parts[1].to_int()
+			"gate":
+				gate = true
+				wanted.append("an enemy holds the gate")
 			"hard":
 				hard = true
 				most_enemies = 6
@@ -113,7 +120,7 @@ func _initialize() -> void:
 		if file.ends_with(".txt") and file.to_int() != replace:
 			var text := FileAccess.get_file_as_string("res://rooms/" + file).replace("\r", "").strip_edges()
 			_others.append(text.substr(0, 41))
-			if hard or text.substr(41) == _kit().strip_edges(false):
+			if hard or text.substr(41).strip_edges() == _kit().replace("hero novice", "").strip_edges():
 				_starts.append(text.substr(0, 41))
 				var room := RoomParser.parse(text)
 				_tricks[RoomCheck.trick(room, RoomCheck.best(room).actions)] = true
@@ -155,6 +162,8 @@ func _report() -> void:
 		# Keep the rooms of earlier runs: someone may be playing them.
 		number += 1
 		var prefix: String = Heroes.ALL[hero].badge if hero != "rogue" else "%02d" % place
+		if gate:
+			prefix = "gate"
 		while FileAccess.file_exists("%s/%s-%d.txt" % [FOLDER, prefix, number]):
 			number += 1
 		var path := "%s/%s-%d.txt" % [FOLDER, prefix, number]
@@ -238,6 +247,9 @@ func _mixed_grid(random: RandomNumberGenerator) -> String:
 			grid[i] = "."
 	for i in random.randi_range(2, 5) if hard else random.randi_range(1, 3):
 		grid[_tile(random)] = ENEMIES[random.randi() % ENEMIES.length()]
+	if gate:
+		grid[_tile(random)] = "o"
+		grid[_tile(random)] = "="
 	grid[random.randi() % 5] = "E"
 	grid[random.randi_range(2, 6) * 6 + (0 if random.randf() < 0.5 else 4)] = "S"
 	return grid
@@ -269,9 +281,19 @@ func _random_grid(random: RandomNumberGenerator) -> String:
 		grid[_tile(random)] = "x"
 	for i in random.randi_range(1, 3):
 		grid[_tile(random)] = ENEMIES[random.randi() % ENEMIES.length()]
+	if gate:
+		grid[_tile(random)] = "o"
+		grid[_tile(random)] = "="
 	grid[random.randi() % 5] = "E"
 	grid[36 + random.randi() % 5] = "S"
 	return grid
+
+
+func _gate_fits(room: RoomState) -> bool:
+	if room.plates.size() != 1 or room.gates.size() != 1:
+		return false
+	var way: Vector2i = (room.plates.keys()[0] - room.gates.keys()[0]).abs()
+	return way.x + way.y >= LEAST_TO_GATE
 
 
 func _tile(random: RandomNumberGenerator) -> int:
@@ -288,7 +310,7 @@ func _change(grid: String, random: RandomNumberGenerator) -> String:
 			var tile := other[at]
 			other[at] = other[to]
 			other[to] = tile
-		elif not other[at] in "SE":
+		elif not other[at] in "SEo=":
 			var chance := random.randf()
 			if other[at] in ENEMIES and chance < 0.6:
 				other[at] = ENEMIES[random.randi() % ENEMIES.length()]
@@ -327,6 +349,8 @@ func _judge(grid: String, least := -INF) -> Dictionary:
 	var room := RoomParser.parse(grid + _kit())
 	var bad := {"score": -1000.0, "good": false}
 	if room == null or room.enemies.size() > most_enemies:
+		return bad
+	if gate and not _gate_fits(room):
 		return bad
 	var problems := RoomCheck.quick_problems(room).size()
 	var alike := _alike(grid)

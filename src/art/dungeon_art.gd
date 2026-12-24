@@ -10,6 +10,9 @@ const STONE := Color("a0a4b8")
 const MOSS := Color("5fa58c")
 const PIT := Color("2c2f55")
 const WALL_TOP := 0.42
+## The plate and its gate are the only brass in a room, so you see that they belong together.
+const BRASS := Color("d9b25c")
+const GATE_TOP := 0.5
 const BACK_TOP := 1.25
 ## How far the front of the doorway is behind the middle of its tile.
 const DOOR_FRONT := -0.37
@@ -77,6 +80,41 @@ static func make_spikes() -> Node3D:
 	for offset in _spike_offsets():
 		kit.cone(0.085, 0.0, 0.4, CharacterArt.STEEL, Vector3(offset.x, 0.18, offset.y), Vector3.ZERO, 0.35)
 	return kit.build_node()
+
+
+## A pad that stands a little above the floor, until someone steps on it.
+static func make_plate() -> Node3D:
+	var kit := MeshKit.new()
+	kit.box(Vector3(0.74, 0.1, 0.74), 0.03, BRASS.darkened(0.2), Vector3(0, -0.05, 0), Vector3.ZERO, 0.4)
+	kit.box(Vector3(0.6, 0.012, 0.6), 0.004, WALL.lightened(0.1), Vector3(0, 0.002, 0), Vector3.ZERO, 0.0)
+	_add_emblem(kit, 0.008)
+	return kit.build_node()
+
+
+## A block that fills its tile, with its top at GATE_TOP. It sinks away into the floor.
+static func make_gate() -> Node3D:
+	var kit := MeshKit.new()
+	var wood := Color("6d4a3a")
+	kit.box(Vector3(0.86, GATE_TOP, 0.86), 0.03, wood, Vector3(0, GATE_TOP / 2, 0), Vector3.ZERO, 0.35)
+	for i in 3:
+		kit.box(Vector3(0.012, GATE_TOP - 0.06, 0.01), 0.002, wood.darkened(0.45),
+			Vector3((i - 1) * 0.22, GATE_TOP / 2, 0.432), Vector3.ZERO, 0.0)
+	for high: float in [0.1, 0.38]:
+		kit.box(Vector3(0.88, 0.07, 0.88), 0.012, BRASS.darkened(0.25), Vector3(0, high, 0), Vector3.ZERO, 0.2)
+	for x in [-1, 1]:
+		kit.box(Vector3(0.09, 0.02, 0.86), 0.008, BRASS.darkened(0.2), Vector3(x * 0.385, GATE_TOP, 0))
+		kit.box(Vector3(0.86, 0.02, 0.09), 0.008, BRASS.darkened(0.2), Vector3(0, GATE_TOP, x * 0.385))
+	_add_emblem(kit, GATE_TOP + 0.002)
+	return kit.build_node()
+
+
+## The same ring with a dot on the plate and on the gate.
+static func _add_emblem(kit: MeshKit, high: float) -> void:
+	for i in 12:
+		var angle := TAU * i / 12
+		kit.box(Vector3(0.1, 0.012, 0.045), 0.002, BRASS,
+			Vector3(sin(angle) * 0.17, high, cos(angle) * 0.17), Vector3(0, angle, 0), 0.0)
+	kit.cone(0.06, 0.06, 0.012, BRASS, Vector3(0, high, 0), Vector3.ZERO, 0.0)
 
 
 static func _spike_offsets() -> Array[Vector2]:
@@ -206,6 +244,15 @@ func _add_floor(tile: Vector2i, at: Vector3) -> void:
 		_kit.box(Vector3(0.78, 0.03, 0.78), 0.015, PIT.lightened(0.12), at)
 		for offset in _spike_offsets():
 			_kit.cone(0.105, 0.105, 0.01, PIT.darkened(0.5), at + Vector3(offset.x, 0.016, offset.y))
+		return
+	if _room.gates.has(tile):
+		# What you see of an open gate: floor in a brass frame.
+		_kit.box(Vector3(0.9, 0.012, 0.9), 0.004, BRASS.darkened(0.3), at, Vector3.ZERO, 0.0)
+		_kit.box(Vector3(0.78, 0.016, 0.78), 0.004, color.darkened(0.12), at, Vector3.ZERO, 0.0)
+		return
+	if _room.plates.has(tile):
+		# The dark slot it sinks into.
+		_kit.box(Vector3(0.9, 0.012, 0.9), 0.004, PIT.darkened(0.3), at, Vector3.ZERO, 0.0)
 		return
 	if _random.randf() < 0.25:
 		_add_crack(at, color.darkened(0.25))

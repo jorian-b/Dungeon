@@ -162,6 +162,17 @@ Still open: whether fireball stays next to these spells, and what breaks a ward.
 | Skeleton patrol | Walks straight, and turns around when blocked. Turning takes its turn. If you are on the tile in front of it, before or after it walks or turns, it attacks at once. It only chases you if you step in front of it while it is distracted. |
 | Slime | Moves opposite to you: you go left, it goes right. Attacks if that move takes it into you. |
 | Spikes | **Decided:** three steps that repeat: flat, tips showing, up. Only step on them while they are flat, and move on straight away. Raised spikes always knock you out, whether they rise under you or you walk onto them. The same goes for enemies. |
+| Pressure plate and gate | **Decided:** the gate is open while anyone stands on the plate, you or an enemy. The details below are proposed. |
+
+**Plate and gate, details (Proposed):**
+
+- A closed gate is a wall in every way: nobody can walk or look through it.
+- It closes as soon as the plate is free, but never on someone who is in it.
+- You can open it yourself, but then you are on the plate and not at the gate. So you need an enemy to stand on the plate: lure one there, or follow the rhythm of a patrol.
+- A patrol turns around at a closed gate. A hunter that loses you behind one gives up. An enemy that can't get back to its post waits where it is.
+- With more than one plate or gate in a room, any plate opens every gate.
+
+It is in the game's rules, but not in a numbered room yet. The first test rooms are in `build/rooms/gate-*.txt`.
 
 The call described a slime that copies your moves. One that copies them exactly always keeps the same distance in open space, so it is hardly a threat. Moving opposite keeps the idea and makes it dangerous.
 
@@ -263,7 +274,7 @@ Rooms 1 to 6 are the tutorial and may be easier than the generator allows. Harde
 - `make_rooms.gd` looks for new rooms that keep to all the rules, for a place in the order and with the principles you ask for.
 - `play_room.gd` starts the game with the rooms it found added to the room list.
 
-The generator only changes tiles and enemies; the abilities follow from the place. It mixes the walls of two rooms, or random tiles, puts everything else in new places, and then improves the room bit by bit. Give it at least five minutes. It never overwrites rooms it found earlier. With `hard=1` it looks for difficult rooms without abilities.
+The generator only changes tiles and enemies; the abilities follow from the place. It mixes the walls of two rooms, or random tiles, puts everything else in new places, and then improves the room bit by bit. Give it at least five minutes. It never overwrites rooms it found earlier. With `hard=1` it looks for difficult rooms without abilities, and with `gate=1` for rooms where an enemy has to hold a gate open.
 
 **Other characters:** `hero=two_tiles` makes rooms for that character, and tells how the rogue would do in them. Every character is listed once, in `src/rules/heroes.gd`; the game, the character screen, the room files (`hero two_tiles`) and the generator all read that list. The limits of the generator come from the rogue's rooms, so for others they are set wider. What a character can do that no one else can also needs a line in `PRINCIPLES`.
 
@@ -273,7 +284,7 @@ The generator finds rooms that are fair and need the right principles. It can't 
 
 **Later, for the rogue levels:** keys and guards. The exact rule is still to be settled, for example a guard who carries the key to a locked exit.
 
-**Later:** an enemy that charges in a straight line, levers and pushable blocks.
+**Later:** an enemy that charges in a straight line and pushable blocks.
 
 ## Progress between rooms (later, not in the first version)
 
