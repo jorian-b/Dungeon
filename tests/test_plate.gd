@@ -101,11 +101,11 @@ func test_you_see_them_move(t) -> void:
 	await game.act(Vector2i.RIGHT)
 	while game.view.busy:
 		await t.process_frame
-	t.check(is_zero_approx(plate.position.y) and gate.position.y < -0.4, "both go down")
+	t.check(is_equal_approx(plate.position.y, RoomView.PLATE_DOWN) and gate.position.y < -0.4, "both go down")
 	await game.act(Vector2i.RIGHT)
 	while game.view.busy:
 		await t.process_frame
-	t.check(plate.position.y > 0.0 and is_zero_approx(gate.position.y), "and come up again")
+	t.check(plate.position.y > RoomView.PLATE_DOWN and is_zero_approx(gate.position.y), "and come up again")
 	game.undo()
 	while game.view.is_rewinding():
 		await t.process_frame

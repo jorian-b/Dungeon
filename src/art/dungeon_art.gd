@@ -85,8 +85,11 @@ static func make_spikes() -> Node3D:
 ## A stone panel that stands a little above the floor, until someone steps on it.
 static func make_plate() -> Node3D:
 	var kit := MeshKit.new()
-	kit.box(Vector3(0.76, 0.12, 0.76), 0.03, FLOOR.lightened(0.12), Vector3(0, -0.06, 0), Vector3.ZERO, 0.45)
-	return kit.build_node()
+	kit.box(Vector3(0.68, 0.12, 0.68), 0.025, FLOOR.lightened(0.12), Vector3(0, -0.06, 0), Vector3.ZERO, 0.45)
+	var node := kit.build_node()
+	# Its own, because it goes darker when it is pressed.
+	node.material_override = MeshKit.solid_material().duplicate()
+	return node
 
 
 ## Tall spikes, close together, that shut the tile until they sink into the floor.
@@ -241,8 +244,11 @@ func _add_floor(tile: Vector2i, at: Vector3) -> void:
 			_kit.cone(0.115, 0.115, 0.01, PIT.darkened(0.5), at + Vector3(offset.x, 0.006, offset.y))
 		return
 	if _room.plates.has(tile):
-		# The dark slot it sinks into.
-		_kit.box(Vector3(0.84, 0.012, 0.84), 0.004, PIT.darkened(0.3), at, Vector3.ZERO, 0.0)
+		# The dark slot it sinks into, with a stone rim that a pressed plate lies below.
+		_kit.box(Vector3(0.76, 0.012, 0.76), 0.004, PIT.darkened(0.3), at, Vector3.ZERO, 0.0)
+		for side in [-1, 1]:
+			_kit.box(Vector3(0.92, 0.07, 0.1), 0.02, color.darkened(0.12), at + Vector3(0, 0.01, side * 0.41))
+			_kit.box(Vector3(0.1, 0.07, 0.92), 0.02, color.darkened(0.12), at + Vector3(side * 0.41, 0.01, 0))
 		return
 	if _random.randf() < 0.25:
 		_add_crack(at, color.darkened(0.25))
