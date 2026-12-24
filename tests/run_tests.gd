@@ -30,7 +30,6 @@ func _initialize() -> void:
 		OS.add_logger(_crashes)
 		# Each process has its own, or they would change each other's.
 		Progress.path = "user://test_progress_%d.cfg" % OS.get_process_id()
-		Progress.set_tutorial_done(true)
 		# So nobody waits for the animations.
 		Engine.time_scale = 5.0
 		for one in asked:

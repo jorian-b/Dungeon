@@ -8,7 +8,7 @@ const LENGTHS: Dictionary[int, Array] = {
 	1: [5, 10], 2: [6, 14], 3: [7, 18], 4: [7, 18], 5: [7, 16], 6: [10, 22], 7: [8, 20], 8: [8, 20],
 	9: [8, 22], 10: [8, 20], 11: [8, 20], 12: [7, 20], 13: [5, 8], 14: [8, 12], 15: [15, 20],
 	16: [8, 12], 17: [12, 16], 18: [9, 13], 19: [14, 18], 20: [16, 20], 21: [16, 20],
-	22: [9, 13], 23: [12, 17], 24: [14, 19], 101: [17, 23],
+	101: [17, 23],
 }
 ## In the first rooms, and in room 7, you can always still win.
 const FORGIVING: Array[int] = [1, 2, 3, 4, 7]
@@ -18,6 +18,10 @@ var _solutions: Dictionary[int, Array] = {}
 
 func load_room(number: int) -> RoomState:
 	return RoomParser.parse(FileAccess.get_file_as_string("res://rooms/%02d.txt" % number))
+
+
+func load_dash_room(number: int) -> RoomState:
+	return RoomParser.parse(FileAccess.get_file_as_string("res://rooms/two_tiles/%d.txt" % number))
 
 
 func solution(number: int) -> Array:
@@ -108,11 +112,15 @@ func test_rooms_10_and_14_need_a_chase(t) -> void:
 		t.check(not can_win_unnoticed(load_room(number)), "room %d" % number)
 
 
-func test_room_22_is_only_for_who_dashes(t) -> void:
-	var walking := load_room(22)
-	Heroes.enter(walking, "novice")
+## They are set aside until that character can be chosen.
+func test_the_rooms_for_who_dashes(t) -> void:
+	for number in range(1, 4):
+		var made := load_dash_room(number)
+		t.check(made.hero_id == "two_tiles" and Solver.solve(made).size() in range(9, 20), "room %d can be won" % number)
+	var walking := load_dash_room(1)
+	Heroes.enter(walking, "rogue")
 	t.check(Solver.solve(walking).is_empty(), "without abilities, one tile at a time is not enough")
-	var room := load_room(22)
+	var room := load_dash_room(1)
 	t.check(RoomCheck.needs(room, RoomCheck.best(room), ["run through an enemy", "run over spikes"]).size() == 2,
 		"it takes a run through an enemy and over spikes")
 

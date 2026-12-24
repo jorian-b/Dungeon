@@ -8,6 +8,7 @@ extends SceneTree
 ## seconds  how long to look
 ## count    how many rooms to show at most
 ## replace  the number of a room we have that this one is to replace. Optional.
+## bare     without abilities.
 ## hero     who it is for, by the name in Heroes, such as hero=two_tiles. The rogue if you leave it out.
 ## luck     how likely it may be to get out of a hard room by luck, 0.001 if you leave it out
 ## gate     gate=1 puts a pressure plate and a gate in the room, and you need an enemy to hold it open.
@@ -49,7 +50,7 @@ const LEAST_DISTANCE := 2
 const PATIENCE := 200
 const ENEMIES := "URDLurdl^>v<"
 
-var place := 25
+var place := 22
 var wanted: Array[String] = []
 var seconds := 60.0
 var count := 5
@@ -57,6 +58,8 @@ var count := 5
 var worker := false
 var hard := false
 var gate := false
+## Without abilities.
+var bare := false
 var replace := 0
 var most_enemies := 4
 var hero := "rogue"
@@ -88,6 +91,8 @@ func _initialize() -> void:
 				replace = parts[1].to_int()
 			"gate":
 				gate = true
+			"bare":
+				bare = true
 			"hard":
 				hard = true
 				most_enemies = 6
@@ -120,7 +125,7 @@ func _initialize() -> void:
 		if file.ends_with(".txt") and file.to_int() != replace:
 			var text := FileAccess.get_file_as_string("res://rooms/" + file).replace("\r", "").strip_edges()
 			_others.append(text.substr(0, 41))
-			if hard or text.substr(41).strip_edges() == _kit().replace("hero novice", "").strip_edges():
+			if hard or text.substr(41).strip_edges() == _kit().strip_edges():
 				_starts.append(text.substr(0, 41))
 				var room := RoomParser.parse(text)
 				_tricks[RoomCheck.trick(room, RoomCheck.best(room).actions)] = true
@@ -329,7 +334,7 @@ func _kit() -> String:
 	var kit := "\n"
 	if hero != "rogue":
 		kit += "\nhero " + hero
-	if hard:
+	if hard or bare:
 		return kit + "\n" if hero != "rogue" else kit
 	var own: Array = Heroes.ALL[hero].abilities
 	if place >= RoomCheck.TAUGHT_IN["shadow step"] and "shadow_step" in own:

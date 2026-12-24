@@ -3,53 +3,26 @@ extends RefCounted
 ## Everyone you can play. This is the only place a character is listed: the game, the character
 ## screen, room files ("hero two_tiles") and the room generator (hero=two_tiles) all read it.
 ## "traits" are fields of RoomState. What a character leaves out stays as it is for the others.
-## "abilities" can each be used once a room. "rooms" are the ones made
-## for them, though anyone can play any room.
+## "abilities" are what it can ever learn. Each room decides which of them it has there.
+## "rooms" are the ones made for it: its own floors. "playable" says whether it can be chosen yet.
 
 const ALL: Dictionary[String, Dictionary] = {
-	"novice": {
-		"name": "Novice", "badge": "", "traits": {}, "abilities": [], 
-		"rooms": [1, 2, 3, 4, 5, 6, 101, 16, 17, 18, 19, 20],
-		"text": "Moves one tile at a time. Knocks out enemies from behind.",
-	},
-	"trickster": {
-		"name": "Trickster", "badge": "", "traits": {}, "abilities": ["distract"], "rooms": [7, 8, 9, 10],
-		"text": "Moves one tile at a time. Knocks out enemies from behind.",
-	},
 	"rogue": {
-		"name": "Rogue", "badge": "", "traits": {}, "abilities": ["distract", "shadow_step"],
-		"rooms": [11, 12, 13, 14, 15, 21],
+		"name": "Rogue", "badge": "", "traits": {}, "abilities": ["distract", "shadow_step"], "playable": true,
+		"rooms": [1, 2, 3, 4, 5, 6, 101, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21],
 		"text": "Moves one tile at a time. Knocks out enemies from behind.",
 	},
-	# No name or look yet.
+	# Set aside for now: it has no name or look yet. Its rooms are in rooms/two_tiles.
 	"two_tiles": {
-		"name": "No name yet", "badge": "x2", "traits": {"stride": 2}, "abilities": [],
-		"rooms": [22, 23, 24],
+		"name": "No name yet", "badge": "x2", "traits": {"stride": 2}, "abilities": [], "playable": false,
+		"rooms": [],
 		"text": "Moves two tiles at once, or one if a wall is in the way. Dashes straight through enemies from behind.",
 	},
 }
 
-## After the tutorial you go on as the rogue, not as whoever the next room is made for.
-const AFTER_THE_TUTORIAL := {101: "rogue"}
-
-
-## Who is suggested after this character wins this room. Empty to go on as the same one.
-static func next_after(hero_id: String, room: int) -> String:
-	if not room in ALL[hero_id].rooms or Floors.next(room) in ALL[hero_id].rooms:
-		return ""
-	for other in ALL:
-		if Floors.next(room) in ALL[other].rooms:
-			return AFTER_THE_TUTORIAL.get(room, other)
-	return ""
-
-
-## The first room made for this character after the given one, or their very first if none is left.
-static func first_room(hero_id: String, after := 0) -> int:
-	var order := Floors.order()
-	for room: int in ALL[hero_id].rooms:
-		if order.find(room) > order.find(after):
-			return room
-	return ALL[hero_id].rooms[0]
+## The characters you can choose.
+static func playable() -> Array:
+	return ALL.keys().filter(func(id: String) -> bool: return ALL[id].playable)
 
 
 ## Changes the room to be played by this character.
@@ -63,7 +36,9 @@ static func enter(room: RoomState, hero_id: String) -> void:
 	room.hero_id = hero_id
 
 
-## Gives the room the abilities of this character, instead of those in its file.
+## Takes away the abilities in the room that this character does not have.
 static func equip(room: RoomState, hero_id: String) -> void:
-	room.distracts = int("distract" in ALL[hero_id].abilities)
-	room.shadow_steps = int("shadow_step" in ALL[hero_id].abilities)
+	if not "distract" in ALL[hero_id].abilities:
+		room.distracts = 0
+	if not "shadow_step" in ALL[hero_id].abilities:
+		room.shadow_steps = 0

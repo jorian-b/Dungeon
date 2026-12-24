@@ -1,10 +1,10 @@
 class_name Floors
 extends RefCounted
-## The rooms in groups. Each floor brings something new: the basics, abilities, the pressure plate,
-## the character who moves two tiles.
+## The rogue's rooms in groups. Each floor brings something new: the basics, abilities, the pressure
+## plate. Another character will get floors of its own.
 
 ## The last room of each floor.
-const LAST_ROOMS: Array[int] = [6, 15, 21, 24]
+const LAST_ROOMS: Array[int] = [6, 15, 21]
 ## The boss after the last room of a floor. Bosses have no place in the running number of the rooms:
 ## the one on floor 1 is room 101.
 const BOSSES: Array[int] = [101]
