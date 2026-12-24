@@ -1,7 +1,7 @@
 class_name FloorMap
 extends ColorRect
 ## The screen to choose a room: the plan of one floor. A corridor winds through it, with the
-## rooms along it as numbered chambers in the order you play them. Stairs lead down after a boss.
+## rooms along it as numbered chambers in the order you play them. Stairs come in at the first room and lead down after a boss.
 
 signal picked(room: int)
 
@@ -11,7 +11,7 @@ const BOSS := preload("res://src/art/icons/boss.svg")
 const GRID := Vector2i(4, 6)
 const PLACE := Vector2(200, 200)
 const CHAMBER := Vector2(124, 124)
-const BOSS_CHAMBER := Vector2(180, 136)
+const BOSS_CHAMBER := Vector2(150, 150)
 const CORRIDOR := Color("585f88")
 ## Side passages that lead nowhere.
 const DEAD_END := Color("353a5e")
@@ -164,7 +164,13 @@ func _make_plan(floor_number: int) -> Control:
 	var at := places(path.size(), all.size())
 	for i in all.size():
 		var tile := Button.new()
-		tile.text = "Boss" if all[i] == boss else str(all[i])
+		# A boss has a skull instead of a number.
+		if all[i] == boss:
+			tile.icon = BOSS
+			tile.expand_icon = true
+			tile.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		else:
+			tile.text = str(all[i])
 		tile.size = BOSS_CHAMBER if all[i] == boss else CHAMBER
 		tile.position = plan.path[at[i]] - tile.size / 2
 		tile.focus_mode = Control.FOCUS_NONE
@@ -197,12 +203,17 @@ class Plan:
 		for i in range(1, path.size()):
 			draw_line(path[i - 1], path[i], CORRIDOR, 28.0)
 			draw_circle(path[i], 14.0, CORRIDOR)
-		if not stairs:
-			return
-		# Every step is narrower and darker than the last, like the stairs in the room.
-		var across := Vector2(onward.y, onward.x)
-		var from := path[-1] + onward * 78
+		# The corridor starts at the top row, so the stairs from the floor above come in from there.
+		_draw_stairs(path[0], Vector2.UP)
+		if stairs:
+			_draw_stairs(path[-1], onward)
+
+	## Stairs that lead away from a chamber. Every step is narrower and darker than the last,
+	## like the stairs in the room.
+	func _draw_stairs(chamber: Vector2, way: Vector2) -> void:
+		var across := Vector2(way.y, way.x)
+		var from := chamber + way * 78
 		for i in 4:
-			var at := from + onward * (8 + i * 16)
+			var at := from + way * (8 + i * 16)
 			var half := across * (34 - i * 5)
 			draw_line(at - half, at + half, CORRIDOR.darkened(i * 0.15).lightened(0.25), 10.0)
