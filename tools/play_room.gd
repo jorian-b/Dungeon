@@ -41,7 +41,7 @@ func play(path: String) -> void:
 	_game.start_room(room)
 	_game.get_node("%Floor").text = "Test room"
 	_game._title.text = "Room " + path.get_file().get_basename()
-	for button: Button in _game.room_buttons:
+	for button: Button in _game.room_buttons + _game.boss_buttons.values():
 		button.set_pressed_no_signal(false)
 	for other in _buttons:
 		_buttons[other].set_pressed_no_signal(other == path)

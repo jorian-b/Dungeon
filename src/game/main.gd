@@ -24,6 +24,8 @@ var session: RoomSession
 ## Which way the hero looked before each move, for undo.
 var _facings: Array[Vector2i] = []
 var room_buttons: Array[Button] = []
+## The buttons of the bosses, by their room number.
+var boss_buttons: Dictionary[int, Button] = {}
 ## Whether choosing a character leaves you in the room you are in.
 var _keep_room := false
 ## The room you had just won when the characters appeared. 0 if they appeared for another reason.
@@ -139,11 +141,12 @@ func _keep_icon_off_the_edge(button: Button) -> void:
 func _add_room_buttons() -> void:
 	var group := ButtonGroup.new()
 	var grid: GridContainer
-	for number in range(1, ROOM_COUNT + 1):
-		if number == Floors.rooms(Floors.of(number))[0]:
+	for number in Floors.order():
+		var boss := number in Floors.BOSSES
+		if not boss and number == Floors.rooms(Floors.of(number))[0]:
 			grid = add_floor("Floor %d" % Floors.of(number))
 		var button := Button.new()
-		button.text = str(number)
+		button.text = "Boss" if boss else str(number)
 		button.custom_minimum_size = Vector2(132, 104)
 		button.focus_mode = Control.FOCUS_NONE
 		button.toggle_mode = true
@@ -152,7 +155,10 @@ func _add_room_buttons() -> void:
 		button.button_group = group
 		button.pressed.connect(load_room.bind(number))
 		grid.add_child(button)
-		room_buttons.append(button)
+		if boss:
+			boss_buttons[number] = button
+		else:
+			room_buttons.append(button)
 
 
 ## A heading in the settings with an empty grid for room buttons under it.
@@ -180,7 +186,9 @@ func load_room(number: int) -> void:
 	Heroes.equip(room, _hero_id)
 	for i in room_buttons.size():
 		room_buttons[i].set_pressed_no_signal(i == number - 1)
-	_title.text = "Room %d" % number
+	for boss in boss_buttons:
+		boss_buttons[boss].set_pressed_no_signal(boss == number)
+	_title.text = "Boss" if number in Floors.BOSSES else "Room %d" % number
 	%Floor.text = "Floor %d" % Floors.of(number)
 	_begin(room)
 
@@ -197,6 +205,8 @@ func _begin(room: RoomState) -> void:
 	_cards.clear()
 	if lessons and _room_number == hero.rooms[0]:
 		_cards.append_array(hero.abilities)
+	if Tutorial.BOSSES.has(_room_number):
+		_cards.append(Tutorial.BOSSES[_room_number].name.to_snake_case())
 	_next_card()
 	view.enter(room)
 
@@ -258,21 +268,23 @@ func perform(action: HeroAction) -> void:
 			undo_button.disabled = true
 			retry_button.disabled = true
 			# A room without a number has nothing after it.
-			if _room_number < 1 or _room_number == ROOM_COUNT:
+			if Floors.next(_room_number) == 0:
 				_show_message("All rooms done")
 				play_again_button.show()
 				return
 			await get_tree().create_timer(0.6).timeout
 			if _shown != showing:
 				return
-			var next_hero := Heroes.next_after(_hero_id, _room_number)
-			if next_hero != "":
+			if _room_number == Floors.LAST_ROOMS[0]:
+				# The boss can be hard, so the characters don't have to wait for it.
 				Progress.set_tutorial_done(true)
 				hero_button.show()
+			var next_hero := Heroes.next_after(_hero_id, _room_number)
+			if next_hero != "":
 				_open_heroes(next_hero)
 				_finished = _room_number
 			else:
-				load_room(_room_number + 1)
+				load_room(Floors.next(_room_number))
 
 
 ## Picks an ability to aim, or cancels it when it was already picked.
@@ -339,7 +351,11 @@ func _next_card() -> void:
 	if learned.visible:
 		%LearnedHeading.text = "New ability"
 		var ability := Tutorial.about(_cards.pop_front())
-		%LearnedIcon.texture = ICONS[ability.kind]
+		%LearnedIcon.visible = ability.has("kind")
+		if ability.has("kind"):
+			%LearnedIcon.texture = ICONS[ability.kind]
+		else:
+			%LearnedHeading.text = "Boss"
 		%LearnedName.text = ability.name
 		%LearnedText.text = ability.text
 

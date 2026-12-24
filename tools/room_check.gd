@@ -232,11 +232,13 @@ static func quick_problems(room: RoomState) -> Array[String]:
 	if room.shadow_steps == 0 and not reachable(room, room.hero).has(room.exit):
 		problems.append("no path to the exit")
 	for enemy in room.enemies:
-		if not is_open(room, enemy.pos + enemy.facing) or Rules.is_closed(room, enemy.pos + enemy.facing):
+		# The bull looks every way.
+		if (enemy.kind != EnemyState.Kind.BULL
+				and (not is_open(room, enemy.pos + enemy.facing) or Rules.is_closed(room, enemy.pos + enemy.facing))):
 			problems.append("%s stares at a wall" % describe(enemy))
 		if room.hero in Rules.watched_tiles(room, enemy):
 			problems.append("%s sees you at the start" % describe(enemy))
-	if room.plates.is_empty() != room.gates.is_empty():
+	if room.plates.is_empty() != room.gates.is_empty() and room.leaps.is_empty():
 		problems.append("a plate and a gate need each other")
 	var later := room
 	for i in WATCH_TURNS:
