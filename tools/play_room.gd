@@ -13,7 +13,7 @@ func _initialize() -> void:
 	_game = load("res://scenes/main.tscn").instantiate()
 	root.add_child(_game)
 	await process_frame
-	var first: Button = _game.room_buttons[0]
+	var first: Button = _game.floor_buttons[0]
 	var grid: GridContainer = _game.add_floor("Test rooms")
 	for file in DirAccess.get_files_at(FOLDER):
 		if file.ends_with(".txt"):
@@ -41,7 +41,6 @@ func play(path: String) -> void:
 	_game.start_room(room)
 	_game.get_node("%Floor").text = "Test room"
 	_game._title.text = "Room " + path.get_file().get_basename()
-	for button: Button in _game.room_buttons:
-		button.set_pressed_no_signal(false)
+	_game._mark_room()
 	for other in _buttons:
 		_buttons[other].set_pressed_no_signal(other == path)

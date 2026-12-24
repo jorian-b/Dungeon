@@ -187,11 +187,72 @@ func test_settings_menu(t) -> void:
 	t.check(game.session.state.turn == 0 and not game.menu.visible, "reset closes the menu")
 	tap(t, center_of(game.settings_button))
 	await t.process_frame
-	tap(t, center_of(game.room_buttons[8]))
+	t.check(game.floor_buttons.size() == 4 and game.floor_buttons[0].button_pressed, "the floor you are on is marked")
+	tap(t, center_of(game.floor_buttons[1]))
 	await t.process_frame
-	t.check(game._title.text == "Room 9" and not game.menu.visible, "opens room 9")
-	var marked: Array = game.room_buttons.filter(func(button: Button) -> bool: return button.button_pressed)
-	t.check(game.room_buttons.size() == 24 and marked == [game.room_buttons[8]], "only room 9 is marked")
+	var map: FloorMap = game.floor_map
+	t.check(map.visible and not game.menu.visible and map.number == 2, "a floor opens its map")
+	t.check(map.tiles[9].is_visible_in_tree() and not map.tiles[1].is_visible_in_tree(), "with only its own rooms")
+	press_key(t, KEY_RIGHT)
+	t.check(game.session.state.turn == 0, "no moves behind the map")
+	tap(t, center_of(map.tiles[9]))
+	await t.process_frame
+	t.check(game._title.text == "Room 9" and not map.visible, "opens room 9")
+	var marked: Array = map.tiles.keys().filter(func(room: int) -> bool: return map.tiles[room].button_pressed)
+	t.check(map.tiles.size() == 24 and marked == [9], "only room 9 is marked")
+	t.check(game.floor_buttons[1].button_pressed and not game.floor_buttons[0].button_pressed, "and its floor")
+	tap(t, center_of(game.settings_button))
+	await t.process_frame
+	tap(t, center_of(game.floor_buttons[1]))
+	await t.process_frame
+	tap(t, center_of(map.next_button))
+	t.check(map.number == 3 and map.tiles[16].is_visible_in_tree(), "the arrows turn to the next floor")
+	tap(t, center_of(map.close_button))
+	t.check(not map.visible and game._title.text == "Room 9", "closing it changes nothing")
+	game.free()
+
+
+func test_the_map_of_a_floor(t) -> void:
+	t.check(FloorMap.stops(1, false) == [1, 2, 3, 4, 5, 6], "the rooms of the floor")
+	t.check(FloorMap.stops(1, true) == [1, 2, 3, 4, 5, 6, 101], "and its boss at the end")
+	# Each row runs back the other way, so the corridor never crosses the plan.
+	for i in range(1, 12):
+		var step := FloorMap.cell(i) - FloorMap.cell(i - 1)
+		t.check(absi(step.x) + absi(step.y) == 1, "stop %d is next to the one before" % i)
+	var map := FloorMap.new()
+	for room: int in map.tiles:
+		var others: Array = map.tiles.keys().filter(func(other: int) -> bool:
+			return other != room and Floors.of(other) == Floors.of(room) \
+				and map.tiles[other].get_rect().intersects(map.tiles[room].get_rect()))
+		t.check(others.is_empty(), "room %d has its own place" % room)
+	map.free()
+
+
+func test_stairs_only_between_floors(t) -> void:
+	t.check(Floors.is_first(1) and Floors.is_first(7) and Floors.is_first(16), "the first room of a floor")
+	t.check(not Floors.is_first(2) and not Floors.is_first(6) and not Floors.is_first(15), "and the others")
+	t.check(Floors.is_boss(101) and not Floors.is_boss(6) and not Floors.is_boss(24), "the boss ends a floor")
+	var game := await open(t, "SE")
+	var view: RoomView = game.view
+	for down: bool in [false, true]:
+		var room := RoomParser.parse("SE")
+		view.stairs_down = down
+		view.show_room(room)
+		view.animate_to(Rules.perform(room, HeroAction.move(Vector2i.RIGHT)))
+		while view.busy:
+			await t.process_frame
+		t.check((view._hero.position.y < -0.5) == down, "walks %s" % ("down the stairs" if down else "out on the level"))
+	for from_above: bool in [false, true]:
+		var room := RoomParser.parse(".....\n....E\nS....")
+		view.stairs_in = from_above
+		view.show_room(room)
+		view.enter(room)
+		t.check(view.is_entering() and (view._hero.position.y > 0.5) == from_above,
+			"comes in %s" % ("down the stairs" if from_above else "on the level"))
+	game.load_room(1)
+	t.check(view.stairs_in and not view.stairs_down, "room 1 is reached from above")
+	game.load_room(6)
+	t.check(not view.stairs_in and not view.stairs_down, "room 6 lies between its neighbours")
 	game.free()
 
 
@@ -307,7 +368,7 @@ func test_any_character_can_play_any_room(t) -> void:
 	for number in range(1, game.ROOM_COUNT + 1):
 		for id in Heroes.ALL:
 			game._hero_id = id
-			game.room_buttons[number - 1].pressed.emit()
+			game.floor_map.tiles[number].pressed.emit()
 			var state: RoomState = game.session.state
 			var kit := RoomState.new()
 			Heroes.equip(kit, id)

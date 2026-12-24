@@ -37,7 +37,7 @@ Four heroes deal with enemies differently, so the same room reads differently de
 | 3 | 16 to 21 | The pressure plate and its gate |
 | 4 | 22 to 24 | The character who moves two tiles (provisional place) |
 
-The floor stands above the room title, and the settings list the rooms per floor. Rooms keep one running number. The list is in `src/game/floors.gd`.
+The floor stands above the room title. The settings only have a button for each floor; a floor opens its map, a screen of its own where you choose the room. The map is a plan of the floor: its rooms as small copies of the real ones, joined by a corridor in the order you play them, with stairs down after the last. Arrows turn to the other floors. All rooms of a floor lie next to each other, so only the boss has stairs down at its exit, and only the first room has stairs coming in (decided). Rooms keep one running number. The list is in `src/game/floors.gd`.
 
 **Bosses (proposed, the user likes the idea):** each floor ends with a boss that takes several hits, by backstabs or by the terrain: spikes and gates. How a hit works, what the boss does after one and which floor gets the first are still open.
 
@@ -394,10 +394,11 @@ Proposed:
 - Undo is a return arrow at the top left, as in Snakebird. Reset is behind the settings cog at the top right.
 - The room is alive while you think: everyone breathes and blinks, the patrol's lantern swings, dust drifts and the torches flicker. Standing still never turns a body, because facing is part of the puzzle. Only a hunter that lost you looks around, and only with its head.
 - Small creatures live in the walls: mice peek out of crevices and hide when someone stands in front, beetles walk the walls, a spider hangs from the back wall. They never come onto the floor, so nothing there can be taken for a piece.
-- Where the hero starts at the bottom or a side edge, stairs come down to that tile from outside the room and fade into the dark. They stay low, so they never hide the hero.
+- Where the hero starts at the bottom or a side edge, a way in leads to that tile from outside the room and fades into the dark. In the first room of a floor it is stairs coming down; in the others a level path. It stays low, so it never hides the hero.
+- The exit is a level passage through the arch into the dark. Only a boss room has stairs going down there.
 - See-through things are drawn in a fixed order: floor markings first, then the shape of each see-through piece, then its colours, then dust. That keeps the parts of a piece from showing through each other. Dithering was tried for the rogue in stealth and looked worse.
 - Shadow step: while aiming, every enemy you can step behind has four small arrows with a thin dark edge pointing in at it. The arrows are drawn over everything else, so no wall or enemy hides them; the square lies on the floor. Hovering one (a mouse over it, or a finger held on it) slides the arrows out and lights the square you would land on in green, or in red with a skull if raised spikes are there. Lifting the finger there takes the step. The rogue vanishes in a puff of dark smoke and grows out of a second puff behind the enemy.
-- Where the tile in front of the exit is shut and only one side is open, the exit stairs start at that side and turn a quarter to go down through the arch: three wedge-shaped steps round the corner, then straight on.
+- Where the exit has stairs, the tile in front of it is shut and only one side is open, the exit stairs start at that side and turn a quarter to go down through the arch: three wedge-shaped steps round the corner, then straight on.
 - Cracks, moss, litter and the shades of the stones are scattered from the room's layout: every room is dressed differently, and a room looks the same each time you come back to it.
 
 ## Tutorial
