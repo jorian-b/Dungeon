@@ -15,6 +15,7 @@ const TURNS: Dictionary[int, int] = {
 	159897405: -1, # novice:08
 	744839000: -1, # novice:09
 	2006418540: -1, # novice:10
+	1507361688: 16, # novice:101
 	197053897: -1, # novice:11
 	3278732: -1, # novice:12
 	3456723857: -1, # novice:13
@@ -39,6 +40,7 @@ const TURNS: Dictionary[int, int] = {
 	1583283935: 2, # rogue:08
 	3850090938: 3, # rogue:09
 	2816236430: 3, # rogue:10
+	3682304634: 12, # rogue:101
 	2304002219: 8, # rogue:11
 	2786243886: 6, # rogue:12
 	2185825587: 5, # rogue:13
@@ -63,6 +65,7 @@ const TURNS: Dictionary[int, int] = {
 	1843361502: 19, # trickster:08
 	3793039961: 21, # trickster:09
 	3096496077: 20, # trickster:10
+	4206805209: 15, # trickster:101
 	620538122: -1, # trickster:11
 	4033010221: -1, # trickster:12
 	1863374898: -1, # trickster:13
@@ -87,6 +90,7 @@ const TURNS: Dictionary[int, int] = {
 	1518836734: -1, # two_tiles:08
 	3307611001: -1, # two_tiles:09
 	749544685: -1, # two_tiles:10
+	3905042937: 13, # two_tiles:101
 	3933332010: 27, # two_tiles:11
 	1544838989: -1, # two_tiles:12
 	2261753170: -1, # two_tiles:13
@@ -107,6 +111,7 @@ const TURNS: Dictionary[int, int] = {
 ## The same for the same room with the same character.
 static func fingerprint(room: RoomState) -> int:
 	var plates := [room.plates.keys(), room.gates.keys()] if not room.gates.is_empty() else []
+	plates += [room.leaps] if not room.leaps.is_empty() else []
 	return hash(str([room.size, room.walls.keys(), room.spikes.keys(), room.exit, room.key(),
 		room.enemies.map(func(enemy: EnemyState) -> int: return enemy.kind)] + plates))
 

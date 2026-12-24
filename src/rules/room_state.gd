@@ -14,6 +14,8 @@ var spikes: Dictionary = {}
 ## a gate is open is not kept here: see Rules.is_closed.
 var plates: Dictionary = {}
 var gates: Dictionary = {}
+## Where the bull leaps to after each hit but the last, in that order.
+var leaps: Array[Vector2i] = []
 var exit: Vector2i
 var hero: Vector2i
 ## Who the hero is, from Heroes. What that changes is in the fields for its traits.
@@ -23,6 +25,8 @@ var stride: int = 1
 var enemies: Array[EnemyState] = []
 ## Enemies beaten in the last turn: id to the tile where it happened.
 var beaten: Dictionary = {}
+## Enemies that took a hit in the last turn and are still up: id to the tile where it happened.
+var hurt: Dictionary = {}
 var turn: int = 0
 ## Ability uses left.
 var shadow_steps: int = 0
@@ -42,7 +46,7 @@ func spikes_up() -> bool:
 	return spike_phase() == Spikes.UP
 
 
-## Leaves out `beaten`, which only describes the turn that led here.
+## Leaves out `beaten` and `hurt`, which only describe the turn that led here.
 func copy() -> RoomState:
 	var other := RoomState.new()
 	other.size = size
@@ -50,6 +54,7 @@ func copy() -> RoomState:
 	other.spikes = spikes
 	other.plates = plates
 	other.gates = gates
+	other.leaps = leaps
 	other.exit = exit
 	other.hero = hero
 	other.hero_id = hero_id
@@ -75,6 +80,8 @@ func key() -> String:
 		parts.append_array([enemy.id, enemy.pos, enemy.facing, enemy.mode])
 		if enemy.mode != EnemyState.Mode.CALM:
 			parts.append_array([enemy.target, enemy.heading])
+		if enemy.kind == EnemyState.Kind.BULL:
+			parts.append_array([enemy.hits, enemy.stuck])
 		if distracted > 0:
 			parts.append(enemy.facing_before)
 	return str(parts)

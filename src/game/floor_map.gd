@@ -108,7 +108,7 @@ func mark(room: int) -> void:
 
 func _make_plan(floor_number: int) -> Control:
 	var boss := 100 + floor_number
-	var all := stops(floor_number, FileAccess.file_exists(_path(boss)))
+	var all := stops(floor_number, Floors.is_boss(boss))
 	var plan := Plan.new()
 	for i in all.size():
 		plan.centers.append(Vector2(cell(i)) * (ROOM + Vector2(GAP, GAP)) + ROOM / 2)

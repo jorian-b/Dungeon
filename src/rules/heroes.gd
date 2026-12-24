@@ -9,7 +9,7 @@ extends RefCounted
 const ALL: Dictionary[String, Dictionary] = {
 	"novice": {
 		"name": "Novice", "badge": "", "traits": {}, "abilities": [], 
-		"rooms": [1, 2, 3, 4, 5, 6, 16, 17, 18, 19, 20],
+		"rooms": [1, 2, 3, 4, 5, 6, 101, 16, 17, 18, 19, 20],
 		"text": "Moves one tile at a time. Knocks out enemies from behind.",
 	},
 	"trickster": {
@@ -30,23 +30,24 @@ const ALL: Dictionary[String, Dictionary] = {
 }
 
 ## After the tutorial you go on as the rogue, not as whoever the next room is made for.
-const AFTER_THE_TUTORIAL := {6: "rogue"}
+const AFTER_THE_TUTORIAL := {101: "rogue"}
 
 
 ## Who is suggested after this character wins this room. Empty to go on as the same one.
 static func next_after(hero_id: String, room: int) -> String:
-	if not room in ALL[hero_id].rooms or room + 1 in ALL[hero_id].rooms:
+	if not room in ALL[hero_id].rooms or Floors.next(room) in ALL[hero_id].rooms:
 		return ""
 	for other in ALL:
-		if room + 1 in ALL[other].rooms:
+		if Floors.next(room) in ALL[other].rooms:
 			return AFTER_THE_TUTORIAL.get(room, other)
 	return ""
 
 
 ## The first room made for this character after the given one, or their very first if none is left.
 static func first_room(hero_id: String, after := 0) -> int:
+	var order := Floors.order()
 	for room: int in ALL[hero_id].rooms:
-		if room > after:
+		if order.find(room) > order.find(after):
 			return room
 	return ALL[hero_id].rooms[0]
 

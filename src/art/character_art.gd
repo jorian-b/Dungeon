@@ -32,6 +32,8 @@ var dangle: ArrayMesh
 var dangle_at: Vector3
 ## How far it hangs away from the body, so that swinging never takes it inside.
 var dangle_lean := 0.0
+## Pieces that come off one by one, with every hit but the last.
+var armour: Array[ArrayMesh] = []
 ## The light the loose part gives off. See-through means none.
 var glow := Color(0, 0, 0, 0)
 ## How much it moves while standing still.
@@ -57,6 +59,7 @@ static func _get_or_make(kind: int) -> CharacterArt:
 			EnemyState.Kind.GUARD: art._make_guard()
 			EnemyState.Kind.PATROL: art._make_patrol()
 			EnemyState.Kind.HUNTER: art._make_hunter()
+			EnemyState.Kind.BULL: art._make_bull()
 		art.rattles = kind != HERO
 		_made[kind] = art
 	return _made[kind]
@@ -180,6 +183,49 @@ func _make_hunter() -> void:
 	sway = 0.7
 	blinks = false
 	eye.z += 0.02
+
+
+## Wide and low, with a long skull and horns that point forward.
+func _make_bull() -> void:
+	const HIDE := Color("4b3b63")
+	var kit := MeshKit.new()
+	kit.ball(Vector3(0.4, 0.1, 0.38), HIDE.darkened(0.4), Vector3(0, 0.1, 0))
+	kit.cone(0.4, 0.27, 0.44, HIDE, Vector3(0, 0.33, 0), Vector3.ZERO, 0.4)
+	kit.ball(Vector3(0.33, 0.2, 0.3), HIDE.lightened(0.08), Vector3(0, 0.55, -0.05))
+	for i in 3:
+		kit.box(Vector3(0.34 - 0.05 * i, 0.035, 0.05), 0.015, BONE, Vector3(0, 0.44 - 0.11 * i, 0.27 + 0.035 * i), Vector3(-0.3, 0, 0))
+	body = kit.build()
+
+	for side: float in [-1.0, 1.0]:
+		kit = MeshKit.new()
+		kit.ball(Vector3(0.2, 0.13, 0.22), ARMOR, Vector3(side * 0.33, 0.57, -0.02), Vector3(0, 0, -side * 0.5))
+		kit.cone(0.06, 0.0, 0.2, BONE, Vector3(side * 0.42, 0.7, -0.02), Vector3(0, 0, -side * 0.6), 0.1)
+		armour.append(kit.build())
+
+	kit = MeshKit.new()
+	_add_skull(kit)
+	kit.box(Vector3(0.26, 0.2, 0.3), 0.07, BONE.darkened(0.05), Vector3(0, 0.08, 0.2))
+	kit.ball(Vector3(0.3, 0.23, 0.26), BONE, Vector3(0, 0.23, -0.02))
+	for side: float in [-1.0, 1.0]:
+		kit.ball(Vector3(0.03, 0.035, 0.02), SOCKET, Vector3(side * 0.06, 0.1, 0.35), Vector3.ZERO, 0.0)
+		for i in 8:
+			var along := i / 7.0
+			kit.ball(Vector3.ONE * lerpf(0.09, 0.022, along), WOOD.darkened(0.3).lerp(BONE, along),
+				Vector3(side * (0.26 + 0.2 * sin(along * 2.6)), 0.3 + 0.22 * along, -0.02 + 0.3 * along * along), Vector3.ZERO, 0.1)
+	head = kit.build()
+
+	# A ring through its nose.
+	kit = MeshKit.new()
+	kit.cone(0.07, 0.07, 0.03, GOLD, Vector3(0, -0.06, 0), Vector3(PI / 2, 0, 0), 0.0)
+	kit.cone(0.04, 0.04, 0.034, SOCKET, Vector3(0, -0.06, 0), Vector3(PI / 2, 0, 0), 0.0)
+	dangle = kit.build()
+	dangle_at = Vector3(0, 0.62, 0.42)
+	neck = 0.58
+	eye_color = Color("ff7a3c")
+	eye = Vector3(0.11, 0.24, 0.23)
+	eye_size = Vector3(0.045, 0.05, 0.025)
+	sway = 0.7
+	blinks = false
 
 
 func _add_legs(kit: MeshKit) -> void:
