@@ -23,6 +23,10 @@ var _body := Node3D.new()
 var _head := Node3D.new()
 var _dangle: MeshInstance3D
 var _mode := EnemyState.Mode.CALM
+var _armour: Array[MeshInstance3D] = []
+## The bull lowers its head before it charges, and hangs it while it is stuck.
+var _bow := 0.0
+var _leaning := 0.0
 var _out := false
 var _time := randf() * 20.0
 var _speed := randf_range(0.8, 1.2)
@@ -43,7 +47,15 @@ static func make_hero() -> PieceView:
 
 
 static func make_enemy(enemy: EnemyState) -> PieceView:
-	return PieceView.new(CharacterArt.enemy(enemy.kind))
+	var piece := PieceView.new(CharacterArt.enemy(enemy.kind))
+	piece.show_hits(enemy.hits)
+	return piece
+
+
+## One piece of armour for every hit it can take before the last.
+func show_hits(hits: int) -> void:
+	for i in _armour.size():
+		_armour[i].visible = i < hits - 1
 
 
 func face(direction: Vector2i) -> void:
@@ -105,7 +117,8 @@ func idle(delta: float) -> void:
 	# A hunter that lost you looks left and right. Its body stays as it was.
 	var look := 0.6 * sin(_time * 1.9) if _mode == EnemyState.Mode.LOST else 0.0
 	_head.rotation.y = move_toward(_head.rotation.y, look, delta * 3.0)
-	_head.rotation.x = HEAD_TILT + 0.03 * sway * sin(_time * 2.3 - 0.8)
+	_leaning = move_toward(_leaning, _bow, delta * 5.0)
+	_head.rotation.x = HEAD_TILT + _leaning + 0.03 * sway * sin(_time * 2.3 - 0.8)
 	if _art.rattles:
 		_cock_in -= delta
 		if _cock_in < -COCK_TIME:
@@ -160,6 +173,10 @@ func set_mark(enemy: EnemyState, distracted: int) -> void:
 		EnemyState.Mode.CALM: ["", "...", "!", "!!!"][mini(distracted, 3)],
 		EnemyState.Mode.CHASING: "!", EnemyState.Mode.LOST: "?",
 	}[enemy.mode]
+	if enemy.kind == EnemyState.Kind.BULL:
+		_bow = 0.75 if enemy.mode == EnemyState.Mode.CHASING else (0.45 if enemy.stuck > 0 else 0.0)
+		if enemy.stuck > 0:
+			_mark.text = ["", "...", "!", "!!!"][enemy.stuck]
 	# A chase has the same mark as a fading distraction, so it gets the colour of danger.
 	_mark.modulate = Color("ff5a4a") if enemy.mode == EnemyState.Mode.CHASING else Color("ffd24a")
 
@@ -245,6 +262,9 @@ func _init(art: CharacterArt) -> void:
 	add_child(_idle)
 	_idle.add_child(_body)
 	_add_mesh(_body, art.body)
+	for part in art.armour:
+		_add_mesh(_body, part)
+		_armour.append(_meshes.back())
 	if art.dangle != null:
 		_add_mesh(_body, art.dangle)
 		_dangle = _meshes.back()

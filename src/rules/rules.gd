@@ -7,6 +7,8 @@ const WAIT := Vector2i.ZERO
 const DISTRACTION := 4
 ## While at least this many are left, even an enemy that spotted the hero is too slow to follow.
 const STUNNED := 3
+## How many moves you have to hit the bull after it ran into something.
+const STUCK := 3
 const LOOK_ORDER: Array[Vector2i] = [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]
 ## Outside every room, for a turn that has nothing to do with the hero.
 const NOWHERE := Vector2i(-9, -9)
@@ -130,6 +132,10 @@ static func is_away(enemy: EnemyState) -> bool:
 ## The tile where an enemy strikes after it has looked back, turned around or walked on this coming
 ## turn, or null if there is none.
 static func next_danger(room: RoomState, enemy: EnemyState) -> Variant:
+	# Spikes are about to hit the bull, and it lands on the next tile.
+	if (enemy.kind == EnemyState.Kind.BULL and enemy.hits > 1 and room.spikes.has(enemy.pos)
+			and room.spike_phase() == RoomState.Spikes.TIPS):
+		return room.leaps[1 - enemy.hits]
 	if enemy.kind == EnemyState.Kind.PATROL and enemy.mode == EnemyState.Mode.CALM and room.distracted == 0:
 		return _patrol_danger(room, enemy)
 	var tile := enemy.pos + enemy.facing_before
@@ -184,6 +190,8 @@ static func deadly_gates(room: RoomState) -> Array[Vector2i]:
 ## The tiles an enemy is watching, nearest first, so the game can show them.
 ## Leaves out the exit, because reaching it always wins.
 static func watched_tiles(room: RoomState, enemy: EnemyState) -> Array[Vector2i]:
+	if enemy.kind == EnemyState.Kind.BULL:
+		return _tiles_of_bull(room, enemy)
 	var tiles: Array[Vector2i] = []
 	var pos := enemy.pos + enemy.facing
 	while not _is_wall(room, pos) and _enemy_at(room, pos) == null:
@@ -195,6 +203,21 @@ static func watched_tiles(room: RoomState, enemy: EnemyState) -> Array[Vector2i]
 	return tiles
 
 
+## All four lines it looks down, or only the one it is about to charge along.
+static func _tiles_of_bull(room: RoomState, bull: EnemyState) -> Array[Vector2i]:
+	var tiles: Array[Vector2i] = []
+	if bull.stuck > 0 or is_dazed(room, bull):
+		return tiles
+	for direction in LOOK_ORDER:
+		if bull.mode == EnemyState.Mode.CHASING and direction != bull.facing:
+			continue
+		var pos := bull.pos + direction
+		while not _is_wall(room, pos) and _enemy_at(room, pos) == null and pos != room.exit:
+			tiles.append(pos)
+			pos += direction
+	return tiles
+
+
 static func _move_hero(room: RoomState, direction: Vector2i) -> bool:
 	var to := room.hero + direction
 	if _is_wall(room, to):
@@ -203,9 +226,9 @@ static func _move_hero(room: RoomState, direction: Vector2i) -> bool:
 	if enemy != null:
 		if enemy.facing != direction:
 			return false
-		room.enemies.erase(enemy)
-		room.beaten[enemy.id] = enemy.pos
 	room.hero = to
+	if enemy != null:
+		_hit(room, enemy)
 	return true
 
 
@@ -221,6 +244,8 @@ static func _run_on(room: RoomState, direction: Vector2i) -> void:
 			room.status = RoomState.Status.DEAD
 			return
 		for other in room.enemies:
+			if other.kind == EnemyState.Kind.BULL:
+				continue
 			if other.pos + other.facing == room.hero and not is_dazed(room, other):
 				_catch_hero(room, other)
 				return
@@ -230,7 +255,51 @@ static func _run_on(room: RoomState, direction: Vector2i) -> void:
 		_close_gates(room)
 
 
+## Beats an enemy, or takes one of its hits and makes it leap to the next tile.
+static func _hit(room: RoomState, enemy: EnemyState) -> void:
+	enemy.hits -= 1
+	if enemy.hits < 1:
+		room.enemies.erase(enemy)
+		room.beaten[enemy.id] = enemy.pos
+		return
+	room.hurt[enemy.id] = enemy.pos
+	enemy.pos = room.leaps[-enemy.hits]
+	enemy.mode = EnemyState.Mode.CALM
+	enemy.stuck = 0
+	if enemy.pos == room.hero:
+		_catch_hero(room, enemy)
+
+
+## The bull turns to the hero in any straight line and lowers its head. The turn after, it runs
+## that way until something stops it, and is stuck there for a while.
+static func _act_bull(room: RoomState, bull: EnemyState) -> void:
+	if is_dazed(room, bull):
+		if room.distracted == 1:
+			_look_back(room, bull)
+		return
+	if bull.mode == EnemyState.Mode.CHASING:
+		bull.mode = EnemyState.Mode.CALM
+		bull.stuck = STUCK
+		while true:
+			if bull.pos + bull.facing == room.hero:
+				_catch_hero(room, bull)
+				return
+			if not _advance(room, bull):
+				return
+	bull.stuck = maxi(0, bull.stuck - 1)
+	if bull.stuck > 0:
+		return
+	for direction in LOOK_ORDER:
+		if _sees_hero(room, bull, direction):
+			bull.facing = direction
+			_notice(room, bull)
+			return
+
+
 static func _act(room: RoomState, enemy: EnemyState) -> void:
+	if enemy.kind == EnemyState.Kind.BULL:
+		_act_bull(room, enemy)
+		return
 	var in_front := enemy.pos + enemy.facing == room.hero
 	if is_dazed(room, enemy):
 		if in_front:
@@ -379,8 +448,7 @@ static func _sees_hero(room: RoomState, enemy: EnemyState, direction: Vector2i) 
 static func _trigger_spikes(room: RoomState) -> void:
 	for enemy: EnemyState in room.enemies.duplicate():
 		if room.spikes.has(enemy.pos):
-			room.enemies.erase(enemy)
-			room.beaten[enemy.id] = enemy.pos
+			_hit(room, enemy)
 	if room.spikes.has(room.hero):
 		room.status = RoomState.Status.DEAD
 
@@ -389,16 +457,18 @@ static func _trigger_spikes(room: RoomState) -> void:
 static func _close_gates(room: RoomState) -> void:
 	for enemy: EnemyState in room.enemies.duplicate():
 		if is_closed(room, enemy.pos):
-			room.enemies.erase(enemy)
-			room.beaten[enemy.id] = enemy.pos
+			_hit(room, enemy)
 	if is_closed(room, room.hero):
 		room.status = RoomState.Status.DEAD
 
 
 ## A closed gate is a wall in every way. It is open while anyone stands on a plate.
+## Without a plate in the room, it opens when the bull is beaten.
 static func is_closed(room: RoomState, gate: Vector2i) -> bool:
 	if not room.gates.has(gate) or room.plates.has(room.hero):
 		return false
+	if room.plates.is_empty():
+		return room.enemies.any(func(enemy: EnemyState) -> bool: return enemy.kind == EnemyState.Kind.BULL)
 	for enemy in room.enemies:
 		if room.plates.has(enemy.pos):
 			return false

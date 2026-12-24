@@ -83,7 +83,7 @@ func test_skeletons_cock_their_skulls(t) -> void:
 	t.check(tipped[hero] == 0.0, "the rogue holds its head straight")
 	for piece in pieces.slice(1):
 		t.check(tipped[piece] > 0.15, "a skeleton tips its skull to one side now and then")
-		t.check(piece._dangle != null or piece._art == CharacterArt.enemy(EnemyState.Kind.HUNTER), "and has something loose in its hand")
+		t.check(piece._dangle != null or piece._art == CharacterArt.enemy(EnemyState.Kind.HUNTER), "and has something loose")
 	var guard := pieces[1]
 	guard._show_crosses()
 	t.check(guard._head.rotation.z == 0.0 and guard._idle.position == Vector3.ZERO, "a dead one lies still")

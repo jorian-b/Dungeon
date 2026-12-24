@@ -209,7 +209,12 @@ func test_a_new_player_starts_with_the_tutorial(t) -> void:
 	t.check(game._title.text == "Room 6" and not Progress.is_tutorial_done(), "room 6 is part of it")
 	game.start_room(RoomParser.parse("SE"))
 	await game.act(Vector2i.RIGHT)
-	t.check(game.heroes.visible and game.hero_button.visible, "after room 6 you choose a character")
+	t.check(game._title.text == "Boss" and game.learned.visible, "then the boss, with a card about it")
+	t.check(game.boss_buttons[101].button_pressed and not game.room_buttons[5].button_pressed, "marked in the settings")
+	t.check(game.hero_button.visible, "where you can already choose someone else")
+	game.start_room(RoomParser.parse("SE"))
+	await game.act(Vector2i.RIGHT)
+	t.check(game.heroes.visible and game.hero_button.visible, "after the boss you choose a character")
 	t.check(game.heroes.squares[2].button_pressed, "and can go on as the rogue, now with abilities")
 	t.check(Progress.is_tutorial_done(), "which is remembered")
 	game.free()
@@ -276,6 +281,22 @@ func test_the_floors(t) -> void:
 	t.check(game.heroes.visible and game.heroes.squares[0].button_pressed, "the novice comes next")
 	game.heroes.pick()
 	t.check(game._title.text == "Room 16" and game._hero_id == "novice", "and goes on, not back to room 1")
+	game.free()
+
+
+func test_the_bull_takes_a_hit_and_leaps(t) -> void:
+	var game := await open(t, "E.1\nS..\nB..")
+	var view: RoomView = game.view
+	t.check(view._leaps.size() == 1 and view._leaps[0].visible, "you see where it will leap to")
+	t.check(view._enemies[0]._armour[0].visible and not view._enemies[0]._armour[1].visible, "one piece of armour")
+	await game.act(Vector2i.DOWN)
+	await settle(t, game)
+	t.check(view._enemies[0].position.is_equal_approx(view._to_world(Vector2i(2, 0))), "it is there now")
+	t.check(not view._enemies[0]._armour[0].visible and not view._leaps[0].visible, "without its armour")
+	game.undo()
+	await settle(t, game)
+	t.check(view._enemies[0].position.is_equal_approx(view._to_world(Vector2i(0, 2))) and view._leaps[0].visible, "undo")
+	t.check(view._enemies[0]._armour[0].visible, "gives it back")
 	game.free()
 
 
@@ -364,7 +385,7 @@ func test_the_rogue_starts_with_both_abilities_explained(t) -> void:
 
 func test_after_the_last_room_comes_the_next_character(t) -> void:
 	var game := await open(t, "SE")
-	game._room_number = 6
+	game._room_number = 101
 	await game.act(Vector2i.RIGHT)
 	t.check(game.heroes.visible, "back to the characters")
 	t.check(game.heroes.squares[2].button_pressed, "with the rogue chosen")

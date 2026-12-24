@@ -19,6 +19,7 @@ const ENEMIES := {
 	">": [EnemyState.Kind.HUNTER, Vector2i.RIGHT],
 	"v": [EnemyState.Kind.HUNTER, Vector2i.DOWN],
 	"<": [EnemyState.Kind.HUNTER, Vector2i.LEFT],
+	"B": [EnemyState.Kind.BULL, Vector2i.DOWN],
 }
 
 static var last_error := ""
@@ -38,6 +39,7 @@ static func parse(text: String) -> RoomState:
 		return _fail("The room is %s, but the largest size is %s." % [room.size, MAX_SIZE])
 	var heroes := 0
 	var exits := 0
+	var leaps := {}
 	for y in rows.size():
 		if rows[y].length() != room.size.x:
 			return _fail("Row %d has a different length than row 1." % (y + 1))
@@ -55,6 +57,8 @@ static func parse(text: String) -> RoomState:
 					room.plates[pos] = true
 				"=":
 					room.gates[pos] = true
+				"1", "2":
+					leaps[symbol.to_int()] = pos
 				"S":
 					room.hero = pos
 					heroes += 1
@@ -67,6 +71,13 @@ static func parse(text: String) -> RoomState:
 					room.enemies.append(_make_enemy(symbol, pos, room.enemies.size()))
 	if heroes != 1 or exits != 1:
 		return _fail("A room needs one S and one E, but has %d and %d." % [heroes, exits])
+	for number in range(1, leaps.size() + 1):
+		if not leaps.has(number):
+			return _fail("The tiles to leap to should be 1 and then 2.")
+		room.leaps.append(leaps[number])
+	for enemy in room.enemies:
+		if enemy.kind == EnemyState.Kind.BULL:
+			enemy.hits = room.leaps.size() + 1
 	if parts.size() > 1 and not _read_kit(room, parts[1]):
 		return null
 	return room
