@@ -234,6 +234,8 @@ func test_the_map_of_a_floor(t) -> void:
 			return other != room and Floors.of(other) == Floors.of(room) \
 				and map.tiles[other].get_rect().intersects(map.tiles[room].get_rect()))
 		t.check(others.is_empty(), "room %d has its own place" % room)
+	t.check(map.tiles[101].icon == FloorMap.BOSS and map.tiles[101].text == "", "the boss is a skull")
+	t.check(map.tiles[6].icon == null and map.tiles[6].text == "6", "the rooms are numbers")
 	map.free()
 
 
