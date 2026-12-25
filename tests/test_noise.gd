@@ -44,6 +44,23 @@ func test_close_is_counted_in_steps(t) -> void:
 	t.check(s.enemies[0].mode == CALM and s.enemies[0].facing == Vector2i.LEFT, "behind a wall it only looks")
 
 
+func test_right_behind_it(t) -> void:
+	var s := throw("S...\n...D\nE...", Vector2i.RIGHT)
+	t.check(s.enemies[0].facing == Vector2i.UP, "it looks round")
+	# From out of its sight, against the wall at its back.
+	s = throw("S..LE", Vector2i.RIGHT)
+	t.check(s.enemies[0].facing == Vector2i.RIGHT and s.enemies[0].mode == CALM, "also on its own tile")
+	s = wait(s, 3)
+	t.check(s.enemies[0].facing == Vector2i.LEFT, "and then looks back")
+
+
+## Someone else is in the way, so it never leaves its post.
+func test_it_looks_back_if_it_could_not_leave(t) -> void:
+	var s := throw("S....\n.###.\nRU..E", Vector2i.DOWN)
+	s = wait(Rules.step(s, Vector2i.RIGHT), 9)
+	t.check(s.enemies[1].pos == Vector2i(1, 2) and s.enemies[1].facing == Vector2i.UP, "but it does look up again")
+
+
 func test_where_it_lands(t) -> void:
 	var room := RoomParser.parse("..E..\n.....\nS.D.#\n..#..")
 	t.check(Rules.pebble_lands(room, Vector2i.RIGHT) == Vector2i(3, 2), "past an enemy, up to the wall")

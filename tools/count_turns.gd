@@ -55,7 +55,7 @@ static func load_room(hero_id: String, number: String, with_noise := false) -> R
 	Heroes.enter(room, hero_id)
 	Heroes.equip(room, hero_id)
 	if with_noise:
-		Heroes.swap_distract(room, number.to_int())
+		Heroes.swap_distract(room)
 	return room
 
 

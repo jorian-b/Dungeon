@@ -124,9 +124,9 @@ static func _make_noise(state: RoomState, direction: Vector2i) -> RoomState:
 	var next := state.copy()
 	next.noises -= 1
 	var at := pebble_lands(next, direction)
-	_turn_heads(next, _towards.bind(at))
+	_turn_heads(next, _towards.bind(at, direction))
 	for enemy in next.enemies:
-		if not enemy.is_boss() and _steps_to(next, at, enemy.pos, true).get(enemy.pos, INF) <= NOISE_REACH:
+		if not enemy.is_boss() and enemy.pos != at and _steps_to(next, at, enemy.pos, true).get(enemy.pos, INF) <= NOISE_REACH:
 			enemy.mode = EnemyState.Mode.CALLED
 			enemy.target = at
 	_end_turn(next)
@@ -142,13 +142,13 @@ static func pebble_lands(room: RoomState, thrown: Vector2i) -> Vector2i:
 
 
 ## The way to look at a tile, even through a wall. If two ways are as good, it keeps the one it
-## already looks, or else looks sideways.
-static func _towards(enemy: EnemyState, tile: Vector2i) -> Vector2i:
+## already looks, or else looks sideways. A pebble on its own tile hit the wall the way it was thrown.
+static func _towards(enemy: EnemyState, tile: Vector2i, thrown: Vector2i) -> Vector2i:
 	var way := tile - enemy.pos
 	var sideways := Vector2i(signi(way.x), 0)
 	var along := Vector2i(0, signi(way.y))
 	if way == Vector2i.ZERO:
-		return enemy.facing
+		return thrown
 	if absi(way.x) == absi(way.y):
 		return along if enemy.facing == along else sideways
 	return sideways if absi(way.x) > absi(way.y) else along

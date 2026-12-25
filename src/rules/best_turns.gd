@@ -20,8 +20,10 @@ const TURNS: Dictionary[int, int] = {
 	1670104137: 20, # rogue:10
 	1321690405: 20, # rogue:101
 	4221731658: 9, # rogue:102
+	1432233610: 24, # rogue:102:noise
+	2786871177: 20, # rogue:10:noise
 	2513701287: 8, # rogue:11
-	985736423: 16, # rogue:11:noise
+	985736423: 15, # rogue:11:noise
 	611933162: 6, # rogue:12
 	3493162794: 5, # rogue:12:noise
 	986474255: 5, # rogue:13

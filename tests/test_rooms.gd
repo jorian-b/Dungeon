@@ -55,15 +55,13 @@ func test_the_fewest_turns_are_up_to_date(t) -> void:
 				t.check(fewest in range(actions - most, actions + 1), "room %d: %d turns" % [number, fewest])
 
 
-## Only while noise is on trial. Rooms still say distract, and most can be won with either.
+## Only while noise is on trial. Rooms still say distract, and can be won with either.
 func test_rooms_with_distract_can_be_won_with_noise(t) -> void:
 	for number in LENGTHS:
 		var room := load_room(number)
 		var distracts := room.distracts
-		Heroes.swap_distract(room, number)
-		if number in Heroes.KEEP_DISTRACT:
-			t.check(room.distracts == 1 and room.noises == 0, "room %d keeps distract" % number)
-		elif distracts > 0:
+		Heroes.swap_distract(room)
+		if distracts > 0:
 			t.check(room.noises == distracts and room.distracts == 0, "room %d hands out noise" % number)
 			t.check(BestTurns.TURNS.get(BestTurns.fingerprint(room), -2) > 0, "room %d can be won with it" % number)
 
