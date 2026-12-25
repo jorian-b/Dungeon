@@ -12,9 +12,9 @@ func dash(map: String, direction: Vector2i, turn := 0) -> RoomState:
 
 
 func test_he_has_no_abilities(t) -> void:
-	var room := RoomParser.parse("S...E\n\nshadow_step 1\ndistract 1")
+	var room := RoomParser.parse("S...E\n\nshadow_step 1\nnoise 1")
 	Heroes.equip(room, "two_tiles")
-	t.check(room.shadow_steps == 0 and room.distracts == 0, "whatever the room hands out")
+	t.check(room.shadow_steps == 0 and room.noises == 0, "whatever the room hands out")
 
 
 func test_dash_moves_two_tiles(t) -> void:

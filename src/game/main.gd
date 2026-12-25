@@ -184,8 +184,6 @@ func load_room(number: int) -> void:
 		return
 	_room_number = number
 	Heroes.equip(room, _hero_id)
-	if Heroes.NOISE_FOR_DISTRACT:
-		Heroes.swap_distract(room)
 	if number in Heroes.ALL[_hero_id].rooms:
 		Progress.set_room(_hero_id, number)
 	_mark_room()
@@ -205,7 +203,7 @@ func _begin(room: RoomState) -> void:
 		_show_cue()
 	_cards.clear()
 	if lessons and Tutorial.LEARNED.has(_room_number):
-		_cards.append(Heroes.in_use(Tutorial.LEARNED[_room_number].name.to_snake_case()))
+		_cards.append(Tutorial.LEARNED[_room_number].name.to_snake_case())
 	_next_card()
 	view.enter(room)
 

@@ -8,7 +8,7 @@ extends RefCounted
 
 const ALL: Dictionary[String, Dictionary] = {
 	"rogue": {
-		"name": "Rogue", "badge": "", "traits": {}, "abilities": ["distract", "shadow_step"], "playable": true,
+		"name": "Rogue", "badge": "", "traits": {}, "abilities": ["noise", "shadow_step"], "playable": true,
 		"rooms": [1, 2, 3, 4, 5, 6, 101, 7, 8, 9, 10, 11, 12, 13, 14, 15, 102, 16, 17, 18, 19, 20, 21],
 		"text": "Moves one tile at a time. Knocks out enemies from behind.",
 	},
@@ -19,11 +19,6 @@ const ALL: Dictionary[String, Dictionary] = {
 		"text": "Moves two tiles at once, or one if a wall is in the way. Dashes straight through enemies from behind.",
 	},
 }
-
-## A trial: the game hands out noise wherever a room has distract. The rooms themselves still say
-## distract, so setting this to false brings the old ability back everywhere.
-const NOISE_FOR_DISTRACT := true
-
 
 ## The characters you can choose.
 static func playable() -> Array:
@@ -45,23 +40,8 @@ static func enter(room: RoomState, hero_id: String) -> void:
 static func equip(room: RoomState, hero_id: String) -> void:
 	if not "distract" in ALL[hero_id].abilities:
 		room.distracts = 0
+	if not "noise" in ALL[hero_id].abilities:
 		room.noises = 0
 	if not "shadow_step" in ALL[hero_id].abilities:
 		room.shadow_steps = 0
-	_fill_kit(room)
-
-
-## The ability the game uses for this one, such as "noise" for "distract" during the trial.
-static func in_use(ability: String) -> String:
-	return "noise" if NOISE_FOR_DISTRACT and ability == "distract" else ability
-
-
-## Hands out noise instead of distract.
-static func swap_distract(room: RoomState) -> void:
-	room.noises += room.distracts
-	room.distracts = 0
-	_fill_kit(room)
-
-
-static func _fill_kit(room: RoomState) -> void:
 	room.kit = Vector3i(room.shadow_steps, room.distracts, room.noises)

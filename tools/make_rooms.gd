@@ -339,8 +339,8 @@ func _kit() -> String:
 	var own: Array = Heroes.ALL[hero].abilities
 	if place >= RoomCheck.TAUGHT_IN["shadow step"] and "shadow_step" in own:
 		kit += "\nshadow_step 1"
-	if place >= RoomCheck.TAUGHT_IN["distract"] and "distract" in own:
-		kit += "\ndistract 1"
+	if place >= RoomCheck.TAUGHT_IN["noise"] and "noise" in own:
+		kit += "\nnoise 1"
 	return kit + "\n"
 
 
@@ -365,11 +365,11 @@ func _judge(grid: String, least := -INF) -> Dictionary:
 	# The fewer abilities, the quicker the search. So first see that you can't do without them,
 	# which most rooms already fail. A longer way around them is closer to none.
 	for kit: Array in [[0, 0], [0, 1], [1, 0]] if not hard else []:
-		if kit[0] > room.shadow_steps or kit[1] > room.distracts or kit == [room.shadow_steps, room.distracts]:
+		if kit[0] > room.shadow_steps or kit[1] > room.noises or kit == [room.shadow_steps, room.noises]:
 			continue
 		var way := RoomCheck.best(room, func(_from: RoomState, action: HeroAction, _to: RoomState) -> bool:
 			return (action.kind == HeroAction.Kind.SHADOW_STEP and kit[0] == 0
-				or action.kind == HeroAction.Kind.DISTRACT and kit[1] == 0), most_situations, known)
+				or action.kind == HeroAction.Kind.NOISE and kit[1] == 0), most_situations, known)
 		if way.length > 0 or way.states > most_situations:
 			bad.score = (-150.0 if kit == [0, 0] else -100.0) + way.length
 			return bad
@@ -392,7 +392,7 @@ func _judge(grid: String, least := -INF) -> Dictionary:
 		faults += 10.0
 	faults += 4.0 * maxf(0.0, log(float(whole.count) / MOST_SOLUTIONS))
 	faults += 5.0 * maxf(0.0, log(float(least_situations) / whole.states))
-	if room.distracts > 0:
+	if room.noises > 0:
 		faults += 3.0 * maxi(0, LEAST_OPENING - pace.opening)
 	if -faults < least:
 		return bad

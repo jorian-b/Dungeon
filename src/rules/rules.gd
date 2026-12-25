@@ -7,7 +7,7 @@ const WAIT := Vector2i.ZERO
 const DISTRACTION := 4
 ## While at least this many are left, even an enemy that spotted the hero is too slow to follow.
 const STUNNED := 3
-## On trial: an enemy this many steps or fewer from a noise walks to it. The others only look, for as
+## An enemy this many steps or fewer from a noise walks to it. The others only look, for as
 ## long as a distraction lasts. 0 for only looking. After changing this, run tools/count_turns.gd.
 const NOISE_REACH := 2
 ## How many hits the bull takes.

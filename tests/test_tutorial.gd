@@ -1,7 +1,7 @@
 extends RefCounted
 
 const MOVE := HeroAction.Kind.MOVE
-const DISTRACT := HeroAction.Kind.DISTRACT
+const NOISE := HeroAction.Kind.NOISE
 const SHADOW_STEP := HeroAction.Kind.SHADOW_STEP
 
 
@@ -28,9 +28,9 @@ func test_only_some_rooms_teach(t) -> void:
 		t.check(Tutorial.teaches(number), "room %d shows its new ability and teaches it" % number)
 		var room := load_room(number)
 		var kind: HeroAction.Kind = Tutorial.LEARNED[number].kind
-		t.check((room.distracts if kind == DISTRACT else room.shadow_steps) > 0, "room %d has it" % number)
+		t.check((room.noises if kind == NOISE else room.shadow_steps) > 0, "room %d has it" % number)
 		var before := load_room(number - 1)
-		t.check((before.distracts if kind == DISTRACT else before.shadow_steps) == 0, "room %d did not" % (number - 1))
+		t.check((before.noises if kind == NOISE else before.shadow_steps) == 0, "room %d did not" % (number - 1))
 
 
 func test_room_1_swipe_then_stealth_then_exit(t) -> void:
@@ -82,17 +82,17 @@ func test_room_3_makes_you_wait(t) -> void:
 	t.check(not Solver.solve(state).is_empty(), "and the room can still be solved")
 
 
-func test_room_7_teaches_distract_when_it_is_time(t) -> void:
+func test_room_7_teaches_noise_when_it_is_time(t) -> void:
 	var tutorial := Tutorial.new(7)
 	var state := load_room(7)
 	t.check(tutorial.cue(state, MOVE).point == Tutorial.Point.NOTHING, "not at the start, where it would be wasted")
 	var solution := Solver.solve(state)
-	var before := solution.find_custom(func(action: HeroAction) -> bool: return action.kind == DISTRACT)
-	t.check(before > 0, "the way out needs a distraction, after some moves")
+	var before := solution.find_custom(func(action: HeroAction) -> bool: return action.kind == NOISE)
+	t.check(before > 0, "the way out needs a noise, after some moves")
 	state = play(tutorial, state, solution.slice(0, before))
 	var cue := tutorial.cue(state, MOVE)
-	t.check(cue.point == Tutorial.Point.BUTTON and cue.button == DISTRACT and cue.dim, "points at the button there")
-	t.check(tutorial.cue(state, DISTRACT).point == Tutorial.Point.NOTHING, "and at nothing once it is pressed")
+	t.check(cue.point == Tutorial.Point.BUTTON and cue.button == NOISE and cue.dim, "points at the button there")
+	t.check(tutorial.cue(state, NOISE).point == Tutorial.Point.NOTHING, "and at nothing once it is pressed")
 	state = play(tutorial, state, [solution[before]])
 	t.check(tutorial.cue(state, MOVE).point == Tutorial.Point.NOTHING, "nor once it is used")
 

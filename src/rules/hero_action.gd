@@ -2,6 +2,7 @@ class_name HeroAction
 extends RefCounted
 ## One thing the hero can do.
 
+## No room hands out DISTRACT any more: NOISE took its place. It still works.
 enum Kind { MOVE, SHADOW_STEP, DISTRACT, NOISE }
 
 var kind: Kind

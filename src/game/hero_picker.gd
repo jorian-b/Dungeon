@@ -76,7 +76,7 @@ func _show_hero(index: int) -> void:
 		%HeroAbilities.remove_child(old)
 		old.queue_free()
 	for ability: String in hero.abilities:
-		_add_ability(Heroes.in_use(ability))
+		_add_ability(ability)
 	if hero.abilities.is_empty():
 		var none := Label.new()
 		none.text = "None"

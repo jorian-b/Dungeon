@@ -7,4 +7,4 @@ S###.
 ...r.
 
 shadow_step 1
-distract 1
+noise 1

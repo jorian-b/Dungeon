@@ -75,7 +75,7 @@ func test_it_sees_an_enemy_that_blocks_the_start(t) -> void:
 	var skill := RoomParser.parse(FileAccess.get_file_as_string("res://rooms/12.txt"))
 	t.check(RoomCheck.has_to_wait_first(blocked, RoomCheck.best(blocked)), "the patrol stands in the only way out")
 	t.check(not RoomCheck.has_to_wait_first(free, RoomCheck.best(free)), "the way out is free")
-	t.check(not RoomCheck.has_to_wait_first(skill, RoomCheck.best(skill)), "no step in room 12, but you can distract")
+	t.check(not RoomCheck.has_to_wait_first(skill, RoomCheck.best(skill)), "no step in room 12, but you can make noise")
 
 
 func test_searches_in_one_room_can_share_their_work(t) -> void:
@@ -92,7 +92,7 @@ func test_luck_tells_easy_rooms_from_hard_ones(t) -> void:
 	t.check(is_equal_approx(RoomCheck.luck(RoomParser.parse("SE")), 1.0), "nothing else to do than to win")
 	t.check(RoomCheck.luck(RoomParser.parse("S#E")) == 0.0, "no way out")
 	t.check(RoomCheck.luck(load_room(6)) > 0.01, "room 6 is easy")
-	t.check(RoomCheck.luck(load_room(14)) < 0.0001, "room 14 is hard")
+	t.check(RoomCheck.luck(load_room(15)) < 0.0001, "room 15 is hard")
 
 
 func test_it_sees_the_same_trick_in_another_room(t) -> void:

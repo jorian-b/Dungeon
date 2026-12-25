@@ -377,11 +377,11 @@ func test_each_room_decides_your_abilities(t) -> void:
 	for case: Array in [[1, 0, 0], [7, 1, 0], [11, 1, 1], [16, 0, 0], [21, 1, 1], [101, 0, 0], [102, 1, 1]]:
 		game.load_room(case[0])
 		var state: RoomState = game.session.state
-		t.check(state.distracts + state.noises == case[1] and state.shadow_steps == case[2], "room %d" % case[0])
+		t.check(state.noises == case[1] and state.shadow_steps == case[2], "room %d" % case[0])
 	# Someone who has none does not get them from a room.
 	game._hero_id = "two_tiles"
 	game.load_room(11)
-	t.check(game.session.state.distracts + game.session.state.noises + game.session.state.shadow_steps == 0, "only what the character has")
+	t.check(game.session.state.noises + game.session.state.shadow_steps == 0, "only what the character has")
 	t.check(game.session.state.stride == 2 and not game.learned.visible, "and no lesson about it")
 	t.check(Heroes.playable() == ["rogue"], "but you can't choose that one yet")
 	game.free()
@@ -783,8 +783,7 @@ func test_a_new_ability_gets_its_own_screen(t) -> void:
 	t.check(not game.learned.visible, "not in room 1")
 	game.load_room(7)
 	await settle(t, game)
-	var name := Heroes.in_use("distract")
-	t.check(game.learned.is_visible_in_tree() and game.get_node("%LearnedName").text == name.capitalize(), name + " in room 7")
+	t.check(game.learned.is_visible_in_tree() and game.get_node("%LearnedName").text == "Noise", "noise in room 7")
 	drag(t, Vector2(300, 900), Vector2(310, 700))
 	await settle(t, game)
 	t.check(game.session.state.turn == 0, "no move behind it")
@@ -792,12 +791,12 @@ func test_a_new_ability_gets_its_own_screen(t) -> void:
 	t.check(not game.learned.visible, "closed with its button")
 	t.check(game.cues.cue().point == Tutorial.Point.NOTHING, "the button is not pointed out yet")
 	for action in Solver.solve(game.session.state):
-		if action.kind in [HeroAction.Kind.DISTRACT, HeroAction.Kind.NOISE]:
+		if action.kind == HeroAction.Kind.NOISE:
 			break
 		await game.perform(action)
 	t.check(game.session.state.turn > 0, "the way out starts with some moves")
 	t.check(game.cues.cue().point == Tutorial.Point.BUTTON, "it is pointed out where the guards block the way")
-	tap(t, center_of(game.noise_button if game.noise_button.visible else game.distract_button))
+	tap(t, center_of(game.noise_button))
 	t.check(game.cues.cue().point == Tutorial.Point.NOTHING, "which goes away once it is pressed")
 	game.load_room(11)
 	t.check(game.learned.visible and game.get_node("%LearnedName").text == "Shadow step", "shadow step in room 11")

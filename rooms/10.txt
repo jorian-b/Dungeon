@@ -6,4 +6,4 @@ v..LE
 ...#.
 ##.#.
 
-distract 1
+noise 1
