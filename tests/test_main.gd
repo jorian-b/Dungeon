@@ -428,13 +428,16 @@ func test_the_bell_ringer_stumbles_and_rings(t) -> void:
 	state.distracts = 0
 	view.show_room(state)
 	await game.act(Vector2i.RIGHT)
+	t.check(game.distract_button.is_regaining(), "lights bring distract back")
+	t.check(not game.shadow_button.is_regaining(), "but not what you had left")
 	await settle(t, game)
 	t.check(view._enemies[0].position.is_equal_approx(view._to_world(Vector2i(4, 0))), "to the next wall")
 	t.check(view._enemies[0]._armour[0].visible and not view._enemies[0]._armour[1].visible, "without one of his small bells")
 	t.check(view._enemies[0]._swing > 0.0, "his bell swings")
 	t.check(view._enemies[1]._mark.text == "?", "the guard comes to look")
-	t.check(game.session.state.distracts == 1 and not game.distract_button.text.contains("0"), "and your abilities are back")
+	t.check(game.session.state.distracts == 1 and not game.distract_button.spent, "and your abilities are back")
 	game.undo()
+	t.check(not game.distract_button.is_regaining(), "undo stops the lights")
 	await settle(t, game)
 	t.check(view._enemies[0].position.is_equal_approx(view._to_world(Vector2i(1, 0))), "undo brings him back")
 	game.free()
@@ -558,6 +561,23 @@ func test_when_the_skill_buttons_work(t) -> void:
 	game.start_room(RoomParser.parse("S.L.E"))
 	t.check(not game.shadow_button.is_visible_in_tree() and not game.distract_button.is_visible_in_tree(),
 		"hidden in rooms without them")
+	game.free()
+
+
+func test_the_ability_buttons_are_icons(t) -> void:
+	var game := await open(t, "S...E\n.....\n#R..#" + KIT)
+	for button: AbilityButton in [game.shadow_button, game.distract_button]:
+		t.check(button.text == "" and button.icon != null, "only an icon")
+		t.check(button.size.x > game.undo_button.size.x and is_equal_approx(button.size.x, button.size.y), "bigger than undo")
+		t.check(not button.spent, "with a use left")
+	await game.perform(HeroAction.distract(Vector2i.UP))
+	t.check(game.distract_button.spent and not game.shadow_button.spent, "dim once it is used")
+	game.distract_button.regain(Vector2.ZERO, 0.0)
+	for i in 600:
+		if not game.distract_button.is_regaining():
+			break
+		await t.process_frame
+	t.check(not game.distract_button.is_regaining() and game.distract_button.scale == Vector2.ONE, "the effect ends")
 	game.free()
 
 

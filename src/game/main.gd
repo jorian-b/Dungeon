@@ -11,6 +11,8 @@ const LIVELY_TIME := 1200
 const ROOM_COUNT := 21
 const CHOSEN := preload("res://scenes/chosen_button.tres")
 const TAP_RADIUS := 110.0
+## How long after a hit on the Bell Ringer the abilities start coming back: when the dagger lands.
+const REGAIN_DELAY := 0.25
 const ICONS := {
 	HeroAction.Kind.SHADOW_STEP: preload("res://src/art/icons/shadow_step.svg"),
 	HeroAction.Kind.DISTRACT: preload("res://src/art/icons/distract.svg"),
@@ -59,8 +61,8 @@ var _tutorial: Tutorial
 @onready var big_undo_button: Button = %BigUndo
 @onready var big_retry_button: Button = %BigRetry
 @onready var play_again_button: Button = %PlayAgain
-@onready var shadow_button: Button = %ShadowStep
-@onready var distract_button: Button = %Distract
+@onready var shadow_button: AbilityButton = %ShadowStep
+@onready var distract_button: AbilityButton = %Distract
 @onready var _abilities: Control = %Abilities
 @onready var _title: Label = %Title
 @onready var _message: Label = %Message
@@ -93,8 +95,6 @@ func _ready() -> void:
 	cues.buttons = {
 		HeroAction.Kind.SHADOW_STEP: shadow_button, HeroAction.Kind.DISTRACT: distract_button,
 	}
-	for button: Button in [shadow_button, distract_button]:
-		_keep_icon_off_the_edge(button)
 	_add_floor_buttons()
 	floor_map.theme = menu.theme
 	menu.add_sibling(floor_map)
@@ -124,14 +124,6 @@ func _stay_lively() -> void:
 
 func wanted_fps() -> int:
 	return 0 if Time.get_ticks_msec() < _lively_until else IDLE_FPS
-
-
-func _keep_icon_off_the_edge(button: Button) -> void:
-	for state: String in ["normal", "hover", "pressed", "disabled"]:
-		var box := button.get_theme_stylebox(state).duplicate()
-		box.content_margin_left = 22
-		box.content_margin_right = 18
-		button.add_theme_stylebox_override(state, box)
 
 
 ## The settings only choose the floor. Its rooms are on the map.
@@ -242,6 +234,7 @@ func perform(action: HeroAction) -> void:
 	if _tutorial != null and not _tutorial.allows(session.state, action):
 		cues.nudge()
 		return
+	var before := session.state
 	if not session.perform(action):
 		return
 	if _tutorial != null:
@@ -251,6 +244,7 @@ func perform(action: HeroAction) -> void:
 	_count_turns()
 	_shown += 1
 	var showing := _shown
+	_give_back(before, session.state)
 	view.animate_to(session.state)
 	if session.state.status == RoomState.Status.PLAYING:
 		_update_abilities()
@@ -363,12 +357,19 @@ func _targets() -> Dictionary[int, Vector2i]:
 func _update_abilities() -> void:
 	var state := session.state
 	_abilities.visible = state.status == RoomState.Status.PLAYING
-	shadow_button.text = "Shadow step (%d)" % state.shadow_steps
-	shadow_button.disabled = (state.shadow_steps < 1 or not Rules.is_in_stealth(state)
-		or _targets().is_empty())
-	distract_button.text = "Distract (%d)" % state.distracts
-	distract_button.disabled = (state.distracts < 1 or state.enemies.is_empty()
-		or not Rules.is_in_stealth(state))
+	var hidden := Rules.is_in_stealth(state)
+	shadow_button.show_uses(state.shadow_steps, state.shadow_steps > 0 and hidden and not _targets().is_empty())
+	distract_button.show_uses(state.distracts, state.distracts > 0 and hidden and not state.enemies.is_empty())
+
+
+## A hit on the Bell Ringer gives back what was used: lights fly from him to those buttons.
+func _give_back(before: RoomState, after: RoomState) -> void:
+	for id: int in after.hurt:
+		var from := view.enemy_screen_position(id)
+		if after.shadow_steps > before.shadow_steps:
+			shadow_button.regain(from, REGAIN_DELAY)
+		if after.distracts > before.distracts:
+			distract_button.regain(from, REGAIN_DELAY)
 
 
 func undo() -> void:
@@ -415,6 +416,8 @@ func _refresh(undone := false) -> void:
 	else:
 		view.show_room(session.state)
 	_set_aim(HeroAction.Kind.MOVE)
+	shadow_button.settle()
+	distract_button.settle()
 	_update_abilities()
 	_count_turns()
 
