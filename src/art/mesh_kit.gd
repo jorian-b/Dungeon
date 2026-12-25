@@ -161,6 +161,13 @@ func _wind(a: int, b: int, c: int) -> void:
 	_indices.append_array([a, b, c] if out.dot(faces) > 0.0 else [a, c, b])
 
 
+## Makes everything built so far thin out towards the bottom: solid from `high` up, gone at
+## `low`. Only shows with a see-through material.
+func fade_out(low: float, high: float) -> void:
+	for i in _points.size():
+		_colors[i].a *= clampf(inverse_lerp(low, high, _points[i].y), 0.0, 1.0)
+
+
 ## Leaves out every triangle that faces away from a camera in this direction, for models that
 ## never turn. Judged by the triangle itself, because the normals are rounded off.
 func drop_hidden(to_camera: Vector3) -> void:

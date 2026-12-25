@@ -32,6 +32,8 @@ var dangle: ArrayMesh
 var dangle_at: Vector3
 ## How far it hangs away from the body, so that swinging never takes it inside.
 var dangle_lean := 0.0
+## The body it has in stealth instead of `body`, or null.
+var ghost: ArrayMesh
 ## What it holds in its hand, or null. Drawn around the fist, which is at `weapon_at`, with the
 ## blade pointing down.
 var weapon: ArrayMesh
@@ -70,14 +72,26 @@ static func _get_or_make(kind: int) -> CharacterArt:
 
 
 func _make_rogue() -> void:
+	const GHOST_TATTERS := 8
 	var kit := MeshKit.new()
 	kit.ball(Vector3(0.3, 0.09, 0.28), GREEN.darkened(0.35), Vector3(0, 0.09, 0))
 	kit.cone(0.3, 0.14, 0.44, GREEN, Vector3(0, 0.31, 0), Vector3.ZERO, 0.4)
 	kit.ball(Vector3(0.2, 0.075, 0.19), GOLD, Vector3(0, 0.52, 0))
 	body = kit.build()
 
+	# In stealth it is a ghost: no feet, a tattered hem, and thinning out towards the floor.
+	kit = MeshKit.new()
+	kit.cone(0.3, 0.14, 0.44, GREEN, Vector3(0, 0.31, 0), Vector3.ZERO, 0.4)
+	for i in GHOST_TATTERS:
+		var around := Vector3(0.24, 0, 0).rotated(Vector3.UP, TAU * i / GHOST_TATTERS)
+		kit.cone(0.0, 0.085, 0.2 + 0.07 * (i % 2), GREEN.darkened(0.15), around + Vector3(0, 0.03 - 0.035 * (i % 2), 0),
+			Vector3.ZERO, 0.0)
+	kit.fade_out(-0.05, 0.3)
+	kit.ball(Vector3(0.2, 0.075, 0.19), GOLD, Vector3(0, 0.52, 0))
+	ghost = kit.build()
+
 	# The dagger in a reverse grip: the blade comes out under the fist, along the arm. It is a
-	# part of its own, drawn around the fist, so the hand can raise it and stab.
+	# part of its own, drawn around the fist, so the arm can swing it.
 	kit = MeshKit.new()
 	kit.ball(Vector3.ONE * 0.075, GREEN)
 	kit.cone(0.03, 0.03, 0.2, WOOD, Vector3(0, 0.0, 0))
@@ -85,7 +99,7 @@ func _make_rogue() -> void:
 	kit.box(Vector3(0.05, 0.035, 0.14), 0.015, GOLD, Vector3(0, -0.095, 0))
 	kit.cone(0.0, 0.052, 0.3, STEEL, Vector3(0, -0.26, 0), Vector3.ZERO, 0.0)
 	weapon = kit.build()
-	weapon_at = Vector3(0.3, 0.42, 0.1)
+	weapon_at = Vector3(0.2, 0.4, 0.27)
 
 	# The tail of the scarf hangs from the back of the neck.
 	kit = MeshKit.new()
