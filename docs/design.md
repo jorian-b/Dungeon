@@ -200,7 +200,7 @@ The call described a slime that copies your moves. One that copies them exactly 
 
 ### Chasing and stealth
 
-**Stealth (decided):** enemies detect the rogue only on the tinted squares they are looking at. As soon as you are off those squares, you are in stealth. The rogue is see-through whenever nobody is chasing it or looking at it. After you turn a corner the hunter still knows which way you went, so this usually lasts one turn. Shadow step and distract only work from stealth. So neither works while an enemy looks straight at the rogue, even if it has not noticed anything yet.
+**Stealth (decided):** enemies detect the rogue only on the tinted squares they are looking at. As soon as you are off those squares, you are in stealth. The rogue is a shadow whenever nobody is chasing it or looking at it: dark indigo and a little see-through, with pale blue eyes and wisps of shadow rising from its feet. After you turn a corner the hunter still knows which way you went, so this usually lasts one turn. Shadow step and distract only work from stealth. So neither works while an enemy looks straight at the rogue, even if it has not noticed anything yet.
 
 The enemy that chases is the **hunter**:
 
@@ -402,6 +402,7 @@ Proposed:
 - Small creatures live in the walls: mice peek out of crevices and hide when someone stands in front, beetles walk the walls, a spider hangs from the back wall. They never come onto the floor, so nothing there can be taken for a piece.
 - Where the hero starts at the bottom or a side edge, a way in leads to that tile from outside the room and fades into the dark. It is a level path, never stairs. It stays low, so it never hides the hero.
 - The exit is a level passage through the arch into the dark. Only a boss room has stairs going down there.
+- The rogue holds its dagger in a reverse grip: the blade comes out under the fist and points down, a little forward and out to the side so it shows from every side. On a backstab, and on a hit on a boss, the fist goes up and the blade comes down in front. (Decided)
 - See-through things are drawn in a fixed order: floor markings first, then the shape of each see-through piece, then its colours, then dust. That keeps the parts of a piece from showing through each other. Dithering was tried for the rogue in stealth and looked worse.
 - Shadow step: while aiming, every enemy you can step behind has four small arrows with a thin dark edge pointing in at it. The arrows are drawn over everything else, so no wall or enemy hides them; the square lies on the floor. Hovering one (a mouse over it, or a finger held on it) slides the arrows out and lights the square you would land on in green, or in red with a skull if raised spikes are there. Lifting the finger there takes the step. The rogue vanishes in a puff of dark smoke and grows out of a second puff behind the enemy.
 - Where the exit has stairs, the tile in front of it is shut and only one side is open, the exit stairs start at that side and turn a quarter to go down through the arch: three wedge-shaped steps round the corner, then straight on.
