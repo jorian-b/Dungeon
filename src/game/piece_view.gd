@@ -175,9 +175,12 @@ func idle(delta: float) -> void:
 		_blink_in -= delta
 		if _blink_in < -0.1:
 			_blink_in = randf_range(2.0, 6.0)
-		_sly = move_toward(_sly, 1.0 if faded else 0.0, delta * 6.0)
-		for eye in _eye_meshes:
-			eye.material_override.albedo_color = _art.eye_color.lerp(STEALTH_EYES, _sly)
+		# Only while it changes: the eyes are also darkened by `swallow`, which this must not undo.
+		var sly := move_toward(_sly, 1.0 if faded else 0.0, delta * 6.0)
+		if sly != _sly:
+			_sly = sly
+			for eye in _eye_meshes:
+				eye.material_override.albedo_color = _art.eye_color.lerp(STEALTH_EYES, _sly)
 		_squint(0.1 if _blink_in < 0.0 else 1.0)
 	else:
 		var bright := 0.5 + 0.5 * sin(_time * 3.1)
