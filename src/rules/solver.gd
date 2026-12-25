@@ -48,6 +48,9 @@ static func _actions(state: RoomState) -> Array[HeroAction]:
 	if state.distracts > 0:
 		for direction in DIRECTIONS:
 			actions.append(HeroAction.distract(direction))
+	if state.noises > 0:
+		for direction in DIRECTIONS:
+			actions.append(HeroAction.noise(direction))
 	return actions
 
 

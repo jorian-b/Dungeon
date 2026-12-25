@@ -29,14 +29,22 @@ var turn: int = 0
 ## Ability uses left.
 var shadow_steps: int = 0
 var distracts: int = 0
-## How many shadow steps and distracts the room started with. A hit on the Bell Ringer gives them
+var noises: int = 0
+## How many shadow steps, distracts and noises the room started with. A hit on the Bell Ringer gives them
 ## back. It never changes within a room, so key() leaves it out.
-var kit := Vector2i.ZERO
+var kit := Vector3i.ZERO
 ## How many more enemy turns the distraction lasts. Everyone looks back at the end of the last one.
 var distracted: int = 0
+## How many more enemy turns everyone stands still after a noise, before they walk to it.
+var listening: int = 0
 var status: Status = Status.PLAYING
 ## The enemy that caught the hero. -1 if nobody did, or if it was the spikes.
 var caught_by: int = -1
+
+
+## How many more enemy turns nobody moves, whatever the reason.
+func frozen() -> int:
+	return maxi(distracted, listening)
 
 
 func spike_phase() -> Spikes:
@@ -64,8 +72,10 @@ func copy() -> RoomState:
 	other.turn = turn
 	other.shadow_steps = shadow_steps
 	other.distracts = distracts
+	other.noises = noises
 	other.kit = kit
 	other.distracted = distracted
+	other.listening = listening
 	other.status = status
 	other.caught_by = caught_by
 	return other
@@ -74,7 +84,7 @@ func copy() -> RoomState:
 ## Two states with the same key play out the same way from here on. It leaves out what no longer
 ## matters, so the solver has fewer states to try.
 func key() -> String:
-	var parts := [hero, stride, status, shadow_steps, distracts, distracted]
+	var parts := [hero, stride, status, shadow_steps, distracts, distracted, noises, listening]
 	if not spikes.is_empty():
 		parts.append(spike_phase())
 	for enemy in enemies:

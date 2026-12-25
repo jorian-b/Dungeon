@@ -16,6 +16,7 @@ const REGAIN_DELAY := 0.25
 const ICONS := {
 	HeroAction.Kind.SHADOW_STEP: preload("res://src/art/icons/shadow_step.svg"),
 	HeroAction.Kind.DISTRACT: preload("res://src/art/icons/distract.svg"),
+	HeroAction.Kind.NOISE: preload("res://src/art/icons/noise.svg"),
 }
 const KEYS := {
 	KEY_UP: Vector2i.UP, KEY_RIGHT: Vector2i.RIGHT, KEY_DOWN: Vector2i.DOWN,
@@ -63,6 +64,7 @@ var _tutorial: Tutorial
 @onready var play_again_button: Button = %PlayAgain
 @onready var shadow_button: AbilityButton = %ShadowStep
 @onready var distract_button: AbilityButton = %Distract
+@onready var noise_button: AbilityButton = %Noise
 @onready var _abilities: Control = %Abilities
 @onready var _title: Label = %Title
 @onready var _message: Label = %Message
@@ -89,11 +91,13 @@ func _ready() -> void:
 	fallen.gui_input.connect(_tap_outside)
 	shadow_button.pressed.connect(toggle_aim.bind(HeroAction.Kind.SHADOW_STEP))
 	distract_button.pressed.connect(toggle_aim.bind(HeroAction.Kind.DISTRACT))
+	noise_button.pressed.connect(toggle_aim.bind(HeroAction.Kind.NOISE))
 	play_again_button.pressed.connect(func() -> void: load_room(1))
 	%CloseLearned.pressed.connect(_next_card)
 	cues.view = view
 	cues.buttons = {
 		HeroAction.Kind.SHADOW_STEP: shadow_button, HeroAction.Kind.DISTRACT: distract_button,
+		HeroAction.Kind.NOISE: noise_button,
 	}
 	_add_floor_buttons()
 	floor_map.theme = menu.theme
@@ -180,6 +184,8 @@ func load_room(number: int) -> void:
 		return
 	_room_number = number
 	Heroes.equip(room, _hero_id)
+	if Heroes.NOISE_FOR_DISTRACT:
+		Heroes.swap_distract(room)
 	if number in Heroes.ALL[_hero_id].rooms:
 		Progress.set_room(_hero_id, number)
 	_mark_room()
@@ -199,7 +205,7 @@ func _begin(room: RoomState) -> void:
 		_show_cue()
 	_cards.clear()
 	if lessons and Tutorial.LEARNED.has(_room_number):
-		_cards.append(Tutorial.LEARNED[_room_number].name.to_snake_case())
+		_cards.append(Heroes.in_use(Tutorial.LEARNED[_room_number].name.to_snake_case()))
 	_next_card()
 	view.enter(room)
 
@@ -214,6 +220,7 @@ func start_room(room: RoomState) -> void:
 	_facings.clear()
 	shadow_button.visible = room.shadow_steps > 0
 	distract_button.visible = room.distracts > 0
+	noise_button.visible = room.noises > 0
 	_refresh()
 
 
@@ -245,7 +252,8 @@ func perform(action: HeroAction) -> void:
 	_shown += 1
 	var showing := _shown
 	_give_back(before, session.state)
-	view.animate_to(session.state, action.direction if action.kind == HeroAction.Kind.DISTRACT else Vector2i.ZERO)
+	var throws := action.kind in [HeroAction.Kind.DISTRACT, HeroAction.Kind.NOISE]
+	view.animate_to(session.state, action.direction if throws else Vector2i.ZERO)
 	if session.state.status == RoomState.Status.PLAYING:
 		_update_abilities()
 	while view.busy:
@@ -288,6 +296,7 @@ func _set_aim(kind: HeroAction.Kind) -> void:
 	_aiming = kind
 	shadow_button.set_pressed_no_signal(kind == HeroAction.Kind.SHADOW_STEP)
 	distract_button.set_pressed_no_signal(kind == HeroAction.Kind.DISTRACT)
+	noise_button.set_pressed_no_signal(kind == HeroAction.Kind.NOISE)
 	var targets: Dictionary[int, Vector2i] = {}
 	if kind == HeroAction.Kind.SHADOW_STEP:
 		targets = _targets()
@@ -302,6 +311,7 @@ func _set_aim(kind: HeroAction.Kind) -> void:
 		HeroAction.Kind.MOVE: "",
 		HeroAction.Kind.SHADOW_STEP: "Tap an enemy",
 		HeroAction.Kind.DISTRACT: "Swipe a direction",
+		HeroAction.Kind.NOISE: "Swipe a direction",
 	}[kind]
 	_show_cue()
 
@@ -360,6 +370,7 @@ func _update_abilities() -> void:
 	var hidden := Rules.is_in_stealth(state)
 	shadow_button.show_uses(state.shadow_steps, state.shadow_steps > 0 and hidden and not _targets().is_empty())
 	distract_button.show_uses(state.distracts, state.distracts > 0 and hidden and not state.enemies.is_empty())
+	noise_button.show_uses(state.noises, state.noises > 0 and hidden and not state.enemies.is_empty())
 
 
 ## A hit on the Bell Ringer gives back what was used: lights fly from him to those buttons.
@@ -370,6 +381,8 @@ func _give_back(before: RoomState, after: RoomState) -> void:
 			shadow_button.regain(from, REGAIN_DELAY)
 		if after.distracts > before.distracts:
 			distract_button.regain(from, REGAIN_DELAY)
+		if after.noises > before.noises:
+			noise_button.regain(from, REGAIN_DELAY)
 
 
 func undo() -> void:
@@ -418,6 +431,7 @@ func _refresh(undone := false) -> void:
 	_set_aim(HeroAction.Kind.MOVE)
 	shadow_button.settle()
 	distract_button.settle()
+	noise_button.settle()
 	_update_abilities()
 	_count_turns()
 
@@ -472,6 +486,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			toggle_aim(HeroAction.Kind.SHADOW_STEP)
 		elif event.keycode == KEY_2 and not distract_button.disabled:
 			toggle_aim(HeroAction.Kind.DISTRACT)
+		elif event.keycode == KEY_2 and not noise_button.disabled:
+			toggle_aim(HeroAction.Kind.NOISE)
 		elif event.keycode == KEY_Z and not undo_button.disabled:
 			undo()
 		elif event.keycode == KEY_R and not retry_button.disabled:
@@ -507,6 +523,9 @@ func _use_direction(direction: Vector2i) -> void:
 		HeroAction.Kind.DISTRACT:
 			if direction != Vector2i.ZERO:
 				perform(HeroAction.distract(direction))
+		HeroAction.Kind.NOISE:
+			if direction != Vector2i.ZERO:
+				perform(HeroAction.noise(direction))
 
 
 func _hover(at: Vector2) -> void:

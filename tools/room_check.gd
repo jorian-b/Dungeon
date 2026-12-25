@@ -479,6 +479,8 @@ static func tell(room: RoomState, actions: Array[HeroAction]) -> String:
 		match action.kind:
 			HeroAction.Kind.DISTRACT:
 				words.append("DISTRACT %s" % NAMES[action.direction])
+			HeroAction.Kind.NOISE:
+				words.append("NOISE %s" % NAMES[action.direction])
 			HeroAction.Kind.SHADOW_STEP:
 				for enemy in room.enemies:
 					if enemy.id == action.enemy_id:

@@ -108,7 +108,7 @@ func show_room(state: RoomState, facing := Vector2i.DOWN) -> void:
 		var piece := PieceView.make_enemy(enemy)
 		piece.position = _to_world(enemy.pos)
 		piece.face(enemy.facing)
-		piece.set_mark(enemy, state.distracted)
+		piece.set_mark(enemy, state.frozen())
 		_pieces.add_child(piece)
 		_enemies[enemy.id] = piece
 	_show_watched(state, false)
@@ -120,7 +120,7 @@ func show_room(state: RoomState, facing := Vector2i.DOWN) -> void:
 
 
 ## The hero moves first, then the enemies and spikes, the same order as the rules.
-## `thrown` is the way a distraction was thrown this turn, if one was.
+## `thrown` is the way a pebble was thrown this turn, if one was.
 func animate_to(state: RoomState, thrown := Vector2i.ZERO) -> void:
 	_finish_rewind()
 	busy = true
@@ -164,7 +164,7 @@ func animate_to(state: RoomState, thrown := Vector2i.ZERO) -> void:
 			_touch_down(piece, _to_world(enemy.pos), STEP_TIME * 2)
 		_tween.tween_property(piece, "position", _to_world(enemy.pos), STEP_TIME).set_delay(STEP_TIME)
 		piece.turn(enemy.facing, _tween, STEP_TIME)
-		_tween.tween_callback(piece.set_mark.bind(enemy, state.distracted)).set_delay(STEP_TIME * 2)
+		_tween.tween_callback(piece.set_mark.bind(enemy, state.frozen())).set_delay(STEP_TIME * 2)
 	# It may fall on spikes in the same turn that it strikes, so it is not always in the new state.
 	var striker: PieceView = _enemies.get(state.caught_by)
 	for id: int in _enemies.keys():
@@ -524,20 +524,12 @@ func _sound(on: Node3D, at: Vector3, delay: float, color: Color, size: float) ->
 		_tween.tween_callback(wave.queue_free).set_delay(start + 0.6)
 
 
-## Where a pebble thrown from the hero comes down: against the first wall that way.
-static func pebble_lands(state: RoomState, thrown: Vector2i) -> Vector2i:
-	var tile := state.hero
-	while Rect2i(Vector2i.ZERO, state.size).has_point(tile + thrown) and not state.walls.has(tile + thrown):
-		tile += thrown
-	return tile
-
-
-## A distraction: the hero throws a pebble, which clatters against the wall that way. That is the
+## A distraction or a noise: the hero throws a pebble, which clatters against the wall that way. That is the
 ## sound everyone turns to.
 func _throw(state: RoomState, thrown: Vector2i) -> void:
 	var from := _hero.position + Vector3(0, 0.5, 0)
 	var way := Vector3(thrown.x, 0, thrown.y)
-	var to := _to_world(pebble_lands(state, thrown)) + way * 0.42 + Vector3(0, 0.07, 0)
+	var to := _to_world(Rules.pebble_lands(state, thrown)) + way * 0.42 + Vector3(0, 0.07, 0)
 	var pebble := AirArt.pebble()
 	pebble.position = from
 	_pieces.add_child(pebble)
@@ -578,7 +570,7 @@ func _hurt(state: RoomState, enemy: EnemyState, piece: PieceView) -> void:
 	_shake(impact)
 	_tween.tween_callback(piece.show_hits.bind(enemy.hits)).set_delay(impact)
 	piece.turn(enemy.facing, _tween, impact + STEP_TIME * 1.5)
-	_tween.tween_callback(piece.set_mark.bind(enemy, state.distracted)).set_delay(impact + STEP_TIME * 2)
+	_tween.tween_callback(piece.set_mark.bind(enemy, state.frozen())).set_delay(impact + STEP_TIME * 2)
 
 
 ## Speared by the gate that rises under it, and left hanging near the tips.

@@ -20,6 +20,11 @@ const ALL: Dictionary[String, Dictionary] = {
 	},
 }
 
+## A trial: the game hands out noise wherever a room has distract. The rooms themselves still say
+## distract, so setting this to false brings the old ability back everywhere.
+const NOISE_FOR_DISTRACT := true
+
+
 ## The characters you can choose.
 static func playable() -> Array:
 	return ALL.keys().filter(func(id: String) -> bool: return ALL[id].playable)
@@ -40,6 +45,25 @@ static func enter(room: RoomState, hero_id: String) -> void:
 static func equip(room: RoomState, hero_id: String) -> void:
 	if not "distract" in ALL[hero_id].abilities:
 		room.distracts = 0
+		room.noises = 0
 	if not "shadow_step" in ALL[hero_id].abilities:
 		room.shadow_steps = 0
-	room.kit = Vector2i(room.shadow_steps, room.distracts)
+	_fill_kit(room)
+
+
+## The ability the game uses for this one, such as "noise" for "distract" during the trial.
+static func in_use(ability: String) -> String:
+	return "noise" if NOISE_FOR_DISTRACT and ability == "distract" else ability
+
+
+## Hands out noise instead of distract. Not against the Bell Ringer: his room can't be won with it.
+static func swap_distract(room: RoomState) -> void:
+	if room.enemies.any(func(enemy: EnemyState) -> bool: return enemy.is_boss()):
+		return
+	room.noises += room.distracts
+	room.distracts = 0
+	_fill_kit(room)
+
+
+static func _fill_kit(room: RoomState) -> void:
+	room.kit = Vector3i(room.shadow_steps, room.distracts, room.noises)

@@ -14,7 +14,7 @@ func _initialize() -> void:
 	var asked := OS.get_cmdline_user_args()
 	if not asked.is_empty():
 		for one in asked:
-			var room := load_room(one.get_slice(":", 0), one.get_slice(":", 1))
+			var room := load_room(one.get_slice(":", 0), one.get_slice(":", 1), one.ends_with(":noise"))
 			print("TURNS %s %d %d" % [one, BestTurns.fingerprint(room), fewest(room)])
 		quit()
 		return
@@ -25,8 +25,14 @@ func _initialize() -> void:
 	for file in DirAccess.get_files_at("res://rooms"):
 		if file.ends_with(".txt"):
 			for id in Heroes.ALL:
-				jobs[next % jobs.size()].append("%s:%s" % [id, file.get_basename()])
-				next += 1
+				var one := "%s:%s" % [id, file.get_basename()]
+				var both: Array[String] = [one]
+				# During the trial with noise, a room with distract counts for both.
+				if Heroes.NOISE_FOR_DISTRACT and load_room(id, file.get_basename(), true).noises > 0:
+					both.append(one + ":noise")
+				for job in both:
+					jobs[next % jobs.size()].append(job)
+					next += 1
 	var lines: Array[String] = []
 	for printed in Workers.run("res://tools/count_turns.gd", jobs):
 		for line in printed.split("\n"):
@@ -44,10 +50,12 @@ func _initialize() -> void:
 	quit()
 
 
-static func load_room(hero_id: String, number: String) -> RoomState:
+static func load_room(hero_id: String, number: String, with_noise := false) -> RoomState:
 	var room := RoomParser.parse(FileAccess.get_file_as_string("res://rooms/%s.txt" % number))
 	Heroes.enter(room, hero_id)
 	Heroes.equip(room, hero_id)
+	if with_noise:
+		Heroes.swap_distract(room)
 	return room
 
 

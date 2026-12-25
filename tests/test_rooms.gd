@@ -55,6 +55,20 @@ func test_the_fewest_turns_are_up_to_date(t) -> void:
 				t.check(fewest in range(actions - most, actions + 1), "room %d: %d turns" % [number, fewest])
 
 
+## Only while noise is on trial. Rooms still say distract, and every one but the Bell Ringer's can
+## be won with either.
+func test_rooms_with_distract_can_be_won_with_noise(t) -> void:
+	for number in LENGTHS:
+		var room := load_room(number)
+		var distracts := room.distracts
+		Heroes.swap_distract(room)
+		if number == 102:
+			t.check(room.distracts == 1 and room.noises == 0, "the Bell Ringer keeps distract")
+		elif distracts > 0:
+			t.check(room.noises == distracts and room.distracts == 0, "room %d hands out noise" % number)
+			t.check(BestTurns.TURNS.get(BestTurns.fingerprint(room), -2) > 0, "room %d can be won with it" % number)
+
+
 ## See "Placing enemies" in docs/design.md.
 func test_every_room_follows_the_rules(t) -> void:
 	for number in LENGTHS:

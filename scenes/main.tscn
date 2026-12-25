@@ -11,6 +11,7 @@
 [ext_resource type="Texture2D" path="res://src/art/icons/boss.svg" id="9"]
 [ext_resource type="Script" path="res://src/game/roomy_button.gd" id="10"]
 [ext_resource type="Script" path="res://src/game/ability_button.gd" id="11"]
+[ext_resource type="Texture2D" path="res://src/art/icons/noise.svg" id="12"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
@@ -235,6 +236,18 @@ focus_mode = 0
 theme_override_constants/icon_max_width = 150
 toggle_mode = true
 icon = ExtResource("7")
+icon_alignment = 1
+expand_icon = true
+script = ExtResource("11")
+
+[node name="Noise" type="Button" parent="UI/Screen/Rows/Abilities"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(190, 190)
+layout_mode = 2
+focus_mode = 0
+theme_override_constants/icon_max_width = 150
+toggle_mode = true
+icon = ExtResource("12")
 icon_alignment = 1
 expand_icon = true
 script = ExtResource("11")

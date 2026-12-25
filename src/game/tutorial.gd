@@ -41,6 +41,13 @@ const LEARNED := {
 	},
 }
 
+## Stands in for distract during the trial, see Heroes.NOISE_FOR_DISTRACT.
+const NOISE := {
+	"kind": HeroAction.Kind.NOISE,
+	"name": "Noise",
+	"text": "Throw a pebble the way you swipe. Every enemy looks where it lands, then walks there.",
+}
+
 var room: int
 var _moves := 0
 var _waited := false
@@ -57,6 +64,8 @@ func _init(number: int) -> void:
 
 ## What there is to say about an ability, such as "shadow_step".
 static func about(ability: String) -> Dictionary:
+	if ability == "noise":
+		return NOISE
 	for number in LEARNED:
 		if LEARNED[number].name.to_snake_case() == ability:
 			return LEARNED[number]
@@ -148,13 +157,15 @@ func _wait(now: Cue) -> void:
 
 func _distract(now: Cue, state: RoomState, aiming: HeroAction.Kind) -> void:
 	# Once it is pressed the game asks for a direction itself, and swiping was taught in room 1.
-	if _used.has(HeroAction.Kind.DISTRACT) or aiming == HeroAction.Kind.DISTRACT:
+	var kind := HeroAction.Kind.NOISE if state.noises > 0 else HeroAction.Kind.DISTRACT
+	if _used.has(HeroAction.Kind.DISTRACT) or _used.has(HeroAction.Kind.NOISE) or aiming == kind:
 		return
-	if _best_start(state) == HeroAction.Kind.DISTRACT:
+	if _best_start(state) == kind:
 		now.point = Point.BUTTON
-		now.button = HeroAction.Kind.DISTRACT
+		now.button = kind
 		now.dim = true
-		now.text = "No way past?\nPress Distract, then swipe the way they should look."
+		now.text = "No way past?\n" + ("Press Noise, then swipe to throw a pebble that way."
+			if kind == HeroAction.Kind.NOISE else "Press Distract, then swipe the way they should look.")
 
 
 func _shadow_step(now: Cue, state: RoomState, aiming: HeroAction.Kind) -> void:

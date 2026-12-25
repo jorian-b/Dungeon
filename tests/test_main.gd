@@ -377,11 +377,11 @@ func test_each_room_decides_your_abilities(t) -> void:
 	for case: Array in [[1, 0, 0], [7, 1, 0], [11, 1, 1], [16, 0, 0], [21, 1, 1], [101, 0, 0], [102, 1, 1]]:
 		game.load_room(case[0])
 		var state: RoomState = game.session.state
-		t.check(state.distracts == case[1] and state.shadow_steps == case[2], "room %d" % case[0])
+		t.check(state.distracts + state.noises == case[1] and state.shadow_steps == case[2], "room %d" % case[0])
 	# Someone who has none does not get them from a room.
 	game._hero_id = "two_tiles"
 	game.load_room(11)
-	t.check(game.session.state.distracts + game.session.state.shadow_steps == 0, "only what the character has")
+	t.check(game.session.state.distracts + game.session.state.noises + game.session.state.shadow_steps == 0, "only what the character has")
 	t.check(game.session.state.stride == 2 and not game.learned.visible, "and no lesson about it")
 	t.check(Heroes.playable() == ["rogue"], "but you can't choose that one yet")
 	game.free()
@@ -783,7 +783,8 @@ func test_a_new_ability_gets_its_own_screen(t) -> void:
 	t.check(not game.learned.visible, "not in room 1")
 	game.load_room(7)
 	await settle(t, game)
-	t.check(game.learned.is_visible_in_tree() and game.get_node("%LearnedName").text == "Distract", "distract in room 7")
+	var name := Heroes.in_use("distract")
+	t.check(game.learned.is_visible_in_tree() and game.get_node("%LearnedName").text == name.capitalize(), name + " in room 7")
 	drag(t, Vector2(300, 900), Vector2(310, 700))
 	await settle(t, game)
 	t.check(game.session.state.turn == 0, "no move behind it")
@@ -791,12 +792,12 @@ func test_a_new_ability_gets_its_own_screen(t) -> void:
 	t.check(not game.learned.visible, "closed with its button")
 	t.check(game.cues.cue().point == Tutorial.Point.NOTHING, "the button is not pointed out yet")
 	for action in Solver.solve(game.session.state):
-		if action.kind == HeroAction.Kind.DISTRACT:
+		if action.kind in [HeroAction.Kind.DISTRACT, HeroAction.Kind.NOISE]:
 			break
 		await game.perform(action)
 	t.check(game.session.state.turn > 0, "the way out starts with some moves")
 	t.check(game.cues.cue().point == Tutorial.Point.BUTTON, "it is pointed out where the guards block the way")
-	tap(t, center_of(game.distract_button))
+	tap(t, center_of(game.noise_button if game.noise_button.visible else game.distract_button))
 	t.check(game.cues.cue().point == Tutorial.Point.NOTHING, "which goes away once it is pressed")
 	game.load_room(11)
 	t.check(game.learned.visible and game.get_node("%LearnedName").text == "Shadow step", "shadow step in room 11")
@@ -864,11 +865,28 @@ func test_a_ghost_raises_no_dust(t) -> void:
 		t.check(dust.is_empty() != seen, "dust under its feet" if seen else "no dust under a ghost")
 
 
+func test_make_noise_by_swiping(t) -> void:
+	var game := await open(t, "S...E\n.....\n..R..\n\nnoise 1")
+	t.check(game.noise_button.is_visible_in_tree() and not game.distract_button.visible, "it has its own button")
+	tap(t, center_of(game.noise_button))
+	drag(t, FROM, DOWN)
+	await settle(t, game)
+	var state: RoomState = game.session.state
+	t.check(state.hero == Vector2i(0, 0) and state.noises == 0, "used, not walked")
+	t.check(game.noise_button.spent and game.view._enemies[0]._mark.text == "!", "the guard pricks up its ears")
+	await game.act(Rules.WAIT)
+	t.check(game.view._enemies[0]._mark.text == "?", "then it is on its way")
+	game.undo()
+	game.undo()
+	t.check(game.session.state.noises == 1 and not game.noise_button.spent, "undo gives it back")
+	game.free()
+
+
 func test_a_distraction_is_a_thrown_pebble(t) -> void:
 	var room := RoomParser.parse("S..#.\n..D.E\n.....\n\ndistract 1")
-	t.check(RoomView.pebble_lands(room, Vector2i.RIGHT) == Vector2i(2, 0), "it flies to the first wall")
-	t.check(RoomView.pebble_lands(room, Vector2i.DOWN) == Vector2i(0, 2), "or to the edge of the room")
-	t.check(RoomView.pebble_lands(room, Vector2i.LEFT) == Vector2i(0, 0), "even if that is right here")
+	t.check(Rules.pebble_lands(room, Vector2i.RIGHT) == Vector2i(2, 0), "it flies to the first wall")
+	t.check(Rules.pebble_lands(room, Vector2i.DOWN) == Vector2i(0, 2), "or to the edge of the room")
+	t.check(Rules.pebble_lands(room, Vector2i.LEFT) == Vector2i(0, 0), "even if that is right here")
 	var game := await open(t, "S..#.\n..D.E\n.....\n\ndistract 1")
 	var view: RoomView = game.view
 	# Counted as they are added: they can come and go between two frames here.
