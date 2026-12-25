@@ -386,9 +386,13 @@ func _tell_critters(state: RoomState) -> void:
 
 ## A step: a faint ring of dust on the tile it leaves, as it sets off, and a small squash once it
 ## has arrived and the hop of a turn is over. The dust is left behind where nothing covers it.
+## The rogue in stealth floats over the floor and leaves none.
 func _touch_down(piece: PieceView, _to: Vector3, delay: float) -> void:
 	var from := piece.position
 	piece.land(_tween, delay + LAND_DELAY)
+	# A ghost floats, so it raises no dust.
+	if piece.faded:
+		return
 	_tween.tween_callback(func() -> void:
 		var puff := AirArt.puff()
 		puff.position = from + Vector3(0, 0.06, 0)

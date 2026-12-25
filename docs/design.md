@@ -200,7 +200,7 @@ The call described a slime that copies your moves. One that copies them exactly 
 
 ### Chasing and stealth
 
-**Stealth (decided):** enemies detect the rogue only on the tinted squares they are looking at. As soon as you are off those squares, you are in stealth. The rogue is a ghost whenever nobody is chasing it or looking at it: still green, but cooler and clearly see-through, with narrowed eyes that glow mint green, floating well clear of the floor, its robe ending in long uneven tatters that thin out to nothing, with wisps drifting from them. A dark shadow form was tried and dropped. (Decided) After you turn a corner the hunter still knows which way you went, so this usually lasts one turn. Shadow step and distract only work from stealth. So neither works while an enemy looks straight at the rogue, even if it has not noticed anything yet.
+**Stealth (decided):** enemies detect the rogue only on the tinted squares they are looking at. As soon as you are off those squares, you are in stealth. The rogue is a ghost whenever nobody is chasing it or looking at it: still green, but cooler and clearly see-through, with narrowed eyes that glow mint green, floating well clear of the floor, its robe ending in long uneven tatters that thin out to nothing, with wisps drifting from them. It raises no dust when it moves. A dark shadow form was tried and dropped. (Decided) After you turn a corner the hunter still knows which way you went, so this usually lasts one turn. Shadow step and distract only work from stealth. So neither works while an enemy looks straight at the rogue, even if it has not noticed anything yet.
 
 The enemy that chases is the **hunter**:
 
