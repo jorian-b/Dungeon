@@ -492,7 +492,8 @@ func _release(at: Vector2) -> void:
 	var direction := SwipeInput.classify(_press_start, at)
 	if direction != Vector2i.ZERO:
 		_use_direction(direction)
-	elif _aiming == HeroAction.Kind.MOVE:
+	elif _aiming == HeroAction.Kind.MOVE and view.is_in_dungeon(_press_start) and view.is_in_dungeon(at):
+		# Next to the dungeon it was more likely meant for a button.
 		act(Rules.WAIT)
 
 

@@ -304,6 +304,13 @@ func tile_screen_position(tile: Vector2i) -> Vector2:
 	return _camera.unproject_position(_to_world(tile))
 
 
+## Whether this point on the screen lies on the floor of the room or the blocks around it.
+func is_in_dungeon(at: Vector2) -> bool:
+	var on_floor: Vector3 = Plane.PLANE_XZ.intersects_ray(
+		_camera.project_ray_origin(at), _camera.project_ray_normal(at))
+	return Rect2(-Vector2(_size) / 2, _size).grow(0.3).has_point(Vector2(on_floor.x, on_floor.z))
+
+
 func enemy_screen_position(id: int) -> Vector2:
 	return _camera.unproject_position(_enemies[id].position + Vector3(0, 0.35, 0))
 

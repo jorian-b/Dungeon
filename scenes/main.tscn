@@ -1,4 +1,4 @@
-[gd_scene load_steps=18 format=3]
+[gd_scene load_steps=19 format=3]
 
 [ext_resource type="Script" path="res://src/game/main.gd" id="1"]
 [ext_resource type="Script" path="res://src/game/room_view.gd" id="2"]
@@ -9,6 +9,7 @@
 [ext_resource type="Texture2D" path="res://src/art/icons/distract.svg" id="7"]
 [ext_resource type="Script" path="res://src/game/hero_picker.gd" id="8"]
 [ext_resource type="Texture2D" path="res://src/art/icons/boss.svg" id="9"]
+[ext_resource type="Script" path="res://src/game/roomy_button.gd" id="10"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
@@ -120,6 +121,7 @@ focus_mode = 0
 icon = ExtResource("3")
 icon_alignment = 1
 expand_icon = true
+script = ExtResource("10")
 
 [node name="Titles" type="VBoxContainer" parent="UI/Screen/Rows/Top"]
 layout_mode = 2
@@ -165,6 +167,7 @@ focus_mode = 0
 icon = ExtResource("4")
 icon_alignment = 1
 expand_icon = true
+script = ExtResource("10")
 
 [node name="Gap" type="Control" parent="UI/Screen/Rows"]
 layout_mode = 2

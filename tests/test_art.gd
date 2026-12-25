@@ -153,17 +153,21 @@ func test_the_rogue_is_a_ghost_in_stealth(t) -> void:
 		solid = solid and (points[i].y < 0.36 or colors[i].a > 0.95)
 	t.check(thin and solid, "that thins out towards the floor")
 	var tint := hero._skin.albedo_color
-	t.check(tint.g > 0.9 and tint.r > 0.8 and tint.b > 0.8 and tint.a > 0.7, "in its own green, hardly see-through")
+	t.check(tint.g > 0.9 and tint.g > tint.r and tint.a > 0.5 and tint.a < 0.8, "still green, but clearly see-through")
 	t.check(hero._wisps.emitting, "with wisps under it")
 	for i in 30:
 		hero.idle(0.1)
 	# The bob takes it down to half its height at the lowest.
 	t.check(hero._idle.position.y > PieceView.FLOAT * 0.45, "and it floats")
+	var eye := hero._eye_meshes[0]
+	t.check(eye.material_override.albedo_color.is_equal_approx(PieceView.STEALTH_EYES), "with glowing eyes")
+	t.check(eye.scale.x > hero._art.eye_size.x * 1.2 and eye.scale.y < hero._art.eye_size.y * 0.6, "narrowed")
 	hero.set_faded(false)
 	for i in 30:
 		hero.idle(0.1)
 	t.check(body.mesh == CharacterArt.hero().body and hero._skin.albedo_color == Color.WHITE
 		and not hero._wisps.emitting and hero._idle.position.y < 0.03, "its feet on the floor again out of stealth")
+	t.check(eye.material_override.albedo_color.is_equal_approx(hero._art.eye_color), "and its own eyes")
 	hero.free()
 
 
