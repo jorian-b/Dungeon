@@ -120,7 +120,7 @@ func show_room(state: RoomState, facing := Vector2i.DOWN) -> void:
 
 
 ## The hero moves first, then the enemies and spikes, the same order as the rules.
-## `thrown` is the way a distraction was thrown this turn, if one was.
+## `thrown` is the way a pebble was thrown this turn, if one was.
 func animate_to(state: RoomState, thrown := Vector2i.ZERO) -> void:
 	_finish_rewind()
 	busy = true
@@ -524,20 +524,12 @@ func _sound(on: Node3D, at: Vector3, delay: float, color: Color, size: float) ->
 		_tween.tween_callback(wave.queue_free).set_delay(start + 0.6)
 
 
-## Where a pebble thrown from the hero comes down: against the first wall that way.
-static func pebble_lands(state: RoomState, thrown: Vector2i) -> Vector2i:
-	var tile := state.hero
-	while Rect2i(Vector2i.ZERO, state.size).has_point(tile + thrown) and not state.walls.has(tile + thrown):
-		tile += thrown
-	return tile
-
-
-## A distraction: the hero throws a pebble, which clatters against the wall that way. That is the
+## A distraction or a noise: the hero throws a pebble, which clatters against the wall that way. That is the
 ## sound everyone turns to.
 func _throw(state: RoomState, thrown: Vector2i) -> void:
 	var from := _hero.position + Vector3(0, 0.5, 0)
 	var way := Vector3(thrown.x, 0, thrown.y)
-	var to := _to_world(pebble_lands(state, thrown)) + way * 0.42 + Vector3(0, 0.07, 0)
+	var to := _to_world(Rules.pebble_lands(state, thrown)) + way * 0.42 + Vector3(0, 0.07, 0)
 	var pebble := AirArt.pebble()
 	pebble.position = from
 	_pieces.add_child(pebble)

@@ -30,9 +30,9 @@ class Cue:
 ## The ability a room hands out, with what its card says.
 const LEARNED := {
 	7: {
-		"kind": HeroAction.Kind.DISTRACT,
-		"name": "Distract",
-		"text": "Every enemy looks the way you swipe, for three turns. Meanwhile they can't catch you.",
+		"kind": HeroAction.Kind.NOISE,
+		"name": "Noise",
+		"text": "Throw a pebble the way you swipe. Every enemy looks where it lands. Those close by walk over to check.",
 	},
 	11: {
 		"kind": HeroAction.Kind.SHADOW_STEP,
@@ -99,7 +99,7 @@ func cue(state: RoomState, aiming: HeroAction.Kind) -> Cue:
 		3:
 			_wait(now)
 		7:
-			_distract(now, state, aiming)
+			_noise(now, state, aiming)
 		11:
 			_shadow_step(now, state, aiming)
 	return now
@@ -146,15 +146,15 @@ func _wait(now: Cue) -> void:
 	now.text = "Enemies only move when you do.\nTap to wait a turn."
 
 
-func _distract(now: Cue, state: RoomState, aiming: HeroAction.Kind) -> void:
+func _noise(now: Cue, state: RoomState, aiming: HeroAction.Kind) -> void:
 	# Once it is pressed the game asks for a direction itself, and swiping was taught in room 1.
-	if _used.has(HeroAction.Kind.DISTRACT) or aiming == HeroAction.Kind.DISTRACT:
+	if _used.has(HeroAction.Kind.NOISE) or aiming == HeroAction.Kind.NOISE:
 		return
-	if _best_start(state) == HeroAction.Kind.DISTRACT:
+	if _best_start(state) == HeroAction.Kind.NOISE:
 		now.point = Point.BUTTON
-		now.button = HeroAction.Kind.DISTRACT
+		now.button = HeroAction.Kind.NOISE
 		now.dim = true
-		now.text = "No way past?\nPress Distract, then swipe the way they should look."
+		now.text = "No way past?\nPress Noise, then swipe to throw a pebble that way."
 
 
 func _shadow_step(now: Cue, state: RoomState, aiming: HeroAction.Kind) -> void:

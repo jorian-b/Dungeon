@@ -79,7 +79,7 @@ static func parse(text: String) -> RoomState:
 			enemy.post_facing = enemy.facing
 	if parts.size() > 1 and not _read_kit(room, parts[1]):
 		return null
-	room.kit = Vector2i(room.shadow_steps, room.distracts)
+	room.kit = Vector3i(room.shadow_steps, room.distracts, room.noises)
 	return room
 
 
@@ -97,6 +97,8 @@ static func _read_kit(room: RoomState, text: String) -> bool:
 				room.shadow_steps = words[1].to_int()
 			"distract":
 				room.distracts = words[1].to_int()
+			"noise":
+				room.noises = words[1].to_int()
 			_:
 				last_error = "Unknown ability '%s'." % words[0]
 				return false

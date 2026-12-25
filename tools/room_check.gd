@@ -26,14 +26,14 @@ static var PRINCIPLES: Dictionary[String, Callable] = {
 		return to.beaten.values().any(func(at: Vector2i) -> bool: return to.spikes.has(at) and at != to.hero),
 	"gate trap": func(_from: RoomState, _action: HeroAction, to: RoomState) -> bool:
 		return to.beaten.values().any(func(at: Vector2i) -> bool: return to.gates.has(at) and at != to.hero),
-	"distract": func(_from: RoomState, action: HeroAction, _to: RoomState) -> bool:
-		return action.kind == HeroAction.Kind.DISTRACT,
+	"noise": func(_from: RoomState, action: HeroAction, _to: RoomState) -> bool:
+		return action.kind == HeroAction.Kind.NOISE,
 	"shadow step": func(_from: RoomState, action: HeroAction, _to: RoomState) -> bool:
 		return action.kind == HeroAction.Kind.SHADOW_STEP,
 	"shadow step while distracted": func(from: RoomState, action: HeroAction, _to: RoomState) -> bool:
 		return action.kind == HeroAction.Kind.SHADOW_STEP and from.distracted > 0,
 	"shadow step first": func(from: RoomState, action: HeroAction, _to: RoomState) -> bool:
-		return action.kind == HeroAction.Kind.SHADOW_STEP and from.distracts > 0,
+		return action.kind == HeroAction.Kind.SHADOW_STEP and from.noises > 0,
 	"shadow step onto spikes": func(_from: RoomState, action: HeroAction, to: RoomState) -> bool:
 		return action.kind == HeroAction.Kind.SHADOW_STEP and to.spikes.has(to.hero),
 	"run through an enemy": func(from: RoomState, action: HeroAction, to: RoomState) -> bool:
@@ -65,7 +65,7 @@ static var PRINCIPLES: Dictionary[String, Callable] = {
 ## room 6 the shortest way shows it: in both you could do without. Room 17 shows the gate trap the same
 ## way. 0 is for the character who moves two tiles, so new rooms for him may need several at once.
 const TAUGHT_IN: Dictionary[String, int] = {
-	"backstab": 2, "wait": 3, "cross spikes": 4, "lure": 5, "spike trap": 6, "distract": 7,
+	"backstab": 2, "wait": 3, "cross spikes": 4, "lure": 5, "spike trap": 6, "noise": 7,
 	"shadow step": 11, "shadow step while distracted": 12, "shadow step onto spikes": 13,
 	"shadow step to a lured enemy": 14, "shadow step first": 15,
 	"run through an enemy": 0, "stop at an enemy": 0, "run over spikes": 0,
@@ -186,14 +186,14 @@ static func distances(room: RoomState) -> Dictionary:
 ## What a solution does with the abilities, in order. Two rooms with the same trick feel the same,
 ## however different they look. Empty in rooms without both abilities: those differ in other ways.
 static func trick(room: RoomState, actions: Array[HeroAction]) -> String:
-	if room.shadow_steps == 0 or room.distracts == 0:
+	if room.shadow_steps == 0 or room.noises == 0:
 		return ""
 	var steps: Array[String] = []
 	var state := room
 	for action in actions:
 		var next := Rules.perform(state, action)
-		if action.kind == HeroAction.Kind.DISTRACT:
-			steps.append("distract")
+		if action.kind == HeroAction.Kind.NOISE:
+			steps.append("noise")
 		elif action.kind == HeroAction.Kind.SHADOW_STEP:
 			steps.append("shadow step onto spikes" if next.spikes.has(next.hero) else "shadow step")
 		state = next
@@ -386,12 +386,12 @@ static func idle_spikes(room: RoomState, whole: Dictionary) -> Array[Vector2i]:
 
 
 ## Whether a bad plan can leave you alive but without a way out. Searching every way to play is
-## slow, so in rooms with distract it looks for a direction to waste it in.
+## slow, so in rooms with noise it looks for a direction to waste it in.
 static func can_be_doomed(room: RoomState, known := {}) -> bool:
-	if room.distracts == 0:
+	if room.noises == 0:
 		return Solver.can_get_stuck(room, MOST_STATES)
 	for direction in DIRECTIONS:
-		var wasted := Rules.perform(room, HeroAction.distract(direction))
+		var wasted := Rules.perform(room, HeroAction.noise(direction))
 		if (wasted != null and wasted.status == RoomState.Status.PLAYING
 				and best(wasted, Callable(), MOST_STATES, known).length == 0):
 			return true
@@ -479,6 +479,8 @@ static func tell(room: RoomState, actions: Array[HeroAction]) -> String:
 		match action.kind:
 			HeroAction.Kind.DISTRACT:
 				words.append("DISTRACT %s" % NAMES[action.direction])
+			HeroAction.Kind.NOISE:
+				words.append("NOISE %s" % NAMES[action.direction])
 			HeroAction.Kind.SHADOW_STEP:
 				for enemy in room.enemies:
 					if enemy.id == action.enemy_id:

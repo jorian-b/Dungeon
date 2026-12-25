@@ -6,5 +6,5 @@ R..##
 S.##.
 ...#.
 
-distract 1
+noise 1
 shadow_step 1

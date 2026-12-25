@@ -6,4 +6,4 @@
 .#.#x
 S#...
 
-distract 1
+noise 1
