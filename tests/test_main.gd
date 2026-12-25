@@ -890,3 +890,19 @@ func test_a_distraction_is_a_thrown_pebble(t) -> void:
 		return node.name == "Pebble" or (node is MeshInstance3D and node.mesh is TorusMesh))
 	t.check(left.is_empty(), "nothing is left lying around")
 	game.free()
+
+
+func test_buttons_light_up_and_sink(t) -> void:
+	var game := await open(t)
+	for button: Button in [game.undo_button, game.distract_button]:
+		var normal: StyleBoxFlat = button.get_theme_stylebox("normal")
+		var hover: StyleBoxFlat = button.get_theme_stylebox("hover")
+		var pressed: StyleBoxFlat = button.get_theme_stylebox("pressed")
+		t.check(hover.bg_color.v > normal.bg_color.v and hover.border_width_bottom == normal.border_width_bottom,
+			"lighter under the pointer, and nothing else")
+		# The face comes down onto its base: lower at the top by what the base loses.
+		var sunk := normal.border_width_bottom - pressed.border_width_bottom
+		t.check(sunk > 4 and is_equal_approx(pressed.expand_margin_top, -sunk), "the face sinks when pressed")
+		t.check(is_equal_approx(pressed.get_margin(SIDE_TOP) - normal.get_margin(SIDE_TOP), sunk), "and what is on it goes along")
+		t.check(pressed.get_minimum_size() == normal.get_minimum_size(), "without moving anything around it")
+	game.free()
