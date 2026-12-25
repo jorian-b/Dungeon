@@ -12,9 +12,12 @@ const HEAD_TILT := -0.35
 const COCK_TIME := 1.3
 const RATTLE_TIME := 0.3
 
-## How the hero looks in stealth: its own colours, a little paler and see-through. Its shape
+## How the hero looks in stealth: its own green, but cooler and see-through. Its shape
 ## changes too: it becomes a ghost that floats, with a hem that thins out into wisps.
-const STEALTH_TINT := Color(0.88, 1.0, 0.95, 0.85)
+const STEALTH_TINT := Color(0.7, 1.0, 0.95, 0.66)
+## Its eyes narrow and glow in stealth.
+const STEALTH_EYES := Color("7dffd2")
+const STEALTH_SQUINT := Vector3(1.3, 0.55, 1)
 ## How high the ghost floats.
 const FLOAT := 0.15
 ## The reverse grip: the fist in front of the body with the blade lying along the arm, its point
@@ -42,6 +45,8 @@ var _arm := Node3D.new()
 ## The white streak a stab leaves in the air.
 var _streak: MeshInstance3D
 var _floating := 0.0
+## How far its eyes have gone from open to those of stealth, from 0 to 1.
+var _sly := 0.0
 ## Wisps of shadow that rise from the hero in stealth. Made the first time they are needed.
 var _wisps: CPUParticles3D
 var _mode := EnemyState.Mode.CALM
@@ -172,6 +177,9 @@ func idle(delta: float) -> void:
 		_blink_in -= delta
 		if _blink_in < -0.1:
 			_blink_in = randf_range(2.0, 6.0)
+		_sly = move_toward(_sly, 1.0 if faded else 0.0, delta * 6.0)
+		for eye in _eye_meshes:
+			eye.material_override.albedo_color = _art.eye_color.lerp(STEALTH_EYES, _sly)
 		_squint(0.1 if _blink_in < 0.0 else 1.0)
 	else:
 		var bright := 0.5 + 0.5 * sin(_time * 3.1)
@@ -182,7 +190,7 @@ func idle(delta: float) -> void:
 
 func _squint(open: float) -> void:
 	for eye in _eye_meshes:
-		eye.scale = _art.eye_size * Vector3(1, open, 1)
+		eye.scale = _art.eye_size * Vector3(1, open, 1) * Vector3.ONE.lerp(STEALTH_SQUINT, _sly)
 
 
 ## The other way round: comes out of the dark, into its usual colours.

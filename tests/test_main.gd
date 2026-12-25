@@ -113,13 +113,14 @@ func test_a_remembered_swipe_does_not_reach_the_next_room(t) -> void:
 	game.free()
 
 
-func test_a_tap_anywhere_waits(t) -> void:
+func test_a_tap_waits(t) -> void:
 	var game := await open(t, "S.L.E\n\ndistract 1")
-	drag(t, NOWHERE, NOWHERE + Vector2(8, 5))
+	var hero: Vector2 = game.view.hero_screen_position()
+	drag(t, hero, hero + Vector2(8, 5))
 	t.check(game.session.state.turn == 1 and game.session.state.hero == Vector2i(0, 0), "waits")
 	await settle(t, game)
 	tap(t, center_of(game.distract_button))
-	tap(t, NOWHERE)
+	tap(t, hero)
 	t.check(game.session.state.turn == 1, "not while aiming")
 	tap(t, center_of(game.distract_button))
 	await game.perform(HeroAction.distract(Vector2i.UP))
@@ -171,6 +172,30 @@ func test_tapping_the_big_undo_twice_undoes_twice(t) -> void:
 	tap(t, at)
 	t.check(game.session.state.turn == 1, "but later a tap waits again")
 	await settle(t, game)
+	game.free()
+
+
+func test_only_a_tap_in_the_dungeon_waits(t) -> void:
+	var game := await open_room(t, 5)
+	var view: RoomView = game.view
+	for tile: Vector2i in [Vector2i(0, 0), Vector2i(4, 0), Vector2i(0, 6), Vector2i(4, 6)]:
+		t.check(view.is_in_dungeon(view.tile_screen_position(tile)), "the corner %s is inside" % tile)
+	var top: float = view.tile_screen_position(Vector2i(2, 0)).y
+	var below := Vector2(540, view.tile_screen_position(Vector2i(2, 6)).y + 200)
+	for at: Vector2 in [Vector2(540, 100), Vector2(540, top - 200), below]:
+		tap(t, at)
+		await settle(t, game)
+		t.check(game.session.state.turn == 0, "a tap at %s does nothing" % at)
+	tap(t, view.hero_screen_position())
+	await settle(t, game)
+	t.check(game.session.state.turn == 1, "a tap in the dungeon waits")
+	var undo_area: Rect2 = game.undo_button.get_global_rect()
+	tap(t, undo_area.end + Vector2(30, 30))
+	await settle(t, game)
+	t.check(game.session.state.turn == 0, "just next to undo still undoes")
+	var cog: Rect2 = game.settings_button.get_global_rect()
+	tap(t, Vector2(cog.position.x - 30, cog.end.y + 30))
+	t.check(game.menu.visible, "and just next to the cog opens the settings")
 	game.free()
 
 
@@ -679,7 +704,7 @@ func test_the_tutorial_makes_you_wait_once(t) -> void:
 	var game := await open_room(t, 3)
 	await game.act(Vector2i.UP)
 	t.check(game.session.state.turn == 0, "a swipe does nothing yet")
-	tap(t, NOWHERE)
+	tap(t, game.view.hero_screen_position())
 	await settle(t, game)
 	t.check(game.session.state.turn == 1, "a tap waits")
 	await game.act(Vector2i.UP)
