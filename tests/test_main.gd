@@ -775,3 +775,20 @@ func test_slows_down_only_while_nothing_happens(t) -> void:
 	await settle(t, game)
 	t.check(game.wanted_fps() == 0, "with what comes just after it")
 	game.free()
+
+
+func test_a_ghost_raises_no_dust(t) -> void:
+	var game := await open(t, "S...E")
+	var view: RoomView = game.view
+	# A guard that looks away: a ghost. Seen by a hunter: on its feet.
+	for seen: bool in [false, true]:
+		var room := RoomParser.parse("S...<\n.....\n....E" if seen else "S....\n....E\n..R..")
+		view.show_room(room)
+		t.check(view._hero.faded != seen, "a ghost unless it is seen")
+		view.animate_to(Rules.perform(room, HeroAction.move(Vector2i.DOWN if seen else Vector2i.RIGHT)))
+		var dust := false
+		while view.busy:
+			await t.process_frame
+			for node in view._pieces.get_children():
+				dust = dust or String(node.name).contains("Puff")
+		t.check(dust == seen, "dust under its feet" if seen else "no dust under a ghost")
