@@ -250,3 +250,21 @@ func test_no_icon_is_cut_off(t) -> void:
 			var inside := Rect2i(Vector2i.ZERO, image.get_size()).grow(-2)
 			t.check(inside.encloses(image.get_used_rect()), "%s stays clear of its edges: %s of %s" % [
 				file, image.get_used_rect(), image.get_size()])
+
+
+func test_the_dark_takes_the_eyes_of_the_hero_too(t) -> void:
+	for hidden: bool in [false, true]:
+		var hero := PieceView.make_hero()
+		t.root.add_child(hero)
+		hero.set_faded(hidden)
+		for i in 10:
+			hero.idle(0.1)
+		var tween := hero.create_tween().set_parallel()
+		hero.swallow(tween, 0.0, 1.0)
+		tween.custom_step(2.0)
+		# It keeps breathing and blinking as it goes.
+		for i in 10:
+			hero.idle(0.1)
+		t.check(hero._eye_meshes[0].material_override.albedo_color.is_equal_approx(Color.BLACK),
+			"black eyes, %s" % ("as a ghost" if hidden else "on its feet"))
+		hero.free()
