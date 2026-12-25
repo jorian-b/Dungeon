@@ -88,20 +88,20 @@ static func smoke() -> CPUParticles3D:
 	return cloud
 
 
-## Wisps of shadow that keep rising from the feet of the rogue in stealth.
+## Wisps that keep drifting from the hem of the rogue in stealth, where it thins out like a ghost.
 static func wisps() -> CPUParticles3D:
-	var cloud := _make("Wisps", 7, 0.9, 0.07, Color("2c2748", 0.8))
+	var cloud := _make("Wisps", 9, 1.1, 0.06, Color(CharacterArt.GREEN.lightened(0.25), 0.55))
 	cloud.emitting = false
 	cloud.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
 	cloud.emission_ring_axis = Vector3.UP
-	cloud.emission_ring_radius = 0.3
-	cloud.emission_ring_inner_radius = 0.22
+	cloud.emission_ring_radius = 0.27
+	cloud.emission_ring_inner_radius = 0.1
 	cloud.emission_ring_height = 0.0
-	cloud.position.y = 0.06
-	cloud.direction = Vector3.UP
-	cloud.spread = 25.0
-	cloud.initial_velocity_min = 0.15
-	cloud.initial_velocity_max = 0.35
+	cloud.position.y = 0.12
+	cloud.direction = Vector3.DOWN
+	cloud.spread = 60.0
+	cloud.initial_velocity_min = 0.05
+	cloud.initial_velocity_max = 0.16
 	cloud.scale_amount_min = 0.6
 	cloud.scale_amount_max = 1.2
 	return cloud

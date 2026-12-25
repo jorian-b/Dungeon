@@ -137,45 +137,62 @@ func test_a_mark_is_never_hidden_by_a_see_through_hero(t) -> void:
 	piece.free()
 
 
-func test_the_rogue_is_a_shadow_in_stealth(t) -> void:
+func test_the_rogue_is_a_ghost_in_stealth(t) -> void:
 	var hero := PieceView.make_hero()
 	t.root.add_child(hero)
-	var eyes: Color = hero._eye_meshes[0].material_override.albedo_color
+	var body: MeshInstance3D = hero._meshes[0]
 	hero.set_faded(true)
-	t.check(hero._skin.albedo_color.get_luminance() < 0.5 and hero._skin.albedo_color.a > 0.8, "dark, and hardly see-through")
-	t.check(hero._eye_meshes[0].material_override.albedo_color == PieceView.STEALTH_EYES, "with pale eyes")
-	t.check(hero._wisps.emitting, "and wisps of shadow")
+	t.check(body.mesh == CharacterArt.hero().ghost, "another body")
+	var arrays := body.mesh.surface_get_arrays(0)
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+	var thin := true
+	var solid := true
+	for i in points.size():
+		thin = thin and (points[i].y > 0.05 or colors[i].a < 0.4)
+		solid = solid and (points[i].y < 0.32 or colors[i].a > 0.95)
+	t.check(thin and solid, "that thins out towards the floor")
+	var tint := hero._skin.albedo_color
+	t.check(tint.g > 0.9 and tint.r > 0.8 and tint.b > 0.8 and tint.a > 0.7, "in its own green, hardly see-through")
+	t.check(hero._wisps.emitting, "with wisps under it")
+	for i in 30:
+		hero.idle(0.1)
+	t.check(hero._idle.position.y > 0.05, "and it floats")
 	hero.set_faded(false)
-	t.check(hero._skin.albedo_color == Color.WHITE and hero._eye_meshes[0].material_override.albedo_color == eyes
-		and not hero._wisps.emitting, "its own colours again out of stealth")
+	for i in 30:
+		hero.idle(0.1)
+	t.check(body.mesh == CharacterArt.hero().body and hero._skin.albedo_color == Color.WHITE
+		and not hero._wisps.emitting and hero._idle.position.y < 0.03, "its feet on the floor again out of stealth")
 	hero.free()
 
 
-func test_the_rogue_stabs_with_its_dagger(t) -> void:
+func test_the_rogue_slashes_with_its_dagger(t) -> void:
 	var hero := PieceView.make_hero()
 	t.root.add_child(hero)
-	var rest := hero._weapon.transform
-	# The blade points down from the fist, and its point shows next to the body.
-	var tip := rest * Vector3(0, -0.4, 0)
-	t.check(tip.y < rest.origin.y - 0.25 and tip.x > rest.origin.x + 0.05, "a reverse grip, with the point out to the side")
-	# At the speed of the game: the tests run faster, and then a frame can skip the stab.
+	# The fist is in front of the body, and the blade lies along the arm with its point out to the side.
+	var blade := hero._weapon.transform.basis * Vector3.DOWN
+	t.check(hero._weapon.position.z > 0.2 and blade.x > 0.9, "a reverse grip")
+	t.check(not hero._streak.visible, "no streak at rest")
+	# At the speed of the game: the tests run faster, and then a frame can skip the cut.
 	var speed := Engine.time_scale
 	Engine.time_scale = 1.0
-	t.check(hero.stab(0.0) > 0.0, "it takes a moment to land")
-	var forward := 0.0
-	var reach := 0.0
+	t.check(hero.slash(0.0) > 0.0, "it takes a moment to land")
+	var across := 0.0
+	var streak := false
 	var until := Time.get_ticks_msec() + 3000
 	while Time.get_ticks_msec() < until:
 		await t.process_frame
-		forward = maxf(forward, (hero._weapon.transform.basis * Vector3.DOWN).z)
-		reach = maxf(reach, hero._weapon.position.z)
-		if reach > rest.origin.z + 0.15 and hero._weapon.transform.is_equal_approx(rest):
+		across = minf(across, hero._arm.rotation.y)
+		streak = streak or hero._streak.visible
+		if across < -1.0 and is_zero_approx(hero._arm.rotation.y) and not hero._streak.visible:
 			break
 	Engine.time_scale = speed
-	t.check(forward > 0.8 and reach > rest.origin.z + 0.15, "the blade comes down in front")
-	t.check(hero._weapon.transform.is_equal_approx(rest), "and goes back to rest")
+	# The swing back is too short to be sure of catching it in a frame here.
+	t.check(PieceView.SLASH_FROM > 0.5 and across < -2.0, "the arm swings back and cuts across the front")
+	t.check(streak and not hero._streak.visible, "with a streak that fades")
+	t.check(is_zero_approx(hero._arm.rotation.y), "and goes back to rest")
 	var guard := PieceView.new(CharacterArt.enemy(EnemyState.Kind.GUARD))
-	t.check(guard.stab(0.3) == 0.3, "whoever has no dagger does nothing")
+	t.check(guard.slash(0.3) == 0.3, "whoever has no dagger does nothing")
 	guard.free()
 	hero.free()
 
