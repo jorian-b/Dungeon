@@ -157,7 +157,8 @@ func test_the_rogue_is_a_ghost_in_stealth(t) -> void:
 	t.check(hero._wisps.emitting, "with wisps under it")
 	for i in 30:
 		hero.idle(0.1)
-	t.check(hero._idle.position.y > 0.1, "and it floats")
+	# The bob takes it down to half its height at the lowest.
+	t.check(hero._idle.position.y > PieceView.FLOAT * 0.45, "and it floats")
 	hero.set_faded(false)
 	for i in 30:
 		hero.idle(0.1)
