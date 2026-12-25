@@ -141,6 +141,9 @@ static func next_danger(room: RoomState, enemy: EnemyState) -> Variant:
 	if enemy.kind == EnemyState.Kind.PATROL and enemy.mode == EnemyState.Mode.CALM and room.distracted == 0:
 		return _patrol_danger(room, enemy)
 	var tile := enemy.pos + enemy.facing_before
+	if enemy.kind == EnemyState.Kind.RINGER and enemy.facing != enemy.post_facing and not is_dazed(room, enemy):
+		tile = enemy.pos + enemy.post_facing
+		return null if tile == room.exit or _is_wall(room, tile) else tile
 	if (room.distracted != 1 or enemy.mode != EnemyState.Mode.CALM or enemy.facing == enemy.facing_before
 			or tile == room.exit or _is_wall(room, tile)):
 		return null
@@ -343,20 +346,32 @@ static func _room_ahead(room: RoomState, from: Vector2i, direction: Vector2i) ->
 
 
 ## He never leaves his place. If he sees the hero, he rings, and everyone else comes to that tile.
+## Distracted, he sees only the tile in front of him, and is too slow to catch the hero there.
 static func _act_ringer(room: RoomState, ringer: EnemyState) -> void:
-	if is_dazed(room, ringer) and not room.hurt.has(ringer.id):
+	# Right after a hit he still has to find his feet.
+	var hurt := room.hurt.has(ringer.id)
+	if is_dazed(room, ringer) and not hurt:
+		if ringer.pos + ringer.facing == room.hero:
+			_ring(room, ringer)
+			return
 		if room.distracted != 1:
 			return
-		ringer.facing = ringer.facing_before
-	# Right after a hit he still has to find his feet.
-	if ringer.pos + ringer.facing == room.hero and not room.hurt.has(ringer.id):
+	if not hurt and not _sees_hero(room, ringer, ringer.facing):
+		ringer.facing = ringer.post_facing
+	if ringer.pos + ringer.facing == room.hero and not hurt:
 		_catch_hero(room, ringer)
 		return
 	ringer.mode = EnemyState.Mode.CALM
-	if not _notice(room, ringer):
-		return
+	if _sees_hero(room, ringer, ringer.facing):
+		_ring(room, ringer)
+
+
+## Nobody sleeps through the bell: it ends any distraction.
+static func _ring(room: RoomState, ringer: EnemyState) -> void:
+	_notice(room, ringer)
+	room.distracted = 0
 	for other in room.enemies:
-		if other != ringer and other.mode != EnemyState.Mode.CHASING and not is_dazed(room, other):
+		if other != ringer and other.mode != EnemyState.Mode.CHASING:
 			other.mode = EnemyState.Mode.CALLED
 			other.target = room.hero
 			other.heading = Vector2i.ZERO
@@ -373,7 +388,10 @@ static func _answer(room: RoomState, enemy: EnemyState) -> void:
 	_walk_to(room, enemy, enemy.target)
 	if _notice(room, enemy):
 		return
-	# Also when something is in the way, or it would wait there forever.
+	# It waits behind someone who is on the way too. Anything else in the way makes it give up.
+	var ahead := _enemy_at(room, enemy.pos + enemy.facing)
+	if enemy.pos == from and ahead != null and ahead.mode == EnemyState.Mode.CALLED:
+		return
 	if enemy.pos == enemy.target or enemy.pos == from:
 		_look_around(room, enemy)
 
@@ -469,22 +487,12 @@ static func _return_to_post(room: RoomState, enemy: EnemyState) -> void:
 		_notice(room, enemy)
 
 
-## One step along a shortest path. Prefers to keep going the way it faces.
+## One step along a shortest path. Prefers to keep going the way it faces. The way goes around the
+## Bell Ringer, who never moves aside, or up to him if there is no other.
 static func _walk_to(room: RoomState, enemy: EnemyState, goal: Vector2i) -> void:
-	var steps := {goal: 0}
-	var queue: Array[Vector2i] = [goal]
-	var index := 0
-	while index < queue.size() and not steps.has(enemy.pos):
-		var pos := queue[index]
-		index += 1
-		for direction in LOOK_ORDER:
-			var to := pos + direction
-			# The Bell Ringer never moves out of the way.
-			var other := _enemy_at(room, to)
-			if (not steps.has(to) and not _is_wall(room, to) and to != room.exit
-					and (other == null or other.kind != EnemyState.Kind.RINGER)):
-				steps[to] = steps[pos] + 1
-				queue.append(to)
+	var steps := _steps_to(room, goal, enemy.pos, true)
+	if not steps.has(enemy.pos):
+		steps = _steps_to(room, goal, enemy.pos, false)
 	var options: Array[Vector2i] = [enemy.facing]
 	options.append_array(LOOK_ORDER)
 	if not steps.has(enemy.pos):
@@ -496,6 +504,26 @@ static func _walk_to(room: RoomState, enemy: EnemyState, goal: Vector2i) -> void
 			if enemy.pos + direction != room.hero:
 				_advance(room, enemy)
 			break
+
+
+## How far every tile is from the goal, at least up to where the walker is.
+static func _steps_to(room: RoomState, goal: Vector2i, walker: Vector2i, around_ringer: bool) -> Dictionary:
+	var steps := {goal: 0}
+	var queue: Array[Vector2i] = [goal]
+	var index := 0
+	while index < queue.size() and not steps.has(walker):
+		var pos := queue[index]
+		index += 1
+		for direction in LOOK_ORDER:
+			var to := pos + direction
+			if steps.has(to) or _is_wall(room, to) or to == room.exit:
+				continue
+			var other := _enemy_at(room, to)
+			if around_ringer and other != null and other.kind == EnemyState.Kind.RINGER:
+				continue
+			steps[to] = steps[pos] + 1
+			queue.append(to)
+	return steps
 
 
 ## Starts or continues the chase if the hero is in view.

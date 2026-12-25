@@ -82,7 +82,7 @@ func key() -> String:
 		if enemy.mode != EnemyState.Mode.CALM:
 			parts.append_array([enemy.target, enemy.heading])
 		if enemy.is_boss():
-			parts.append_array([enemy.hits, enemy.stuck])
+			parts.append_array([enemy.hits, enemy.stuck, enemy.post_facing])
 		if distracted > 0:
 			parts.append(enemy.facing_before)
 	return str(parts)
