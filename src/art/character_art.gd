@@ -38,6 +38,8 @@ var ghost: ArrayMesh
 ## blade pointing down.
 var weapon: ArrayMesh
 var weapon_at: Vector3
+## How the hand holds it at rest.
+var weapon_turn: Vector3
 ## Pieces that come off one by one, with every hit but the last.
 var armour: Array[ArrayMesh] = []
 ## The light the loose part gives off. See-through means none.
@@ -92,15 +94,17 @@ func _make_rogue() -> void:
 	ghost = kit.build()
 
 	# The dagger in a reverse grip: the blade comes out under the fist, along the arm. It is a
-	# part of its own, drawn around the fist, so the arm can swing it.
+	# part of its own, drawn around the fist, so the hand can raise it and stab.
 	kit = MeshKit.new()
 	kit.ball(Vector3.ONE * 0.075, GREEN)
-	kit.cone(0.03, 0.03, 0.2, WOOD, Vector3(0, 0.0, 0))
+	kit.cone(0.03, 0.03, 0.2, WOOD)
 	kit.ball(Vector3.ONE * 0.04, GOLD, Vector3(0, 0.11, 0))
 	kit.box(Vector3(0.05, 0.035, 0.14), 0.015, GOLD, Vector3(0, -0.095, 0))
 	kit.cone(0.0, 0.052, 0.3, STEEL, Vector3(0, -0.26, 0), Vector3.ZERO, 0.0)
 	weapon = kit.build()
 	weapon_at = Vector3(0.2, 0.4, 0.27)
+	# The fist in front of the body, the blade lying along the arm with its point out to the side.
+	weapon_turn = Vector3(0, 0, 1.4)
 
 	# The tail of the scarf hangs from the back of the neck.
 	kit = MeshKit.new()
