@@ -10,11 +10,15 @@ signal asked(ability: String)
 const CHOSEN := preload("res://scenes/chosen_button.tres")
 const SQUARES := 6
 const GOLD := Color("ffc63d")
+## How far the rogue in the picture is turned, at rest and for a stab.
+const REST_TURN := 0.35
+const STAB_TURN := 0.95
 
 ## Only the characters that can be played. The question marks are not in here.
 var squares: Array[Button] = []
 var _index := 0
 var _portrait := SubViewport.new()
+var _model: PieceView
 
 @onready var play_button: Button = %PlayHero
 
@@ -97,9 +101,9 @@ func _make_portrait() -> void:
 	_portrait.transparent_bg = true
 	add_child(_portrait)
 	var camera := Camera3D.new()
-	camera.fov = 26
+	camera.fov = 31
 	var from := Vector3(0, 1.3, 2.6)
-	camera.transform = Transform3D(Basis.looking_at(Vector3(0, 0.5, 0) - from), from)
+	camera.transform = Transform3D(Basis.looking_at(Vector3(0, 0.53, 0) - from), from)
 	camera.environment = Environment.new()
 	camera.environment.background_mode = Environment.BG_COLOR
 	camera.environment.background_color = Color(0, 0, 0, 0)
@@ -111,9 +115,31 @@ func _make_portrait() -> void:
 	sun.rotation_degrees = Vector3(-45, -35, 0)
 	sun.light_energy = 0.75
 	_portrait.add_child(sun)
-	var hero := PieceView.make_hero()
-	hero.rotation.y = 0.35
-	_portrait.add_child(hero)
+	_model = PieceView.make_hero()
+	_model.rotation.y = REST_TURN
+	_portrait.add_child(_model)
+	_show_off()
+
+
+## Now and then the rogue slips into stealth, and comes out of it with a stab. The tween belongs to
+## the model, so it stands still while the screen is hidden.
+func _show_off() -> void:
+	var show := _model.create_tween()
+	show.tween_interval(randf_range(2.0, 4.0))
+	show.tween_callback(_fade_model.bind(true))
+	show.tween_interval(randf_range(2.0, 3.0))
+	show.tween_property(_model, "rotation:y", STAB_TURN, 0.2).set_trans(Tween.TRANS_SINE)
+	# No lunge as in the dungeon: that leaves the picture.
+	show.tween_callback(func() -> void:
+		_fade_model(false)
+		_model.stab(0.0))
+	show.tween_interval(0.9)
+	show.tween_property(_model, "rotation:y", REST_TURN, 0.35).set_trans(Tween.TRANS_SINE)
+	show.tween_callback(_show_off)
+
+
+func _fade_model(faded: bool) -> void:
+	_model.set_faded(faded, _model.create_tween().set_parallel())
 
 
 ## Draws nothing while the screen is hidden.
