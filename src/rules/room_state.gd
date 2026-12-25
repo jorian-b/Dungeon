@@ -29,6 +29,9 @@ var turn: int = 0
 ## Ability uses left.
 var shadow_steps: int = 0
 var distracts: int = 0
+## How many shadow steps and distracts the room started with. A hit on the Bell Ringer gives them
+## back. It never changes within a room, so key() leaves it out.
+var kit := Vector2i.ZERO
 ## How many more enemy turns the distraction lasts. Everyone looks back at the end of the last one.
 var distracted: int = 0
 var status: Status = Status.PLAYING
@@ -61,6 +64,7 @@ func copy() -> RoomState:
 	other.turn = turn
 	other.shadow_steps = shadow_steps
 	other.distracts = distracts
+	other.kit = kit
 	other.distracted = distracted
 	other.status = status
 	other.caught_by = caught_by
@@ -77,7 +81,7 @@ func key() -> String:
 		parts.append_array([enemy.id, enemy.pos, enemy.facing, enemy.mode])
 		if enemy.mode != EnemyState.Mode.CALM:
 			parts.append_array([enemy.target, enemy.heading])
-		if enemy.kind == EnemyState.Kind.BULL:
+		if enemy.is_boss():
 			parts.append_array([enemy.hits, enemy.stuck])
 		if distracted > 0:
 			parts.append(enemy.facing_before)

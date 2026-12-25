@@ -38,7 +38,7 @@ Four heroes deal with enemies differently, so the same room reads differently de
 
 The floor stands above the room title. The settings only have a button for each floor; a floor opens its map, a screen of its own where you choose the room. The map is a plan of the floor: a corridor that winds across the screen, differently on every floor, with the rooms along it as numbered chambers in the order you play them, a few dead ends, stairs coming in at the first room and stairs down after a boss. The boss is a skull instead of a number. Arrows turn to the other floors. All rooms of a floor lie next to each other, so only the boss has stairs: down, at its exit. No other room has stairs, in or out (decided). Rooms keep one running number. The list is in `src/game/floors.gd`.
 
-**Bosses (the user likes the idea):** each floor ends with a boss that takes several hits, by backstabs or by the terrain. A boss room has no place in the running number: it has a skull instead of a number, above the room and on the map (Decided), and its file is `rooms/101.txt` for floor 1. Nothing explains the boss before you start; you find out how to beat it. (Decided) Floor 1 has one; which bosses the other floors get is still open.
+**Bosses (the user likes the idea):** each floor ends with a boss that takes several hits, by backstabs or by the terrain. A boss room has no place in the running number: it has a skull instead of a number, above the room and on the map (Decided), and its file is `rooms/101.txt` for floor 1 and `rooms/102.txt` for floor 2. Nothing explains the boss before you start; you find out how to beat it. (Decided) Floors 1 and 2 have one; which boss floor 3 gets is still open.
 
 **The Bone Bull, floor 1 (first version, Proposed):** a big horned skeleton, beaten without abilities. The numbers and the ways to hurt it can still change after playing.
 
@@ -51,6 +51,16 @@ The floor stands above the room title. The settings only have a button for each 
 - In a room file, `B` is the bull. A gate in a room without a plate opens when it is beaten.
 - You steer it with where you stand. The room asks for three hits from three different sides, each on another tile, and one of them takes two charges to line up.
 - After the boss you walk down the stairs into room 7, without a screen in between. (Decided)
+
+**The Bell Ringer, floor 2 (first version, Proposed):** a tall, bent skeleton in a robe with a big bell on a crook. The bull comes for you himself; this one stays put and sends the others.
+
+- He stands with his back against a wall and looks down the whole line in front of him. He catches you only on the tile right in front of him.
+- If he sees you at the end of a turn, he rings. Every enemy that is not chasing you or distracted walks to the tile where you were, by the shortest way, with a "?" over its head. It chases you as soon as it sees you, and otherwise looks around there and goes back to its post.
+- Distract turns him along his wall, so there is room behind him to shadow step to.
+- He takes three hits. A stab sends him forward until something stops him. If he can't go forward, he runs to the side with the most room (his right if both are as long). Then he turns round with his back against what stopped him. Without the run to the side, the easiest way was the same stab three times.
+- After each hit but the last he loses one of the small bells on his shoulders, and you get your abilities back. That happens in no other room. In the turn of the hit he can't catch you yet, but he can ring.
+- The gate opens with the last hit, like the bull's. In a room file, `T` is the Bell Ringer.
+- The room takes 12 moves. It can't be won without distract or without shadow step, and the shortest way hits him in three places from three sides. The last shadow step goes to a guard, to get to the gate.
 
 **Decisions:** wait or go now, short way or safe way, avoid an enemy or get into position to kill it, lure it into a trap.
 
@@ -92,7 +102,7 @@ Each level gives you one hero. Later levels add shrine tiles where you swap to a
 
 **Fixed kit:** each room decides which hero and abilities you have. Unlocking an ability opens new rooms built around it, and never changes the old ones. So old rooms can be replayed without becoming easier.
 
-**Decided:** each character has its own floors. Everything there is now belongs to the rogue: rooms 1 to 21 and the boss. Each room decides which of the character's abilities you have there: none in rooms 1 to 6, 16 to 20 and against the boss, distract in 7 to 10, distract and shadow step in 11 to 15 and 21. In room 11 the path along the bottom and up the right side is a trap: a patrol walks the first part and a hunter looks down the second. If you spend the distraction on beating the patrol, the hunter catches you on the way up. So you distract the hunter and shadow step to it. Without shadow step the rogue can't win it. Room 10 is about luring a hunter away from its post, around a pillar, and running past. Room 13 introduces crossing two spikes in a row: turn the guard next to them and shadow step onto the first one. In room 14 you have to lure the guard there first, and the finale in room 15 brings it all together. You never start a room on a square an enemy is watching.
+**Decided:** each character has its own floors. Everything there is now belongs to the rogue: rooms 1 to 21 and the bosses. Each room decides which of the character's abilities you have there: none in rooms 1 to 6, 16 to 20 and against the bull, distract in 7 to 10, distract and shadow step in 11 to 15, 21 and against the Bell Ringer. In room 11 the path along the bottom and up the right side is a trap: a patrol walks the first part and a hunter looks down the second. If you spend the distraction on beating the patrol, the hunter catches you on the way up. So you distract the hunter and shadow step to it. Without shadow step the rogue can't win it. Room 10 is about luring a hunter away from its post, around a pillar, and running past. Room 13 introduces crossing two spikes in a row: turn the guard next to them and shadow step onto the first one. In room 14 you have to lure the guard there first, and the finale in room 15 brings it all together. You never start a room on a square an enemy is watching.
 
 | Hero | Basic rule | Abilities |
 |---|---|---|

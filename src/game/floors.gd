@@ -6,8 +6,8 @@ extends RefCounted
 ## The last room of each floor.
 const LAST_ROOMS: Array[int] = [6, 15, 21]
 ## The boss after the last room of a floor. Bosses have no place in the running number of the rooms:
-## the one on floor 1 is room 101.
-const BOSSES: Array[int] = [101]
+## the one on floor 1 is room 101, the one on floor 2 room 102.
+const BOSSES: Array[int] = [101, 102]
 
 
 ## The rooms of a floor. The first floor is 1.

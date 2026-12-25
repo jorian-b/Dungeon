@@ -52,6 +52,8 @@ var _armour: Array[MeshInstance3D] = []
 ## The bull lowers its head before it charges, and hangs it while it is stuck.
 var _bow := 0.0
 var _leaning := 0.0
+## How hard the bell still swings.
+var _swing := 0.0
 var _out := false
 var _time := randf() * 20.0
 var _speed := randf_range(0.8, 1.2)
@@ -171,6 +173,8 @@ func idle(delta: float) -> void:
 		_head.position.y = _art.neck + (0.008 * absf(sin(_time * 40.0)) if rattling else 0.0)
 	if _dangle != null:
 		_dangle.rotation = Vector3(_art.dangle_lean + 0.22 * sin(_time * 2.1), 0, 0.14 * sin(_time * 1.6 + 1.0)) * sway
+		_swing = move_toward(_swing, 0.0, delta * 0.9)
+		_dangle.rotation.x += 0.9 * _swing * sin(_time * 16.0)
 	if _art.blinks:
 		_blink_in -= delta
 		if _blink_in < -0.1:
@@ -206,6 +210,11 @@ func stop_emerging() -> void:
 		_tint(_usual_tint(), 0.0, null)
 
 
+## Swings the bell of the Bell Ringer.
+func ring() -> void:
+	_swing = 1.0
+
+
 func _usual_tint() -> Color:
 	return STEALTH_TINT if faded else Color.WHITE
 
@@ -215,7 +224,7 @@ func set_mark(enemy: EnemyState, distracted: int) -> void:
 	_mode = enemy.mode
 	_mark.text = {
 		EnemyState.Mode.CALM: ["", "...", "!", "!!!"][mini(distracted, 3)],
-		EnemyState.Mode.CHASING: "!", EnemyState.Mode.LOST: "?",
+		EnemyState.Mode.CHASING: "!", EnemyState.Mode.LOST: "?", EnemyState.Mode.CALLED: "?",
 	}[enemy.mode]
 	if enemy.kind == EnemyState.Kind.BULL:
 		_bow = 0.75 if enemy.mode == EnemyState.Mode.CHASING else (0.45 if enemy.stuck > 0 else 0.0)

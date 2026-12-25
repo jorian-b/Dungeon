@@ -239,7 +239,7 @@ static func quick_problems(room: RoomState) -> Array[String]:
 		if room.hero in Rules.watched_tiles(room, enemy):
 			problems.append("%s sees you at the start" % describe(enemy))
 	if room.plates.is_empty() != room.gates.is_empty() \
-			and not room.enemies.any(func(enemy: EnemyState) -> bool: return enemy.kind == EnemyState.Kind.BULL):
+			and not room.enemies.any(func(enemy: EnemyState) -> bool: return enemy.is_boss()):
 		problems.append("a plate and a gate need each other")
 	var later := room
 	for i in WATCH_TURNS:
@@ -467,7 +467,7 @@ static func tiles_on_a_route(room: RoomState) -> Dictionary:
 
 
 static func describe(enemy: EnemyState) -> String:
-	return "%s (%d, %d)" % [["guard", "patrol", "hunter"][enemy.kind], enemy.pos.x + 1, enemy.pos.y + 1]
+	return "%s (%d, %d)" % [["guard", "patrol", "hunter", "bull", "bell ringer"][enemy.kind], enemy.pos.x + 1, enemy.pos.y + 1]
 
 
 ## A solution to read, such as "up up distract left shadow step to guard (3, 4)".

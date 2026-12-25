@@ -68,6 +68,7 @@ static func _get_or_make(kind: int) -> CharacterArt:
 			EnemyState.Kind.PATROL: art._make_patrol()
 			EnemyState.Kind.HUNTER: art._make_hunter()
 			EnemyState.Kind.BULL: art._make_bull()
+			EnemyState.Kind.RINGER: art._make_ringer()
 		art.rattles = kind != HERO
 		_made[kind] = art
 	return _made[kind]
@@ -260,6 +261,51 @@ func _make_bull() -> void:
 	eye = Vector3(0.11, 0.24, 0.23)
 	eye_size = Vector3(0.045, 0.05, 0.025)
 	sway = 0.7
+	blinks = false
+
+
+## Tall, thin and bent, in a ragged robe, with a big bell on a crook. The two small bells on his
+## shoulders come off with the first hits.
+func _make_ringer() -> void:
+	const ROBE := Color("6d3b52")
+	const CROOK := Vector3(0.38, 0, 0.1)
+	var kit := MeshKit.new()
+	kit.ball(Vector3(0.33, 0.08, 0.31), ROBE.darkened(0.4), Vector3(0, 0.08, 0))
+	kit.cone(0.33, 0.17, 0.62, ROBE, Vector3(0, 0.38, 0), Vector3.ZERO, 0.4)
+	# The hump.
+	kit.ball(Vector3(0.25, 0.2, 0.25), ROBE.lightened(0.06), Vector3(0, 0.7, -0.05))
+	kit.ball(Vector3(0.23, 0.045, 0.22), GOLD.darkened(0.15), Vector3(0, 0.42, 0))
+	kit.tube(PackedVector3Array([CROOK, CROOK + Vector3(0, 0.6, 0), CROOK + Vector3(0, 1.05, 0),
+		CROOK + Vector3(0, 1.17, 0.07), CROOK + Vector3(0, 1.17, 0.2), CROOK + Vector3(0, 1.1, 0.26)]),
+		PackedFloat32Array([0.035, 0.035, 0.035, 0.035, 0.03, 0.02]), WOOD, WOOD.lightened(0.1))
+	kit.cone(0.09, 0.07, 0.24, ROBE.lightened(0.06), Vector3(0.27, 0.66, 0.06), Vector3(0, 0, 1.2))
+	kit.ball(Vector3.ONE * 0.07, BONE, Vector3(0.38, 0.62, 0.1))
+	body = kit.build()
+
+	for side: float in [-1.0, 1.0]:
+		kit = MeshKit.new()
+		kit.cone(0.1, 0.045, 0.12, GOLD, Vector3(side * 0.21, 0.9, -0.05), Vector3(0, 0, -side * 0.35))
+		kit.ball(Vector3(0.05, 0.04, 0.05), GOLD.lightened(0.2), Vector3(side * 0.235, 0.97, -0.05))
+		armour.append(kit.build())
+
+	kit = MeshKit.new()
+	_add_skull(kit)
+	# The hood leaves the face free.
+	kit.ball(Vector3(0.28, 0.26, 0.24), ROBE.darkened(0.15), Vector3(0, 0.22, -0.07))
+	kit.cone(0.15, 0.0, 0.26, ROBE.darkened(0.15), Vector3(0, 0.44, -0.16), Vector3(-0.7, 0, 0))
+	head = kit.build()
+
+	kit = MeshKit.new()
+	kit.ball(Vector3(0.08, 0.06, 0.08), GOLD, Vector3(0, -0.06, 0))
+	kit.cone(0.15, 0.08, 0.2, GOLD, Vector3(0, -0.17, 0))
+	kit.cone(0.18, 0.15, 0.05, GOLD.lightened(0.15), Vector3(0, -0.29, 0))
+	kit.ball(Vector3.ONE * 0.05, SOCKET, Vector3(0, -0.33, 0))
+	dangle = kit.build()
+	dangle_at = CROOK + Vector3(0, 1.12, 0.26)
+	neck = 0.8
+	eye_color = GLOW
+	eye_size = Vector3(0.036, 0.045, 0.02)
+	sway = 0.6
 	blinks = false
 
 

@@ -153,6 +153,8 @@ func animate_to(state: RoomState) -> void:
 			continue
 		if enemy.kind == EnemyState.Kind.BULL and enemy.stuck == Rules.STUCK:
 			_shake(STEP_TIME * 2, 0.7)
+		if enemy.kind == EnemyState.Kind.RINGER and enemy.mode == EnemyState.Mode.CHASING:
+			_ring(piece, STEP_TIME)
 		if not piece.position.is_equal_approx(_to_world(enemy.pos)):
 			_touch_down(piece, _to_world(enemy.pos), STEP_TIME * 2)
 		_tween.tween_property(piece, "position", _to_world(enemy.pos), STEP_TIME).set_delay(STEP_TIME)
@@ -497,7 +499,22 @@ func _beat_enemy(piece: PieceView, tile: Vector2i, stabbed: bool, extra := 0.0) 
 	_vanish(piece, impact + 0.6)
 
 
-## The bull takes a hit and loses a piece of armour. Then it turns to whoever did that.
+## The bell swings and its sound spreads over the floor in two rings.
+func _ring(piece: PieceView, delay: float) -> void:
+	_tween.tween_callback(piece.ring).set_delay(delay)
+	for i in 2:
+		var wave := AirArt.sound_wave()
+		wave.scale = Vector3.ONE * 0.01
+		piece.add_child(wave)
+		var start := delay + 0.16 * i
+		_tween.tween_property(wave, "scale", Vector3(4.5, 1, 4.5), 0.6).set_delay(start) \
+			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		_tween.tween_property(wave, "material_override:albedo_color:a", 0.0, 0.6).set_delay(start)
+		_tween.tween_callback(wave.queue_free).set_delay(start + 0.6)
+
+
+## A boss takes a hit and loses a piece of what it wears. The bull stays and turns to whoever did
+## that; the Bell Ringer stumbles away to the next wall.
 func _hurt(state: RoomState, enemy: EnemyState, piece: PieceView) -> void:
 	var away: Vector2i = state.hurt[enemy.id] - state.hero
 	var impact := STEP_TIME * 2.2
@@ -507,7 +524,11 @@ func _hurt(state: RoomState, enemy: EnemyState, piece: PieceView) -> void:
 		var run_up := STEP_TIME if not _hero.position.is_equal_approx(_to_world(state.hero)) else 0.0
 		impact = _hero.strike(run_up)
 		_hero.stab(run_up)
-	_tween.tween_property(piece, "position", _to_world(enemy.pos), STEP_TIME).set_delay(STEP_TIME)
+	var stumbles := enemy.kind == EnemyState.Kind.RINGER
+	_tween.tween_property(piece, "position", _to_world(enemy.pos), STEP_TIME * (2.0 if stumbles else 1.0)) \
+		.set_delay(impact if stumbles else STEP_TIME)
+	if stumbles and enemy.mode == EnemyState.Mode.CHASING:
+		_ring(piece, impact + STEP_TIME * 2.5)
 	_burst(_to_world(state.hurt[enemy.id]), impact)
 	_shake(impact)
 	_tween.tween_callback(piece.show_hits.bind(enemy.hits)).set_delay(impact)

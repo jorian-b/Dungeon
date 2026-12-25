@@ -8,7 +8,7 @@ const LENGTHS: Dictionary[int, Array] = {
 	1: [5, 10], 2: [6, 14], 3: [7, 18], 4: [7, 18], 5: [7, 16], 6: [10, 22], 7: [8, 20], 8: [8, 20],
 	9: [8, 22], 10: [8, 20], 11: [8, 20], 12: [7, 20], 13: [5, 8], 14: [8, 12], 15: [15, 20],
 	16: [8, 12], 17: [12, 16], 18: [9, 13], 19: [14, 18], 20: [16, 20], 21: [16, 20],
-	101: [17, 23],
+	101: [17, 23], 102: [11, 13],
 }
 ## In the first rooms, and in room 7, you can always still win.
 const FORGIVING: Array[int] = [1, 2, 3, 4, 7]
@@ -50,7 +50,9 @@ func test_the_fewest_turns_are_up_to_date(t) -> void:
 			if kit == [room.stride, room.shadow_steps, room.distracts]:
 				# A shadow step is an action, but not a turn.
 				var actions := solution(number).size()
-				t.check(fewest in range(actions - room.shadow_steps, actions + 1), "room %d: %d turns" % [number, fewest])
+				# Against the Bell Ringer you get your shadow step back twice.
+				var most := room.shadow_steps * (Rules.RINGER_HITS if number == 102 else 1)
+				t.check(fewest in range(actions - most, actions + 1), "room %d: %d turns" % [number, fewest])
 
 
 ## See "Placing enemies" in docs/design.md.
@@ -143,6 +145,31 @@ func test_the_rooms_with_a_plate(t) -> void:
 func test_the_boss(t) -> void:
 	var room := load_room(101)
 	t.check(room.enemies.size() == 1 and room.enemies[0].hits == 3 and room.spikes.is_empty(), "three hits, all by dagger")
+
+
+func test_the_bell_ringer(t) -> void:
+	var room := load_room(102)
+	t.check(room.enemies.filter(func(enemy: EnemyState) -> bool: return enemy.is_boss()).size() == 1, "one boss")
+	for ability in ["distract", "shadow_step"]:
+		var less := load_room(102)
+		if ability == "distract":
+			less.distracts = 0
+			less.kit.y = 0
+		else:
+			less.shadow_steps = 0
+			less.kit.x = 0
+		t.check(Solver.solve(less).is_empty(), "can't be beaten without %s" % ability)
+	var places := {}
+	var directions := {}
+	for action: HeroAction in solution(102):
+		var before := room
+		room = Rules.perform(room, action)
+		for id: int in room.hurt.keys() + room.beaten.keys():
+			for enemy in before.enemies:
+				if enemy.id == id and enemy.is_boss():
+					places[enemy.pos] = true
+					directions[action.direction] = true
+	t.check(places.size() == 3 and directions.size() == 3, "every hit is somewhere else and from another side")
 
 
 func test_room_13_crosses_the_double_spikes(t) -> void:
