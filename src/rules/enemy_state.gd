@@ -2,9 +2,10 @@ class_name EnemyState
 extends RefCounted
 ## One enemy in a room. Plain data: the behaviour lives in Rules.
 
-enum Kind { GUARD, PATROL, HUNTER, BULL }
+enum Kind { GUARD, PATROL, HUNTER, BULL, RINGER }
 ## For the bull, CHASING means that its head is down: it charges next turn.
-enum Mode { CALM, CHASING, LOST }
+## For the Bell Ringer, that he sees the hero and rings. CALLED is on the way to where the bell sent it.
+enum Mode { CALM, CHASING, LOST, CALLED }
 
 var id: int
 var kind: Kind
@@ -20,10 +21,15 @@ var heading: Vector2i
 ## Where a hunter belongs, and which way it looks there.
 var post: Vector2i
 var post_facing: Vector2i
-## How many hits it still takes. Only the bull takes more than one.
+## How many hits it still takes. Only a boss takes more than one.
 var hits: int = 1
 ## How many more turns the bull is stuck after running into something.
 var stuck: int = 0
+
+
+## A boss takes several hits, and the gate without a plate opens when it is beaten.
+func is_boss() -> bool:
+	return kind in [Kind.BULL, Kind.RINGER]
 
 
 func copy() -> EnemyState:

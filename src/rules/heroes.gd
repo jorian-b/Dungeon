@@ -9,7 +9,7 @@ extends RefCounted
 const ALL: Dictionary[String, Dictionary] = {
 	"rogue": {
 		"name": "Rogue", "badge": "", "traits": {}, "abilities": ["distract", "shadow_step"], "playable": true,
-		"rooms": [1, 2, 3, 4, 5, 6, 101, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21],
+		"rooms": [1, 2, 3, 4, 5, 6, 101, 7, 8, 9, 10, 11, 12, 13, 14, 15, 102, 16, 17, 18, 19, 20, 21],
 		"text": "Moves one tile at a time. Knocks out enemies from behind.",
 	},
 	# Set aside for now: it has no name or look yet. Its rooms are in rooms/two_tiles.
@@ -42,3 +42,4 @@ static func equip(room: RoomState, hero_id: String) -> void:
 		room.distracts = 0
 	if not "shadow_step" in ALL[hero_id].abilities:
 		room.shadow_steps = 0
+	room.kit = Vector2i(room.shadow_steps, room.distracts)

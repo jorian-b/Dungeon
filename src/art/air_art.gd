@@ -107,6 +107,21 @@ static func wisps() -> CPUParticles3D:
 	return cloud
 
 
+## A thin golden ring on the floor, for the sound of the bell.
+static func sound_wave() -> MeshInstance3D:
+	var ring := TorusMesh.new()
+	ring.inner_radius = 0.46
+	ring.outer_radius = 0.5
+	ring.rings = 40
+	ring.ring_segments = 4
+	var wave := MeshInstance3D.new()
+	wave.mesh = ring
+	wave.position.y = 0.08
+	wave.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	wave.material_override = MeshKit.flat_material(Color(CharacterArt.GLOW, 0.8))
+	return wave
+
+
 ## A flat arrow with a thin dark edge, pointing along +Z from its tail at the middle. Seen from +Y.
 static func arrow(color: Color) -> MeshInstance3D:
 	var tip := ARROW_LENGTH

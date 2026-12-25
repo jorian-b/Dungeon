@@ -225,7 +225,7 @@ func test_settings_menu(t) -> void:
 	await t.process_frame
 	t.check(game._title.text == "Room 9" and not map.visible, "opens room 9")
 	var marked: Array = map.tiles.keys().filter(func(room: int) -> bool: return map.tiles[room].button_pressed)
-	t.check(map.tiles.size() == 22 and marked == [9], "only room 9 is marked")
+	t.check(map.tiles.size() == 23 and marked == [9], "only room 9 is marked")
 	t.check(game.floor_buttons[1].button_pressed and not game.floor_buttons[0].button_pressed, "and its floor")
 	tap(t, center_of(game.settings_button))
 	await t.process_frame
@@ -241,6 +241,7 @@ func test_settings_menu(t) -> void:
 func test_the_map_of_a_floor(t) -> void:
 	t.check(FloorMap.stops(1, false) == [1, 2, 3, 4, 5, 6], "the rooms of the floor")
 	t.check(FloorMap.stops(1, true) == [1, 2, 3, 4, 5, 6, 101], "and its boss at the end")
+	t.check(FloorMap.stops(2, true).back() == 102, "the second floor has one too")
 	for number in range(1, Floors.LAST_ROOMS.size() + 1):
 		var path := FloorMap.corridor(number, 10)
 		t.check(path == FloorMap.corridor(number, 10), "floor %d always looks the same" % number)
@@ -351,7 +352,7 @@ func test_the_boss_lies_between_two_floors(t) -> void:
 
 func test_each_room_decides_your_abilities(t) -> void:
 	var game := await open(t)
-	for case: Array in [[1, 0, 0], [7, 1, 0], [11, 1, 1], [16, 0, 0], [21, 1, 1], [101, 0, 0]]:
+	for case: Array in [[1, 0, 0], [7, 1, 0], [11, 1, 1], [16, 0, 0], [21, 1, 1], [101, 0, 0], [102, 1, 1]]:
 		game.load_room(case[0])
 		var state: RoomState = game.session.state
 		t.check(state.distracts == case[1] and state.shadow_steps == case[2], "room %d" % case[0])
@@ -371,9 +372,12 @@ func test_the_floors(t) -> void:
 	for case: Array in [[1, 1], [6, 1], [7, 2], [15, 2], [16, 3], [21, 3]]:
 		game.load_room(case[0])
 		t.check(game.get_node("%Floor").text == "Floor %d" % case[1], "room %d is on floor %d" % case)
-	# The last room of the second floor, and then the first of the third.
+	# The last room of the second floor, its boss, and then the first of the third.
 	game.start_room(RoomParser.parse("SE"))
 	game._room_number = 15
+	await game.act(Vector2i.RIGHT)
+	t.check(game.get_node("%BossIcon").visible and game._room_number == 102, "the boss after room 15")
+	game.start_room(RoomParser.parse("SE"))
 	await game.act(Vector2i.RIGHT)
 	t.check(game._title.text == "Room 16" and game.get_node("%Floor").text == "Floor 3", "straight on")
 	game.free()
@@ -391,6 +395,26 @@ func test_the_bull_takes_a_hit(t) -> void:
 	game.undo()
 	await settle(t, game)
 	t.check(view._enemies[0]._armour[1].visible, "undo gives it back")
+	game.free()
+
+
+func test_the_bell_ringer_stumbles_and_rings(t) -> void:
+	var game := await open(t, "ST...\n.##.E\n.#...\n.#.U.\n\ndistract 1\nshadow_step 1")
+	var view: RoomView = game.view
+	var state: RoomState = game.session.state
+	state.enemies[0].facing = Vector2i.RIGHT
+	state.distracts = 0
+	view.show_room(state)
+	await game.act(Vector2i.RIGHT)
+	await settle(t, game)
+	t.check(view._enemies[0].position.is_equal_approx(view._to_world(Vector2i(4, 0))), "to the next wall")
+	t.check(view._enemies[0]._armour[0].visible and not view._enemies[0]._armour[1].visible, "without one of his small bells")
+	t.check(view._enemies[0]._swing > 0.0, "his bell swings")
+	t.check(view._enemies[1]._mark.text == "?", "the guard comes to look")
+	t.check(game.session.state.distracts == 1 and not game.distract_button.text.contains("0"), "and your abilities are back")
+	game.undo()
+	await settle(t, game)
+	t.check(view._enemies[0].position.is_equal_approx(view._to_world(Vector2i(1, 0))), "undo brings him back")
 	game.free()
 
 
