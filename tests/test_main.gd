@@ -866,17 +866,15 @@ func test_a_ghost_raises_no_dust(t) -> void:
 
 
 func test_make_noise_by_swiping(t) -> void:
-	var game := await open(t, "S...E\n.....\n..R..\n\nnoise 1")
+	var game := await open(t, "S...E\n....U\n.R...\n\nnoise 1")
 	t.check(game.noise_button.is_visible_in_tree() and not game.distract_button.visible, "it has its own button")
 	tap(t, center_of(game.noise_button))
 	drag(t, FROM, DOWN)
 	await settle(t, game)
 	var state: RoomState = game.session.state
 	t.check(state.hero == Vector2i(0, 0) and state.noises == 0, "used, not walked")
-	t.check(game.noise_button.spent and game.view._enemies[0]._mark.text == "!", "the guard pricks up its ears")
-	await game.act(Rules.WAIT)
-	t.check(game.view._enemies[0]._mark.text == "?", "then it is on its way")
-	game.undo()
+	t.check(game.noise_button.spent and game.view._enemies[1]._mark.text == "?", "the one close by will come to check")
+	t.check(game.view._enemies[0]._mark.text == "!!!", "the other only looks")
 	game.undo()
 	t.check(game.session.state.noises == 1 and not game.noise_button.spent, "undo gives it back")
 	game.free()

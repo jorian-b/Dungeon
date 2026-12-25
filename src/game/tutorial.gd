@@ -45,7 +45,7 @@ const LEARNED := {
 const NOISE := {
 	"kind": HeroAction.Kind.NOISE,
 	"name": "Noise",
-	"text": "Throw a pebble the way you swipe. Every enemy looks where it lands, then walks there.",
+	"text": "Throw a pebble the way you swipe. Every enemy looks where it lands. Those close by walk over to check.",
 }
 
 var room: int

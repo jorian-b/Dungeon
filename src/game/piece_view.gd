@@ -219,12 +219,12 @@ func _usual_tint() -> Color:
 	return STEALTH_TINT if faded else Color.WHITE
 
 
-## `frozen` is how many turns a distraction or a noise still holds everyone. The marks count it down.
-func set_mark(enemy: EnemyState, frozen: int) -> void:
+## `distracted` is how many turns the distraction still lasts. The marks count it down.
+func set_mark(enemy: EnemyState, distracted: int) -> void:
 	_mode = enemy.mode
 	_mark.text = {
-		EnemyState.Mode.CALM: ["", "...", "!", "!!!"][mini(frozen, 3)],
-		EnemyState.Mode.CHASING: "!", EnemyState.Mode.LOST: "?", EnemyState.Mode.CALLED: "!" if frozen > 0 else "?",
+		EnemyState.Mode.CALM: ["", "...", "!", "!!!"][mini(distracted, 3)],
+		EnemyState.Mode.CHASING: "!", EnemyState.Mode.LOST: "?", EnemyState.Mode.CALLED: "?",
 	}[enemy.mode]
 	if enemy.kind == EnemyState.Kind.BULL:
 		_bow = 0.75 if enemy.mode == EnemyState.Mode.CHASING else (0.45 if enemy.stuck > 0 else 0.0)

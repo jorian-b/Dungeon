@@ -185,7 +185,7 @@ func load_room(number: int) -> void:
 	_room_number = number
 	Heroes.equip(room, _hero_id)
 	if Heroes.NOISE_FOR_DISTRACT:
-		Heroes.swap_distract(room)
+		Heroes.swap_distract(room, number)
 	if number in Heroes.ALL[_hero_id].rooms:
 		Progress.set_room(_hero_id, number)
 	_mark_room()

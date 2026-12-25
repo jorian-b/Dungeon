@@ -7,8 +7,9 @@ const WAIT := Vector2i.ZERO
 const DISTRACTION := 4
 ## While at least this many are left, even an enemy that spotted the hero is too slow to follow.
 const STUNNED := 3
-## Enemy turns everyone stands still after a noise, counting the one in which it happens.
-const LISTENING := 2
+## On trial: an enemy this many steps or fewer from a noise walks to it. The others only look, for as
+## long as a distraction lasts. 0 for only looking. After changing this, run tools/count_turns.gd.
+const NOISE_REACH := 2
 ## How many hits the bull takes.
 const BULL_HITS := 3
 ## How many moves you have to hit the bull after it ran into something.
@@ -98,34 +99,36 @@ static func _distract(state: RoomState, direction: Vector2i) -> RoomState:
 		return null
 	var next := state.copy()
 	next.distracts -= 1
-	for enemy in next.enemies:
-		if next.distracted == 0 or enemy.mode != EnemyState.Mode.CALM:
-			enemy.facing_before = enemy.facing
-		enemy.facing = direction
-		enemy.mode = EnemyState.Mode.CALM
-		enemy.target = enemy.pos
-		enemy.heading = Vector2i.ZERO
-	next.distracted = DISTRACTION
-	next.listening = 0
+	_turn_heads(next, func(_enemy: EnemyState) -> Vector2i: return direction)
 	_end_turn(next)
 	return next
 
 
-## Every enemy turns towards the place where a pebble lands and stands still for a moment. Then they
-## walk there, the way they come to the bell. The Bell Ringer only looks, and so does the bull.
+## Everyone looks the way `look` says, and the distraction starts.
+static func _turn_heads(room: RoomState, look: Callable) -> void:
+	for enemy in room.enemies:
+		if room.distracted == 0 or enemy.mode != EnemyState.Mode.CALM:
+			enemy.facing_before = enemy.facing
+		enemy.facing = look.call(enemy)
+		enemy.mode = EnemyState.Mode.CALM
+		enemy.target = enemy.pos
+		enemy.heading = Vector2i.ZERO
+	room.distracted = DISTRACTION
+
+
+## Every enemy looks at the place where a pebble lands, until that wears off. Those close to it stand
+## still for a moment and then walk there, the way they come to the bell. Bosses only look.
 static func _make_noise(state: RoomState, direction: Vector2i) -> RoomState:
 	if state.noises < 1 or state.enemies.is_empty() or not is_in_stealth(state):
 		return null
 	var next := state.copy()
 	next.noises -= 1
 	var at := pebble_lands(next, direction)
+	_turn_heads(next, _towards.bind(at))
 	for enemy in next.enemies:
-		enemy.facing = _towards(enemy, at)
-		enemy.mode = EnemyState.Mode.CALM if enemy.is_boss() else EnemyState.Mode.CALLED
-		enemy.target = at
-		enemy.heading = Vector2i.ZERO
-	next.distracted = 0
-	next.listening = LISTENING
+		if not enemy.is_boss() and _steps_to(next, at, enemy.pos, true).get(enemy.pos, INF) <= NOISE_REACH:
+			enemy.mode = EnemyState.Mode.CALLED
+			enemy.target = at
 	_end_turn(next)
 	return next
 
@@ -158,7 +161,6 @@ static func _end_turn(room: RoomState) -> void:
 			_act(room, enemy)
 			_close_gates(room)
 	room.distracted = maxi(0, room.distracted - 1)
-	room.listening = maxi(0, room.listening - 1)
 	# Enemies may have walked onto raised spikes, or stand on spikes that rise now.
 	if room.spikes_up():
 		_trigger_spikes(room, false)
@@ -167,9 +169,9 @@ static func _end_turn(room: RoomState) -> void:
 		_trigger_spikes(room, true)
 
 
-## Too distracted to catch the hero, or still listening to a noise. It can still spot the hero right in front and start a chase.
+## Too distracted to catch the hero. It can still spot the hero right in front and start a chase.
 static func is_dazed(room: RoomState, enemy: EnemyState) -> bool:
-	return room.listening > 0 or room.distracted >= STUNNED or (room.distracted > 0 and enemy.mode == EnemyState.Mode.CALM)
+	return room.distracted >= STUNNED or (room.distracted > 0 and enemy.mode == EnemyState.Mode.CALM)
 
 
 ## Chasing, or on its way back to its post. It can walk up to the hero without striking yet, so
@@ -187,8 +189,7 @@ static func next_danger(room: RoomState, enemy: EnemyState) -> Variant:
 	if enemy.kind == EnemyState.Kind.PATROL and enemy.mode == EnemyState.Mode.CALM and room.distracted == 0:
 		return _patrol_danger(room, enemy)
 	var tile := enemy.pos + enemy.facing_before
-	if (enemy.kind == EnemyState.Kind.RINGER and enemy.facing != enemy.post_facing
-			and (not is_dazed(room, enemy) or room.listening == 1)):
+	if enemy.kind == EnemyState.Kind.RINGER and enemy.facing != enemy.post_facing and not is_dazed(room, enemy):
 		tile = enemy.pos + enemy.post_facing
 		return null if tile == room.exit or _is_wall(room, tile) else tile
 	if (room.distracted != 1 or enemy.mode != EnemyState.Mode.CALM or enemy.facing == enemy.facing_before
@@ -402,7 +403,7 @@ static func _act_ringer(room: RoomState, ringer: EnemyState) -> void:
 		if ringer.pos + ringer.facing == room.hero:
 			_ring(room, ringer)
 			return
-		if room.frozen() != 1:
+		if room.distracted != 1:
 			return
 	if not hurt and not _sees_hero(room, ringer, ringer.facing):
 		ringer.facing = ringer.post_facing
@@ -414,11 +415,10 @@ static func _act_ringer(room: RoomState, ringer: EnemyState) -> void:
 		_ring(room, ringer)
 
 
-## Nobody sleeps through the bell: it ends any distraction, and drowns out a noise.
+## Nobody sleeps through the bell: it ends any distraction.
 static func _ring(room: RoomState, ringer: EnemyState) -> void:
 	_notice(room, ringer)
 	room.distracted = 0
-	room.listening = 0
 	for other in room.enemies:
 		if other != ringer and other.mode != EnemyState.Mode.CHASING:
 			other.mode = EnemyState.Mode.CALLED
