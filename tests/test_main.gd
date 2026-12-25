@@ -920,4 +920,11 @@ func test_buttons_light_up_and_sink(t) -> void:
 		t.check(sunk > 4 and is_equal_approx(pressed.expand_margin_top, -sunk), "the face sinks when pressed")
 		t.check(is_equal_approx(pressed.get_margin(SIDE_TOP) - normal.get_margin(SIDE_TOP), sunk), "and what is on it goes along")
 		t.check(pressed.get_minimum_size() == normal.get_minimum_size(), "without moving anything around it")
+	# What is chosen stays down, in gold: an ability you are aiming, a room on the map, a floor.
+	game._open_map(1)
+	var normal: StyleBoxFlat = game.undo_button.get_theme_stylebox("normal")
+	for button: Button in [game.distract_button, game.shadow_button, game.floor_map.tiles[2], game.floor_buttons[0]]:
+		var chosen: StyleBoxFlat = button.get_theme_stylebox("pressed")
+		t.check(chosen.bg_color.r > 0.8 and chosen.bg_color.b < 0.4, "golden when chosen")
+		t.check(chosen.expand_margin_top < -4.0 and chosen.get_minimum_size() == normal.get_minimum_size(), "and down")
 	game.free()

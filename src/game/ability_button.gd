@@ -3,6 +3,7 @@ extends Button
 ## The button of an ability: only its icon. Dim when it is used up, half lit when it can't be used
 ## right now. When a use comes back, lights fly to it and it lights up with a flash.
 
+const CHOSEN := preload("res://scenes/chosen_button.tres")
 const SPENT := Color(1, 1, 1, 0.13)
 const WAITING := Color(1, 1, 1, 0.45)
 const LIGHT := Color("ffd76a")
@@ -24,6 +25,7 @@ var _pop: Tween
 
 func _ready() -> void:
 	set_process(false)
+	_tint()
 
 
 func show_uses(uses: int, usable: bool) -> void:
@@ -62,7 +64,10 @@ func _tint() -> void:
 	add_theme_color_override("icon_disabled_color", SPENT if spent or not _arrived else WAITING)
 	for state: String in ["normal", "hover", "pressed"]:
 		add_theme_color_override("icon_%s_color" % state, Color.WHITE if _arrived else SPENT)
-		if _arrived:
+		if _arrived and state == "pressed":
+			# Chosen, and waiting for where to aim it: golden.
+			add_theme_stylebox_override(state, CHOSEN)
+		elif _arrived:
 			remove_theme_stylebox_override(state)
 		else:
 			add_theme_stylebox_override(state, get_theme_stylebox("disabled"))
