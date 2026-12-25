@@ -20,13 +20,11 @@ const STEALTH_EYES := Color("7dffd2")
 const STEALTH_SQUINT := Vector3(1.3, 0.55, 1)
 ## How high the ghost floats.
 const FLOAT := 0.15
-## The reverse grip: the fist in front of the body with the blade lying along the arm, its point
-## out to the side.
-const GRIP := Vector3(0, 0, 1.4)
 ## A stab, as where the fist is and how the blade is turned. Raised: high over the head, the
 ## point down. Struck: low in front, the point still down and a little forward.
-const RAISED := Vector3(0.14, 0.66, 0.1)
-const STRUCK := Vector3(0.06, -0.08, 0.44)
+const RAISED := Vector3(0.14, 1.06, 0.1)
+const STRUCK := Vector3(0.06, 0.32, 0.44)
+const STREAK_COLOR := Color(1, 1, 1, 0.95)
 const STAB_TURN := Vector3(-0.3, 0, 0)
 
 var faded := false
@@ -40,14 +38,14 @@ var _body := Node3D.new()
 var _head := Node3D.new()
 var _dangle: MeshInstance3D
 var _weapon: MeshInstance3D
-## The dagger hangs on this, at the height of the fist at rest.
-var _arm := Node3D.new()
+## The body, which a ghost swaps for another.
+var _robe: MeshInstance3D
 ## The white streak a stab leaves in the air.
 var _streak: MeshInstance3D
 var _floating := 0.0
 ## How far its eyes have gone from open to those of stealth, from 0 to 1.
 var _sly := 0.0
-## Wisps of shadow that rise from the hero in stealth. Made the first time they are needed.
+## Wisps that drift from the hem of the hero in stealth. Made the first time they are needed.
 var _wisps: CPUParticles3D
 var _mode := EnemyState.Mode.CALM
 var _armour: Array[MeshInstance3D] = []
@@ -115,7 +113,7 @@ func set_faded(value: bool, tween: Tween = null) -> void:
 	faded = value
 	_tint(STEALTH_TINT if value else Color.WHITE, 0.15, tween)
 	if _art.ghost != null:
-		_meshes[0].mesh = _art.ghost if value else _art.body
+		_robe.mesh = _art.ghost if value else _art.body
 	if _wisps == null:
 		_wisps = AirArt.wisps()
 		add_child(_wisps)
@@ -181,9 +179,12 @@ func idle(delta: float) -> void:
 		_blink_in -= delta
 		if _blink_in < -0.1:
 			_blink_in = randf_range(2.0, 6.0)
-		_sly = move_toward(_sly, 1.0 if faded else 0.0, delta * 6.0)
-		for eye in _eye_meshes:
-			eye.material_override.albedo_color = _art.eye_color.lerp(STEALTH_EYES, _sly)
+		# Only while it changes: the eyes are also darkened by `swallow`, which this must not undo.
+		var sly := move_toward(_sly, 1.0 if faded else 0.0, delta * 6.0)
+		if sly != _sly:
+			_sly = sly
+			for eye in _eye_meshes:
+				eye.material_override.albedo_color = _art.eye_color.lerp(STEALTH_EYES, _sly)
 		_squint(0.1 if _blink_in < 0.0 else 1.0)
 	else:
 		var bright := 0.5 + 0.5 * sin(_time * 3.1)
@@ -266,12 +267,10 @@ func strike(delay: float) -> float:
 	return delay + 0.15
 
 
-## Raises the dagger over its head and drives it down in front, leaving a white streak. Returns
-## the time until it lands.
-func stab(delay: float) -> float:
+## Raises the dagger over its head and drives it down in front, leaving a white streak.
+func stab(delay: float) -> void:
 	if _weapon == null:
-		return delay
-	var rest := Vector3(_art.weapon_at.x, 0, _art.weapon_at.z)
+		return
 	var tween := create_tween()
 	tween.tween_interval(delay)
 	tween.tween_property(_weapon, "position", RAISED, 0.11).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
@@ -279,16 +278,15 @@ func stab(delay: float) -> float:
 	tween.tween_callback(_show_streak)
 	tween.tween_property(_weapon, "position", STRUCK, 0.07).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tween.tween_interval(0.14)
-	tween.tween_property(_weapon, "position", rest, 0.25).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
-	tween.parallel().tween_property(_weapon, "rotation", GRIP, 0.25)
-	return delay + 0.18
+	tween.tween_property(_weapon, "position", _art.weapon_at, 0.25).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+	tween.parallel().tween_property(_weapon, "rotation", _art.weapon_turn, 0.25)
 
 
 ## The streak flashes up along the way down and fades as it thins.
 func _show_streak() -> void:
 	_streak.show()
 	_streak.scale = Vector3.ONE
-	_streak.material_override.albedo_color = Color(1, 1, 1, 0.95)
+	_streak.material_override.albedo_color = STREAK_COLOR
 	var tween := create_tween().set_parallel()
 	tween.tween_property(_streak, "scale", Vector3(0.3, 1.0, 0.3), 0.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tween.tween_property(_streak.material_override, "albedo_color", Color(1, 1, 1, 0), 0.26).set_delay(0.1)
@@ -358,6 +356,7 @@ func _init(art: CharacterArt) -> void:
 	add_child(_idle)
 	_idle.add_child(_body)
 	_add_mesh(_body, art.body)
+	_robe = _meshes.back()
 	for part in art.armour:
 		_add_mesh(_body, part)
 		_armour.append(_meshes.back())
@@ -373,21 +372,19 @@ func _init(art: CharacterArt) -> void:
 			light.position = Vector3(0, -0.1, 0.05)
 			_dangle.add_child(light)
 	if art.weapon != null:
-		_arm.position.y = art.weapon_at.y
-		_body.add_child(_arm)
-		_add_mesh(_arm, art.weapon)
+		_add_mesh(_body, art.weapon)
 		_weapon = _meshes.back()
-		_weapon.position = Vector3(art.weapon_at.x, 0, art.weapon_at.z)
-		_weapon.rotation = GRIP
+		_weapon.position = art.weapon_at
+		_weapon.rotation = art.weapon_turn
 		# A spike of white from where the dagger is raised down to where it lands.
-		var from := RAISED + Vector3(0, art.weapon_at.y - 0.1, 0)
-		var to := STRUCK + Vector3(0, art.weapon_at.y - 0.3, 0)
+		var from := RAISED + Vector3(0, -0.1, 0)
+		var to := STRUCK + Vector3(0, -0.3, 0)
 		var streak := SphereMesh.new()
 		streak.radius = 0.075
 		streak.height = from.distance_to(to)
 		streak.radial_segments = 8
 		streak.rings = 4
-		_streak = _add_flat(_body, streak, Color(1, 1, 1, 0.95), (from + to) / 2)
+		_streak = _add_flat(_body, streak, STREAK_COLOR, (from + to) / 2)
 		_streak.basis = Basis(Quaternion(Vector3.UP, (from - to).normalized()))
 		_streak.material_override.render_priority = MeshKit.DRAWN_LAST
 		_streak.hide()

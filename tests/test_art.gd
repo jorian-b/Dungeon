@@ -140,7 +140,7 @@ func test_a_mark_is_never_hidden_by_a_see_through_hero(t) -> void:
 func test_the_rogue_is_a_ghost_in_stealth(t) -> void:
 	var hero := PieceView.make_hero()
 	t.root.add_child(hero)
-	var body: MeshInstance3D = hero._meshes[0]
+	var body := hero._robe
 	hero.set_faded(true)
 	t.check(body.mesh == CharacterArt.hero().ghost, "another body")
 	var arrays := body.mesh.surface_get_arrays(0)
@@ -178,17 +178,17 @@ func test_the_rogue_stabs_down_with_its_dagger(t) -> void:
 	# The fist is in front of the body, and the blade lies along the arm with its point out to the side.
 	t.check(rest.origin.z > 0.2 and (rest.basis * Vector3.DOWN).x > 0.9, "a reverse grip")
 	t.check(not hero._streak.visible, "no streak at rest")
-	t.check(PieceView.RAISED.y > PieceView.STRUCK.y + 0.6 and PieceView.STRUCK.z > PieceView.RAISED.z + 0.2,
-		"from over its head down to in front of it")
 	# At the speed of the game: the tests run faster, and then a frame can skip the stab.
 	var speed := Engine.time_scale
 	Engine.time_scale = 1.0
-	t.check(hero.stab(0.0) > 0.0, "it takes a moment to land")
+	hero.stab(0.0)
+	var top := 0.0
 	var landed := false
 	var streak := false
 	var until := Time.get_ticks_msec() + 3000
 	while Time.get_ticks_msec() < until:
 		await t.process_frame
+		top = maxf(top, hero._weapon.position.y)
 		# Where it lands, the point is down.
 		if hero._weapon.position.is_equal_approx(PieceView.STRUCK):
 			landed = landed or (hero._weapon.transform.basis * Vector3.DOWN).y < -0.9
@@ -196,11 +196,13 @@ func test_the_rogue_stabs_down_with_its_dagger(t) -> void:
 		if landed and hero._weapon.transform.is_equal_approx(rest) and not hero._streak.visible:
 			break
 	Engine.time_scale = speed
+	t.check(top > rest.origin.y + 0.4, "it goes up over its head")
 	t.check(landed, "the blade comes down in front, point first")
 	t.check(streak and not hero._streak.visible, "with a streak that fades")
 	t.check(hero._weapon.transform.is_equal_approx(rest), "and goes back to rest")
 	var guard := PieceView.new(CharacterArt.enemy(EnemyState.Kind.GUARD))
-	t.check(guard.stab(0.3) == 0.3, "whoever has no dagger does nothing")
+	guard.stab(0.0)
+	t.check(guard._weapon == null and guard._streak == null, "whoever has no dagger does nothing")
 	guard.free()
 	hero.free()
 
@@ -248,3 +250,21 @@ func test_no_icon_is_cut_off(t) -> void:
 			var inside := Rect2i(Vector2i.ZERO, image.get_size()).grow(-2)
 			t.check(inside.encloses(image.get_used_rect()), "%s stays clear of its edges: %s of %s" % [
 				file, image.get_used_rect(), image.get_size()])
+
+
+func test_the_dark_takes_the_eyes_of_the_hero_too(t) -> void:
+	for hidden: bool in [false, true]:
+		var hero := PieceView.make_hero()
+		t.root.add_child(hero)
+		hero.set_faded(hidden)
+		for i in 10:
+			hero.idle(0.1)
+		var tween := hero.create_tween().set_parallel()
+		hero.swallow(tween, 0.0, 1.0)
+		tween.custom_step(2.0)
+		# It keeps breathing and blinking as it goes.
+		for i in 10:
+			hero.idle(0.1)
+		t.check(hero._eye_meshes[0].material_override.albedo_color.is_equal_approx(Color.BLACK),
+			"black eyes, %s" % ("as a ghost" if hidden else "on its feet"))
+		hero.free()
