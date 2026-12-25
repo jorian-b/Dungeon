@@ -33,7 +33,7 @@ Four heroes deal with enemies differently, so the same room reads differently de
 | Floor | Rooms | Brings |
 |---|---|---|
 | 1 | 1 to 6 | The tutorial: moving, backstabs, spikes, luring |
-| 2 | 7 to 15 | Distract and shadow step |
+| 2 | 7 to 15 | Noise and shadow step |
 | 3 | 16 to 21 | The pressure plate and its gate |
 
 The floor stands above the room title. The settings only have a button for each floor; a floor opens its map, a screen of its own where you choose the room. The map is a plan of the floor: a corridor that winds across the screen, differently on every floor, with the rooms along it as numbered chambers in the order you play them, a few dead ends, stairs coming in at the first room and stairs down after a boss. The boss is a skull instead of a number. Arrows turn to the other floors. All rooms of a floor lie next to each other, so only the boss has stairs: down, at its exit. No other room has stairs, in or out (decided). Rooms keep one running number. The list is in `src/game/floors.gd`.
@@ -57,11 +57,11 @@ The floor stands above the room title. The settings only have a button for each 
 - He stands with his back against a wall and looks down the whole line in front of him. He catches you only on the tile right in front of him.
 - Distracted, he sees only that tile. If you step onto it he rings, and he catches you there the turn after. (Decided)
 - If he sees you at the end of a turn, he rings. The bell ends any distraction, so nobody misses it. (Decided) Every enemy that is not chasing you already walks to the tile where you were, by the shortest way, with a "?" over its head. It chases you as soon as it sees you, and otherwise looks around there and goes back to its post.
-- Distract turns him along his wall, so there is room behind him to shadow step to.
+- Noise makes him look at the pebble. It only opens his back if it lands beside him, so where you throw from matters.
 - He takes three hits. A stab sends him forward until something stops him. If he can't go forward, he runs to the side with the most room (his right if both are as long). Then he turns round with his back against what stopped him. Without the run to the side, the easiest way was the same stab three times.
 - After each hit but the last he loses one of the small bells on his shoulders, and you get your abilities back: lights fly from him to the buttons of what you had used, which light up with a flash. (Decided) That happens in no other room. In the turn of the hit he can't catch you yet, but he can ring.
 - The gate opens with the last hit, like the bull's. In a room file, `T` is the Bell Ringer.
-- The room takes 12 moves. It can't be won without distract or without shadow step, and the shortest way hits him in three places from three sides. The last shadow step goes to a guard, to get to the gate.
+- The room takes 27 moves. It can't be won without noise or without shadow step. The shortest way beats both guards and hits him in two places. **Proposed:** a new arena, made for noise, with less waiting.
 
 **Decisions:** wait or go now, short way or safe way, avoid an enemy or get into position to kill it, lure it into a trap.
 
@@ -89,7 +89,7 @@ The reference is **Snakebird**: small hand-made rooms where you plan every move,
 | Move, or attack the next tile | Swipe |
 | Wait a turn | Tap inside the dungeon. A tap next to it does nothing, so missing a button never costs a turn. Undo and settings also answer to a touch just next to them. (Decided) |
 | Shadow step (later) | Press its button, then tap an enemy |
-| Distract (later) | Press its button, then swipe the direction |
+| Noise | Press its button, then swipe the direction |
 | Fireball (later) | Press its button, then tap a tile |
 | Undo, restart | Buttons at the bottom |
 
@@ -103,11 +103,11 @@ Each level gives you one hero. Later levels add shrine tiles where you swap to a
 
 **Fixed kit:** each room decides which hero and abilities you have. Unlocking an ability opens new rooms built around it, and never changes the old ones. So old rooms can be replayed without becoming easier.
 
-**Decided:** each character has its own floors. Everything there is now belongs to the rogue: rooms 1 to 21 and the bosses. Each room decides which of the character's abilities you have there: none in rooms 1 to 6, 16 to 20 and against the bull, distract in 7 to 10, distract and shadow step in 11 to 15, 21 and against the Bell Ringer. In room 11 the path along the bottom and up the right side is a trap: a patrol walks the first part and a hunter looks down the second. If you spend the distraction on beating the patrol, the hunter catches you on the way up. So you distract the hunter and shadow step to it. Without shadow step the rogue can't win it. Room 10 is about luring a hunter away from its post, around a pillar, and running past. Room 13 introduces crossing two spikes in a row: turn the guard next to them and shadow step onto the first one. In room 14 you have to lure the guard there first, and the finale in room 15 brings it all together. You never start a room on a square an enemy is watching.
+**Decided:** each character has its own floors. Everything there is now belongs to the rogue: rooms 1 to 21 and the bosses. Each room decides which of the character's abilities you have there: none in rooms 1 to 6, 16 to 20 and against the bull, noise in 7 to 10, noise and shadow step in 11 to 15, 21 and against the Bell Ringer. In room 11 the path along the bottom and up the right side is a trap: a patrol walks the first part and a hunter looks down the second. So you lure the hunter away from its post with a noise and shadow step to it. Without shadow step the rogue can't win it. Room 10 is about luring a hunter away from its post, around a pillar, and running past. Room 13 introduces crossing two spikes in a row: turn the guard next to them and shadow step onto the first one. In room 14 you have to lure the guard there first, and the finale in room 15 brings it all together. You never start a room on a square an enemy is watching.
 
 | Hero | Basic rule | Abilities |
 |---|---|---|
-| Rogue | Backstab: kills by swiping into an enemy from directly behind. Never from the side or front. | Shadow step, distract |
+| Rogue | Backstab: kills by swiping into an enemy from directly behind. Never from the side or front. | Shadow step, noise |
 | Two-tile character (set aside) | Moves two tiles at once | None |
 | Knight | Blocks attacks from the front, then strikes | None for now |
 | Mage | Fights from a distance, fragile up close | Fireball |
@@ -117,13 +117,13 @@ Each level gives you one hero. Later levels add shrine tiles where you swap to a
 | Ability | What it does | Details (Proposed) |
 |---|---|---|
 | Shadow step | Puts the rogue right behind an enemy | Works on any enemy in the room if the tile behind it is free. Raised spikes there are allowed, but they knock you out. (Decided) Does not use a turn, so the rogue can backstab straight away. |
-| Distract | Makes every enemy look in one direction | You choose the direction. Uses a turn. The rogue throws a pebble that way: it arcs through the room and clatters against the first wall, where two pale rings spread over the floor. That is what everyone turns to. (Decided) **Decided:** enemies stand still and count down: "!!!", "!", "...", one turn each. Then they look back the way they did before, and a hunter has forgotten you. While the mark shows they can't knock you out, and their square is orange. If you stand where one looks back to, it strikes at once, so one turn ahead that square turns dashed orange with a skull. Stepping on the orange square doesn't catch you, but it spots you and starts chasing. It is too slow to follow at first, but it keeps watching which way you go. On the red square of an enemy that isn't distracted, you lose at once. |
-| Noise | Makes every enemy look at one place, and draws those close to it | **Proposed, on trial instead of distract.** You choose the direction. Uses a turn, and only works from stealth. A pebble lands against the first wall that way. Everyone looks straight at that tile, even through a wall, and the rest works like distract: the same countdown, and then they look back. If the pebble lands on an enemy's own tile, it turns to the wall that was hit. But an enemy one or two steps from the pebble gets a "?". It stands still during your next move, then walks there, looks around and goes back to its post. The rooms still say distract: `NOISE_FOR_DISTRACT` in `src/rules/heroes.gd` swaps it. Every room can be won with it. Room 21 no longer needs guards that block each other, and the Bell Ringer takes 27 moves instead of 12. |
+| Distract | Makes every enemy look in one direction | **Set aside: noise took its place (decided).** The code still works, but no room has it. You choose the direction. Uses a turn. The rogue throws a pebble that way: it arcs through the room and clatters against the first wall, where two pale rings spread over the floor. That is what everyone turns to. (Decided) **Decided:** enemies stand still and count down: "!!!", "!", "...", one turn each. Then they look back the way they did before, and a hunter has forgotten you. While the mark shows they can't knock you out, and their square is orange. If you stand where one looks back to, it strikes at once, so one turn ahead that square turns dashed orange with a skull. Stepping on the orange square doesn't catch you, but it spots you and starts chasing. It is too slow to follow at first, but it keeps watching which way you go. On the red square of an enemy that isn't distracted, you lose at once. |
+| Noise | Makes every enemy look at one place, and draws those close to it | **Decided.** You choose the direction. Uses a turn, and only works from stealth. A pebble lands against the first wall that way. Everyone looks straight at that tile, even through a wall, and the rest works like distract: the same countdown, and then they look back. If the pebble lands on an enemy's own tile, it turns to the wall that was hit. But an enemy one or two steps from the pebble gets a "?". It stands still during your next move, then walks there, looks around and goes back to its post. The nearby ones show a "?" at once, so you can tell who will come. |
 | Fireball | Explodes over 3 by 3 tiles | Aimed at a tile in a clear straight line. Uses a turn. Kills everything in the blast, including the mage if too close. |
 
 **Proposed:** each room gives a fixed number of uses per ability. So far that is always one, so nothing counts them. Without a limit, shadow step and fireball would solve every room.
 
-Shadow step and distract also solve a problem with backstabs: a patrol moves away every turn, so a rogue walking behind it never catches up. Until abilities are added, guards are for backstabbing and patrols are for avoiding.
+Shadow step and noise also solve a problem with backstabs: a patrol moves away every turn, so a rogue walking behind it never catches up. Until abilities are added, guards are for backstabbing and patrols are for avoiding.
 
 Ideas for later movement abilities: a **blink** for the mage and a **dash** for the knight.
 
@@ -133,7 +133,7 @@ Ideas for later movement abilities: a **blink** for the mage and a **dash** for 
 
 **Decided:** the characters, in this order:
 
-1. The rogue, who moves one tile, with distract and shadow step.
+1. The rogue, who moves one tile, with noise and shadow step.
 2. To be decided. Moving two tiles at once may become a quirk; how is still open. That character is set aside for now: the code and its three rooms are kept, but it cannot be chosen. (Decided)
 3. The knight.
 4. The mage.
@@ -258,7 +258,7 @@ Checked on 2026-12-22, all rooms ("moves" is the shortest solution):
 | 10 | 20 | Hunter (1, 1) | Watches the whole left corridor | 12 moves |
 | 10 | 20 | Guard (4, 1) | Watches the corridor to the exit | 14 moves |
 | 11 | 9 | Hunter (5, 1) | Stands in the corner and watches the whole path up the right side | The path is free once you are past the patrol |
-| 11 | 9 | Patrol (4, 7) | Walks the bottom row, so you can't follow the path | Can also be won with distract alone, in 24 moves |
+| 11 | 9 | Patrol (4, 7) | Walks the bottom row, so you can't follow the path |  |
 | 12 | 7 | Guard (3, 4) | The only way across: shadow step behind it | Can't be solved |
 | 12 | 7 | Guard (1, 6) | Watches the way right. You never need that square, but the guard stays on purpose: it teaches you something | 6 moves |
 | 12 | 7 | Guard (3, 7) | Watches the way right from the start | Six shortest solutions instead of three |
@@ -301,18 +301,18 @@ A room needs a principle if you can't win without it. New principles so far:
 | Cross spikes | Room 4 |
 | Lure an enemy away | Room 5 |
 | Let an enemy walk into spikes | Room 6 shows it, room 9 needs it |
-| Distract | Room 7 |
+| Noise | Room 7 |
 | Shadow step | Room 11 |
 | Shadow step while they are distracted | Room 12 |
 | Shadow step onto spikes | Room 13 |
 | Shadow step to an enemy you lured | Room 14 |
 | Let an enemy hold the gate open | Room 16 |
 | Beat an enemy with the gate | Room 17 shows it |
-| Make two enemies block each other's way back | Room 19, and room 21 with abilities |
+| Make two enemies block each other's way back | Room 19 |
 
 Room 1 teaches moving and staying off the red squares. Rooms 6, 8, 10, 15, 18 and 20 combine earlier principles. In room 20 the obvious way is exactly one turn too slow.
 
-Rooms with both abilities also need their own trick: what you do with the abilities, in order. "Distract, then shadow step onto the spikes" is the trick of rooms 13 and 14, so a third room with it feels like the same room, whatever it looks like.
+Rooms with both abilities also need their own trick: what you do with the abilities, in order. "Noise, then shadow step onto the spikes" is the trick of rooms 13 and 14, so a third room with it feels like the same room, whatever it looks like.
 
 Rooms 1 to 6 are the tutorial and may be easier than the generator allows. Harder rooms without abilities are planned between rooms 6 and 7.
 
@@ -429,7 +429,7 @@ Proposed:
 - Room 3: the hand taps, and nothing but waiting a turn is accepted until the player has waited once. This is the only place where a move is refused.
 - Every button stands on a darker base. Under a mouse pointer it gets a little lighter, and while it is pressed its face sinks onto the base, with what is on it. Whatever is chosen stays down and turns golden: an ability while you aim it, the room you are in on the map, a floor, a hero. (Decided)
 - The button of an ability is only its icon, bigger than undo and settings. It is dim when the ability is used up, and half lit when you can't use it right now. (Decided)
-- An ability is explained on a "New ability" screen in the first room that has it: distract in room 7, shadow step in room 11. The ability's button is only lit at a moment when the shortest way out starts with it: used earlier it is wasted and the room can no longer be won.
+- An ability is explained on a "New ability" screen in the first room that has it: noise in room 7, shadow step in room 11. The ability's button is only lit at a moment when the shortest way out starts with it: used earlier it is wasted and the room can no longer be won.
 - The tutorial plays every time one of these rooms is loaded. Undo and reset do not bring a finished step back.
 - Wall bricks have square corners: at game size the rounding did not show, and it was a quarter of a room's triangles.
 - All three enemies are plainly skeletons, and all are hopping bags like the rogue: no arms, ribs or feet. The guard's bag is worn leather, not bone-coloured, under a small cap pushed back so the skull shows from above. Standing still, a skeleton tips its skull to one side now and then with a short rattle; it never turns it, so where it looks stays plain. The guard weighs its spear.
