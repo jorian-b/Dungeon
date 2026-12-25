@@ -59,7 +59,7 @@ The floor stands above the room title. The settings only have a button for each 
 - If he sees you at the end of a turn, he rings. The bell ends any distraction, so nobody misses it. (Decided) Every enemy that is not chasing you already walks to the tile where you were, by the shortest way, with a "?" over its head. It chases you as soon as it sees you, and otherwise looks around there and goes back to its post.
 - Distract turns him along his wall, so there is room behind him to shadow step to.
 - He takes three hits. A stab sends him forward until something stops him. If he can't go forward, he runs to the side with the most room (his right if both are as long). Then he turns round with his back against what stopped him. Without the run to the side, the easiest way was the same stab three times.
-- After each hit but the last he loses one of the small bells on his shoulders, and you get your abilities back. That happens in no other room. In the turn of the hit he can't catch you yet, but he can ring.
+- After each hit but the last he loses one of the small bells on his shoulders, and you get your abilities back: lights fly from him to the buttons of what you had used, which light up with a flash. (Decided) That happens in no other room. In the turn of the hit he can't catch you yet, but he can ring.
 - The gate opens with the last hit, like the bull's. In a room file, `T` is the Bell Ringer.
 - The room takes 12 moves. It can't be won without distract or without shadow step, and the shortest way hits him in three places from three sides. The last shadow step goes to a guard, to get to the gate.
 
@@ -120,7 +120,7 @@ Each level gives you one hero. Later levels add shrine tiles where you swap to a
 | Distract | Makes every enemy look in one direction | You choose the direction. Uses a turn. **Decided:** enemies stand still and count down: "!!!", "!", "...", one turn each. Then they look back the way they did before, and a hunter has forgotten you. While the mark shows they can't knock you out, and their square is orange. If you stand where one looks back to, it strikes at once, so one turn ahead that square turns dashed orange with a skull. Stepping on the orange square doesn't catch you, but it spots you and starts chasing. It is too slow to follow at first, but it keeps watching which way you go. On the red square of an enemy that isn't distracted, you lose at once. |
 | Fireball | Explodes over 3 by 3 tiles | Aimed at a tile in a clear straight line. Uses a turn. Kills everything in the blast, including the mage if too close. |
 
-**Proposed:** each room gives a fixed number of uses per ability, shown on its button. Without a limit, shadow step and fireball would solve every room.
+**Proposed:** each room gives a fixed number of uses per ability. So far that is always one, so nothing counts them. Without a limit, shadow step and fireball would solve every room.
 
 Shadow step and distract also solve a problem with backstabs: a patrol moves away every turn, so a rogue walking behind it never catches up. Until abilities are added, guards are for backstabbing and patrols are for avoiding.
 
@@ -426,6 +426,7 @@ Proposed:
 - Room 1: a hand swipes up from the hero until the player moves. Then the guard and its red square are lit with the stealth rule at the bottom, and after a tap the exit. Each of these two waits for a tap, and that tap is no move.
 - Room 2: the tile behind the guard is lit until the first move, and keeps an arrow after that. Standing there, the hand swipes into the guard's back.
 - Room 3: the hand taps, and nothing but waiting a turn is accepted until the player has waited once. This is the only place where a move is refused.
+- The button of an ability is only its icon, bigger than undo and settings. It is dim when the ability is used up, and half lit when you can't use it right now. (Decided)
 - An ability is explained on a "New ability" screen in the first room that has it: distract in room 7, shadow step in room 11. The ability's button is only lit at a moment when the shortest way out starts with it: used earlier it is wasted and the room can no longer be won.
 - The tutorial plays every time one of these rooms is loaded. Undo and reset do not bring a finished step back.
 - Wall bricks have square corners: at game size the rounding did not show, and it was a quarter of a room's triangles.
