@@ -150,14 +150,14 @@ func test_the_rogue_is_a_ghost_in_stealth(t) -> void:
 	var solid := true
 	for i in points.size():
 		thin = thin and (points[i].y > 0.05 or colors[i].a < 0.4)
-		solid = solid and (points[i].y < 0.32 or colors[i].a > 0.95)
+		solid = solid and (points[i].y < 0.36 or colors[i].a > 0.95)
 	t.check(thin and solid, "that thins out towards the floor")
 	var tint := hero._skin.albedo_color
 	t.check(tint.g > 0.9 and tint.r > 0.8 and tint.b > 0.8 and tint.a > 0.7, "in its own green, hardly see-through")
 	t.check(hero._wisps.emitting, "with wisps under it")
 	for i in 30:
 		hero.idle(0.1)
-	t.check(hero._idle.position.y > 0.05, "and it floats")
+	t.check(hero._idle.position.y > 0.1, "and it floats")
 	hero.set_faded(false)
 	for i in 30:
 		hero.idle(0.1)
@@ -166,33 +166,36 @@ func test_the_rogue_is_a_ghost_in_stealth(t) -> void:
 	hero.free()
 
 
-func test_the_rogue_slashes_with_its_dagger(t) -> void:
+func test_the_rogue_stabs_down_with_its_dagger(t) -> void:
 	var hero := PieceView.make_hero()
 	t.root.add_child(hero)
+	var rest := hero._weapon.transform
 	# The fist is in front of the body, and the blade lies along the arm with its point out to the side.
-	var blade := hero._weapon.transform.basis * Vector3.DOWN
-	t.check(hero._weapon.position.z > 0.2 and blade.x > 0.9, "a reverse grip")
+	t.check(rest.origin.z > 0.2 and (rest.basis * Vector3.DOWN).x > 0.9, "a reverse grip")
 	t.check(not hero._streak.visible, "no streak at rest")
-	# At the speed of the game: the tests run faster, and then a frame can skip the cut.
+	t.check(PieceView.RAISED.y > PieceView.STRUCK.y + 0.6 and PieceView.STRUCK.z > PieceView.RAISED.z + 0.2,
+		"from over its head down to in front of it")
+	# At the speed of the game: the tests run faster, and then a frame can skip the stab.
 	var speed := Engine.time_scale
 	Engine.time_scale = 1.0
-	t.check(hero.slash(0.0) > 0.0, "it takes a moment to land")
-	var across := 0.0
+	t.check(hero.stab(0.0) > 0.0, "it takes a moment to land")
+	var landed := false
 	var streak := false
 	var until := Time.get_ticks_msec() + 3000
 	while Time.get_ticks_msec() < until:
 		await t.process_frame
-		across = minf(across, hero._arm.rotation.y)
+		# Where it lands, the point is down.
+		if hero._weapon.position.is_equal_approx(PieceView.STRUCK):
+			landed = landed or (hero._weapon.transform.basis * Vector3.DOWN).y < -0.9
 		streak = streak or hero._streak.visible
-		if across < -1.0 and is_zero_approx(hero._arm.rotation.y) and not hero._streak.visible:
+		if landed and hero._weapon.transform.is_equal_approx(rest) and not hero._streak.visible:
 			break
 	Engine.time_scale = speed
-	# The swing back is too short to be sure of catching it in a frame here.
-	t.check(PieceView.SLASH_FROM > 0.5 and across < -2.0, "the arm swings back and cuts across the front")
+	t.check(landed, "the blade comes down in front, point first")
 	t.check(streak and not hero._streak.visible, "with a streak that fades")
-	t.check(is_zero_approx(hero._arm.rotation.y), "and goes back to rest")
+	t.check(hero._weapon.transform.is_equal_approx(rest), "and goes back to rest")
 	var guard := PieceView.new(CharacterArt.enemy(EnemyState.Kind.GUARD))
-	t.check(guard.slash(0.3) == 0.3, "whoever has no dagger does nothing")
+	t.check(guard.stab(0.3) == 0.3, "whoever has no dagger does nothing")
 	guard.free()
 	hero.free()
 

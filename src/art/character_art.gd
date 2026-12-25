@@ -81,12 +81,13 @@ func _make_rogue() -> void:
 
 	# In stealth it is a ghost: no feet, a tattered hem, and thinning out towards the floor.
 	kit = MeshKit.new()
-	kit.cone(0.3, 0.14, 0.44, GREEN, Vector3(0, 0.31, 0), Vector3.ZERO, 0.4)
+	# The robe stops well above the floor, and long uneven tatters hang from it.
+	kit.cone(0.29, 0.14, 0.34, GREEN, Vector3(0, 0.36, 0), Vector3.ZERO, 0.4)
 	for i in GHOST_TATTERS:
-		var around := Vector3(0.24, 0, 0).rotated(Vector3.UP, TAU * i / GHOST_TATTERS)
-		kit.cone(0.0, 0.085, 0.2 + 0.07 * (i % 2), GREEN.darkened(0.15), around + Vector3(0, 0.03 - 0.035 * (i % 2), 0),
-			Vector3.ZERO, 0.0)
-	kit.fade_out(-0.05, 0.3)
+		var around := Vector3(0.21, 0, 0).rotated(Vector3.UP, TAU * i / GHOST_TATTERS)
+		var long: float = [0.34, 0.2, 0.42, 0.26][i % 4]
+		kit.cone(0.0, 0.1, long, GREEN.darkened(0.1), around + Vector3(0, 0.2 - long / 2, 0), Vector3.ZERO, 0.0)
+	kit.fade_out(-0.12, 0.34)
 	kit.ball(Vector3(0.2, 0.075, 0.19), GOLD, Vector3(0, 0.52, 0))
 	ghost = kit.build()
 
