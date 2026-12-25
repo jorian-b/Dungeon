@@ -390,7 +390,6 @@ func _tell_critters(state: RoomState) -> void:
 func _touch_down(piece: PieceView, _to: Vector3, delay: float) -> void:
 	var from := piece.position
 	piece.land(_tween, delay + LAND_DELAY)
-	# A ghost floats, so it raises no dust.
 	if piece.faded:
 		return
 	_tween.tween_callback(func() -> void:
