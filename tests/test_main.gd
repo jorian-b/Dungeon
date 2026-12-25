@@ -325,6 +325,28 @@ func test_the_start_menu(t) -> void:
 	game.free()
 
 
+func test_the_rogue_shows_off_in_the_start_menu(t) -> void:
+	var game := await start(t)
+	var model: PieceView = game.heroes._model
+	Engine.time_scale = 10.0
+	var seen := {"stealth": false, "stab": false, "back": false}
+	for i in 600:
+		await t.process_frame
+		seen.stealth = seen.stealth or model.faded
+		seen.stab = seen.stab or model._streak.visible
+		seen.back = seen.back or (seen.stealth and not model.faded)
+		if not false in seen.values():
+			break
+	game.heroes.pick()
+	var before := model.faded
+	for i in 100:
+		await t.process_frame
+	Engine.time_scale = 1.0
+	t.check(not false in seen.values(), "into stealth, a stab, and out again: %s" % seen)
+	t.check(model.faded == before, "but not while the menu is hidden")
+	game.free()
+
+
 func test_you_go_on_where_you_were(t) -> void:
 	Progress.set_room("rogue", 9)
 	var game := await start(t)

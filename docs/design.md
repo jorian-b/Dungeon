@@ -139,7 +139,7 @@ Ideas for later movement abilities: a **blink** for the mage and a **dash** for 
 
 Variations on these may follow later.
 
-**The start menu (decided):** the game opens with its name, a column of squares with the rogue chosen and question marks for the characters to come, and next to it what the rogue can do, with what stealth is. All its abilities are listed there, also those you do not have yet; tapping one opens a pop-up with what it does. Play goes on in the room you were in last, which the game remembers for each character. A new player starts in room 1. The settings lead back to this menu, and Play then returns to your room as you left it.
+**The start menu (decided):** the game opens with its name, a column of squares with the rogue chosen and question marks for the characters to come, and next to it what the rogue can do, with what stealth is. Every few seconds the rogue in the picture slips into stealth and comes out of it with a stab. All its abilities are listed there, also those you do not have yet; tapping one opens a pop-up with what it does. Play goes on in the room you were in last, which the game remembers for each character. A new player starts in room 1. The settings lead back to this menu, and Play then returns to your room as you left it.
 
 **How the two-tile character moves** (built as a test, set aside for now):
 
