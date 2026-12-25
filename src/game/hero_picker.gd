@@ -10,9 +10,11 @@ signal asked(ability: String)
 const CHOSEN := preload("res://scenes/chosen_button.tres")
 const SQUARES := 6
 const GOLD := Color("ffc63d")
-## How far the rogue in the picture is turned, at rest and for a stab.
+## How far the rogue in the picture is turned, at rest and for a stab: straight at you.
 const REST_TURN := 0.35
-const STAB_TURN := 0.95
+const STAB_TURN := 0.0
+## It steps back first, or the lunge would leave the picture.
+const RUN_UP := -0.4
 
 ## Only the characters that can be played. The question marks are not in here.
 var squares: Array[Button] = []
@@ -125,16 +127,18 @@ func _make_portrait() -> void:
 ## the model, so it stands still while the screen is hidden.
 func _show_off() -> void:
 	var show := _model.create_tween()
-	show.tween_interval(randf_range(2.0, 4.0))
+	show.tween_interval(randf_range(5.0, 8.0))
 	show.tween_callback(_fade_model.bind(true))
 	show.tween_interval(randf_range(2.0, 3.0))
-	show.tween_property(_model, "rotation:y", STAB_TURN, 0.2).set_trans(Tween.TRANS_SINE)
-	# No lunge as in the dungeon: that leaves the picture.
+	show.tween_property(_model, "rotation:y", STAB_TURN, 0.25).set_trans(Tween.TRANS_SINE)
+	show.parallel().tween_property(_model, "position:z", RUN_UP, 0.25).set_trans(Tween.TRANS_SINE)
 	show.tween_callback(func() -> void:
 		_fade_model(false)
+		_model.strike(0.0)
 		_model.stab(0.0))
 	show.tween_interval(0.9)
 	show.tween_property(_model, "rotation:y", REST_TURN, 0.35).set_trans(Tween.TRANS_SINE)
+	show.parallel().tween_property(_model, "position:z", 0.0, 0.35).set_trans(Tween.TRANS_SINE)
 	show.tween_callback(_show_off)
 
 
