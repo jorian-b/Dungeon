@@ -786,9 +786,13 @@ func test_a_ghost_raises_no_dust(t) -> void:
 		view.show_room(room)
 		t.check(view._hero.faded != seen, "a ghost unless it is seen")
 		view.animate_to(Rules.perform(room, HeroAction.move(Vector2i.DOWN if seen else Vector2i.RIGHT)))
-		var dust := false
+		# Counted as it is added: a puff can come and go between two frames here.
+		var dust: Array[Node] = []
+		var count := func(node: Node) -> void:
+			if String(node.name).contains("Puff"):
+				dust.append(node)
+		view._pieces.child_entered_tree.connect(count)
 		while view.busy:
 			await t.process_frame
-			for node in view._pieces.get_children():
-				dust = dust or String(node.name).contains("Puff")
-		t.check(dust == seen, "dust under its feet" if seen else "no dust under a ghost")
+		view._pieces.child_entered_tree.disconnect(count)
+		t.check(dust.is_empty() != seen, "dust under its feet" if seen else "no dust under a ghost")
