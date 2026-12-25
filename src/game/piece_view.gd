@@ -267,6 +267,13 @@ func strike(delay: float) -> float:
 	return delay + 0.15
 
 
+## Throws something: a quick lean that way and back.
+func toss(way: Vector3) -> void:
+	var tween := create_tween()
+	tween.tween_property(_body, "position", basis.inverse() * way * 0.14 + Vector3(0, 0.05, 0), 0.07).set_ease(Tween.EASE_OUT)
+	tween.tween_property(_body, "position", Vector3.ZERO, 0.16).set_ease(Tween.EASE_IN_OUT)
+
+
 ## Raises the dagger over its head and drives it down in front, leaving a white streak.
 func stab(delay: float) -> void:
 	if _weapon == null:

@@ -107,8 +107,19 @@ static func wisps() -> CPUParticles3D:
 	return cloud
 
 
-## A thin golden ring on the floor, for the sound of the bell.
-static func sound_wave() -> MeshInstance3D:
+## A pebble to throw.
+static func pebble() -> MeshInstance3D:
+	var kit := MeshKit.new()
+	kit.ball(Vector3(0.09, 0.07, 0.085), DungeonArt.STONE.darkened(0.1))
+	var stone := MeshInstance3D.new()
+	stone.name = "Pebble"
+	stone.mesh = kit.build()
+	stone.material_override = MeshKit.solid_material()
+	return stone
+
+
+## A thin ring on the floor, for a sound: golden for the bell.
+static func sound_wave(color := CharacterArt.GLOW) -> MeshInstance3D:
 	var ring := TorusMesh.new()
 	ring.inner_radius = 0.46
 	ring.outer_radius = 0.5
@@ -118,7 +129,7 @@ static func sound_wave() -> MeshInstance3D:
 	wave.mesh = ring
 	wave.position.y = 0.08
 	wave.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	wave.material_override = MeshKit.flat_material(Color(CharacterArt.GLOW, 0.8))
+	wave.material_override = MeshKit.flat_material(Color(color, 0.8))
 	return wave
 
 

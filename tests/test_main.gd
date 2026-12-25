@@ -862,3 +862,31 @@ func test_a_ghost_raises_no_dust(t) -> void:
 			await t.process_frame
 		view._pieces.child_entered_tree.disconnect(count)
 		t.check(dust.is_empty() != seen, "dust under its feet" if seen else "no dust under a ghost")
+
+
+func test_a_distraction_is_a_thrown_pebble(t) -> void:
+	var room := RoomParser.parse("S..#.\n..D.E\n.....\n\ndistract 1")
+	t.check(RoomView.pebble_lands(room, Vector2i.RIGHT) == Vector2i(2, 0), "it flies to the first wall")
+	t.check(RoomView.pebble_lands(room, Vector2i.DOWN) == Vector2i(0, 2), "or to the edge of the room")
+	t.check(RoomView.pebble_lands(room, Vector2i.LEFT) == Vector2i(0, 0), "even if that is right here")
+	var game := await open(t, "S..#.\n..D.E\n.....\n\ndistract 1")
+	var view: RoomView = game.view
+	# Counted as they are added: they can come and go between two frames here.
+	var seen := {}
+	var count := func(node: Node) -> void:
+		# A second ring gets a name of its own from the engine, so they are told by their shape.
+		var name := "Wave" if node is MeshInstance3D and node.mesh is TorusMesh else String(node.name)
+		seen[name] = seen.get(name, 0) + 1
+	view._pieces.child_entered_tree.connect(count)
+	await game.perform(HeroAction.distract(Vector2i.RIGHT))
+	await settle(t, game)
+	t.check(seen.get("Pebble") == 1, "one pebble")
+	t.check(seen.get("Wave") == 2, "and the sound of it in two rings")
+	await game.act(Vector2i.DOWN)
+	await settle(t, game)
+	t.check(seen.get("Pebble") == 1, "none for a step")
+	view._pieces.child_entered_tree.disconnect(count)
+	var left := view._pieces.get_children().filter(func(node: Node) -> bool:
+		return node.name == "Pebble" or (node is MeshInstance3D and node.mesh is TorusMesh))
+	t.check(left.is_empty(), "nothing is left lying around")
+	game.free()

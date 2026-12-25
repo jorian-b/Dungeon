@@ -245,7 +245,7 @@ func perform(action: HeroAction) -> void:
 	_shown += 1
 	var showing := _shown
 	_give_back(before, session.state)
-	view.animate_to(session.state)
+	view.animate_to(session.state, action.direction if action.kind == HeroAction.Kind.DISTRACT else Vector2i.ZERO)
 	if session.state.status == RoomState.Status.PLAYING:
 		_update_abilities()
 	while view.busy:
