@@ -90,7 +90,7 @@ static func smoke() -> CPUParticles3D:
 
 ## Wisps that keep drifting from the hem of the rogue in stealth, where it thins out like a ghost.
 static func wisps() -> CPUParticles3D:
-	var cloud := _make("Wisps", 9, 1.1, 0.06, Color(CharacterArt.GREEN.lightened(0.25), 0.55))
+	var cloud := _make("Wisps", 14, 1.2, 0.075, Color(CharacterArt.GREEN.lightened(0.25), 0.6))
 	cloud.emitting = false
 	cloud.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
 	cloud.emission_ring_axis = Vector3.UP
