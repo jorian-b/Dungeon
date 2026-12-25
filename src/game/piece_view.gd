@@ -12,8 +12,12 @@ const HEAD_TILT := -0.35
 const COCK_TIME := 1.3
 const RATTLE_TIME := 0.3
 
-## How the hero looks in stealth: a bit see-through and bluish.
-const STEALTH_TINT := Color(0.75, 0.9, 1.0, 0.7)
+## How the hero looks in stealth: a dark shadow, a little see-through, with pale eyes.
+const STEALTH_TINT := Color(0.5, 0.3, 0.72, 0.9)
+const STEALTH_EYES := Color("a8ecff")
+## How the fist holds the dagger at rest: the blade down, its point a little forward and out to
+## the side, so it shows from every side.
+const GRIP := Vector3(-0.45, 0, 0.4)
 
 var faded := false
 
@@ -25,6 +29,9 @@ var _idle := Node3D.new()
 var _body := Node3D.new()
 var _head := Node3D.new()
 var _dangle: MeshInstance3D
+var _weapon: MeshInstance3D
+## Wisps of shadow that rise from the hero in stealth. Made the first time they are needed.
+var _wisps: CPUParticles3D
 var _mode := EnemyState.Mode.CALM
 var _armour: Array[MeshInstance3D] = []
 ## The bull lowers its head before it charges, and hangs it while it is stuck.
@@ -88,6 +95,12 @@ func set_faded(value: bool, tween: Tween = null) -> void:
 		return
 	faded = value
 	_tint(STEALTH_TINT if value else Color.WHITE, 0.15, tween)
+	for eye in _eye_meshes:
+		eye.material_override.albedo_color = STEALTH_EYES if value else _art.eye_color
+	if _wisps == null:
+		_wisps = AirArt.wisps()
+		add_child(_wisps)
+	_wisps.emitting = value
 
 
 ## The dark takes the hero in, from the outline to the eyes.
@@ -222,6 +235,24 @@ func strike(delay: float) -> float:
 	return delay + 0.15
 
 
+## Raises the dagger and brings it down in front. Returns the time until it lands.
+func stab(delay: float) -> float:
+	if _weapon == null:
+		return delay
+	var tween := create_tween().set_parallel()
+	var rest := _art.weapon_at
+	# Where the fist is, how far the blade tips forward, and how long it takes to get there.
+	var steps := [[Vector3(0.24, 0.72, -0.04), -0.5, 0.09], [Vector3(0.14, 0.44, 0.34), -1.25, 0.06],
+		[Vector3(0.14, 0.44, 0.34), -1.25, 0.1], [rest, GRIP.x, 0.2]]
+	var at := delay
+	for step: Array in steps:
+		tween.tween_property(_weapon, "position", step[0], step[2]).set_delay(at)
+		tween.tween_property(_weapon, "rotation:x", step[1], step[2]).set_delay(at)
+		tween.tween_property(_weapon, "rotation:z", GRIP.z if step[0] == rest else 0.0, step[2]).set_delay(at)
+		at += step[2]
+	return delay + 0.15
+
+
 ## Struck: thrown back while spinning, and lands facing the camera.
 func fly_back(away: Vector3, delay: float) -> void:
 	var tween := create_tween().set_parallel()
@@ -299,6 +330,11 @@ func _init(art: CharacterArt) -> void:
 			light.omni_range = 1.6
 			light.position = Vector3(0, -0.1, 0.05)
 			_dangle.add_child(light)
+	if art.weapon != null:
+		_add_mesh(_body, art.weapon)
+		_weapon = _meshes.back()
+		_weapon.position = art.weapon_at
+		_weapon.rotation = GRIP
 	var head := _head
 	head.position.y = art.neck
 	head.rotation.x = HEAD_TILT

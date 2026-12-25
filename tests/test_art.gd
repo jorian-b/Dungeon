@@ -137,6 +137,49 @@ func test_a_mark_is_never_hidden_by_a_see_through_hero(t) -> void:
 	piece.free()
 
 
+func test_the_rogue_is_a_shadow_in_stealth(t) -> void:
+	var hero := PieceView.make_hero()
+	t.root.add_child(hero)
+	var eyes: Color = hero._eye_meshes[0].material_override.albedo_color
+	hero.set_faded(true)
+	t.check(hero._skin.albedo_color.get_luminance() < 0.5 and hero._skin.albedo_color.a > 0.8, "dark, and hardly see-through")
+	t.check(hero._eye_meshes[0].material_override.albedo_color == PieceView.STEALTH_EYES, "with pale eyes")
+	t.check(hero._wisps.emitting, "and wisps of shadow")
+	hero.set_faded(false)
+	t.check(hero._skin.albedo_color == Color.WHITE and hero._eye_meshes[0].material_override.albedo_color == eyes
+		and not hero._wisps.emitting, "its own colours again out of stealth")
+	hero.free()
+
+
+func test_the_rogue_stabs_with_its_dagger(t) -> void:
+	var hero := PieceView.make_hero()
+	t.root.add_child(hero)
+	var rest := hero._weapon.transform
+	# The blade points down from the fist, and its point shows next to the body.
+	var tip := rest * Vector3(0, -0.4, 0)
+	t.check(tip.y < rest.origin.y - 0.25 and tip.x > rest.origin.x + 0.05, "a reverse grip, with the point out to the side")
+	# At the speed of the game: the tests run faster, and then a frame can skip the stab.
+	var speed := Engine.time_scale
+	Engine.time_scale = 1.0
+	t.check(hero.stab(0.0) > 0.0, "it takes a moment to land")
+	var forward := 0.0
+	var reach := 0.0
+	var until := Time.get_ticks_msec() + 3000
+	while Time.get_ticks_msec() < until:
+		await t.process_frame
+		forward = maxf(forward, (hero._weapon.transform.basis * Vector3.DOWN).z)
+		reach = maxf(reach, hero._weapon.position.z)
+		if reach > rest.origin.z + 0.15 and hero._weapon.transform.is_equal_approx(rest):
+			break
+	Engine.time_scale = speed
+	t.check(forward > 0.8 and reach > rest.origin.z + 0.15, "the blade comes down in front")
+	t.check(hero._weapon.transform.is_equal_approx(rest), "and goes back to rest")
+	var guard := PieceView.new(CharacterArt.enemy(EnemyState.Kind.GUARD))
+	t.check(guard.stab(0.3) == 0.3, "whoever has no dagger does nothing")
+	guard.free()
+	hero.free()
+
+
 func test_a_horn_is_one_smooth_shape(t) -> void:
 	var kit := MeshKit.new()
 	kit.tube(PackedVector3Array([Vector3.ZERO, Vector3(0, 0.2, 0), Vector3(0, 0.4, 0)]),

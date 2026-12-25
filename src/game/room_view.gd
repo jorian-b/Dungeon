@@ -472,6 +472,8 @@ func _shake(delay: float, strength := 1.0) -> void:
 ## it is doing for `extra` seconds before it falls.
 func _beat_enemy(piece: PieceView, tile: Vector2i, stabbed: bool, extra := 0.0) -> void:
 	if stabbed:
+		# The dagger comes down as the hero gets there.
+		_hero.stab(maxf(0.0, STEP_TIME / 2 - 0.15))
 		piece.fly_back(piece.basis.z * 0.45, STEP_TIME / 2)
 		_burst(_to_world(tile), STEP_TIME / 2)
 		_vanish(piece, STEP_TIME / 2 + 0.5)
@@ -494,6 +496,7 @@ func _hurt(state: RoomState, enemy: EnemyState, piece: PieceView) -> void:
 		_hero.turn(hero_facing, _tween)
 		var run_up := STEP_TIME if not _hero.position.is_equal_approx(_to_world(state.hero)) else 0.0
 		impact = _hero.strike(run_up)
+		_hero.stab(run_up)
 	_tween.tween_property(piece, "position", _to_world(enemy.pos), STEP_TIME).set_delay(STEP_TIME)
 	_burst(_to_world(state.hurt[enemy.id]), impact)
 	_shake(impact)
