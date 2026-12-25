@@ -3,6 +3,10 @@ extends Node3D
 ## Shows a RoomState and animates the change to the next one. Knows no rules.
 
 const STEP_TIME := 0.12
+## A thrown pebble: how long it flies, how high, and the colour of its clatter.
+const PEBBLE_TIME := 0.22
+const PEBBLE_ARC := 0.7
+const PEBBLE_SOUND := Color("fff5de")
 const LEAVE_TIME := 0.55
 ## How long an enemy takes to strike and stand up straight again.
 const STRIKE_TIME := 0.42
@@ -116,7 +120,8 @@ func show_room(state: RoomState, facing := Vector2i.DOWN) -> void:
 
 
 ## The hero moves first, then the enemies and spikes, the same order as the rules.
-func animate_to(state: RoomState) -> void:
+## `thrown` is the way a distraction was thrown this turn, if one was.
+func animate_to(state: RoomState, thrown := Vector2i.ZERO) -> void:
 	_finish_rewind()
 	busy = true
 	_stop_entering()
@@ -128,8 +133,8 @@ func animate_to(state: RoomState) -> void:
 		# The first step down is already a little lower than the floor. Where the stairs turn,
 		# the hero comes in from the side and is on the middle one of the turning steps.
 		target += Vector3(0, -0.05, 0.12) if DungeonArt.exit_turn(state) == 0 else Vector3(0, -0.22, 0.05)
-	if state.distracted == Rules.DISTRACTION - 1:
-		_shake(0.0, 0.4)
+	if thrown != Vector2i.ZERO:
+		_throw(state, thrown)
 	if state.shadow_steps < _shadow_steps:
 		_vanish_and_appear(target)
 		for enemy in state.enemies:
@@ -499,18 +504,58 @@ func _beat_enemy(piece: PieceView, tile: Vector2i, stabbed: bool, extra := 0.0) 
 	_vanish(piece, impact + 0.6)
 
 
-## The bell swings and its sound spreads over the floor in two rings.
+## The bell swings and its sound spreads over the floor.
 func _ring(piece: PieceView, delay: float) -> void:
 	_tween.tween_callback(piece.ring).set_delay(delay)
+	_sound(piece, Vector3.ZERO, delay, CharacterArt.GLOW, 4.5)
+
+
+## A sound spreads over the floor in two rings, `size` tiles wide.
+func _sound(on: Node3D, at: Vector3, delay: float, color: Color, size: float) -> void:
 	for i in 2:
-		var wave := AirArt.sound_wave()
+		var wave := AirArt.sound_wave(color)
+		wave.position += at
 		wave.scale = Vector3.ONE * 0.01
-		piece.add_child(wave)
+		on.add_child(wave)
 		var start := delay + 0.16 * i
-		_tween.tween_property(wave, "scale", Vector3(4.5, 1, 4.5), 0.6).set_delay(start) \
+		_tween.tween_property(wave, "scale", Vector3(size, 1, size), 0.6).set_delay(start) \
 			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		_tween.tween_property(wave, "material_override:albedo_color:a", 0.0, 0.6).set_delay(start)
 		_tween.tween_callback(wave.queue_free).set_delay(start + 0.6)
+
+
+## Where a pebble thrown from the hero comes down: against the first wall that way.
+static func pebble_lands(state: RoomState, thrown: Vector2i) -> Vector2i:
+	var tile := state.hero
+	while Rect2i(Vector2i.ZERO, state.size).has_point(tile + thrown) and not state.walls.has(tile + thrown):
+		tile += thrown
+	return tile
+
+
+## A distraction: the hero throws a pebble, which clatters against the wall that way. That is the
+## sound everyone turns to.
+func _throw(state: RoomState, thrown: Vector2i) -> void:
+	var from := _hero.position + Vector3(0, 0.5, 0)
+	var way := Vector3(thrown.x, 0, thrown.y)
+	var to := _to_world(pebble_lands(state, thrown)) + way * 0.42 + Vector3(0, 0.07, 0)
+	var pebble := AirArt.pebble()
+	pebble.position = from
+	_pieces.add_child(pebble)
+	_hero.toss(way)
+	_tween.tween_method(func(along: float) -> void:
+		pebble.position = from.lerp(to, along) + Vector3(0, PEBBLE_ARC * 4.0 * along * (1.0 - along), 0)
+		pebble.rotation.x = along * 9.0, 0.0, 1.0, PEBBLE_TIME)
+	_shake(PEBBLE_TIME, 0.4)
+	_sound(_pieces, to, PEBBLE_TIME, PEBBLE_SOUND, 3.2)
+	_tween.tween_callback(func() -> void:
+		var puff := AirArt.puff()
+		puff.position = to
+		_pieces.add_child(puff)).set_delay(PEBBLE_TIME)
+	# It bounces once and lies there for a moment.
+	_tween.tween_property(pebble, "position:y", to.y + 0.16, 0.07).set_delay(PEBBLE_TIME).set_ease(Tween.EASE_OUT)
+	_tween.tween_property(pebble, "position:y", to.y, 0.07).set_delay(PEBBLE_TIME + 0.07).set_ease(Tween.EASE_IN)
+	_tween.tween_property(pebble, "scale", Vector3.ONE * 0.01, 0.2).set_delay(PEBBLE_TIME + 0.7)
+	_tween.tween_callback(pebble.queue_free).set_delay(PEBBLE_TIME + 0.9)
 
 
 ## A boss takes a hit and loses a piece of what it wears. The bull stays and turns to whoever did
