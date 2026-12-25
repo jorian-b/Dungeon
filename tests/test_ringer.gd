@@ -110,6 +110,39 @@ func test_distract_turns_him(t) -> void:
 	t.check(state.enemies[0].facing == Vector2i.DOWN, "until it wears off")
 
 
+func test_stepping_before_him_wakes_him_and_the_guards(t) -> void:
+	var state := RoomParser.parse("..T..\n##.##\nSE...\n####.\nU....\n\ndistract 1")
+	state.hero = Vector2i(1, 0)
+	state = Rules.perform(state, HeroAction.distract(Vector2i.LEFT))
+	t.check(state.enemies[0].mode == RINGING, "he rings if you are right in front of him")
+	t.check(state.status == RoomState.Status.PLAYING, "but is too distracted to catch you at once")
+	t.check(state.distracted == 0 and state.enemies[1].mode == EnemyState.Mode.CALLED, "the bell ends the distraction")
+	t.check(Rules.step(state, Rules.WAIT).status == RoomState.Status.DEAD, "staying there is deadly")
+	var away := Rules.step(state, Vector2i.LEFT)
+	t.check(away.enemies[0].mode == RINGING, "one step back he still sees you")
+	t.check(away.enemies[1].pos != state.enemies[1].pos, "and the guard is on its way")
+
+
+func test_he_turns_back_when_you_are_gone(t) -> void:
+	var state := RoomParser.parse("..T..\n.....\nE...S")
+	state.enemies[0].facing = Vector2i.LEFT
+	t.check(Rules.next_danger(state, state.enemies[0]) == Vector2i(2, 1), "with a warning")
+	t.check(Rules.step(state, Rules.WAIT).enemies[0].facing == Vector2i.DOWN, "away from his wall")
+	state.hero = Vector2i(2, 1)
+	t.check(Rules.step(state, Rules.WAIT).status == RoomState.Status.DEAD, "and catches you there")
+
+
+func test_called_guards_queue_up(t) -> void:
+	var state := RoomParser.parse("#####\n...LL\n#####\nS..E.")
+	for guard in state.enemies:
+		guard.mode = EnemyState.Mode.CALLED
+		guard.target = Vector2i(0, 1)
+		guard.facing = Vector2i.LEFT
+	state.enemies.reverse()
+	state = Rules.step(state, Rules.WAIT)
+	t.check(state.enemies.all(func(guard: EnemyState) -> bool: return guard.mode == EnemyState.Mode.CALLED), "nobody gives up")
+
+
 func test_the_gate_opens_when_he_is_beaten(t) -> void:
 	var state := RoomParser.parse("E=S\n#.T")
 	state.enemies[0].facing = Vector2i.DOWN

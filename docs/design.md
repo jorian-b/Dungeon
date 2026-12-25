@@ -55,7 +55,8 @@ The floor stands above the room title. The settings only have a button for each 
 **The Bell Ringer, floor 2 (first version, Proposed):** a tall, bent skeleton in a robe with a big bell on a crook. The bull comes for you himself; this one stays put and sends the others.
 
 - He stands with his back against a wall and looks down the whole line in front of him. He catches you only on the tile right in front of him.
-- If he sees you at the end of a turn, he rings. Every enemy that is not chasing you or distracted walks to the tile where you were, by the shortest way, with a "?" over its head. It chases you as soon as it sees you, and otherwise looks around there and goes back to its post.
+- Distracted, he sees only that tile. If you step onto it he rings, and he catches you there the turn after. (Decided)
+- If he sees you at the end of a turn, he rings. The bell ends any distraction, so nobody misses it. (Decided) Every enemy that is not chasing you already walks to the tile where you were, by the shortest way, with a "?" over its head. It chases you as soon as it sees you, and otherwise looks around there and goes back to its post.
 - Distract turns him along his wall, so there is room behind him to shadow step to.
 - He takes three hits. A stab sends him forward until something stops him. If he can't go forward, he runs to the side with the most room (his right if both are as long). Then he turns round with his back against what stopped him. Without the run to the side, the easiest way was the same stab three times.
 - After each hit but the last he loses one of the small bells on his shoulders, and you get your abilities back. That happens in no other room. In the turn of the hit he can't catch you yet, but he can ring.
