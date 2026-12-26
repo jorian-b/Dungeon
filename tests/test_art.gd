@@ -304,8 +304,10 @@ func test_a_wall_tile_at_the_edge_runs_into_the_outer_wall(t) -> void:
 	t.check(inside.end.x < 0.5 and inside.position.x > -0.5, "the capstone of a wall tile inside the room keeps to its tile")
 	t.check(at_side.position.x < -0.5 - DungeonArt.RIM_IN and is_equal_approx(at_side.end.x, inside.end.x),
 		"at the side it reaches into the outer wall")
-	t.check(in_front.end.y > 0.5 + DungeonArt.RIM_IN and is_equal_approx(in_front.position.y, inside.position.y),
-		"and in the last row too")
+	# A front wall that fades out towards its top would take the tile with it.
+	var fades := DungeonArt.WALL_TOP > DungeonArt.FRONT_FADE_FROM
+	t.check((in_front.end.y > 0.5 + DungeonArt.RIM_IN) != fades and is_equal_approx(in_front.position.y, inside.position.y),
+		"and in the last row too, unless the front wall fades out")
 	var room := RoomParser.parse(".....\n....E\nS....\n.....\n.....\n")
 	var built := DungeonArt.build(room)
 	var stone: MeshInstance3D = built.find_children("*", "MeshInstance3D", false, false)[0]
