@@ -29,8 +29,8 @@ const LUNGE_DASH_TIME := 0.08
 ## How long after a stab starts the dagger is in. Whoever is struck reacts then, not before.
 const STAB_LANDS := LUNGE_BACK_TIME + LUNGE_DASH_TIME
 const REAR_TIME := 0.45
-## One shove of a squabble, there and back.
-const QUIBBLE_BEAT := 0.16
+## How long one belly bump of a squabble takes.
+const BUMP_TIME := 0.42
 ## Where the anger mark of a squabble is, from the feet and in the room: on the side of the head.
 ## And how wide: a small detail.
 const ANGER_AT := Vector3(0.13, 1.3, 0.1)
@@ -342,19 +342,30 @@ func fly_back(away: Vector3, delay: float) -> void:
 	_hop(tween, delay, 0.4, 0.0, 0.3)
 
 
-## Squabbles with whoever is in its way: shoves forward with its head down, `shoves` times, and
-## leans back from the other's shove in between. `first` says who starts.
-func quibble(delay: float, first: bool, shoves := 2) -> void:
-	_fume(delay + (0.0 if first else QUIBBLE_BEAT), shoves * 2 * QUIBBLE_BEAT)
+## Squabbles with whoever is in its way: `bumps` times it ducks, jumps at the other belly first
+## and bounces back off it. Both do it at the same moment, so their bellies meet in the middle.
+func quibble(delay: float, bumps := 2) -> void:
+	_fume(delay, bumps * BUMP_TIME)
 	var tween := create_tween()
 	tween.tween_interval(delay)
-	for i in shoves * 2:
-		var mine := (i % 2 == 0) == first
-		tween.tween_property(_body, "position:z", 0.2 if mine else -0.07, QUIBBLE_BEAT * 0.4) \
-			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		tween.parallel().tween_property(_body, "rotation:x", 0.3 if mine else -0.22, QUIBBLE_BEAT * 0.4)
-		tween.tween_property(_body, "position:z", 0.0, QUIBBLE_BEAT * 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
-		tween.parallel().tween_property(_body, "rotation:x", 0.0, QUIBBLE_BEAT * 0.6)
+	for i in bumps:
+		# Ducks and draws back.
+		_bump(tween, BUMP_TIME * 0.28, Vector3(0, 0, -0.09), 0.14, Vector3(1.1, 0.86, 1.1), Tween.EASE_OUT)
+		# Jumps, leaning back so the belly leads.
+		_bump(tween, BUMP_TIME * 0.18, Vector3(0, 0.12, 0.27), -0.2, Vector3(0.94, 1.1, 0.94), Tween.EASE_IN)
+		# Bellies meet: flattened against each other.
+		_bump(tween, BUMP_TIME * 0.16, Vector3(0, 0.1, 0.27), -0.16, Vector3(1.2, 1.04, 0.72), Tween.EASE_OUT)
+		# Bounces back and lands.
+		_bump(tween, BUMP_TIME * 0.22, Vector3(0, 0, -0.13), 0.1, Vector3(1.08, 0.9, 1.08), Tween.EASE_OUT)
+		_bump(tween, BUMP_TIME * 0.16, Vector3.ZERO, 0.0, Vector3.ONE, Tween.EASE_IN_OUT)
+
+
+## One pose of the body on the way through a belly bump: where it is, how far it leans forward
+## and how it is squashed.
+func _bump(tween: Tween, time: float, at: Vector3, lean: float, squash: Vector3, ease: Tween.EaseType) -> void:
+	tween.tween_property(_body, "position", at, time).set_trans(Tween.TRANS_QUAD).set_ease(ease)
+	tween.parallel().tween_property(_body, "rotation:x", lean, time).set_trans(Tween.TRANS_QUAD).set_ease(ease)
+	tween.parallel().tween_property(_body, "scale", squash, time).set_trans(Tween.TRANS_QUAD).set_ease(ease)
 
 
 ## A small anger mark pops up on its head, throbs for `time` seconds and is gone.
