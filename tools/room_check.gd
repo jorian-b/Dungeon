@@ -97,14 +97,7 @@ static func hides_behind_an_enemy(room: RoomState) -> bool:
 
 ## Two enemies on their way back stand nose to nose, so neither ever gets home.
 static func block_each_other(room: RoomState) -> bool:
-	for one in room.enemies:
-		for other in room.enemies:
-			if (one.id < other.id and one.pos + one.facing == other.pos and other.pos + other.facing == one.pos
-					and one.pos != one.post and other.pos != other.post
-					and one.kind != EnemyState.Kind.PATROL and other.kind != EnemyState.Kind.PATROL
-					and one.mode == EnemyState.Mode.CALM and other.mode == EnemyState.Mode.CALM):
-				return true
-	return false
+	return not Rules.blocking_each_other(room).is_empty()
 
 
 ## The shortest way out: "length" (0 if there is none), "count" (how many are that short),
