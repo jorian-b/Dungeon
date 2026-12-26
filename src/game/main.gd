@@ -30,6 +30,7 @@ var _facings: Array[Vector2i] = []
 var floor_buttons: Array[Button] = []
 ## The screen to choose a room, floor by floor.
 var floor_map := FloorMap.new()
+var boss_intro := BossIntro.new()
 var _fewest_turns := "?"
 ## The abilities that still have to be explained before the room starts.
 var _cards: Array[String] = []
@@ -100,6 +101,9 @@ func _ready() -> void:
 		HeroAction.Kind.NOISE: noise_button,
 	}
 	_add_floor_buttons()
+	boss_intro.theme = menu.theme
+	_screen.add_sibling(boss_intro)
+	view.introduced.connect(boss_intro.stop)
 	floor_map.theme = menu.theme
 	menu.add_sibling(floor_map)
 	floor_map.picked.connect(load_room)
@@ -206,6 +210,10 @@ func _begin(room: RoomState) -> void:
 		_cards.append(Tutorial.LEARNED[_room_number].name.to_snake_case())
 	_next_card()
 	view.enter(room)
+	if Floors.is_boss(_room_number):
+		view.introduce(room)
+		if view.is_introducing():
+			boss_intro.play(Floors.BOSS_NAMES.get(_room_number, ""))
 
 
 func start_room(room: RoomState) -> void:
@@ -228,6 +236,10 @@ func act(direction: Vector2i) -> void:
 
 func perform(action: HeroAction) -> void:
 	if _turn_page():
+		return
+	# The first touch while a boss is shown only ends the show.
+	if view.is_introducing():
+		view.skip_intro()
 		return
 	if session != null and view.busy:
 		_next = action

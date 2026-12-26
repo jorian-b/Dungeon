@@ -13,6 +13,13 @@ const STRIKE_TIME := 0.42
 ## How much faster the rest of a move plays when the next one is already waiting.
 const HURRY := 2.5
 const ENTER_TIME := 0.5
+## Showing a boss: how far the camera goes in, and how long it takes to get there, stays and
+## comes back.
+const INTRO_ZOOM := 0.58
+const INTRO_IN := 0.55
+const INTRO_HOLD := 1.3
+const INTRO_OUT := 0.5
+const INTRO_GROUP := "boss_intro"
 ## How long after arriving a piece squashes.
 const LAND_DELAY := 0.08
 const TARGET_COLOR := Color("c4ffe4")
@@ -37,6 +44,8 @@ enum Mark {CAUGHT, WARNING, SEEN, LANDING}
 static var _mark_materials: Dictionary[Mark, ShaderMaterial] = {}
 
 var busy := false
+## The showing of a boss is over, or was cut short.
+signal introduced
 ## Which way the hero looks, or will once it has finished moving.
 var hero_facing := Vector2i.DOWN
 
@@ -64,6 +73,7 @@ var _tween: Tween
 var _rewinding := false
 ## The hero's walk down the entrance stairs. Only for show: a move cuts it short.
 var _entry: Tween
+var _intro: Tween
 var _entry_end: Vector3
 
 @onready var _camera: Camera3D = $Camera
@@ -80,6 +90,7 @@ func show_room(state: RoomState, facing := Vector2i.DOWN) -> void:
 		_tween.kill()
 	if _entry != null:
 		_entry.kill()
+	_stop_intro()
 	busy = false
 	_rewinding = false
 	hero_facing = facing
@@ -125,6 +136,7 @@ func animate_to(state: RoomState, thrown := Vector2i.ZERO) -> void:
 	_finish_rewind()
 	busy = true
 	_stop_entering()
+	_stop_intro()
 	_tween = create_tween().set_parallel()
 	_show_watched(state, true)
 	_tell_critters(state)
@@ -285,6 +297,59 @@ func enter(state: RoomState) -> void:
 	_hero.land(_entry, ENTER_TIME)
 	# Then turns to show its face, as it stands at the start of every room.
 	_hero.turn(Vector2i.DOWN, _entry, ENTER_TIME)
+
+
+## Shows off the boss of the room, if it has one: the camera goes to it as the hero comes in, it
+## does what it is known for, and the camera comes back. Call it after `enter`. Anything that
+## happens in the room cuts it short.
+func introduce(state: RoomState) -> void:
+	for enemy in state.enemies:
+		if not enemy.kind in [EnemyState.Kind.BULL, EnemyState.Kind.RINGER]:
+			continue
+		var piece := _enemies[enemy.id]
+		var at := _camera.global_transform.affine_inverse() * (piece.global_position + Vector3(0, 0.55, 0))
+		var start := ENTER_TIME * 0.6
+		var back := start + INTRO_IN + INTRO_HOLD
+		_intro = create_tween().set_parallel()
+		for move: Array in [["h_offset", at.x, 0.0], ["v_offset", at.y, 0.0], ["size", _camera.size * INTRO_ZOOM, _camera.size]]:
+			_intro.tween_property(_camera, move[0], move[1], INTRO_IN).set_delay(start) \
+				.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+			_intro.tween_property(_camera, move[0], move[2], INTRO_OUT).set_delay(back) \
+				.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		var show_off := start + INTRO_IN + 0.1
+		if enemy.kind == EnemyState.Kind.RINGER:
+			_intro.tween_callback(piece.ring).set_delay(show_off)
+			_sound(piece, Vector3.ZERO, show_off, CharacterArt.GLOW, 4.5, _intro)
+		else:
+			_intro.tween_callback(piece.rear).set_delay(show_off)
+			_intro.tween_callback(func() -> void:
+				var puff := AirArt.puff()
+				puff.position = piece.position + Vector3(0, 0.06, 0)
+				_pieces.add_child(puff)).set_delay(show_off + PieceView.REAR_TIME)
+		_intro.tween_callback(_stop_intro).set_delay(back + INTRO_OUT)
+		return
+
+
+func is_introducing() -> bool:
+	return _intro != null and _intro.is_running()
+
+
+## Ends the showing of a boss at once.
+func skip_intro() -> void:
+	_stop_intro()
+
+
+func _stop_intro() -> void:
+	if _intro == null:
+		return
+	_intro.kill()
+	_intro = null
+	for left in get_tree().get_nodes_in_group(INTRO_GROUP):
+		left.queue_free()
+	_camera.h_offset = 0.0
+	_camera.v_offset = 0.0
+	_fit_camera()
+	introduced.emit()
 
 
 func is_entering() -> bool:
@@ -511,17 +576,22 @@ func _ring(piece: PieceView, delay: float) -> void:
 
 
 ## A sound spreads over the floor in two rings, `size` tiles wide.
-func _sound(on: Node3D, at: Vector3, delay: float, color: Color, size: float) -> void:
+func _sound(on: Node3D, at: Vector3, delay: float, color: Color, size: float, tween: Tween = null) -> void:
+	if tween == null:
+		tween = _tween
 	for i in 2:
 		var wave := AirArt.sound_wave(color)
 		wave.position += at
 		wave.scale = Vector3.ONE * 0.01
 		on.add_child(wave)
+		# Rings of a show that is cut short have nobody left to take them away.
+		if tween == _intro:
+			wave.add_to_group(INTRO_GROUP)
 		var start := delay + 0.16 * i
-		_tween.tween_property(wave, "scale", Vector3(size, 1, size), 0.6).set_delay(start) \
+		tween.tween_property(wave, "scale", Vector3(size, 1, size), 0.6).set_delay(start) \
 			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		_tween.tween_property(wave, "material_override:albedo_color:a", 0.0, 0.6).set_delay(start)
-		_tween.tween_callback(wave.queue_free).set_delay(start + 0.6)
+		tween.tween_property(wave, "material_override:albedo_color:a", 0.0, 0.6).set_delay(start)
+		tween.tween_callback(wave.queue_free).set_delay(start + 0.6)
 
 
 ## A distraction or a noise: the hero throws a pebble, which clatters against the wall that way. That is the

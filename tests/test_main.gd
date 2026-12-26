@@ -928,3 +928,40 @@ func test_buttons_light_up_and_sink(t) -> void:
 		t.check(chosen.bg_color.r > 0.8 and chosen.bg_color.b < 0.4, "golden when chosen")
 		t.check(chosen.expand_margin_top < -4.0 and chosen.get_minimum_size() == normal.get_minimum_size(), "and down")
 	game.free()
+
+
+func test_a_boss_is_shown_as_you_come_in(t) -> void:
+	var game := await open(t)
+	var view: RoomView = game.view
+	for number: int in Floors.BOSSES:
+		game.load_room(number)
+		var wide := view._camera.size
+		t.check(view.is_introducing() and game.boss_intro.is_playing(), "boss %d is shown" % number)
+		t.check(game.boss_intro.title.text == Floors.BOSS_NAMES[number], "by name")
+		var closest := view._camera.size
+		var away := 0.0
+		while view.is_introducing():
+			await t.process_frame
+			closest = minf(closest, view._camera.size)
+			away = maxf(away, Vector2(view._camera.h_offset, view._camera.v_offset).length())
+		t.check(closest < view._camera.size * 0.7 and away > 0.3, "the camera goes to it")
+		t.check(is_zero_approx(view._camera.h_offset) and is_zero_approx(view._camera.v_offset)
+			and is_equal_approx(view._camera.size, wide), "and comes back")
+		t.check(game.session.state.turn == 0, "without a turn passing")
+	# The first touch only ends the show.
+	game.load_room(Floors.BOSSES[0])
+	var wide := view._camera.size
+	var hero: Vector2i = game.session.state.hero
+	await game.act(Vector2i.RIGHT)
+	t.check(not view.is_introducing() and game.session.state.turn == 0 and game.session.state.hero == hero,
+		"a swipe ends it and does nothing else")
+	t.check(is_zero_approx(view._camera.v_offset) and is_equal_approx(view._camera.size, wide), "with the camera back at once")
+	await settle(t, game)
+	await game.act(Vector2i.RIGHT)
+	t.check(game.session.state.turn == 1, "the next one moves")
+	# Not again when you start over, and not in a room without a boss.
+	game.retry()
+	t.check(not view.is_introducing(), "not on a retry")
+	game.load_room(3)
+	t.check(not view.is_introducing() and not game.boss_intro.is_playing(), "not in room 3")
+	game.free()
