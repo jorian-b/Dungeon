@@ -13,6 +13,9 @@ const PIT := Color("2c2f55")
 ## is. And how far a wall tile next to an outer wall reaches into it.
 ## The lighter slab that lies on every capstone.
 const SLAB := Color(CAP.r * 0.925 + 0.075, CAP.g * 0.925 + 0.075, CAP.b * 0.925 + 0.075)
+## Between which heights the front wall fades out, from whole to gone.
+const FRONT_FADE_FROM := 0.45
+const FRONT_FADE_TO := 1.0
 const RIM_IN := 0.03
 const RIM_WIDE := 0.22
 const WALL_INTO := 0.06
@@ -60,6 +63,7 @@ var _stairs_down := false
 var _pieces: Variant = null
 static var _stone: ShaderMaterial
 static var _stone_look := 0
+static var _stone_size := Vector2i.ZERO
 
 
 ## Which way out of the room the entrance leads from the hero's tile, or ZERO if the hero does
@@ -392,17 +396,23 @@ static func _spike_offsets() -> Array[Vector2]:
 ## The material of the room's stone: its walls vary a little in colour by where they stand, in
 ## patches that lie differently in every room.
 func _stone_material() -> ShaderMaterial:
-	return stone_material(_look)
+	return stone_material(_look, _room.size)
 
 
 ## The same for anything else of stone that stands in a room with this `look`, such as the low
 ## walls between its tiles: one material, so the patches run on from one into the other.
-static func stone_material(room_look: int) -> ShaderMaterial:
-	if _stone == null or _stone_look != room_look:
+static func stone_material(room_look: int, size: Vector2i) -> ShaderMaterial:
+	if _stone == null or _stone_look != room_look or _stone_size != size:
 		_stone = ShaderMaterial.new()
 		_stone.shader = STONE_SHADER
 		_stone.set_shader_parameter("shift", Vector2(room_look % 97, room_look / 97 % 89))
+		# Where the front wall stands, between the side walls, for the shader to fade it out
+		# towards its top. Only if it is high enough to hide the last row.
+		if WALL_TOP > FRONT_FADE_FROM:
+			_stone.set_shader_parameter("front", Vector2(size.y / 2.0 + 0.01, size.x / 2.0 + RIM_IN))
+			_stone.set_shader_parameter("front_fade", Vector2(FRONT_FADE_FROM, FRONT_FADE_TO))
 		_stone_look = room_look
+		_stone_size = size
 	return _stone
 
 
@@ -882,7 +892,8 @@ func _wall_reach(tile: Vector2i, size: Vector2, slab := false) -> Rect2:
 	# The slab only runs on into the back wall's when that wall is no higher.
 	if tile.y == 0 and (not slab or WALL_TOP >= BACK_TOP):
 		from.y = -0.5 - (0.14 if slab else WALL_INTO)
-	if tile.y == _room.size.y - 1:
+	# Not into a front wall that fades out: the tile would fade with it.
+	if tile.y == _room.size.y - 1 and WALL_TOP <= FRONT_FADE_FROM:
 		to.y = 0.5 + RIM_IN + into
 	return Rect2(from, to - from)
 
