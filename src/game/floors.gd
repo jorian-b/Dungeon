@@ -8,7 +8,7 @@ extends RefCounted
 const ROOMS: Array[Array] = [
 	[1, 2, 3, 25, 4, 26, 5, 6, 27, 28],
 	[7, 8, 9, 10, 11, 12, 29, 13, 14, 30, 35, 31, 15, 32],
-	[16, 17, 18, 33, 36, 19, 37, 34, 20, 38, 39, 21],
+	[16, 17, 18, 33, 36, 19, 37, 34, 20, 38, 40, 39, 41, 21],
 ]
 ## The boss after the last room of a floor. Bosses have numbers of their own, which only the code uses:
 ## the one on floor 1 is room 101, the one on floor 2 room 102.

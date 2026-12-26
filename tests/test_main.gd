@@ -264,7 +264,7 @@ func test_the_map_of_a_floor(t) -> void:
 		t.check(not plan.stairs or not plan.path.any(func(place: Vector2) -> bool: return place.is_equal_approx(beyond)),
 			"the stairs of floor %d lead to an empty place" % floor_number)
 	t.check(map.tiles[101].icon == FloorMap.BOSS and map.tiles[101].text == "", "the boss is a skull")
-	t.check(map.tiles[7].text == "1" and map.tiles[21].text == "12", "that start again on every floor")
+	t.check(map.tiles[7].text == "1" and map.tiles[21].text == "14", "that start again on every floor")
 	map.free()
 
 
@@ -500,6 +500,18 @@ func test_when_the_skill_buttons_work(t) -> void:
 	game.start_room(RoomParser.parse("S.L.E"))
 	t.check(not game.shadow_button.is_visible_in_tree() and not game.distract_button.is_visible_in_tree(),
 		"hidden in rooms without them")
+	game.free()
+
+
+func test_a_marking_leaves_the_plate_in_sight(t) -> void:
+	var game := await open(t, "S..#E\n.L.L.\no....")
+	var view: RoomView = game.view
+	var on_plate := view._make_marker(Vector2i(0, 2), RoomView.Mark.CAUGHT, 0.03)
+	var on_floor := view._make_marker(Vector2i(1, 2), RoomView.Mark.CAUGHT, 0.03)
+	t.check(on_plate.mesh.size.x < on_floor.mesh.size.x, "smaller on a plate")
+	t.check(on_plate.material_override == on_floor.material_override, "the same marking")
+	on_plate.free()
+	on_floor.free()
 	game.free()
 
 
