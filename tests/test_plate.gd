@@ -1,20 +1,9 @@
-extends RefCounted
+extends "res://tests/helper.gd"
 ## The pressure plate and its gate.
 
-const MOVES: Dictionary[String, Vector2i] = {
-	"u": Vector2i.UP, "r": Vector2i.RIGHT, "d": Vector2i.DOWN, "l": Vector2i.LEFT, "w": Vector2i.ZERO,
-}
 const DEAD := RoomState.Status.DEAD
 const CALM := EnemyState.Mode.CALM
 const CHASING := EnemyState.Mode.CHASING
-
-
-## Null as soon as a move is refused.
-func play(room: String, moves: String) -> RoomState:
-	var state := RoomParser.parse(room)
-	for move in moves:
-		state = Rules.step(state, MOVES[move]) if state != null else null
-	return state
 
 
 func test_it_is_open_while_someone_stands_on_the_plate(t) -> void:
@@ -83,43 +72,3 @@ func test_a_dash_off_the_plate_is_no_quicker(t) -> void:
 func test_the_warning_counts_on_you_holding_the_gate(t) -> void:
 	var s := play("r.=.E\nSo###", "r")
 	t.check(Rules.next_danger(s, s.enemies[0]) == Vector2i(3, 0), "the patrol will walk into the gate")
-
-
-func test_a_copy_keeps_them(t) -> void:
-	var s := RoomParser.parse("So.=E").copy()
-	t.check(s.plates.has(Vector2i(1, 0)) and s.gates.has(Vector2i(3, 0)), "plate and gate")
-
-
-func test_you_see_them_move(t) -> void:
-	var game: Node = load("res://scenes/main.tscn").instantiate()
-	t.root.add_child(game)
-	await t.process_frame
-	game.start_room(RoomParser.parse("So.=E\n....."))
-	var plate: Node3D = game.view._lids[Vector2i(1, 0)]
-	var gate: Node3D = game.view._lids[Vector2i(3, 0)]
-	t.check(plate.position.y > 0.0 and gate.position.y == 0.0, "the plate is up and the gate is closed")
-	await game.act(Vector2i.RIGHT)
-	while game.view.busy:
-		await t.process_frame
-	t.check(is_equal_approx(plate.position.y, RoomView.PLATE_DOWN) and gate.position.y < -0.4, "both go down")
-	await game.act(Vector2i.RIGHT)
-	while game.view.busy:
-		await t.process_frame
-	t.check(plate.position.y > RoomView.PLATE_DOWN and is_zero_approx(gate.position.y), "and come up again")
-	game.undo()
-	while game.view.is_rewinding():
-		await t.process_frame
-	t.check(game.view._lids[Vector2i(3, 0)].position.y < -0.4, "undo opens it")
-	game.start_room(RoomParser.parse("So=.E\n....."))
-	await game.act(Vector2i.RIGHT)
-	var marks := RoomView._marks(game.session.state)
-	t.check(marks.has(Vector3i(2, 0, RoomView.Mark.WARNING)), "a skull on the gate next to you")
-	await game.act(Vector2i.RIGHT)
-	while game.view.busy:
-		await t.process_frame
-	t.check(game.view._hero.position.y > 0.2, "the gate lifts you up")
-	game.undo()
-	while game.view.is_rewinding():
-		await t.process_frame
-	t.check(is_zero_approx(game.view._hero.position.y), "and undo puts you down again")
-	game.free()

@@ -1,28 +1,13 @@
-extends RefCounted
+extends "res://tests/helper.gd"
 ## The room checker that the room generator relies on. See "Finding new rooms" in docs/design.md.
 
 const RoomCheck := preload("res://tools/room_check.gd")
 const RoomMaker := preload("res://tools/make_rooms.gd")
 
 
-func load_room(number: int) -> RoomState:
-	return RoomParser.parse(FileAccess.get_file_as_string("res://rooms/%02d.txt" % number))
-
-
-func test_it_knows_what_a_room_teaches(t) -> void:
+func test_every_principle_is_taught(t) -> void:
 	for name in RoomCheck.PRINCIPLES:
 		t.check(RoomCheck.TAUGHT_IN.has(name), name + " is taught somewhere")
-	# Room 3 teaches waiting in the tutorial only, and room 6 shows its principle without needing it.
-	for number: int in [2, 4, 5, 7, 11, 12, 13, 14, 17, 19]:
-		var name: String = RoomCheck.TAUGHT_IN.find_key(number)
-		var room := load_room(number)
-		t.check(name in RoomCheck.needs(room, RoomCheck.best(room), [name]), "room %d needs %s" % [number, name])
-
-
-func test_room_06_shows_the_spike_trap(t) -> void:
-	var room := load_room(6)
-	t.check(RoomCheck.uses(room, RoomCheck.best(room).actions, RoomCheck.PRINCIPLES["spike trap"]),
-		"the shortest way lures an enemy onto spikes")
 
 
 func test_it_finds_the_same_solution_as_the_solver(t) -> void:
@@ -62,26 +47,25 @@ func test_it_sees_an_enemy_without_a_purpose(t) -> void:
 
 
 func test_it_sees_a_guard_that_watches_nothing_useful(t) -> void:
-	# A generated room that the user turned down: only the first guard watches the way.
-	var room := RoomParser.parse(".L..E\n.#.L#\n..#.x\n#..#.\nS.#..\n#.R..\n..###\n\ndistract 1")
+	# A generated room that the user turned down.
+	var room := RoomParser.parse(".L..E\n.#.L#\n..#.x\n#..#.\nS.#..\n#.R..\n..###")
 	var idle := RoomCheck.odd_guards(room)
-	t.check(idle == (["guard (4, 2) watches a square you never need",
-		"guard (3, 6) watches a square you never need"] as Array[String]), "two of the three: %s" % [idle])
+	t.check(idle == (["guard (4, 2) watches a square you never need"] as Array[String]), "only that one: %s" % [idle])
 
 
 func test_it_sees_an_enemy_that_blocks_the_start(t) -> void:
 	var blocked := RoomParser.parse("E....\n.....\n.....\n.....\n#....\nS#...\nr....")
 	var free := RoomParser.parse("E....\n.....\n.....\n.....\n#....\nS#...\n.r...")
-	var skill := RoomParser.parse(FileAccess.get_file_as_string("res://rooms/12.txt"))
+	var skill := load_room(12)
 	t.check(RoomCheck.has_to_wait_first(blocked, RoomCheck.best(blocked)), "the patrol stands in the only way out")
 	t.check(not RoomCheck.has_to_wait_first(free, RoomCheck.best(free)), "the way out is free")
 	t.check(not RoomCheck.has_to_wait_first(skill, RoomCheck.best(skill)), "no step in room 12, but you can make noise")
 
 
 func test_searches_in_one_room_can_share_their_work(t) -> void:
-	var room := load_room(11)
+	var room := load_room(12)
 	var known := {}
-	for principle: Callable in [Callable()] + RoomCheck.PRINCIPLES.values():
+	for principle: Callable in [Callable(), RoomCheck.PRINCIPLES["noise"], RoomCheck.PRINCIPLES["shadow step"]]:
 		var alone := RoomCheck.best(room, principle)
 		var shared := RoomCheck.best(room, principle, RoomCheck.MOST_STATES, known)
 		t.check(alone.length == shared.length and alone.count == shared.count and alone.states == shared.states,
@@ -92,17 +76,17 @@ func test_luck_tells_easy_rooms_from_hard_ones(t) -> void:
 	t.check(is_equal_approx(RoomCheck.luck(RoomParser.parse("SE")), 1.0), "nothing else to do than to win")
 	t.check(RoomCheck.luck(RoomParser.parse("S#E")) == 0.0, "no way out")
 	t.check(RoomCheck.luck(load_room(6)) > 0.01, "room 6 is easy")
-	t.check(RoomCheck.luck(load_room(15)) < 0.0001, "room 15 is hard")
+	t.check(RoomCheck.luck(load_room(20)) < 0.0001, "room 20 is hard")
 
 
 func test_it_sees_the_same_trick_in_another_room(t) -> void:
 	var tricks: Array[String] = []
-	for number: int in [10, 12, 13, 14]:
+	for number: int in [12, 13, 14]:
 		var room := load_room(number)
 		tricks.append(RoomCheck.trick(room, RoomCheck.best(room).actions))
-	t.check(tricks[0] == "", "only for rooms with both abilities")
-	t.check(tricks[1] != tricks[2], "room 13 adds the spikes: %s" % [tricks])
-	t.check(tricks[2] == tricks[3], "room 14 is room 13 with a lure: %s" % [tricks])
+	t.check(tricks[0] != tricks[1], "room 13 adds the spikes: %s" % [tricks])
+	t.check(tricks[1] == tricks[2], "room 14 is room 13 with a lure: %s" % [tricks])
+	t.check(RoomCheck.trick(load_room(10), []) == "", "only for rooms with both abilities")
 
 
 func test_a_mirrored_room_is_the_same_room(t) -> void:

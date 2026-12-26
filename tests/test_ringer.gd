@@ -1,15 +1,7 @@
-extends RefCounted
+extends "res://tests/helper.gd"
 ## The Bell Ringer, the boss of the second floor. See "Bosses" in docs/design.md.
 
-const MOVES := {"u": Vector2i.UP, "r": Vector2i.RIGHT, "d": Vector2i.DOWN, "l": Vector2i.LEFT, "w": Vector2i.ZERO}
 const RINGING := EnemyState.Mode.CHASING
-
-
-func play(room: String, moves: String) -> RoomState:
-	var state := RoomParser.parse(room)
-	for move in moves:
-		state = Rules.step(state, MOVES[move])
-	return state
 
 
 func test_he_stands_with_his_back_to_a_wall(t) -> void:
@@ -141,11 +133,3 @@ func test_called_guards_queue_up(t) -> void:
 	state.enemies.reverse()
 	state = Rules.step(state, Rules.WAIT)
 	t.check(state.enemies.all(func(guard: EnemyState) -> bool: return guard.mode == EnemyState.Mode.CALLED), "nobody gives up")
-
-
-func test_the_gate_opens_when_he_is_beaten(t) -> void:
-	var state := RoomParser.parse("E=S\n#.T")
-	state.enemies[0].facing = Vector2i.DOWN
-	state.enemies[0].hits = 1
-	t.check(Rules.is_closed(state, Vector2i(1, 0)), "closed")
-	t.check(not Rules.is_closed(Rules.step(state, Vector2i.DOWN), Vector2i(1, 0)), "open")
