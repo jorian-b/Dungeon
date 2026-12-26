@@ -227,6 +227,8 @@ This lets the player lure a guard away from a door. The rogue has some form of s
 
 **Proposed:** enemies see in a straight line in the direction they face, and walls block their view. 
 
+**The start is on an edge (Decided):** every room starts on its left, right or bottom edge, so the rogue always comes in through an opening in that side, as it leaves through one. Never in the middle, and not on the top row, where the way out is. A test checks it.
+
 ### Placing enemies
 
 **Decided.** Every enemy has to make sense where it stands:

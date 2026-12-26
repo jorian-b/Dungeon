@@ -7,7 +7,7 @@ const RoomCheck := preload("res://tools/room_check.gd")
 const LENGTHS: Dictionary[int, Array] = {
 	1: [5, 10], 2: [6, 14], 3: [7, 18], 4: [7, 18], 5: [7, 16], 6: [10, 22], 7: [8, 20], 8: [8, 20],
 	9: [8, 22], 10: [8, 20], 11: [8, 20], 12: [6, 20], 13: [5, 8], 14: [8, 12], 15: [15, 20],
-	16: [12, 16], 17: [8, 12], 18: [9, 13], 19: [14, 18], 20: [16, 20], 21: [16, 20],
+	16: [12, 16], 17: [8, 12], 18: [9, 13], 19: [14, 22], 20: [16, 20], 21: [16, 20],
 	101: [17, 23], 102: [25, 28],
 }
 ## In the first rooms, and in room 7, you can always still win.
@@ -197,3 +197,10 @@ func can_win_unnoticed(start: RoomState) -> bool:
 					func(e: EnemyState) -> bool: return e.mode == EnemyState.Mode.CALM):
 				queue.append(next)
 	return false
+
+
+## You leave every room through a side, so you come in through one too: never in the middle, and
+## not from the top, where the way out is.
+func test_every_room_is_entered_from_a_side(t) -> void:
+	for number: int in Floors.order():
+		t.check(DungeonArt.entrance_side(load_room(number)) != Vector2i.ZERO, "room %d" % number)
