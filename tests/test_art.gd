@@ -201,3 +201,11 @@ func test_a_sound_shows_through_the_walls(t) -> void:
 		"a character marks where it is")
 	t.check(MeshKit.solid_material().stencil_mode == BaseMaterial3D.STENCIL_MODE_DISABLED, "the terrain doesn't")
 	wave.free()
+
+
+## The dagger comes down where the enemy stands. In a room the streak was hidden inside that enemy.
+func test_the_streak_of_a_stab_shows_over_the_enemy(t) -> void:
+	var hero := PieceView.make_hero()
+	var material: StandardMaterial3D = hero._streak.material_override
+	t.check(material.no_depth_test and material.render_priority == MeshKit.DRAWN_LAST, "drawn over whoever is struck")
+	hero.free()

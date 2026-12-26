@@ -402,7 +402,10 @@ func _init(art: CharacterArt) -> void:
 		streak.rings = 4
 		_streak = _add_flat(_body, streak, STREAK_COLOR, (from + to) / 2)
 		_streak.basis = Basis(Quaternion(Vector3.UP, (from - to).normalized()))
+		# It comes down where the enemy stands, so it is drawn over that enemy and not hidden in it.
+		_streak.material_override = MeshKit.flat_material(STREAK_COLOR)
 		_streak.material_override.render_priority = MeshKit.DRAWN_LAST
+		_streak.material_override.no_depth_test = true
 		_streak.hide()
 	var head := _head
 	head.position.y = art.neck
