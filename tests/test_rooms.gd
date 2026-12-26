@@ -105,13 +105,33 @@ func check_rooms(t, numbers: Array) -> Array[HeroAction]:
 	return actions
 
 
-func test_what_the_rooms_need(t) -> void:
-	for number in NEEDS:
+func test_what_the_rooms_of_floor_1_need(t) -> void:
+	check_needs(t, Floors.rooms(1))
+
+
+func test_what_the_rooms_of_floor_2_need(t) -> void:
+	check_needs(t, Floors.rooms(2))
+
+
+# The last one takes as long as all the others together.
+func test_what_the_rooms_of_floor_3_need(t) -> void:
+	check_needs(t, Floors.rooms(3).slice(0, -1))
+
+
+func test_what_the_last_room_needs(t) -> void:
+	check_needs(t, [Floors.rooms(3).back()])
+
+
+func check_needs(t, numbers: Array) -> void:
+	for number: int in numbers:
 		var room := load_room(number)
 		var known := {}
-		for name: String in NEEDS[number]:
+		for name: String in NEEDS.get(number, []):
 			var around := RoomCheck.best(room, RoomCheck.PRINCIPLES[name], RoomCheck.MOST_STATES, known)
 			t.check(around.length == 0 and around.states < RoomCheck.MOST_STATES, "room %d needs %s" % [number, name])
+
+
+func test_what_the_rooms_show(t) -> void:
 	for number in SHOWS:
 		var room := load_room(number)
 		t.check(RoomCheck.uses(room, RoomCheck.best(room).actions, RoomCheck.PRINCIPLES[SHOWS[number]]),
