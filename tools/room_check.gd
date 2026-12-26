@@ -55,6 +55,13 @@ static var PRINCIPLES: Dictionary[String, Callable] = {
 	"an enemy holds the gate": func(from: RoomState, _action: HeroAction, to: RoomState) -> bool:
 		return (to.gates.has(to.hero) and to.hero != from.hero
 			and from.enemies.any(func(e: EnemyState) -> bool: return from.plates.has(e.pos))),
+	"noise holds the gate": func(from: RoomState, _action: HeroAction, to: RoomState) -> bool:
+		return (to.gates.has(to.hero) and to.hero != from.hero and to.noises == 0
+			and from.enemies.any(func(e: EnemyState) -> bool:
+				return (from.plates.has(e.pos) and e.pos != e.post and e.kind != EnemyState.Kind.PATROL
+					and e.mode in [EnemyState.Mode.CALLED, EnemyState.Mode.CALM]))),
+	"shadow step into a gate": func(_from: RoomState, action: HeroAction, to: RoomState) -> bool:
+		return action.kind == HeroAction.Kind.SHADOW_STEP and to.gates.has(to.hero),
 	"enemies block each other": func(from: RoomState, _action: HeroAction, to: RoomState) -> bool:
 		return block_each_other(to) and block_each_other(from),
 	"hide behind an enemy": func(_from: RoomState, _action: HeroAction, to: RoomState) -> bool:
@@ -76,7 +83,7 @@ const TAUGHT_IN: Dictionary[String, int] = {
 	"shadow step to a lured enemy": 14, "shadow step first": 31,
 	"run through an enemy": 0, "stop at an enemy": 0, "run over spikes": 0,
 	"go through a gate": 17, "an enemy holds the gate": 17, "gate trap": 16, "enemies block each other": 33,
-	"hide behind an enemy": 32, "noise trap": 35,
+	"hide behind an enemy": 32, "noise trap": 35, "noise holds the gate": 36, "shadow step into a gate": 37,
 }
 
 
