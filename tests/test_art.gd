@@ -209,3 +209,20 @@ func test_the_streak_of_a_stab_shows_over_the_enemy(t) -> void:
 	var material: StandardMaterial3D = hero._streak.material_override
 	t.check(material.no_depth_test and material.render_priority == MeshKit.DRAWN_LAST, "drawn over whoever is struck")
 	hero.free()
+
+
+## While it fades away in a doorway the hero is black, and only colour: with its shape it kept
+## the dark of the doorway from being drawn over it, and showed up as a grey figure.
+func test_the_hero_fades_into_a_doorway_without_its_shape(t) -> void:
+	var hero := PieceView.make_hero()
+	t.root.add_child(hero)
+	var tween := hero.create_tween().set_parallel()
+	hero.swallow(tween, 0.0, 0.1)
+	t.check(hero._meshes[0].material_override is ShaderMaterial, "it has its shape while it turns black")
+	await tween.finished
+	t.check(hero._meshes.all(func(mesh: MeshInstance3D) -> bool: return mesh.material_override == hero._skin),
+		"and none while it fades away")
+	t.check(is_zero_approx(hero._skin.albedo_color.a), "until nothing is left")
+	hero.set_faded(true)
+	t.check(hero._meshes[0].material_override is ShaderMaterial, "shown again, it has its shape back")
+	hero.free()
