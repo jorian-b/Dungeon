@@ -226,8 +226,8 @@ func animate_to(state: RoomState, thrown := Vector2i.ZERO) -> void:
 		_tween.tween_callback(piece.set_mark.bind(enemy, state.distracted)).set_delay(STEP_TIME * 2)
 	# Two that are in each other's way squabble about it, once they have turned to each other.
 	for pair: Array in Rules.blocking_each_other(state):
-		for i in 2:
-			_enemies[(pair[i] as EnemyState).id].quibble(STEP_TIME * 2, i == 0)
+		for enemy: EnemyState in pair:
+			_enemies[enemy.id].quibble(STEP_TIME * 2)
 	# It may fall on spikes in the same turn that it strikes, so it is not always in the new state.
 	var striker: PieceView = _enemies.get(state.caught_by)
 	for id: int in _enemies.keys():
