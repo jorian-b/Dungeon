@@ -10,6 +10,10 @@ const PEBBLE_SOUND := Color("fff5de")
 const LEAVE_TIME := 0.55
 ## How long an enemy takes to strike and stand up straight again.
 const STRIKE_TIME := 0.42
+## From the middle of the star of a stab to a tip, in tiles.
+const FLASH_SIZE := 0.5
+## How far the hero steps back before it lunges, in tiles.
+const LUNGE_STEP := 0.28
 ## How much faster the rest of a move plays when the next one is already waiting.
 const HURRY := 2.5
 const ENTER_TIME := 0.5
@@ -137,6 +141,17 @@ func show_room(state: RoomState, facing := Vector2i.DOWN) -> void:
 	_fit_camera()
 
 
+## Whether this move beats an enemy by stepping onto it.
+func _backstabs(state: RoomState) -> bool:
+	var there := {}
+	for enemy in state.enemies:
+		there[enemy.id] = true
+	for id: int in _enemies.keys():
+		if not there.has(id) and state.beaten.get(id) == state.hero:
+			return true
+	return false
+
+
 ## The hero moves first, then the enemies and spikes, the same order as the rules.
 ## `thrown` is the way a pebble was thrown this turn, if one was.
 func animate_to(state: RoomState, thrown := Vector2i.ZERO) -> void:
@@ -164,9 +179,19 @@ func animate_to(state: RoomState, thrown := Vector2i.ZERO) -> void:
 		var step := target - _hero.position
 		hero_facing = Vector2i(roundi(step.x), roundi(step.z)).sign()
 		_hero.turn(hero_facing, _tween)
-		_tween.tween_property(_hero, "position", target, STEP_TIME)
-		if state.status == RoomState.Status.PLAYING:
-			_touch_down(_hero, target, STEP_TIME)
+		if _backstabs(state):
+			# A small step back, then a dash onto the enemy.
+			var back := _hero.position - step.normalized() * LUNGE_STEP
+			_tween.tween_property(_hero, "position", back, PieceView.LUNGE_BACK) \
+				.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			_tween.tween_property(_hero, "position", target, PieceView.LUNGE_DASH).set_delay(PieceView.LUNGE_BACK) \
+				.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			if state.status == RoomState.Status.PLAYING:
+				_touch_down(_hero, target, PieceView.STAB_LANDS)
+		else:
+			_tween.tween_property(_hero, "position", target, STEP_TIME)
+			if state.status == RoomState.Status.PLAYING:
+				_touch_down(_hero, target, STEP_TIME)
 	var middle := (_hero.position + target) / 2.0
 	var left := {}
 	for enemy in state.enemies:
@@ -600,6 +625,23 @@ func _burst(at: Vector3, delay: float) -> void:
 	tween.chain().tween_callback(burst.queue_free)
 
 
+## One clean star where the dagger goes in: it snaps open, turns a little and thins away.
+func _flash(at: Vector3, delay: float) -> void:
+	var flash := AirArt.flash()
+	flash.position = at + Vector3(0, 0.6, 0.15)
+	flash.basis = _camera.global_basis * Basis(Vector3.RIGHT, PI / 2)
+	flash.scale = Vector3.ONE * 0.15
+	flash.hide()
+	_pieces.add_child(flash)
+	var tween := flash.create_tween()
+	tween.tween_interval(delay)
+	tween.tween_callback(flash.show)
+	tween.tween_property(flash, "scale", Vector3.ONE * FLASH_SIZE, 0.06).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_property(flash, "scale", Vector3(FLASH_SIZE * 1.25, 1, 0.02), 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.parallel().tween_property(flash.material_override, "albedo_color:a", 0.0, 0.16).set_ease(Tween.EASE_IN)
+	tween.tween_callback(flash.queue_free)
+
+
 func _shake(delay: float, strength := 1.0) -> void:
 	for i in 4:
 		var side := 0.0 if i == 3 else 0.07 * strength * (1 - i % 2 * 2) / (i + 1)
@@ -610,11 +652,12 @@ func _shake(delay: float, strength := 1.0) -> void:
 ## it is doing for `extra` seconds before it falls.
 func _beat_enemy(piece: PieceView, tile: Vector2i, stabbed: bool, extra := 0.0) -> void:
 	if stabbed:
-		# The dagger comes down as the hero gets there.
+		# The enemy is thrown when the dagger is in, far enough to land clear of the hero.
 		_hero.stab(0.0)
-		piece.fly_back(piece.basis.z * 0.45, STEP_TIME / 2)
-		_burst(_to_world(tile), STEP_TIME / 2)
-		_vanish(piece, STEP_TIME / 2 + 0.5)
+		piece.fly_back(piece.basis.z * 0.7, PieceView.STAB_LANDS)
+		# On the enemy, just ahead of the hero.
+		_flash(_to_world(tile) + piece.basis.z * 0.35, PieceView.STAB_LANDS)
+		_vanish(piece, PieceView.STAB_LANDS + 0.5)
 		return
 	_tween.tween_property(piece, "position", _to_world(tile), STEP_TIME).set_delay(STEP_TIME)
 	var impact := STEP_TIME * 1.6 + extra

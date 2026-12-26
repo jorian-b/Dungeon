@@ -125,23 +125,23 @@ func test_the_rogue_is_a_ghost_in_stealth(t) -> void:
 	hero.free()
 
 
-func test_the_rogue_stabs_down_with_its_dagger(t) -> void:
+func test_the_rogue_thrusts_its_dagger_out_in_front(t) -> void:
 	var hero := PieceView.make_hero()
 	t.root.add_child(hero)
 	var rest := hero._weapon.transform
 	hero.stab(0.0)
-	var top := 0.0
+	var back := rest.origin.z
 	var landed := false
 	for i in 180:
 		await t.process_frame
-		top = maxf(top, hero._weapon.position.y)
-		# Where it lands, the point is down.
-		if hero._weapon.position.is_equal_approx(PieceView.STRUCK):
-			landed = landed or (hero._weapon.transform.basis * Vector3.DOWN).y < -0.9
+		back = minf(back, hero._weapon.position.z)
+		# Where it lands, the point is ahead.
+		if hero._weapon.position.is_equal_approx(PieceView.THRUST):
+			landed = landed or (hero._weapon.transform.basis * Vector3.DOWN).z > 0.9
 		if landed and hero._weapon.transform.is_equal_approx(rest):
 			break
-	t.check(top > rest.origin.y + 0.4, "it goes up over its head")
-	t.check(landed, "the blade comes down in front, point first")
+	t.check(back < rest.origin.z - 0.2, "it is drawn back first")
+	t.check(landed, "then thrust out in front, point first")
 	t.check(hero._weapon.transform.is_equal_approx(rest), "and goes back to rest")
 	hero.free()
 
@@ -201,3 +201,11 @@ func test_a_sound_shows_through_the_walls(t) -> void:
 		"a character marks where it is")
 	t.check(MeshKit.solid_material().stencil_mode == BaseMaterial3D.STENCIL_MODE_DISABLED, "the terrain doesn't")
 	wave.free()
+
+
+## The dagger goes in where the enemy stands. In a room the streak was hidden inside that enemy.
+func test_the_streak_of_a_stab_shows_over_the_enemy(t) -> void:
+	var hero := PieceView.make_hero()
+	var material: StandardMaterial3D = hero._streak.material_override
+	t.check(material.no_depth_test and material.render_priority == MeshKit.DRAWN_LAST, "drawn over whoever is struck")
+	hero.free()
