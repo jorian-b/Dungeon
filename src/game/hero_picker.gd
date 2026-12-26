@@ -144,7 +144,7 @@ func _show_builder() -> void:
 	for square in squares:
 		square.set_pressed_no_signal(false)
 	%HeroName.text = "Builder"
-	%HeroText.text = "Make your own rooms and try them."
+	%HeroText.text = "Build your own rooms and play them."
 
 
 func _set_building(on: bool) -> void:
