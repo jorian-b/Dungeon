@@ -141,6 +141,8 @@ func test_the_search_finds_what_a_plain_one_finds(t) -> void:
 		"....\n..T.\n....\n.#..\n....\nE.L.\n.^.S\n\nshadow_step 1\n",
 		".E...\n.#D..\n..r..\nT...S\n\nshadow_step 1\nnoise 1\n",
 		"..E..\n.>...\n...d.\nD....\n..S..\n\nnoise 1\n",
+		# The Warden breaks a gate, which then no longer shuts anyone in.
+		"E..#\n.W=.\n..o.\nS..U\n\nnoise 1\n",
 		"..E..\n.U.x.\n.....\n.o=l.\nS....\n",
 		"E....\n.B...\n...#.\n....S\n",
 		"..E.\n.v..\n..d.\n.S..\n\nshadow_step 2\n",

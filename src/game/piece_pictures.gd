@@ -9,7 +9,7 @@ const SIZE := Vector2i(192, 192)
 ## is. Without a line here: as for someone who stands on a tile.
 const FRAMES: Dictionary[String, Vector2] = {
 	".": Vector2(1.4, 0.0), "x": Vector2(1.4, 0.08), "o": Vector2(1.4, 0.0), "=": Vector2(1.5, 0.2),
-	"#": Vector2(1.6, 0.15), "wall_between": Vector2(1.4, 0.2), "gate_between": Vector2(1.4, 0.3), "E": Vector2(2.0, 0.6), "B": Vector2(1.65, 0.42), "T": Vector2(1.65, 0.45),
+	"#": Vector2(1.6, 0.15), "wall_between": Vector2(1.4, 0.2), "gate_between": Vector2(1.4, 0.3), "E": Vector2(2.0, 0.6), "B": Vector2(1.65, 0.42), "T": Vector2(1.65, 0.45), "W": Vector2(1.65, 0.45),
 }
 ## How far every piece is turned away from you, to show two of its sides.
 const TURN := 0.6

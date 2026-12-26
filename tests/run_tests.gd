@@ -19,6 +19,7 @@ const SLOW: Array[String] = [
 	"test_rules.gd:test_the_turn_without_the_hero_is_the_turn_wherever_nobody_asked",
 	"test_art.gd:test_rooms_are_cheap_to_draw", "test_rooms.gd:test_what_the_rooms_of_floor_2_need",
 	"test_room_writer.gd:test_fewest_turns", "test_rooms.gd:test_floor_2_second_half",
+	"test_main.gd:test_a_gate_breaks_on_the_warden",
 ]
 
 ## Notices script errors, so a test that crashes halfway counts as failed.

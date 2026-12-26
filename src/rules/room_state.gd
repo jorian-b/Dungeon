@@ -14,6 +14,9 @@ var spikes: Dictionary = {}
 ## a gate is open is not kept here: see Rules.is_closed.
 var plates: Dictionary = {}
 var gates: Dictionary = {}
+## The gates that broke on the Warden's armour, which never shut again. A set that does change, so
+## whoever adds to it makes a new one.
+var broken: Dictionary = {}
 ## Dividers: what stands between two tiles, not on one. Sets too, keyed by `between`. A wall
 ## there is always shut. A gate opens and shuts with the other gates.
 var fences: Dictionary = {}
@@ -79,6 +82,7 @@ func with_hero(tile: Vector2i) -> RoomState:
 	other.spikes = spikes
 	other.plates = plates
 	other.gates = gates
+	other.broken = broken
 	other.fences = fences
 	other.fence_gates = fence_gates
 	other.exit = exit
@@ -106,7 +110,7 @@ func code() -> PackedInt32Array:
 ## The code without where the hero is.
 func code_of_world() -> PackedInt32Array:
 	var parts := PackedInt32Array([stride, status, shadow_steps, distracts, distracted, noises,
-		spike_phase() if not spikes.is_empty() else 0])
+		spike_phase() if not spikes.is_empty() else 0, _broken_code()])
 
 
 	for enemy in enemies:
@@ -129,12 +133,26 @@ func code_of_world() -> PackedInt32Array:
 	return parts
 
 
+## Which gates are broken, as one number, in whatever order they broke.
+func _broken_code() -> int:
+	var code := 0
+	if not broken.is_empty():
+		var bit := 1
+		for gate: Vector2i in gates:
+			if broken.has(gate):
+				code += bit
+			bit *= 2
+	return code
+
+
 ## Two states with the same key play out the same way from here on. It leaves out what no longer
 ## matters, so the solver has fewer states to try.
 func key() -> String:
 	var parts := [hero, stride, status, shadow_steps, distracts, distracted, noises]
 	if not spikes.is_empty():
 		parts.append(spike_phase())
+	if not broken.is_empty():
+		parts.append([_broken_code()])
 	for enemy in enemies:
 		parts.append_array([enemy.id, enemy.pos, enemy.facing, enemy.mode])
 		if enemy.mode != EnemyState.Mode.CALM:

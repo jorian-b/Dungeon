@@ -69,6 +69,7 @@ static func _get_or_make(kind: int) -> CharacterArt:
 			EnemyState.Kind.HUNTER: art._make_hunter()
 			EnemyState.Kind.BULL: art._make_bull()
 			EnemyState.Kind.RINGER: art._make_ringer()
+			EnemyState.Kind.WARDEN: art._make_warden()
 		art.rattles = kind != HERO
 		_made[kind] = art
 	return _made[kind]
@@ -328,6 +329,82 @@ func _make_ringer() -> void:
 	eye_color = GLOW
 	eye_size = Vector3(0.036, 0.045, 0.02)
 	sway = 0.6
+	blinks = false
+
+
+## Huge and square, in plates of iron that two gates knock off him: first the shoulders, then the
+## chest and back. Under them he is only ribs. His keys hang from his belt.
+func _make_warden() -> void:
+	const CLOTH := Color("3d4a63")
+	const PLATE := Color("717d94")
+	var kit := MeshKit.new()
+	kit.ball(Vector3(0.36, 0.09, 0.34), CLOTH.darkened(0.45), Vector3(0, 0.09, 0))
+	kit.cone(0.35, 0.24, 0.34, CLOTH, Vector3(0, 0.27, 0), Vector3.ZERO, 0.4)
+	kit.ball(Vector3(0.27, 0.05, 0.25), LEATHER, Vector3(0, 0.43, 0))
+	# The spine and the ribs, which you only see once the plates are off.
+	kit.cone(0.06, 0.06, 0.34, BONE.darkened(0.12), Vector3(0, 0.58, -0.06))
+	for i in 3:
+		kit.ball(Vector3(0.2 + 0.025 * i, 0.032, 0.17 + 0.015 * i), BONE, Vector3(0, 0.52 + 0.095 * i, 0))
+	for side: float in [-1.0, 1.0]:
+		kit.cone(0.05, 0.045, 0.3, BONE, Vector3(side * 0.31, 0.6, 0.04), Vector3(-0.35, 0, side * 0.35))
+		kit.ball(Vector3.ONE * 0.075, BONE, Vector3(side * 0.37, 0.45, 0.12))
+	# A mace like a piece of his own gates.
+	kit.cone(0.03, 0.03, 0.5, WOOD, Vector3(0.37, 0.5, 0.2), Vector3(0.9, 0, 0), 0.0)
+	kit.ball(Vector3.ONE * 0.1, PLATE.darkened(0.2), Vector3(0.37, 0.66, 0.4))
+	for i in 5:
+		var out := Vector3(0, 0.12, 0).rotated(Vector3.BACK, TAU * i / 5)
+		kit.cone(0.035, 0.0, 0.09, STEEL, Vector3(0.37, 0.66, 0.4) + out, Vector3(0, 0, TAU * i / 5), 0.0)
+	body = kit.build()
+
+	# The last to go: the plates round his chest and back.
+	kit = MeshKit.new()
+	kit.cone(0.31, 0.3, 0.32, PLATE, Vector3(0, 0.6, 0), Vector3.ZERO, 0.35)
+	kit.box(Vector3(0.1, 0.28, 0.04), 0.015, GOLD.darkened(0.1), Vector3(0, 0.6, 0.3))
+	kit.box(Vector3(0.36, 0.26, 0.05), 0.02, PLATE.darkened(0.2), Vector3(0, 0.61, -0.29))
+	for side: float in [-1.0, 1.0]:
+		for high: float in [0.5, 0.7]:
+			kit.ball(Vector3.ONE * 0.026, STEEL, Vector3(side * 0.17, high, 0.26), Vector3.ZERO, 0.0)
+	armour.append(kit.build())
+
+	kit = MeshKit.new()
+	for side: float in [-1.0, 1.0]:
+		kit.ball(Vector3(0.2, 0.15, 0.22), PLATE.lightened(0.1), Vector3(side * 0.35, 0.76, 0), Vector3(0, 0, -side * 0.4))
+		kit.ball(Vector3(0.21, 0.04, 0.23), GOLD.darkened(0.1), Vector3(side * 0.36, 0.69, 0), Vector3(0, 0, -side * 0.4))
+		kit.cone(0.05, 0.0, 0.15, STEEL, Vector3(side * 0.42, 0.93, 0), Vector3(0, 0, -side * 0.4), 0.1)
+	armour.append(kit.build())
+
+	# A helmet like a bucket, with the bars of a cell before his face.
+	kit = MeshKit.new()
+	_add_skull(kit)
+	kit.cone(0.26, 0.25, 0.14, PLATE, Vector3(0, 0.36, -0.01), Vector3.ZERO, 0.3)
+	kit.ball(Vector3(0.25, 0.07, 0.25), PLATE.lightened(0.08), Vector3(0, 0.43, -0.01))
+	kit.box(Vector3(0.44, 0.36, 0.14), 0.05, PLATE.darkened(0.12), Vector3(0, 0.2, -0.17))
+	for side: float in [-1.0, 1.0]:
+		kit.box(Vector3(0.07, 0.36, 0.28), 0.03, PLATE, Vector3(side * 0.24, 0.19, -0.04))
+	for i: int in [-1, 0, 1]:
+		kit.cone(0.017, 0.017, 0.33, PLATE.darkened(0.35), Vector3(i * 0.17, 0.18, 0.26), Vector3.ZERO, 0.0)
+	kit.box(Vector3(0.42, 0.035, 0.035), 0.01, PLATE.darkened(0.25), Vector3(0, 0.02, 0.26))
+	head = kit.build()
+
+	# A ring with three keys.
+	kit = MeshKit.new()
+	var ring := PackedVector3Array()
+	var thick := PackedFloat32Array()
+	for i in 11:
+		ring.append(Vector3(0, -0.08, 0) + Vector3(0, 0.08, 0).rotated(Vector3.BACK, TAU * i / 10))
+		thick.append(0.014)
+	kit.tube(ring, thick, GOLD, GOLD, 6)
+	for i: int in [-1, 0, 1]:
+		var way := Vector3(0, -1, 0).rotated(Vector3.BACK, i * 0.45)
+		kit.box(Vector3(0.028, 0.15, 0.02), 0.006, GOLD.lightened(0.1 * (i + 1)), Vector3(0, -0.13, 0) + way * 0.11, Vector3(0, 0, i * 0.45))
+		kit.box(Vector3(0.06, 0.03, 0.02), 0.006, GOLD.lightened(0.1 * (i + 1)), Vector3(0.02, -0.13, 0) + way * 0.17, Vector3(0, 0, i * 0.45))
+	dangle = kit.build()
+	dangle_at = Vector3(-0.2, 0.42, 0.29)
+	dangle_lean = -0.12
+	neck = 0.76
+	eye_color = Color("8fe3ff")
+	eye_size = Vector3(0.04, 0.045, 0.022)
+	sway = 0.5
 	blinks = false
 
 

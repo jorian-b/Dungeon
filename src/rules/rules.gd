@@ -16,6 +16,9 @@ const BULL_HITS := 3
 const STUCK := 3
 ## How many hits the Bell Ringer takes.
 const RINGER_HITS := 3
+## How many hits the Warden takes: two from gates, which each take armour off him, and a last one
+## from anything.
+const WARDEN_HITS := 3
 const LOOK_ORDER: Array[Vector2i] = [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]
 ## Outside every room, for a turn that has nothing to do with the hero.
 const NOWHERE := Vector2i(-9, -9)
@@ -183,7 +186,8 @@ static func _turn_heads(room: RoomState, look: Callable) -> void:
 
 
 ## Every enemy looks at the place where a pebble lands, until that wears off. Those close to it stand
-## still for a moment and then walk there, the way they come to the bell. Bosses only look.
+## still for a moment and then walk there, the way they come to the bell. The bull and the Bell Ringer
+## only look.
 static func _make_noise(state: RoomState, direction: Vector2i) -> RoomState:
 	if state.noises < 1 or state.enemies.is_empty() or not is_in_stealth(state):
 		return null
@@ -194,7 +198,8 @@ static func _make_noise(state: RoomState, direction: Vector2i) -> RoomState:
 	# Who is near enough to come: one look around where it landed, for all of them.
 	var near := _steps_to(next, at, NOWHERE, true, NOISE_REACH)
 	for enemy in next.enemies:
-		if not enemy.is_boss() and enemy.pos != at and near.has(enemy.pos):
+		if (not enemy.kind in [EnemyState.Kind.BULL, EnemyState.Kind.RINGER] and enemy.pos != at
+				and near.has(enemy.pos)):
 			enemy.mode = EnemyState.Mode.CALLED
 			enemy.target = at
 	_end_turn(next)
@@ -362,6 +367,9 @@ static func _move_hero(room: RoomState, direction: Vector2i) -> bool:
 	if enemy != null:
 		if enemy.facing != direction:
 			return false
+	if enemy != null and enemy.is_armoured():
+		_turn_on_hero(room, enemy)
+		return true
 	if enemy != null:
 		_hit(room, enemy)
 		# An enemy that is still up is in the way.
@@ -407,6 +415,23 @@ static func _hit(room: RoomState, enemy: EnemyState) -> void:
 	room.hurt[enemy.id] = enemy.pos
 	enemy.mode = EnemyState.Mode.CALM
 	enemy.stuck = 0
+
+
+## A stab in the Warden's armour does nothing but tell him where you are. He turns round, and that
+## takes him his turn.
+static func _turn_on_hero(room: RoomState, warden: EnemyState) -> void:
+	room.hurt[warden.id] = warden.pos
+	warden.facing = -warden.facing
+	_start_chase(room, warden)
+
+
+## A gate that comes up under the Warden takes armour off him and breaks. He stays where he is and
+## looks round for you, which takes him his turn if he still had it.
+static func _break_gate(room: RoomState, warden: EnemyState) -> void:
+	room.broken = room.broken.duplicate()
+	room.broken[warden.pos] = true
+	_hit(room, warden)
+	_look_around(room, warden)
 
 
 ## The bull turns to the hero in any straight line and lowers its head. The turn after, it runs
@@ -534,6 +559,8 @@ static func _act(room: RoomState, enemy: EnemyState) -> void:
 	if enemy.kind == EnemyState.Kind.RINGER:
 		_act_ringer(room, enemy)
 		return
+	if enemy.kind == EnemyState.Kind.WARDEN and room.hurt.has(enemy.id):
+		return
 	if is_dazed(room, enemy):
 		# Too slow to follow, but it keeps watching where the hero goes.
 		if _notice(room, enemy):
@@ -548,7 +575,7 @@ static func _act(room: RoomState, enemy: EnemyState) -> void:
 		return
 	if enemy.mode == EnemyState.Mode.CALLED:
 		_answer(room, enemy)
-	elif enemy.kind == EnemyState.Kind.HUNTER or enemy.mode != EnemyState.Mode.CALM:
+	elif enemy.kind in [EnemyState.Kind.HUNTER, EnemyState.Kind.WARDEN] or enemy.mode != EnemyState.Mode.CALM:
 		_hunt(room, enemy)
 	elif enemy.kind == EnemyState.Kind.GUARD:
 		_return_to_post(room, enemy)
@@ -691,12 +718,13 @@ static func _look_around(room: RoomState, enemy: EnemyState) -> void:
 	enemy.mode = EnemyState.Mode.CALM
 
 
-## Hunters always look down the whole line. Others only do while they chase. A distraction shortens
+## Hunters and the Warden always look down the whole line. Others only do while they chase. A distraction shortens
 ## nobody's sight, except that of the Bell Ringer.
 static func _sees_far(room: RoomState, enemy: EnemyState) -> bool:
 	if enemy.kind == EnemyState.Kind.RINGER:
 		return not is_dazed(room, enemy)
-	return enemy.kind == EnemyState.Kind.HUNTER or enemy.mode != EnemyState.Mode.CALM
+	return (enemy.kind == EnemyState.Kind.HUNTER or enemy.kind == EnemyState.Kind.WARDEN
+		or enemy.mode != EnemyState.Mode.CALM)
 
 
 static func _advance(room: RoomState, enemy: EnemyState) -> bool:
@@ -722,7 +750,7 @@ static func _trigger_spikes(room: RoomState, rising: bool) -> void:
 	for enemy: EnemyState in room.enemies.duplicate():
 		# A bull that survived the spikes when they rose is not hit again until the next time.
 		var again := enemy.kind == EnemyState.Kind.BULL and not rising and enemy.stuck < STUCK
-		if room.spikes.has(enemy.pos) and not again:
+		if room.spikes.has(enemy.pos) and not again and not enemy.is_armoured():
 			_hit(room, enemy)
 	if room.spikes.has(room.hero):
 		room.status = RoomState.Status.DEAD
@@ -740,16 +768,28 @@ static func _close_gates(room: RoomState) -> void:
 	if not someone:
 		return
 	for enemy: EnemyState in room.enemies.duplicate():
-		if is_closed(room, enemy.pos):
+		if not is_closed(room, enemy.pos):
+			continue
+		if enemy.is_armoured():
+			_break_gate(room, enemy)
+		else:
 			_hit(room, enemy)
 	if is_closed(room, room.hero):
 		room.status = RoomState.Status.DEAD
 
 
 ## A closed gate is a wall in every way. It is open while anyone stands on a plate.
-## Without a plate in the room, it opens when the boss is beaten.
+## Without a plate in the room, it opens when the boss is beaten. A broken one stays open.
 static func is_closed(room: RoomState, gate: Vector2i) -> bool:
-	return room.gates.has(gate) and gates_closed(room)
+	return room.gates.has(gate) and not room.broken.has(gate) and gates_closed(room)
+
+
+## The Warden has the key to the way out: it is shut for as long as he is up.
+static func is_exit_shut(room: RoomState) -> bool:
+	for enemy in room.enemies:
+		if enemy.kind == EnemyState.Kind.WARDEN:
+			return true
+	return false
 
 
 ## All gates of a room open and shut together: the ones on a tile and the ones between tiles.
@@ -768,6 +808,8 @@ static func gates_closed(room: RoomState) -> bool:
 ## or because of what stands between the two.
 static func _is_wall(room: RoomState, pos: Vector2i, from: Vector2i) -> bool:
 	if pos.x < 0 or pos.y < 0 or pos.x >= room.size.x or pos.y >= room.size.y or room.walls.has(pos):
+		return true
+	if pos == room.exit and is_exit_shut(room):
 		return true
 	# The same answer as the line below gives, sooner, for all the rooms with nothing between tiles.
 	if room.fences.is_empty() and room.fence_gates.is_empty():

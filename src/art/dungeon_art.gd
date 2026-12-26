@@ -356,6 +356,29 @@ static func make_gate() -> Node3D:
 	return kit.build_node()
 
 
+## What is left of a gate that came up under the Warden: stumps, bent and snapped, too low to stop
+## anyone.
+static func make_broken_gate() -> Node3D:
+	var kit := MeshKit.new()
+	var offsets := _gate_offsets()
+	for i in offsets.size():
+		var high: float = [0.2, 0.09, 0.27, 0.13][i % 4]
+		var lean := Vector3(0.5 * sin(i * 2.4), 0, 0.5 * cos(i * 1.7))
+		kit.cone(0.1, 0.06, high, IRON, Vector3(offsets[i].x, high / 2, offsets[i].y), lean, 0.3)
+	for tip: Array in [[Vector3(-0.17, 0.06, 0.4), 0.6], [Vector3(0.38, 0.06, -0.16), 2.2], [Vector3(0.24, 0.06, 0.38), -1.1], [Vector3(-0.4, 0.06, -0.1), 0.2]]:
+		kit.cone(0.07, 0.0, 0.24, CharacterArt.STEEL, tip[0], Vector3(PI / 2, tip[1], 0), 0.2)
+	return kit.build_node()
+
+
+## The holes that the bars before the way out sink into, on the line between two tiles.
+static func make_bars_slot() -> Node3D:
+	var kit := MeshKit.new()
+	kit.box(Vector3(0.9, 0.012, 0.28), 0.004, FLOOR_DARK.darkened(0.3), Vector3(0, 0.004, 0), Vector3.ZERO, 0.0)
+	for i: int in [-1, 0, 1]:
+		kit.cone(0.13, 0.13, 0.01, PIT.darkened(0.5), Vector3(i * 0.3, 0.012, 0))
+	return kit.build_node()
+
+
 ## The side of this gate that you come from: towards the floor next to it, not the exit.
 static func gate_side(room: RoomState, gate: Vector2i) -> Vector2i:
 	for side: Vector2i in [Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP]:
