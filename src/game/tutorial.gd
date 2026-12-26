@@ -32,12 +32,12 @@ const LEARNED := {
 	7: {
 		"kind": HeroAction.Kind.NOISE,
 		"name": "Noise",
-		"text": "Throw a pebble. Every enemy looks where it lands, and those close by walk over to check. Takes a turn.",
+		"text": "Throw a pebble. Every enemy looks where it lands, and those nearby might walk over to check.",
 	},
 	11: {
 		"kind": HeroAction.Kind.SHADOW_STEP,
 		"name": "Shadow step",
-		"text": "Appear right behind an enemy, ready to strike. Takes no turn.",
+		"text": "Instantly appear right behind an enemy, ready to strike.",
 	},
 }
 
