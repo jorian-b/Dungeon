@@ -40,6 +40,8 @@ The floor stands above the room title. The settings only have a button for each 
 
 **Bosses (the user likes the idea):** each floor ends with a boss that takes several hits, by backstabs or by the terrain. A boss room has no place in the running number: it has a skull instead of a number, above the room and on the map (Decided), and its file is `rooms/101.txt` for floor 1 and `rooms/102.txt` for floor 2. Nothing explains the boss before you start; you find out how to beat it. (Decided) Floors 1 and 2 have one; which boss floor 3 gets is still open.
 
+**Coming into a boss room (Decided):** the boss is shown off. Dark bars close in above and below, over the buttons, and its name appears: "The Bone Bull", "The Bell Ringer". The camera goes in on the boss while the rogue walks in; the bull rears up and stamps, the Bell Ringer rings his bell. Then the camera comes back and the bars open. It takes about two and a half seconds. The first touch only ends it and costs no turn. It plays when you arrive in the room, also from the map, and not when you retry or undo.
+
 **The Bone Bull, floor 1 (first version, Proposed):** a big horned skeleton, beaten without abilities. The numbers and the ways to hurt it can still change after playing.
 
 - It stands still and looks down all four straight lines, as far as the wall. If you are in one of them at the end of a turn, it turns to you and lowers its head. Its line gets the orange skull.

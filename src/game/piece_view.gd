@@ -24,6 +24,7 @@ const FLOAT := 0.15
 ## point down. Struck: low in front, the point still down and a little forward.
 const RAISED := Vector3(0.14, 1.06, 0.1)
 const STRUCK := Vector3(0.06, 0.32, 0.44)
+const REAR_TIME := 0.45
 const STREAK_COLOR := Color(1, 1, 1, 0.95)
 const STAB_TURN := Vector3(-0.3, 0, 0)
 
@@ -265,6 +266,14 @@ func strike(delay: float) -> float:
 		tween.tween_property(_body, "rotation:x", step[1], step[2]).set_delay(at)
 		at += step[2]
 	return delay + 0.15
+
+
+## Shows off: rises up with its head back, and comes down hard after REAR_TIME.
+func rear() -> void:
+	var tween := create_tween().set_parallel()
+	tween.tween_property(_body, "rotation:x", -0.32, REAR_TIME * 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_property(_body, "rotation:x", 0.0, REAR_TIME * 0.3).set_delay(REAR_TIME * 0.7)
+	_hop(tween, 0.0, 0.3, 0.0, REAR_TIME)
 
 
 ## Throws something: a quick lean that way and back.
