@@ -264,7 +264,7 @@ func test_the_map_of_a_floor(t) -> void:
 		t.check(not plan.stairs or not plan.path.any(func(place: Vector2) -> bool: return place.is_equal_approx(beyond)),
 			"the stairs of floor %d lead to an empty place" % floor_number)
 	t.check(map.tiles[101].icon == FloorMap.BOSS and map.tiles[101].text == "", "the boss is a skull")
-	t.check(map.tiles[7].text == "1" and map.tiles[21].text == "8", "that start again on every floor")
+	t.check(map.tiles[7].text == "1" and map.tiles[21].text == "12", "that start again on every floor")
 	map.free()
 
 
@@ -974,9 +974,14 @@ func test_two_that_block_each_other_squabble(t) -> void:
 	await game.act(Vector2i.ZERO)
 	for i in 40:
 		await t.process_frame
+	# Two bumps take a while.
+	for i in 300:
+		if is_zero_approx((pieces[0] as PieceView)._body.position.z) and furthest[0] > 0.1:
+			break
+		await t.process_frame
 	t.process_frame.disconnect(watch)
 	t.check(Rules.blocking_each_other(game.session.state).size() == 1, "now they are")
-	t.check(furthest[0] > 0.1 and furthest[1] > 0.1, "and each shoves the other: %s" % [furthest])
+	t.check(furthest[0] > 0.1 and furthest[1] > 0.1, "and each jumps at the other: %s" % [furthest])
 	t.check(is_zero_approx((pieces[0] as PieceView)._body.position.z), "then they stand as before")
 	t.check(fumes[0] == 2, "each with an anger mark over its head: %d" % fumes[0])
 	var gone := func() -> bool:

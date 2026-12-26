@@ -13,6 +13,8 @@ const NEEDS: Dictionary[int, Array] = {
 	25: ["backstab"], 26: ["cross spikes"], 27: ["lure", "backstab"], 28: ["spike trap"],
 	29: ["shadow step onto spikes"], 30: ["spike trap"], 31: ["shadow step first", "spike trap"], 32: ["hide behind an enemy"],
 	33: ["an enemy holds the gate", "enemies block each other"], 34: ["an enemy holds the gate"], 35: ["noise trap"],
+	36: ["noise holds the gate"], 37: ["shadow step into a gate"], 38: ["an enemy holds the gate", "gate trap"],
+	39: ["an enemy holds the gate", "shadow step first"],
 	17: ["an enemy holds the gate"], 18: ["an enemy holds the gate", "backstab"],
 	19: ["an enemy holds the gate", "enemies block each other"], 20: ["an enemy holds the gate"],
 	21: ["an enemy holds the gate", "shadow step first"],

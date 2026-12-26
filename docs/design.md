@@ -34,11 +34,11 @@ Four heroes deal with enemies differently, so the same room reads differently de
 |---|---|---|
 | 1 | 1, 2, 3, 25, 4, 26, 5, 6, 27, 28 | The tutorial: moving, backstabs, spikes, luring |
 | 2 | 7 to 12, 29, 13, 14, 30, 35, 31, 15, 32 | Noise and shadow step |
-| 3 | 16, 17, 18, 33, 19, 34, 20, 21 | The pressure plate and its gate |
+| 3 | 16, 17, 18, 33, 36, 19, 37, 34, 20, 38, 39, 21 | The pressure plate and its gate, later with the abilities |
 
 The floor stands above the room title. The settings only have a button for each floor; a floor opens its map, a screen of its own where you choose the room. The map is a plan of the floor: a corridor that winds across the screen, differently on every floor, with the rooms along it as numbered chambers in the order you play them, a few dead ends, stairs coming in at the first room and stairs down after a boss. Stairs up get wider away from the room, stairs down narrower. (Decided) The boss is a skull instead of a number. Arrows turn to the other floors. All rooms of a floor lie next to each other, so only the boss has stairs: down, at its exit. No other room has stairs, in or out (decided). On screen, every floor starts again at room 1 (Decided). This document, the room files and the code use the number of the file instead: room 16 here is room 1 of floor 3 on screen. That number says nothing about the order, so a new room can go in between without renaming the others. The order is in `src/game/floors.gd`.
 
-**Difficulty climbs in small steps (Decided):** the user played all floors and found that they got hard too fast. Practise a mechanic in an easy room before a hard room needs it, and before a boss needs it. Rooms 25 to 35 were added for that. Rooms with several solutions are fine.
+**Difficulty climbs in small steps (Decided):** the user played all floors and found that they got hard too fast. Practise a mechanic in an easy room before a hard room needs it, and before a boss needs it. Rooms 25 to 39 were added for that. Rooms with several solutions are fine.
 
 **Bosses (the user likes the idea):** each floor ends with a boss that takes several hits, by backstabs or by the terrain. A boss room has no room number: it has a skull instead of a number, above the room and on the map (Decided), and its file is `rooms/101.txt` for floor 1 and `rooms/102.txt` for floor 2. Nothing explains the boss before you start; you find out how to beat it. (Decided) Floors 1 and 2 have one; which boss floor 3 gets is still open.
 
@@ -107,7 +107,7 @@ Each level gives you one hero. Later levels add shrine tiles where you swap to a
 
 **Fixed kit:** each room decides which hero and abilities you have. Unlocking an ability opens new rooms built around it, and never changes the old ones. So old rooms can be replayed without becoming easier.
 
-**Decided:** each character has its own floors. Everything there is now belongs to the rogue: rooms 1 to 21, 25 to 35 and the bosses. Each room decides which of the character's abilities you have there: none on floor 1, in rooms 16 to 20, 33 and 34 and against the bull, noise in 7 to 10, 30, 32 and 35, shadow step in 29, and both in 11 to 15, 21, 31 and against the Bell Ringer. In room 11 the path along the bottom and up the right side is a trap: a patrol walks the first part and a hunter looks down the second. So you lure the hunter away from its post with a noise and shadow step to it. Without shadow step the rogue can't win it. Room 10 is about luring a hunter away from its post, around a pillar, and running past. Room 29 introduces the shadow step onto spikes, and in room 13 you have to turn the guard with a noise first. In room 14 you have to lure the guard there first, and the finale in room 15 turns it around: you shadow step first to get across, throw the noise onto the spikes so the hunter dies checking it, and let the guard at the exit chase you over the same spikes. Rooms 30 and 31 practise that: in 30 a noise and a chase each bring a hunter onto the spikes, in 31 you shadow step first and save the noise. Three rooms build up to beating an enemy with a noise on the spikes (Decided): in room 35 nothing else works, because the spikes lie in a dead end where you can't lead the guard yourself; in room 31 it is only the fastest way; in room 15 you need it again, together with the rest. Room 32 comes right before the Bell Ringer and shows that a guard hides you from whoever is behind it. You never start a room on a square an enemy is watching.
+**Decided:** each character has its own floors. Everything there is now belongs to the rogue: rooms 1 to 21, 25 to 39 and the bosses. Each room decides which of the character's abilities you have there: none on floor 1, in rooms 16 to 20, 33 and 34 and against the bull, noise in 7 to 10, 30, 32, 35, 36 and 38, shadow step in 29 and 37, and both in 11 to 15, 21, 31, 39 and against the Bell Ringer. In room 11 the path along the bottom and up the right side is a trap: a patrol walks the first part and a hunter looks down the second. So you lure the hunter away from its post with a noise and shadow step to it. Without shadow step the rogue can't win it. Room 10 is about luring a hunter away from its post, around a pillar, and running past. Room 29 introduces the shadow step onto spikes, and in room 13 you have to turn the guard with a noise first. In room 14 you have to lure the guard there first, and the finale in room 15 turns it around: you shadow step first to get across, throw the noise onto the spikes so the hunter dies checking it, and let the guard at the exit chase you over the same spikes. Rooms 30 and 31 practise that: in 30 a noise and a chase each bring a hunter onto the spikes, in 31 you shadow step first and save the noise. Three rooms build up to beating an enemy with a noise on the spikes (Decided): in room 35 nothing else works, because the spikes lie in a dead end where you can't lead the guard yourself; in room 31 it is only the fastest way; in room 15 you need it again, together with the rest. Four rooms practise the abilities with the plate and the gate, because room 21 was the first to combine them (first version, Proposed): in room 36 a noise puts a guard on the plate, in room 37 you shadow step into the gate while a hunter holds it, in room 38 a guard that chases you holds it while another one dies in it, and room 39 is room 21 in small: shadow step first, then a noise, then a guard on the plate. Room 32 comes right before the Bell Ringer and shows that a guard hides you from whoever is behind it. You never start a room on a square an enemy is watching.
 
 | Hero | Basic rule | Abilities |
 |---|---|---|
@@ -199,7 +199,7 @@ Still open: whether fireball stays next to these spells, and what breaks a ward.
 | Spikes | **Decided:** three steps that repeat: flat, tips showing, up. Only step on them while they are flat, and move on straight away. Raised spikes always knock you out, whether they rise under you or you walk onto them. The same goes for enemies. |
 | Pressure plate and gate | **Decided:** the gate is open while anyone stands on the plate, you or an enemy. When the last one steps off, the gate comes up and knocks you out if you are in it. The details below are proposed. |
 
-**What you see of it (Decided):** two enemies that are in each other's way on the walk back squabble: they take turns shoving each other, every turn it lasts, each with a small red anger mark (four hooks around a gap, with a white edge) throbbing on its head. It is a detail, not a sign to read. A gate that knocks someone out and is open again by the end of the same turn, because one enemy stepped off the plate and another onto it, still shows what it did: its spikes stab up and sink back.
+**What you see of it (Decided):** two enemies that are in each other's way on the walk back squabble: they belly bump, every turn it lasts: both duck, jump at each other belly first at the same moment, meet in the middle and bounce back, twice, each with a small red anger mark (four hooks around a gap, with a white edge) throbbing on its head. It is a detail, not a sign to read. A gate that knocks someone out and is open again by the end of the same turn, because one enemy stepped off the plate and another onto it, still shows what it did: its spikes stab up and sink back.
 
 **Plate and gate, details (Proposed):**
 
@@ -320,6 +320,13 @@ Checked on 2026-12-22, rooms 12, 21 and 25 to 34 on 2026-12-26 ("moves" is the s
 | 34 | 14 | Hunter (2, 2) | Looks out through the gate when it opens | Can't be solved |
 | 34 | 14 | Hunter (5, 7) | Has to hold the gate open for you | Can't be solved |
 | 35 | 9 | Guard (3, 3) | Stands in the doorway to the exit | Walk straight out |
+| 36 | 8 | Guard (3, 7) | Watches the plate, and has to hold the gate open for you | Can't be solved |
+| 37 | 10 | Guard (3, 2) | Stands with its back to the gate: shadow step behind it | 5 moves |
+| 37 | 10 | Hunter (2, 7) | Has to hold the gate open for you | Can't be solved |
+| 38 | 10 | Guard (3, 2) | Watches the way to the exit, until it follows you into the gate | 8 moves |
+| 38 | 10 | Guard (2, 5) | Watches the plate, then chases you onto it | 8 moves |
+| 39 | 11 | Hunter (3, 3) | Watches the way to the gate | Can't be solved |
+| 39 | 11 | Guard (3, 4) | Watches the way along the left, then holds the gate open | 10 moves |
 
 Room 4 has only spikes.
 
@@ -346,8 +353,10 @@ A room needs a principle if you can't win without it. New principles so far:
 | Make two enemies block each other's way back | Room 33 |
 | Hide behind an enemy | Room 32 |
 | Send an enemy onto spikes with a noise | Room 35 |
+| Send an enemy onto the plate with a noise | Room 36 |
+| Shadow step into a gate that is held open | Room 37 |
 
-Room 1 teaches moving and staying off the red squares. Rooms 6, 8, 10, 15, 18, 20, 25, 27, 30, 31 and 34 combine earlier principles. In room 20 the obvious way is exactly one turn too slow.
+Room 1 teaches moving and staying off the red squares. Rooms 6, 8, 10, 15, 18, 20, 25, 27, 30, 31, 34, 38 and 39 combine earlier principles. In room 20 the obvious way is exactly one turn too slow.
 
 Rooms with both abilities also need their own trick: what you do with the abilities, in order. "Noise, then shadow step onto the spikes" is the trick of rooms 13 and 14. Room 15 had it too, and the user called it the same level again: a third room with it feels like the same room, whatever it looks like.
 
@@ -467,9 +476,11 @@ Proposed:
 - Every button stands on a darker base. Under a mouse pointer it gets a little lighter, and while it is pressed its face sinks onto the base, with what is on it. Whatever is chosen stays down and turns golden: an ability while you aim it, the room you are in on the map, a floor, a hero. (Decided)
 - The icon of shadow step is the rogue itself, hood and eyes, rising out of a puff of smoke: the same thing its animation shows. Not a skull, which means danger everywhere else.
 - The icon of noise is a thrown stone that has landed, with two rings spreading on the floor around it: the rings go all the way round and pass behind the stone, like the ring the sound makes in the room.
+- Ability icons have two tones: what the ability is about (the rogue, the exclamation mark, the stone and its throw) in full cream, and what surrounds it (smoke, sound waves, rings) in the same cream at about half strength. See-through, not a gray of its own, so it also fits the golden pressed button.
 - The button of an ability is only its icon, bigger than undo and settings. It is dim when the ability is used up, and half lit when you can't use it right now. (Decided)
 - An ability is explained on a "New ability" screen in the first room that has it: noise in room 7, shadow step in room 11. The ability's button is only lit at a moment when the shortest way out starts with it: used earlier it is wasted and the room can no longer be won. While it is lit, nothing else works, not even undo, until you use the ability; only the settings still open. (Decided)
 - The tutorial plays every time one of these rooms is loaded. Undo and reset do not bring a finished step back.
+- Wall tiles that lie next to each other are one wall: the body, the capstone and the lighter slab on top run through from tile to tile, also round corners and across a block of four, and so do the bricks of their fronts. Tiles that only touch at a corner stay apart. All wall tops have one colour, so there is no seam.
 - The low walls between tiles are as high as the wall tiles and built the same way. A straight row of them is one wall, two that meet close the corner, and one that ends at a wall tile or the edge of the room runs into it. One along a wall tile is not drawn: the tile already stands there.
 - A patch of moss is one flat cushion with a scalloped edge and a lighter one on top, not a heap of loose blobs. On a wall it hangs over the front edge in a few short tongues.
 - Wall bricks have square corners: at game size the rounding did not show, and it was a quarter of a room's triangles.
