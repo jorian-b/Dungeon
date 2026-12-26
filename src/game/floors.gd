@@ -5,7 +5,7 @@ extends RefCounted
 
 ## The last room of each floor.
 const LAST_ROOMS: Array[int] = [6, 15, 21]
-## The boss after the last room of a floor. Bosses have no place in the running number of the rooms:
+## The boss after the last room of a floor. Bosses have no place in the running number of the rooms, which only the code uses:
 ## the one on floor 1 is room 101, the one on floor 2 room 102.
 const BOSSES: Array[int] = [101, 102]
 
@@ -23,6 +23,11 @@ static func is_boss(room: int) -> bool:
 ## The floor this room is on.
 static func of(room: int) -> int:
 	return room - 100 if room in BOSSES else LAST_ROOMS.bsearch(room) + 1
+
+
+## The number the player sees: every floor starts again at 1. Bosses have a skull instead.
+static func number_on_floor(room: int) -> int:
+	return rooms(of(room)).find(room) + 1
 
 
 ## Every room and boss, in the order you play them.

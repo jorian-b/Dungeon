@@ -223,7 +223,7 @@ func test_settings_menu(t) -> void:
 	t.check(game.session.state.turn == 0, "no moves behind the map")
 	tap(t, center_of(map.tiles[9]))
 	await t.process_frame
-	t.check(game._title.text == "Room 9" and not map.visible, "opens room 9")
+	t.check(game._title.text == "Room 3" and not map.visible, "opens room 9, the third on its floor")
 	var marked: Array = map.tiles.keys().filter(func(room: int) -> bool: return map.tiles[room].button_pressed)
 	t.check(map.tiles.size() == 23 and marked == [9], "only room 9 is marked")
 	t.check(game.floor_buttons[1].button_pressed and not game.floor_buttons[0].button_pressed, "and its floor")
@@ -234,7 +234,7 @@ func test_settings_menu(t) -> void:
 	tap(t, center_of(map.next_button))
 	t.check(map.number == 3 and map.tiles[16].is_visible_in_tree(), "the arrows turn to the next floor")
 	tap(t, center_of(map.close_button))
-	t.check(not map.visible and game._title.text == "Room 9", "closing it changes nothing")
+	t.check(not map.visible and game._title.text == "Room 3", "closing it changes nothing")
 	game.free()
 
 
@@ -263,6 +263,7 @@ func test_the_map_of_a_floor(t) -> void:
 		t.check(others.is_empty(), "room %d has its own place" % room)
 	t.check(map.tiles[101].icon == FloorMap.BOSS and map.tiles[101].text == "", "the boss is a skull")
 	t.check(map.tiles[6].icon == null and map.tiles[6].text == "6", "the rooms are numbers")
+	t.check(map.tiles[7].text == "1" and map.tiles[21].text == "6", "that start again on every floor")
 	map.free()
 
 
@@ -351,7 +352,7 @@ func test_you_go_on_where_you_were(t) -> void:
 	Progress.set_room("rogue", 9)
 	var game := await start(t)
 	game.heroes.pick()
-	t.check(game._title.text == "Room 9", "in the room you were in")
+	t.check(game._title.text == "Room 3", "in the room you were in")
 	game.load_room(12)
 	t.check(Progress.room("rogue") == 12, "which is remembered")
 	Progress.set_room("rogue", 99)
@@ -368,7 +369,7 @@ func test_the_boss_lies_between_two_floors(t) -> void:
 	t.check(game.floor_map.tiles[101].button_pressed and not game.floor_map.tiles[6].button_pressed, "marked on the map")
 	game.start_room(RoomParser.parse("SE"))
 	await game.act(Vector2i.RIGHT)
-	t.check(not game.heroes.visible and game._title.text == "Room 7", "and straight on to the next floor")
+	t.check(not game.heroes.visible and game._title.text == "Room 1", "and straight on to the next floor")
 	game.free()
 
 
@@ -401,7 +402,7 @@ func test_the_floors(t) -> void:
 	t.check(game.get_node("%BossIcon").visible and game._room_number == 102, "the boss after room 15")
 	game.start_room(RoomParser.parse("SE"))
 	await game.act(Vector2i.RIGHT)
-	t.check(game._title.text == "Room 16" and game.get_node("%Floor").text == "Floor 3", "straight on")
+	t.check(game._title.text == "Room 1" and game.get_node("%Floor").text == "Floor 3", "straight on")
 	game.free()
 
 
