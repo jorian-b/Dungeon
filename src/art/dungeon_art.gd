@@ -816,7 +816,7 @@ func _add_wall(tile: Vector2i, at: Vector3) -> void:
 	for layer: Array in [
 			[Vector3(0.98, WALL_TOP + 0.2, 0.96), 0.04, WALL, (WALL_TOP - 0.2) / 2, 0.4],
 			[Vector3(0.99, 0.12, 0.98), 0.05, CAP.darkened(0.03), WALL_TOP, 0.3],
-			[Vector3(0.82, 0.04, 0.8), 0.018, SLAB, WALL_TOP + 0.06, 0.2]]:
+			[Vector3(0.9, 0.04, 0.89), 0.018, SLAB, WALL_TOP + 0.06, 0.2]]:
 		var size: Vector3 = layer[0]
 		# At the edge of the room it runs on into the outer wall.
 		var reach := _wall_reach(tile, Vector2(size.x, size.z), layer[3] > WALL_TOP)
