@@ -9,6 +9,10 @@ const CAP := Color("585f88")
 const STONE := Color("a0a4b8")
 const MOSS := Color("5fa58c")
 const PIT := Color("2c2f55")
+## How far the kerb round the room goes out past the tiles, and how far into the back wall a wall
+## tile in the first row reaches.
+const RIM_OUT := 0.25
+const BACK_IN := 0.06
 const STONE_SHADER := preload("res://src/art/stone.gdshader")
 const WALL_TOP := 0.42
 ## How high the spikes of a gate reach. Well above the timed ones, so you see that they shut the way.
@@ -654,27 +658,35 @@ func _add_wall(tile: Vector2i, at: Vector3) -> void:
 			[Vector3(0.99, 0.12, 0.98), 0.05, CAP.darkened(0.03), WALL_TOP, 0.3],
 			[Vector3(0.82, 0.04, 0.8), 0.018, CAP.lightened(0.075), WALL_TOP + 0.06, 0.2]]:
 		var size: Vector3 = layer[0]
-		var middle := at + Vector3(0, layer[3], 0)
+		# At the edge of the room it runs on into the outer wall: over the kerb at the sides and
+		# the front, and into the back wall.
+		var reach := _wall_reach(tile, Vector2(size.x, size.z))
+		size = Vector3(reach.size.x, size.y, reach.size.y)
+		var middle := at + Vector3(reach.get_center().x, layer[3], reach.get_center().y)
 		_kit.box(size, layer[1], layer[2], middle, Vector3.ZERO, layer[4])
 		# A piece over the gap to the wall on the right, to the one below, and where four meet.
 		# It reaches a little way into both, over their rounded edges.
-		var gap := Vector3(1.0 - size.x, 0, 1.0 - size.z) + Vector3(0.12, 0, 0.12)
+		var gap := Vector3(1.0 - layer[0].x, 0, 1.0 - layer[0].z) + Vector3(0.12, 0, 0.12)
 		if right:
-			_kit.box(Vector3(gap.x, size.y, size.z), layer[1], layer[2], middle + Vector3(0.5, 0, 0), Vector3.ZERO, layer[4])
+			_kit.box(Vector3(gap.x, size.y, size.z), layer[1], layer[2], Vector3(at.x + 0.5, middle.y, middle.z), Vector3.ZERO, layer[4])
 		if down:
-			_kit.box(Vector3(size.x, size.y, gap.z), layer[1], layer[2], middle + Vector3(0, 0, 0.5), Vector3.ZERO, layer[4])
+			_kit.box(Vector3(size.x, size.y, gap.z), layer[1], layer[2], Vector3(middle.x, middle.y, at.z + 0.5), Vector3.ZERO, layer[4])
 		if block:
-			_kit.box(Vector3(gap.x, size.y, gap.z), 0.0, layer[2], middle + Vector3(0.5, 0, 0.5), Vector3.ZERO, layer[4])
+			_kit.box(Vector3(gap.x, size.y, gap.z), 0.0, layer[2], Vector3(at.x + 0.5, middle.y, at.z + 0.5), Vector3.ZERO, layer[4])
 	_add_litter(tile, at + Vector3(0, WALL_TOP + 0.08, 0))
 	if down:
 		return
 	# The bricks of its face run on to those of a neighbour that shows its face too.
-	var from := -0.47
-	var to := 0.47
+	var face := _wall_reach(tile, Vector2(0.94, 0.96))
+	var from := face.position.x
+	var to := face.end.x
 	if _shows_face(tile + Vector2i.LEFT):
 		from = -0.5
 	if _shows_face(tile + Vector2i.RIGHT):
 		to = 0.5
+	# How far its front stands out, on the last row.
+	var out := face.end.y - 0.48
+	at.z += out
 	_add_bricks(at + Vector3((from + to) / 2, 0, 0.48), to - from, WALL_TOP - 0.06)
 	if _critters.crevices.has(tile):
 		# A dark hole at the foot of the wall. Something lives in it.
@@ -694,6 +706,24 @@ func _add_wall(tile: Vector2i, at: Vector3) -> void:
 			_kit.ball(Vector3(wide / 2, long, 0.012), drip,
 				at + Vector3(x + wide / 2, WALL_TOP + 0.06, 0.5), Vector3.ZERO, 0.1, MOSS_SEGMENTS)
 			x += wide + _random.randf_range(0.0, 0.05)
+
+
+## How far a layer of a wall tile reaches around the middle of its tile, when it is this big on a
+## tile in the middle of the room. A tile at the edge of the room reaches on to the outside of
+## the outer wall, keeping the margin it has elsewhere.
+func _wall_reach(tile: Vector2i, size: Vector2) -> Rect2:
+	var from := -size / 2
+	var to := size / 2
+	var margin := (Vector2.ONE - size) / 2
+	if tile.x == 0:
+		from.x = -0.5 - RIM_OUT + margin.x
+	if tile.x == _room.size.x - 1:
+		to.x = 0.5 + RIM_OUT - margin.x
+	if tile.y == 0:
+		from.y = -0.5 - BACK_IN + margin.y
+	if tile.y == _room.size.y - 1:
+		to.y = 0.5 + RIM_OUT - margin.y
+	return Rect2(from, to - from)
 
 
 ## A wall tile with no wall below it: you see the bricks of its front.
