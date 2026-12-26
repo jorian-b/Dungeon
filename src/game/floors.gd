@@ -6,7 +6,7 @@ extends RefCounted
 ## The rooms of each floor, in the order you play them. A room keeps the number of its file, so that
 ## a new one can go anywhere without renaming the others.
 const ROOMS: Array[Array] = [
-	[1, 2, 3, 25, 4, 26, 5, 27, 6, 28],
+	[1, 2, 3, 25, 4, 26, 5, 6, 27, 28],
 	[7, 8, 9, 10, 11, 12, 29, 13, 14, 30, 31, 15, 32],
 	[16, 17, 18, 33, 19, 34, 20, 21],
 ]
