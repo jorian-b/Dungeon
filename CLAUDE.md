@@ -1,0 +1,101 @@
+# Dungeon
+
+Turn-based stealth puzzle game for phones. Godot 4.8, GDScript, no plugins.
+
+[docs/design.md](docs/design.md) is the source of truth for how the game should work. Items marked **Proposed** there are still open: ask before treating them as settled. The plans in `docs/superpowers/plans/` describe finished steps, and their scope limits no longer apply.
+
+## Commands
+
+Godot is not on PATH. In PowerShell:
+
+```powershell
+$godot = "C:\Apps\Godot_v4.8-stable_mono_win64\Godot_v4.8-stable_mono_win64_console.exe"
+& $godot --headless --path . --import                       # needed after adding a class_name or an asset
+& $godot --headless --path . -s tests/run_tests.gd          # the quick tests, about 13 seconds
+& $godot --headless --path . -s tests/run_tests.gd -- all   # every test, about 35 seconds: before a merge into main
+& $godot --headless --path . -s tests/run_tests.gd -- test_rules.gd:test_backstab   # one file or one test, slow or not
+& $godot --path .                                           # play the game
+```
+
+The quick run leaves out the tests in `SLOW` at the top of `tests/run_tests.gd`: the ones that play through every room. When you change what one of them covers (the rooms, the rules, the solver, the search for the fewest turns), run that one by name. With `TEST_TIMES` set in the environment the runner prints how long each test took. It exits 1 if a check fails, a script crashes, or a test makes no checks. The number it prints counts checks, not tests.
+
+A Stop hook (`.claude/hooks/run-tests.sh`) runs the import and the quick tests when game files changed since the last passing run.
+
+The tools, each run with `& $godot --headless --path . -s tools/<name>.gd`:
+
+| Tool | What it does |
+|---|---|
+| `count_turns.gd` | Works out the fewest turns for every room and character, and writes `src/rules/best_turns.gd` and `src/game/ability_moments.gd`. Run it after changing a room, a character or a rule. |
+| `check_rooms.gd` | Tells what every numbered room asks of the player, and which level rules it breaks. Room numbers after `--` check only those. |
+| `make_rooms.gd` | Looks for new rooms that keep to the level rules in the design. Its arguments are at the top of the file. |
+| `play_room.gd` | Plays the game with the rooms that `make_rooms.gd` found. Not headless. |
+| `make_piece_pictures.gd` | Makes the pictures in `src/art/pieces/` that the builder shows. Run it after changing how a piece looks. Not headless. |
+
+## Phone build
+
+```powershell
+& $godot --headless --path . --export-debug Android build/dungeon.apk
+& C:\Dev\Utilities\platform-tools\adb.exe install -r build/dungeon.apk
+& C:\Dev\Utilities\platform-tools\adb.exe shell am start -n com.dungeon.prototype/com.godot.game.GodotAppLauncher
+```
+
+One export at a time: two at once break each other. `build/` is not in git. adb cannot send touches to the test phone, so what needs a finger there is for the user to try. A search that takes a second on this computer takes about three on the phone.
+
+## Git workflow
+
+- Start every piece of work (a feature, fix, set of rooms or art pass) on its own new branch from `main`, with a short name such as `slime-enemy`. Don't commit directly to `main`.
+- When the work is done and every test passes (`-- all`, not only the quick run), commit it and merge the branch into `main`. If `main` has moved on, merge it into the branch first and test that.
+- Don't merge unfinished work or failing tests. If the merge conflicts and the right answer isn't clear, ask.
+- The remote is `origin` on GitHub. Push `main` only when asked.
+- Before switching branches, check `git status`. If there are changes you didn't make, another session may be using this folder: leave them alone and work in a separate git worktree.
+
+## Structure
+
+- `src/rules/`: the game logic and the solver. No nodes, scenes or drawing here.
+- `src/game/`: input, animation, moving between rooms, and the level builder. Asks `RoomSession` what happens and never decides a rule itself.
+- `src/art/`: models built in code with `MeshKit`.
+- `rooms/NN.txt`: the rooms of the rogue. `rooms/two_tiles/` holds those of the second character.
+- `tools/`: scripts for making and checking rooms. Not part of the game.
+- `tests/test_*.gd`: every `test_*(t)` method runs automatically and reports with `t.check(condition, message)`.
+
+Two things in `src/rules/` look alike and are not:
+
+- `Solver` finds a way to win and is what the room tests and tools use.
+- `TurnSearch` (through `Solver.fewest_turns`) finds only in how few turns a room can be won, much faster. The builder uses it for its verdict and `count_turns.gd` for the turn counter.
+
+## Rules for the code
+
+- GDScript only, no C#. Static types on all functions.
+- No randomness in `src/rules`: the same moves always give the same result. Visual effects may use it.
+- `Rules` never changes the state it is given. It returns a new one, or null if the action is not allowed.
+- A new field in `RoomState` or `EnemyState` must also go in `copy()`. If it affects what happens next, it must go in `RoomState.key()` and in `RoomState.code()` too, or the solver and the search give wrong answers. `tests/test_rules.gd` checks both.
+- In an enemy's turn, ask where the hero is through `Rules._hero_at`, never by reading `room.hero`. `Rules.turn_without_hero` relies on that to tell on which tiles the hero would have changed the turn, and `TurnSearch` relies on that in turn.
+- Commit the `.uid` file that Godot creates next to each script and shader.
+
+## Rooms
+
+The numbered rooms are all exactly 5 wide and 7 high. A room that a player built can be up to 10 by 14. One character per tile:
+
+| Tile | Meaning |
+|---|---|
+| `#` `.` `x` | wall, floor, spikes |
+| `o` `=` | pressure plate, gate (open while someone stands on a plate; without a plate, once the boss is beaten) |
+| `S` `E` | hero, exit (exactly one of each) |
+| `U R D L` | guard facing up, right, down, left |
+| `u r d l` | patrol |
+| `^ > v <` | hunter |
+| `B` `T` | the bosses: bull, Bell Ringer |
+
+After an empty line, a room can list:
+
+- ability uses: `shadow_step 1`, `noise 1`, `distract 1`. The rogue has the first two.
+- what stands between two tiles: `divider 2 3 right wall` or `divider 2 3 down gate`.
+- another character than the rogue: `hero two_tiles`.
+
+Enemies act in reading order: left to right, top to bottom.
+
+To add a room, create the file with the next free number and put that number in `ROOMS` in `src/game/floors.gd`, at the place where it is played. A room keeps the number of its file, so the order of play is not the order of the numbers. The bosses are rooms 101 and 102. Then run `tools/count_turns.gd`, which updates the turn counter. The tests in `tests/test_rooms.gd` pick the room up by themselves and use the solver to check that it can be won, that each ability is needed, and that a bad plan can doom you. If the room needs a certain trick, add it to `NEEDS` there; if you can always still win, add it to `FORGIVING`. Those tests are among the slow ones, so run them by name.
+
+## The level builder
+
+The hammer on the start screen opens it (`src/game/builder.gd`). A player's rooms are kept as the same text as the game's rooms, in `user://built_rooms.cfg` (`BuiltRooms`), and are only on that device. `RoomDraft` is the room being edited and writes that text.
