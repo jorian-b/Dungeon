@@ -49,18 +49,7 @@ func to_text() -> String:
 		for x in size.x:
 			text += symbol_at(Vector2i(x, y))
 		text += "\n"
-	var lines: Array[String] = []
-	if shadow_steps > 0:
-		lines.append("shadow_step %d" % shadow_steps)
-	if noises > 0:
-		lines.append("noise %d" % noises)
-	var edges := dividers.keys()
-	edges.sort_custom(func(a: Vector3i, b: Vector3i) -> bool: return [a.y, a.x, a.z] < [b.y, b.x, b.z])
-	for edge: Vector3i in edges:
-		lines.append("divider %d %d %s %s" % [edge.x, edge.y, "right" if edge.z == 0 else "down", dividers[edge]])
-	if not lines.is_empty():
-		text += "\n" + "\n".join(lines) + "\n"
-	return text
+	return text + RoomWriter.tail(Vector3i(shadow_steps, 0, noises), dividers)
 
 
 func to_room() -> RoomState:

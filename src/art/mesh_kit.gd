@@ -286,8 +286,13 @@ func build() -> ArrayMesh:
 
 
 func build_node() -> MeshInstance3D:
+	return node_of(build())
+
+
+## A mesh that was built here, as it is shown.
+static func node_of(mesh: Mesh) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
-	node.mesh = build()
+	node.mesh = mesh
 	node.material_override = solid_material()
 	return node
 

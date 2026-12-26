@@ -168,7 +168,7 @@ func test_rooms_list(t) -> void:
 	var game := await _open(t)
 	var builder: Builder = game.builder
 	var first := builder.room_id
-	m.tap(t, m.center_of(builder.rooms_button))
+	builder.rooms_button.pressed.emit()
 	await t.process_frame
 	t.check(builder.list.is_visible_in_tree() and builder.list_rows.size() == 1, "your rooms")
 	m.tap(t, m.center_of(builder.new_button))
@@ -178,12 +178,12 @@ func test_rooms_list(t) -> void:
 	m.tap(t, _tile(game, 0, 0))
 	builder.rename_room(second, "Cellar")
 	t.check(builder.title.text == "Cellar" and BuiltRooms.all()[1].name == "Cellar", "with a name of your own")
-	m.tap(t, m.center_of(builder.rooms_button))
+	builder.rooms_button.pressed.emit()
 	await t.process_frame
 	m.tap(t, m.center_of(builder.list_rows[0].open))
 	await t.process_frame
 	t.check(builder.room_id == first and builder.draft.symbol_at(Vector2i.ZERO) == ".", "the first one again")
-	m.tap(t, m.center_of(builder.rooms_button))
+	builder.rooms_button.pressed.emit()
 	await t.process_frame
 	m.tap(t, m.center_of(builder.list_rows[0].delete))
 	await t.process_frame
@@ -238,7 +238,7 @@ func test_renaming_in_the_list(t) -> void:
 	var game := await _open(t)
 	var builder: Builder = game.builder
 	BuiltRooms.add()
-	m.tap(t, m.center_of(builder.rooms_button))
+	builder.rooms_button.pressed.emit()
 	await t.process_frame
 	m.tap(t, m.center_of(builder.list_rows[1].rename))
 	await t.process_frame
@@ -248,7 +248,7 @@ func test_renaming_in_the_list(t) -> void:
 	field.text_submitted.emit("Attic")
 	await t.process_frame
 	await t.process_frame
-	t.check(BuiltRooms.all()[1].name == "Attic" and builder.list_rows[1].open.text == "Attic", "Enter keeps it")
+	t.check(BuiltRooms.all()[1].name == "Attic" and builder.list_rows[1].name.text == "Attic", "Enter keeps it")
 	t.check(builder._list_box.get_child_count() == 2 and builder.list_rows.size() == 2, "and the list is made once")
 	m.tap(t, m.center_of(builder.list_rows[0].rename))
 	await t.process_frame
@@ -437,7 +437,7 @@ func test_the_list_scrolls_under_your_finger(t) -> void:
 	for i in 14:
 		BuiltRooms.add()
 	var open_before := builder.room_id
-	m.tap(t, m.center_of(builder.rooms_button))
+	builder.rooms_button.pressed.emit()
 	await t.process_frame
 	await t.process_frame
 	var row: Button = builder.list_rows[3].open
@@ -462,7 +462,7 @@ func test_a_room_from_a_floor(t) -> void:
 	var game := await _open(t)
 	var builder: Builder = game.builder
 	Progress.set_room("rogue", 3)
-	m.tap(t, m.center_of(builder.rooms_button))
+	builder.rooms_button.pressed.emit()
 	await t.process_frame
 	m.tap(t, m.center_of(builder.floors_button))
 	await t.process_frame
@@ -480,7 +480,7 @@ func test_a_room_from_a_floor(t) -> void:
 	var mine := builder.draft.to_room()
 	t.check(mine.size == theirs.size and mine.walls == theirs.walls and mine.hero == theirs.hero and mine.exit == theirs.exit
 		and mine.enemies.size() == theirs.enemies.size(), "the same room")
-	m.tap(t, m.center_of(builder.rooms_button))
+	builder.rooms_button.pressed.emit()
 	await t.process_frame
 	t.check(builder.list_rows.size() == before + 1, "the list starts with your own rooms again")
 	Progress.set_room("rogue", Floors.order()[-1])
@@ -492,3 +492,141 @@ func test_a_room_from_a_floor(t) -> void:
 		var draft := RoomDraft.from_text(text)
 		t.check(draft != null and draft.to_room() != null, "room %d can be built on" % number)
 	game.free()
+
+
+func test_long_names_can_be_read(t) -> void:
+	var game := await _open(t)
+	var builder: Builder = game.builder
+	var long := "W".repeat(BuiltRooms.NAME_LENGTH)
+	await t.process_frame
+	t.check(builder.title is SlidingText and builder.title.overflow() <= 0.0 and is_zero_approx(builder.title.slid()), "a short name stands still")
+	var middle := builder.title.get_global_rect().get_center().x
+	t.check(absf(builder.title.shown_rect().get_center().x - middle) < 2.0, "in the middle")
+	builder.rename_room(builder.room_id, long)
+	await t.process_frame
+	await t.process_frame
+	t.check(builder.title.text == long and builder.title.clip_contents
+		and builder.title.get_global_rect().end.x <= builder.top.get_global_rect().end.x + 1.0
+		and builder.undo_button.get_global_rect().end.x <= builder.title.global_position.x + 1.0, "a long one stays in its place")
+	builder.rooms_button.pressed.emit()
+	await t.process_frame
+	await t.process_frame
+	var row: Dictionary = builder.list_rows[0]
+	t.check(row.name is SlidingText and row.name.text == long and row.open.text == ""
+		and row.open.get_global_rect().encloses(row.name.get_global_rect()), "in the list the name is inside its button")
+	m.tap(t, m.center_of(row.open))
+	await t.process_frame
+	t.check(not builder.list.visible, "which you can still press")
+	game.free()
+
+
+func test_text_that_slides(t) -> void:
+	var line := SlidingText.new(40)
+	line.size = Vector2(200, 60)
+	t.root.add_child(line)
+	line.text = "W".repeat(30)
+	await t.process_frame
+	t.check(line.overflow() > 50.0 and is_zero_approx(line.slid()), "what does not fit starts at its beginning")
+	line.pass_time(SlidingText.WAIT * 0.9)
+	t.check(is_zero_approx(line.slid()), "and waits there")
+	var most := 0.0
+	var steps := int(line.round_time() / 0.1)
+	for i in steps / 2:
+		line.pass_time(0.1)
+		most = maxf(most, line.slid())
+	t.check(is_equal_approx(most, line.overflow()), "then slides until its end has been shown")
+	var least := most
+	for i in steps:
+		line.pass_time(0.1)
+		least = minf(least, line.slid())
+		most = maxf(most, line.slid())
+	t.check(is_zero_approx(least) and is_equal_approx(most, line.overflow()), "back and forth, never further")
+	line.text = "W"
+	t.check(line.overflow() < 0.0 and is_zero_approx(line.slid()) and is_zero_approx(line.shown_rect().position.x - line.global_position.x),
+		"what fits stands still at the left")
+	line.centered = true
+	line.pass_time(0.0)
+	t.check(absf(line.shown_rect().get_center().x - line.get_global_rect().get_center().x) < 1.0, "or in the middle")
+	line.free()
+
+
+func test_the_top_is_as_in_a_room(t) -> void:
+	var game := await _open(t)
+	var builder: Builder = game.builder
+	t.check(builder.undo_button.is_visible_in_tree() and builder.settings_button.is_visible_in_tree()
+		and builder.undo_button.icon == game.undo_button.icon and builder.settings_button.icon == game.settings_button.icon
+		and builder.undo_button.custom_minimum_size == game.undo_button.custom_minimum_size
+		and builder.undo_button.size.x >= 140.0, "undo and settings, as in a room: %s %s" % [builder.undo_button.icon == game.undo_button.icon, builder.settings_button.icon == game.settings_button.icon])
+	t.check(builder.undo_button.global_position.x < builder.title.global_position.x
+		and builder.settings_button.global_position.x > builder.title.get_global_rect().end.x - 1.0, "on either side of the name")
+	t.check(not builder.test_button.is_visible_in_tree() and not builder.rooms_button.is_visible_in_tree()
+		and not builder.back_button.is_visible_in_tree(), "the rest is not on the screen")
+	m.tap(t, m.center_of(builder.settings_button))
+	await t.process_frame
+	await t.process_frame
+	t.check(builder.settings.visible and builder.test_button.text == "Test room" and builder.rooms_button.text == "Rooms"
+		and builder.back_button.text == "Main menu", "but under settings")
+	m.tap(t, m.center_of(builder.rooms_button))
+	await t.process_frame
+	t.check(builder.list.visible and not builder.settings.visible, "Rooms shows your rooms")
+	builder.list.hide()
+	m.tap(t, m.center_of(builder.settings_button))
+	await t.process_frame
+	await t.process_frame
+	m.tap(t, m.center_of(builder.test_button))
+	await t.process_frame
+	t.check(not builder.settings.visible and game.session != null and builder.is_testing(), "Test room starts the room")
+	builder.edit_button.pressed.emit()
+	await t.process_frame
+	m.tap(t, m.center_of(builder.settings_button))
+	await t.process_frame
+	await t.process_frame
+	m.tap(t, m.center_of(builder.back_button))
+	await t.process_frame
+	t.check(not builder.visible and not builder.settings.visible and game.heroes.visible, "Main menu leads back")
+	game.free()
+
+
+func test_undo(t) -> void:
+	var game := await _open(t)
+	var builder: Builder = game.builder
+	var first := builder.draft.to_text()
+	t.check(builder.undo_button.disabled, "nothing to undo in a room you have just opened")
+	m.tap(t, _tile(game, 1, 1))
+	var one := builder.draft.to_text()
+	m.mouse(t, _tile(game, 0, 3), true)
+	m.mouse(t, _tile(game, 1, 3))
+	m.mouse(t, _tile(game, 2, 3))
+	m.mouse(t, _tile(game, 2, 3), false)
+	var two := builder.draft.to_text()
+	m.tap(t, m.center_of(builder.steppers["wide"].less))
+	await t.process_frame
+	t.check(not builder.undo_button.disabled and builder.draft.size.x == 4, "after three changes")
+	m.tap(t, m.center_of(builder.undo_button))
+	await t.process_frame
+	t.check(builder.draft.to_text() == two and game.view._size.x == 5 and BuiltRooms.all()[0].text == two, "undo takes the last one back, and keeps that")
+	m.tap(t, m.center_of(builder.undo_button))
+	t.check(builder.draft.to_text() == one, "a line you drew goes in one go")
+	m.tap(t, m.center_of(builder.undo_button))
+	await t.process_frame
+	t.check(builder.draft.to_text() == first and builder.undo_button.disabled, "back to how it was")
+	m.tap(t, _tile(game, 1, 1))
+	builder.rooms_button.pressed.emit()
+	await t.process_frame
+	m.tap(t, m.center_of(builder.new_button))
+	await t.process_frame
+	t.check(builder.undo_button.disabled, "another room has nothing to undo")
+	game.free()
+
+
+func test_pictures_are_made_beforehand(t) -> void:
+	var pictures := PiecePictures.new()
+	t.root.add_child(pictures)
+	for symbol: String in PiecePictures.all():
+		t.check(not pictures.texture(symbol) is ViewportTexture and pictures.texture(symbol).get_size() == Vector2(PiecePictures.SIZE),
+			"%s has a picture that is ready: run tools/make_piece_pictures.gd" % symbol)
+	t.check(pictures.get_child_count() == 0 and PiecePictures.all().size() == 14, "so nothing is drawn for them")
+	for category: Array in Builder.CATEGORIES:
+		for symbol: String in category[1]:
+			t.check(PiecePictures.all().has(symbol), "%s is among them" % symbol)
+	pictures.free()

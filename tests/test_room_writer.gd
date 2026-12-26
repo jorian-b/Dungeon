@@ -39,3 +39,114 @@ func test_a_search_can_be_called_off(t) -> void:
 	t.check(Solver.fewest_turns(load_room(9), 0, [true]) == Solver.TOO_BIG, "it gives up when told to")
 	t.check(Time.get_ticks_msec() - from < 200, "at once")
 	t.check(Solver.fewest_turns(RoomParser.parse("S..E"), 0, [false]) == 3, "and goes on otherwise")
+
+
+func test_fewest_turns_counts_as_the_game_does(t) -> void:
+	var with_shadow_steps := 0
+	for file in DirAccess.get_files_at("res://rooms"):
+		if not file.ends_with(".txt"):
+			continue
+		var room := RoomParser.parse(FileAccess.get_file_as_string("res://rooms/" + file))
+		Heroes.enter(room, "rogue")
+		Heroes.equip(room, "rogue")
+		with_shadow_steps += int(room.shadow_steps > 0)
+		var turns := Solver.fewest_turns(room, 0)
+		t.check(str(turns) == BestTurns.tell(room), "%s: %d, not %s" % [file, turns, BestTurns.tell(room)])
+	t.check(with_shadow_steps > 3, "among them rooms where a shadow step takes no turn")
+
+
+func test_fewest_turns_in_a_big_room(t) -> void:
+	var open := "....E.....\n..........\n.r......#.\n..........\n....#.....\n......d...\n..........\n.#........\n......l...\n..........\n..........\n...#......\n..........\n....S.....\n"
+	t.check(Solver.fewest_turns(RoomParser.parse(open), 300) == Solver.solve(RoomParser.parse(open)).size(),
+		"it heads for the way out, and tries little else: %d" % Solver.fewest_turns(RoomParser.parse(open), 300))
+	var shut := open.replace("\n..........\n.r", "\n##########\n.r")
+	t.check(Solver.fewest_turns(RoomParser.parse(shut), 50) == Solver.NO_WAY, "walled off from the way out: no need to try")
+	var fenced := RoomParser.parse("S.E\n...\n\ndivider 1 0 right wall\ndivider 1 1 right wall\n")
+	t.check(Solver.fewest_turns(fenced, 50) == Solver.NO_WAY, "or by a wall between tiles")
+
+
+func test_a_state_as_numbers_tells_the_same_states_apart(t) -> void:
+	for number: int in [9, 12, 14, 102]:
+		var keys := {}
+		var codes := {}
+		var queue: Array[RoomState] = [load_room(number)]
+		var index := 0
+		while index < queue.size() and keys.size() < 1500:
+			var state := queue[index]
+			index += 1
+			for way in Solver.ways_on(state):
+				codes[way[1].code()] = true
+				if not keys.has(way[2]):
+					keys[way[2]] = true
+					queue.append(way[1])
+		t.check(keys.size() > 100 and codes.size() == keys.size(), "room %d: %d states by name, %d by numbers" % [number, keys.size(), codes.size()])
+
+
+func test_the_quick_search_finds_what_the_rules_find(t) -> void:
+	var rooms: Array[RoomState] = []
+	for file in DirAccess.get_files_at("res://rooms"):
+		if file.ends_with(".txt"):
+			rooms.append(RoomParser.parse(FileAccess.get_file_as_string("res://rooms/" + file)))
+	for text: String in [
+		"....E.....\nDDDDDDDDDD\n.r......#.\n..........\n....#.....\n...S..d...\n",
+		"..E...\n.v..x.\n.r....\n...d..\nx...<.\n..S...\n",
+		"..E...\n.r..U.\n..#...\n.o.=..\n..S...\n\ndivider 0 2 down gate\ndivider 3 1 right wall\n",
+		".E....\n..d.v.\n.r....\n....l.\n..S...\n\nshadow_step 1\nnoise 1\n",
+	]:
+		rooms.append(RoomParser.parse(text))
+		t.check(rooms[-1] != null, "a room to try")
+	var same := 0
+	for room in rooms:
+		var quick := Solver.fewest_turns(room, 3000)
+		var slow := TurnSearch.fewest(room, 3000, [], false)
+		same += int(quick == slow and quick != Solver.TOO_BIG)
+		t.check(quick == slow, "a room of %s: %d, and step by step %d" % [room.size, quick, slow])
+	t.check(same > 25, "in %d rooms" % same)
+	var wall := RoomParser.parse("....E.....\nDDDDDDDDDD\n.r......#.\n..........\n....#.....\n......d...\n..........\n.#........\n......l...\n..........\n..........\n...#......\n..........\n....S.....\n")
+	var from := Time.get_ticks_msec()
+	t.check(Solver.fewest_turns(wall, 60000) == Solver.NO_WAY and Time.get_ticks_msec() - from < 4000,
+		"a big room that can't be won is searched to the end in good time: %d ms" % (Time.get_ticks_msec() - from))
+
+
+## The fewest turns, found the plain way: every state the rules lead to, a turn at a time, and a
+## shadow step takes none. Shares nothing with the search it is held against.
+func _plainly(start: RoomState) -> int:
+	var seen := {start.key(): true}
+	var level: Array[RoomState] = [start]
+	var turns := 0
+	while not level.is_empty():
+		var next: Array[RoomState] = []
+		var index := 0
+		while index < level.size():
+			for action in Solver._actions(level[index]):
+				var to := Rules.perform(level[index], action)
+				if to == null or to.status == RoomState.Status.DEAD or seen.has(to.key()):
+					continue
+				if to.status == RoomState.Status.WON:
+					return turns + (0 if action.kind == HeroAction.Kind.SHADOW_STEP else 1)
+				seen[to.key()] = true
+				if action.kind == HeroAction.Kind.SHADOW_STEP:
+					level.append(to)
+				else:
+					next.append(to)
+			index += 1
+		level = next
+		turns += 1
+	return Solver.NO_WAY
+
+
+func test_the_search_finds_what_a_plain_one_finds(t) -> void:
+	for text: String in [
+		# Hitting the Bell Ringer gives the shadow step back.
+		"....\n..T.\n....\n.#..\n....\nE.L.\n.^.S\n\nshadow_step 1\n",
+		".E...\n.#D..\n..r..\nT...S\n\nshadow_step 1\nnoise 1\n",
+		"..E..\n.>...\n...d.\nD....\n..S..\n\nnoise 1\n",
+		"..E..\n.U.x.\n.....\n.o=l.\nS....\n",
+		"E....\n.B...\n...#.\n....S\n",
+		"..E.\n.v..\n..d.\n.S..\n\nshadow_step 2\n",
+		"...E\n.##.\n.r..\nS..D\n\ndivider 1 3 right wall\n",
+	]:
+		var room := RoomParser.parse(text)
+		t.check(room != null, "a room to try")
+		var plain := _plainly(room)
+		t.check(Solver.fewest_turns(room, 0) == plain, "%s: %d, plainly %d" % [text.get_slice("\n\n", 0).replace("\n", "/"), Solver.fewest_turns(room, 0), plain])

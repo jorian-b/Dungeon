@@ -72,6 +72,10 @@ var _fence_gates: Array[Node3D] = []
 ## While you build a room, the gates between tiles stand up whatever the room says, so you see
 ## where they are.
 var gates_shown := false
+## The builder gives the room it draws a look of its own, that no wall you add changes. Its
+## scenery is then kept in pieces, so a change only makes anew what changed.
+var look: Variant = null
+var _dungeon_pieces := {}
 ## Where the hero starts in the room that is shown, for whoever moves that tile about: the way
 ## in is built there. Leave it alone in a game, where the hero walks on and the way in stays.
 var start: Variant = null
@@ -487,8 +491,7 @@ func tile_screen_position(tile: Vector2i) -> Vector2:
 
 ## The tile under this point on the screen, or null next to the room.
 func tile_at(at: Vector2) -> Variant:
-	var on_floor: Variant = Plane.PLANE_XZ.intersects_ray(
-		_camera.project_ray_origin(at), _camera.project_ray_normal(at))
+	var on_floor: Variant = _floor_point(at)
 	if on_floor == null:
 		return null
 	var tile := Vector2i((Vector2(on_floor.x, on_floor.z) + Vector2(_size) / 2).floor())
@@ -501,21 +504,24 @@ func edge_at(at: Vector2) -> Variant:
 	var tile: Variant = tile_at(at)
 	if tile == null:
 		return null
-	var on_floor: Vector3 = Plane.PLANE_XZ.intersects_ray(
-		_camera.project_ray_origin(at), _camera.project_ray_normal(at))
+	var on_floor: Vector3 = _floor_point(at)
 	var from_middle := Vector2(on_floor.x, on_floor.z) - Vector2(_to_world(tile).x, _to_world(tile).z)
-	var way := Vector2i(signi(int(signf(from_middle.x))), 0) if absf(from_middle.x) > absf(from_middle.y) \
-		else Vector2i(0, signi(int(signf(from_middle.y))))
+	var way := Vector2i(int(signf(from_middle.x)), 0) if absf(from_middle.x) > absf(from_middle.y) \
+		else Vector2i(0, int(signf(from_middle.y)))
 	var other: Vector2i = tile + way
 	if way == Vector2i.ZERO or not Rect2i(Vector2i.ZERO, _size).has_point(other):
 		return null
 	return RoomState.between(tile, other)
 
 
+## Where on the floor this point on the screen is, or null if it looks past the floor.
+func _floor_point(at: Vector2) -> Variant:
+	return Plane.PLANE_XZ.intersects_ray(_camera.project_ray_origin(at), _camera.project_ray_normal(at))
+
+
 ## Whether this point on the screen lies on the floor of the room or the blocks around it.
 func is_in_dungeon(at: Vector2) -> bool:
-	var on_floor: Vector3 = Plane.PLANE_XZ.intersects_ray(
-		_camera.project_ray_origin(at), _camera.project_ray_normal(at))
+	var on_floor: Vector3 = _floor_point(at)
 	return Rect2(-Vector2(_size) / 2, _size).grow(0.3).has_point(Vector2(on_floor.x, on_floor.z))
 
 
@@ -802,11 +808,13 @@ func _vanish(piece: PieceView, delay: float) -> void:
 ## Building it takes a moment, so undo and retry keep the one that is there.
 func _build_dungeon(state: RoomState) -> void:
 	var plan := [state.size, state.walls.duplicate(), state.spikes.duplicate(), state.plates.duplicate(),
-		state.gates.duplicate(), state.exit, stairs_down, start]
+		state.gates.duplicate(), state.exit, stairs_down, start, look]
 	if _dungeon == null or plan != _dungeon_plan:
 		if _dungeon != null:
 			_dungeon.free()
-		_dungeon = DungeonArt.build(state, stairs_down)
+		if look == null:
+			_dungeon_pieces.clear()
+		_dungeon = DungeonArt.build(state, stairs_down, look, null if look == null else _dungeon_pieces)
 		_dungeon_plan = plan
 		add_child(_dungeon)
 	for tile: Vector2i in state.spikes:
@@ -1025,13 +1033,13 @@ func _to_world(pos: Vector2i) -> Vector3:
 	return Vector3(pos.x - (_size.x - 1) / 2.0, 0, pos.y - (_size.y - 1) / 2.0)
 
 
-## Keeps the whole room on screen, whatever the shape of the phone.
 ## Shows the room in another part of the screen.
 func fit(to: Vector2) -> void:
 	band = to
 	_fit_camera()
 
 
+## Keeps the whole room on screen, whatever the shape of the phone.
 func _fit_camera() -> void:
 	var window := get_viewport().get_visible_rect().size
 	var wide := _size.x + 0.6

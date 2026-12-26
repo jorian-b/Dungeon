@@ -6,8 +6,6 @@ extends Control
 ## Someone wants to play the room that is open.
 signal test_asked(room: RoomState, title: String)
 signal closed
-## The line that says whether the room can be won has changed.
-signal checked
 
 const CHOSEN := preload("res://scenes/chosen_button.tres")
 const ICONS := {
@@ -15,9 +13,11 @@ const ICONS := {
 	"noise": preload("res://src/art/icons/noise.svg"),
 }
 ## A room with more states than this is not searched to the end, so a phone does not get hot.
-const CHECK_LIMIT := 20000
+const CHECK_LIMIT := 60000
 ## How long after the last change the search starts, in seconds.
 const CHECK_DELAY := 0.3
+## How many changes back undo goes.
+const MOST_UNDOS := 200
 const BUTTON_HEIGHT := 104
 ## How far a finger moves before it drags the list and no longer presses what is under it.
 const DRAG_START := 24.0
@@ -34,19 +34,21 @@ const CATEGORIES: Array[Array] = [
 	["Enemies", ["D", "d", "v"]],
 	["Bosses", ["B", "T"]],
 ]
+const UNDO := preload("res://src/art/icons/undo.svg")
+const COG := preload("res://src/art/icons/cog.svg")
 const ARROW := preload("res://src/art/icons/arrow_up.svg")
 ## The two pictures of the switch: you put things on the tiles, or on the lines between them.
 const TILES := preload("res://src/art/icons/tiles.svg")
 const BETWEEN := preload("res://src/art/icons/between.svg")
-## How wide and high one of the three tiles is.
+## How wide and high one of the tiles you paint with is.
 const TILE := 170
 
-## One of the three tiles: a piece you can paint with, and the arrow above it that fills it with
+## One of the tiles under the room: a piece you can paint with, and the arrow above it that fills it with
 ## another piece.
 class Slot:
 	var arrow := Button.new()
 	var tile := Button.new()
-	var piece := "#"
+	var piece: String
 
 
 ## A number with a button on each side.
@@ -84,9 +86,21 @@ var picker_close := Button.new()
 var screen := MarginContainer.new()
 var top := HBoxContainer.new()
 var panel := PanelContainer.new()
-var title := Label.new()
+var title := SlidingText.new(60)
 var verdict := Label.new()
 var back_button := Button.new()
+## At the top, as in a room. Undo takes back the last change to the room you build.
+var undo_button := RoomyButton.new()
+var settings_button := RoomyButton.new()
+## Over everything: Test room, Rooms and Main menu.
+var settings := ColorRect.new()
+## The room as text before each change, oldest first, and as it is now.
+var _history: Array[String] = []
+var _text := ""
+## Whether the finger that is down has already put the room from before it in the history.
+var _stroke_kept := false
+## Whether the room has changed since it was last written to the phone.
+var _unsaved := false
 var test_button := Button.new()
 var rooms_button := Button.new()
 ## The only thing that stays while a room is tried out.
@@ -96,7 +110,7 @@ var steppers: Dictionary[String, Stepper] = {}
 ## Your rooms, to open, rename or delete.
 var list := ColorRect.new()
 var new_button := Button.new()
-## One for each room in the list: {id, open, rename, delete}, and "field" while it is renamed.
+## One for each room in the list: {id, open, name, rename, delete}, and "field" while it is renamed.
 var list_rows: Array[Dictionary] = []
 var _rows := VBoxContainer.new()
 var _test_rows := VBoxContainer.new()
@@ -125,12 +139,10 @@ var _divider_row := HBoxContainer.new()
 var _filling := 0
 ## The tile or the edge the finger was on last, so it is not touched twice.
 var _last_tile: Variant
-## Goes up with every change, so an answer about an older room can be told apart.
-var _generation := 0
+## Whether the room as it is now still has to be searched, or is being searched.
 var _checking := false
 var _check_from := 0
 var _task := -1
-var _task_generation := 0
 var _answer: Array[int] = [0]
 ## Holds true once the search that is running may give up: its room has changed.
 var _stop: Array[bool] = [false]
@@ -154,6 +166,7 @@ func _init() -> void:
 	_make_test_rows()
 	_make_list()
 	_make_start_options()
+	_make_settings()
 	_make_picker()
 	# They are only in place a moment after the screen is shown.
 	panel.item_rect_changed.connect(_fit_room)
@@ -162,19 +175,17 @@ func _init() -> void:
 
 func _make_top() -> void:
 	_rows.add_child(top)
-	_plain(back_button, "Back", Vector2(220, 120))
-	back_button.pressed.connect(_close)
-	top.add_child(back_button)
+	# As in a room: undo on the left, settings on the right.
+	for corner: Array in [[undo_button, UNDO, undo], [settings_button, COG, settings.show]]:
+		_plain(corner[0], "", Vector2(140, 140))
+		_show_picture(corner[0], corner[1], 140)
+		corner[0].pressed.connect(corner[2])
+	top.add_child(undo_button)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.clip_text = true
-	title.add_theme_font_size_override("font_size", 60)
+	title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	title.centered = true
 	top.add_child(title)
-	# As wide as the button, so the name is in the middle.
-	var other_side := Control.new()
-	other_side.custom_minimum_size = Vector2(220, 0)
-	other_side.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top.add_child(other_side)
+	top.add_child(settings_button)
 
 
 func _make_panel() -> void:
@@ -185,25 +196,20 @@ func _make_panel() -> void:
 	verdict.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	verdict.add_theme_font_size_override("font_size", 40)
 	rows.add_child(verdict)
-	for pair: Array in [["wide", "high"]]:
-		var row := HBoxContainer.new()
-		row.alignment = BoxContainer.ALIGNMENT_CENTER
-		row.add_theme_constant_override("separation", 50)
-		rows.add_child(row)
-		for what: String in pair:
-			_add_stepper(row, what)
-			if what == "wide":
-				var times := Label.new()
-				times.text = "x"
-				times.add_theme_font_size_override("font_size", 44)
-				row.add_child(times)
-		if pair[0] == "wide":
-			row.add_theme_constant_override("separation", 30)
-			_plain(divider_button, "", Vector2(110, 96))
-			_show_picture(divider_button, TILES, 72)
-			# Its picture says which of the two you are in.
-			divider_button.pressed.connect(func() -> void: _set_between(not between))
-			row.add_child(divider_button)
+	var size_row := HBoxContainer.new()
+	size_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	size_row.add_theme_constant_override("separation", 30)
+	rows.add_child(size_row)
+	_add_stepper(size_row, "wide")
+	var times := Label.new()
+	times.text = "x"
+	times.add_theme_font_size_override("font_size", 44)
+	size_row.add_child(times)
+	_add_stepper(size_row, "high")
+	_plain(divider_button, "", Vector2(110, 96))
+	# Its picture says which of the two you are in.
+	divider_button.pressed.connect(func() -> void: _set_between(not between))
+	size_row.add_child(divider_button)
 	_tile_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	_tile_row.add_theme_constant_override("separation", 40)
 	rows.add_child(_tile_row)
@@ -230,14 +236,6 @@ func _make_panel() -> void:
 		else:
 			_show_picture(slot.tile, pictures.texture(kind + "_between"), TILE - 30)
 		divider_slots.append(slot)
-	var actions := HBoxContainer.new()
-	actions.add_theme_constant_override("separation", 16)
-	rows.add_child(actions)
-	for action: Array in [[test_button, "Test", _test], [rooms_button, "Rooms", _open_list]]:
-		_plain(action[0], action[1], Vector2(0, 120))
-		action[0].size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		action[0].pressed.connect(action[2])
-		actions.add_child(action[0])
 
 
 ## One of the tiles you paint with, in its row, with its arrow above it.
@@ -301,28 +299,11 @@ func _make_test_rows() -> void:
 
 
 func _make_list() -> void:
-	list.color = Color(0.04, 0.04, 0.1, 0.8)
-	list.set_anchors_preset(Control.PRESET_FULL_RECT)
-	list.visible = false
+	var rows := _make_overlay(list, _list_heading, "Your rooms", 24)
 	# A touch next to a name that is being typed ends the typing.
 	list.gui_input.connect(func(event: InputEvent) -> void:
 		if event is InputEventMouseButton and event.pressed:
 			get_viewport().gui_release_focus())
-	add_child(list)
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	list.add_child(center)
-	var box := PanelContainer.new()
-	center.add_child(box)
-	var rows := VBoxContainer.new()
-	rows.add_theme_constant_override("separation", 24)
-	box.add_child(rows)
-	var heading := _list_heading
-	heading.text = "Your rooms"
-	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	heading.add_theme_font_size_override("font_size", 60)
-	rows.add_child(heading)
 	var scroll := list_scroll
 	scroll.custom_minimum_size = Vector2(900, 900)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -332,44 +313,27 @@ func _make_list() -> void:
 	_list_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_list_box.add_theme_constant_override("separation", 14)
 	scroll.add_child(_list_box)
-	_plain(new_button, "New room", Vector2(560, 130))
-	new_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	new_button.pressed.connect(_new_room)
-	rows.add_child(new_button)
-	_plain(floors_button, "From a floor", Vector2(560, 130))
-	floors_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	floors_button.pressed.connect(func() -> void:
+	_add_wide(rows, new_button, "New room", _new_room)
+	_add_wide(rows, floors_button, "From a floor", func() -> void:
 		_floors_shown = not _floors_shown
 		_fill_list())
-	rows.add_child(floors_button)
-	var close := Button.new()
-	_plain(close, "Close", Vector2(560, 130))
-	close.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	close.pressed.connect(list.hide)
-	rows.add_child(close)
+	_add_wide(rows, Button.new(), "Close", list.hide)
+
+
+## As the settings of a room: what you can do apart from building.
+func _make_settings() -> void:
+	var rows := _make_overlay(settings, Label.new(), "Settings", 34)
+	for option: Array in [[test_button, "Test room", _test], [rooms_button, "Rooms", _open_list],
+			[back_button, "Main menu", _close]]:
+		_add_wide(rows, option[0], option[1], settings.hide, 140)
+		option[0].pressed.connect(option[2])
+	_add_wide(rows, Button.new(), "Close", settings.hide, 140)
 
 
 ## What whoever starts in the room has: for now the abilities of the rogue. It opens with a
 ## touch on the start, so that another character can have other things here.
 func _make_start_options() -> void:
-	start_options.color = Color(0.04, 0.04, 0.1, 0.8)
-	start_options.set_anchors_preset(Control.PRESET_FULL_RECT)
-	start_options.visible = false
-	add_child(start_options)
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	start_options.add_child(center)
-	var box := PanelContainer.new()
-	center.add_child(box)
-	var rows := VBoxContainer.new()
-	rows.add_theme_constant_override("separation", 30)
-	box.add_child(rows)
-	var heading := Label.new()
-	heading.text = "Start"
-	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	heading.add_theme_font_size_override("font_size", 60)
-	rows.add_child(heading)
+	var rows := _make_overlay(start_options, Label.new(), "Start", 30)
 	var face := TextureRect.new()
 	face.texture = pictures.texture("S")
 	face.custom_minimum_size = Vector2(0, 220)
@@ -381,10 +345,38 @@ func _make_start_options() -> void:
 		row.alignment = BoxContainer.ALIGNMENT_CENTER
 		rows.add_child(row)
 		_add_stepper(row, what)
-	_plain(start_close, "Close", Vector2(560, 130))
-	start_close.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	start_close.pressed.connect(start_options.hide)
-	rows.add_child(start_close)
+	_add_wide(rows, start_close, "Close", start_options.hide)
+
+
+## Dims the builder and puts a box in the middle, under a heading. Hidden until it is asked
+## for. What goes in the box goes in the rows it gives back.
+func _make_overlay(overlay: ColorRect, heading: Label, title: String, separation: int) -> VBoxContainer:
+	overlay.color = Color(0.04, 0.04, 0.1, 0.8)
+	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	overlay.visible = false
+	add_child(overlay)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	overlay.add_child(center)
+	var box := PanelContainer.new()
+	center.add_child(box)
+	var rows := VBoxContainer.new()
+	rows.add_theme_constant_override("separation", separation)
+	box.add_child(rows)
+	heading.text = title
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.add_theme_font_size_override("font_size", 60)
+	rows.add_child(heading)
+	return rows
+
+
+## One of the wide buttons at the foot of a box.
+func _add_wide(rows: Container, button: Button, text: String, action: Callable, high := 130) -> void:
+	_plain(button, text, Vector2(560, high))
+	button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	button.pressed.connect(action)
+	rows.add_child(button)
 
 
 ## Every piece with its picture and its name, under the name of its kind. It covers everything.
@@ -430,13 +422,13 @@ func _make_picker() -> void:
 	var gap := Control.new()
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	rows.add_child(gap)
-	_plain(picker_close, "Close", Vector2(560, 130))
-	picker_close.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	picker_close.pressed.connect(picker.hide)
-	rows.add_child(picker_close)
+	_add_wide(rows, picker_close, "Close", picker.hide)
 
 
 static func _show_picture(button: Button, picture: Texture2D, wide: int) -> void:
+	# Asked again with every change to the room, mostly for the picture that is there already.
+	if button.icon == picture:
+		return
 	button.icon = picture
 	button.expand_icon = true
 	button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -507,6 +499,8 @@ func _open_room(id: int) -> void:
 			room_id = id
 			draft = RoomDraft.from_text(room.text)
 			title.text = room.name
+	_history.clear()
+	_text = draft.to_text()
 	BuiltRooms.set_last(room_id)
 	show_edit_only(false)
 	_show()
@@ -521,7 +515,41 @@ func _name_of(id: int) -> String:
 
 
 func _changed() -> void:
-	BuiltRooms.save(room_id, draft.to_text())
+	# Everything one finger draws before it lets go is undone in one go.
+	if not (_painting and _stroke_kept):
+		_history.append(_text)
+		if _history.size() > MOST_UNDOS:
+			_history.pop_front()
+		_stroke_kept = _painting
+	_keep()
+
+
+## Takes back the last change to this room.
+func undo() -> void:
+	if _history.is_empty():
+		return
+	draft = RoomDraft.from_text(_history.pop_back())
+	_keep()
+
+
+func _save() -> void:
+	if _unsaved:
+		_unsaved = false
+		BuiltRooms.save(room_id, _text)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
+		_save()
+
+
+## Keeps the room as it is now and shows it.
+func _keep() -> void:
+	_text = draft.to_text()
+	# A line that is being drawn is written to the phone once, when the finger lets go.
+	_unsaved = true
+	if not _painting:
+		_save()
 	_show()
 	_check_later()
 
@@ -529,14 +557,22 @@ func _changed() -> void:
 ## The room as it is now, and the numbers that go with it.
 func _show() -> void:
 	if view != null:
+		var room := RoomParser.parse(_text)
 		view.stairs_down = false
 		view.gates_shown = true
-		view.start = draft.to_room().hero
-		view.show_room(draft.to_room())
+		view.look = hash(["built", room_id])
+		view.start = room.hero
+		view.show_room(room)
 		_fit_room()
+	_show_panel()
+
+
+## What you paint with. Nothing of the room.
+func _show_panel() -> void:
+	undo_button.disabled = _history.is_empty()
 	_tile_row.visible = not between
 	_divider_row.visible = between
-	divider_button.icon = BETWEEN if between else TILES
+	_show_picture(divider_button, BETWEEN if between else TILES, 72)
 	for i in divider_slots.size():
 		divider_slots[i].tile.set_pressed_no_signal(i == divider_painter)
 	for i in slots.size():
@@ -577,23 +613,23 @@ func _step(what: String, by: int) -> void:
 	_changed()
 
 
-## A touch on one of the three tiles: from now on you paint with what is on it.
+## A touch on one of the tiles: from now on you paint with what is on it.
 func _paint_with(slot: int) -> void:
 	painter = slot
-	_show()
+	_show_panel()
 
 
 ## From now on a touch puts this between two tiles.
 func _divide_with(slot: int) -> void:
 	divider_painter = slot
-	_show()
+	_show_panel()
 
 
 ## The switch: whether a touch is for a tile, or for what is between two of them.
 func _set_between(on: bool) -> void:
 	between = on
 	_painting = false
-	_show()
+	_show_panel()
 
 
 ## The arrow above a tile: shows everything it can be filled with.
@@ -612,6 +648,9 @@ func _fill(symbol: String) -> void:
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		_painting = event.pressed
+		_stroke_kept = false
+		if not event.pressed:
+			_save()
 		_last_tile = null
 		if event.pressed:
 			_touch(event.position, true)
@@ -656,6 +695,7 @@ func _close() -> void:
 
 ## The game shows its rooms where it always does.
 func _leave_view() -> void:
+	_save()
 	if view != null:
 		view.fit(Vector2.ZERO)
 
@@ -669,6 +709,7 @@ func _fit_room() -> void:
 
 
 func _open_list() -> void:
+	_save()
 	_floors_shown = false
 	_fill_list()
 	list.show()
@@ -695,12 +736,16 @@ func _fill_list() -> void:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 12)
 		_list_box.add_child(row)
-		var buttons := {"id": room.id, "open": Button.new(), "rename": Button.new(), "delete": Button.new()}
-		_plain(buttons.open, room.name, Vector2(0, BUTTON_HEIGHT))
+		var buttons := {"id": room.id, "open": Button.new(), "name": SlidingText.new(44), "rename": Button.new(),
+			"delete": Button.new()}
+		_plain(buttons.open, "", Vector2(0, BUTTON_HEIGHT))
 		buttons.open.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		buttons.open.clip_text = true
-		buttons.open.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		buttons.open.add_theme_font_size_override("font_size", 44)
+		# The name is on the button, not its text: a long one slides, so all of it can be read.
+		buttons.name.text = room.name
+		buttons.name.set_anchors_preset(Control.PRESET_FULL_RECT)
+		buttons.name.offset_left = 24
+		buttons.name.offset_right = -24
+		buttons.open.add_child(buttons.name)
 		if room.id == room_id:
 			buttons.open.add_theme_stylebox_override("normal", CHOSEN)
 			buttons.open.add_theme_stylebox_override("hover", CHOSEN)
@@ -720,10 +765,7 @@ func _fill_list() -> void:
 func _fill_floors() -> void:
 	var reached := Progress.room("rogue")
 	for number in range(1, Floors.ROOMS.size() + 1):
-		var rooms: Array = Floors.rooms(number).duplicate()
-		if 100 + number in Floors.BOSSES:
-			rooms.append(100 + number)
-		rooms = rooms.filter(func(room: int) -> bool: return room == reached or Floors.is_before(room, reached))
+		var rooms := FloorMap.stops(number, Floors.is_boss(100 + number)).filter(func(room: int) -> bool: return room == reached or Floors.is_before(room, reached))
 		if rooms.is_empty():
 			continue
 		var heading := Label.new()
@@ -786,7 +828,7 @@ func _pick(id: int) -> void:
 ## The name becomes a field to type in. Enter, or a touch elsewhere, keeps what is typed.
 func _ask_name(row: HBoxContainer, buttons: Dictionary) -> void:
 	var field := LineEdit.new()
-	field.text = buttons.open.text
+	field.text = buttons.name.text
 	field.max_length = BuiltRooms.NAME_LENGTH
 	field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	field.custom_minimum_size = Vector2(0, BUTTON_HEIGHT)
@@ -821,7 +863,6 @@ func _delete(buttons: Dictionary) -> void:
 
 
 func _check_later() -> void:
-	_generation += 1
 	_stop[0] = true
 	_checking = true
 	_check_from = Time.get_ticks_msec() + int(CHECK_DELAY * 1000)
@@ -834,15 +875,14 @@ func _process(_delta: float) -> void:
 	if _task >= 0 and WorkerThreadPool.is_task_completed(_task):
 		WorkerThreadPool.wait_for_task_completion(_task)
 		_task = -1
-		if _task_generation == _generation:
+		# Not stopped: the room is still the one that was searched.
+		if not _stop[0]:
 			_checking = false
 			verdict.text = _words(_answer[0])
-			checked.emit()
 	if _checking and _task < 0 and Time.get_ticks_msec() >= _check_from:
-		_task_generation = _generation
 		_answer = [0]
 		_stop = [false]
-		_task = WorkerThreadPool.add_task(_count.bind(draft.to_room(), _answer, _stop))
+		_task = WorkerThreadPool.add_task(_count.bind(RoomParser.parse(_text), _answer, _stop))
 
 
 ## Runs on another thread, so it touches nothing but what it is given.

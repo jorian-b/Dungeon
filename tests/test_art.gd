@@ -228,6 +228,68 @@ func test_the_hero_fades_into_a_doorway_without_its_shape(t) -> void:
 	hero.free()
 
 
+func test_scenery_in_pieces_keeps_what_did_not_change(t) -> void:
+	var room := RoomParser.parse(".....E\n......\n......\n......\n......\nS.....\n")
+	var pieces := {}
+	var first := DungeonArt.build(room, false, 7, pieces)
+	t.check(pieces.size() == 36 and not pieces.has(room.exit) and pieces.has("around"),
+		"a piece for every tile, and one for all that is around them: %d" % pieces.size())
+	var before := {}
+	for tile in pieces:
+		before[tile] = pieces[tile].mesh
+	room.walls[Vector2i(2, 2)] = true
+	var second := DungeonArt.build(room, false, 7, pieces)
+	var changed := pieces.keys().filter(func(tile: Variant) -> bool: return pieces[tile].mesh != before[tile])
+	t.check(changed == [Vector2i(2, 2)], "a wall more makes one piece anew: %s" % [changed])
+	var shown := second.find_children("*", "MeshInstance3D", true, false).map(func(node: MeshInstance3D) -> Mesh: return node.mesh)
+	t.check(shown.has(before[Vector2i(4, 4)]) and shown.has(pieces[Vector2i(2, 2)].mesh), "and the room shows them all")
+	room.size = Vector2i(6, 5)
+	room.hero = Vector2i(0, 4)
+	var third := DungeonArt.build(room, false, 7, pieces)
+	t.check(pieces.size() == 30 and pieces["around"].mesh != before["around"], "a smaller room drops what fell off: %d" % pieces.size())
+	for made: Node in [first, second, third]:
+		made.free()
+
+
+func test_scenery_in_pieces_looks_like_the_whole(t) -> void:
+	var room := RoomParser.parse("..#.E\n.#x..\n.o=#.\nS....\n")
+	var whole := DungeonArt.build(room)
+	var apart := DungeonArt.build(room, false, null, {})
+	var count := func(root: Node) -> int:
+		var points := 0
+		for node: MeshInstance3D in root.find_children("*", "MeshInstance3D", false, false):
+			if node.material_override == MeshKit.solid_material():
+				points += node.mesh.surface_get_array_len(0)
+		return points
+	t.check(count.call(whole) > 1000 and count.call(apart) == count.call(whole),
+		"as much stone in pieces as in one: %d %d" % [count.call(apart), count.call(whole)])
+	whole.free()
+	apart.free()
+
+
+func test_scenery_in_pieces_is_what_a_fresh_build_makes(t) -> void:
+	var room := RoomParser.parse("..B.E\n.....\n.....\nS....\n")
+	var kept := {}
+	var changes: Array[Callable] = [
+		func() -> void: room.walls[Vector2i(1, 1)] = true,
+		func() -> void: room.walls[Vector2i(1, 0)] = true,
+		func() -> void: room.gates[Vector2i(3, 2)] = true,
+		func() -> void: room.walls[Vector2i(3, 3)] = true,
+		func() -> void: room.plates[Vector2i(0, 1)] = true,
+		func() -> void: room.spikes[Vector2i(4, 2)] = true,
+		func() -> void: room.walls.erase(Vector2i(1, 1)),
+		func() -> void: room.hero = Vector2i(0, 2),
+	]
+	for i in changes.size():
+		changes[i].call()
+		var fresh := {}
+		for made: Node in [DungeonArt.build(room, false, 3, kept), DungeonArt.build(room, false, 3, fresh)]:
+			made.free()
+		var wrong := fresh.keys().filter(func(tile: Variant) -> bool:
+			return kept[tile].mesh.surface_get_arrays(0) != fresh[tile].mesh.surface_get_arrays(0))
+		t.check(wrong.is_empty() and kept.size() == fresh.size(), "after change %d nothing old is left: %s" % [i, wrong])
+
+
 func test_low_walls_between_tiles_join_up(t) -> void:
 	var room := RoomParser.parse("S....\n.....\n..#..\n....E\n\n" \
 		+ "divider 0 0 down wall\ndivider 1 0 down wall\ndivider 1 0 right wall\n" \

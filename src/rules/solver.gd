@@ -19,21 +19,47 @@ static func solve(start: RoomState) -> Array[HeroAction]:
 	return solution
 
 
-## In how few turns the room can be won. With a limit it gives up on a room with more states than
-## that, so it can be asked while someone waits. It also gives up as soon as `stop` holds true,
-## which another thread can put there.
+## In how few turns the room can be won, counted as the game counts them: a shadow step takes
+## none. With a limit it gives up on a room where it has to try more states than that, so it can
+## be asked while someone waits. It also gives up as soon as `stop` holds true, which another
+## thread can put there.
+##
+## TurnSearch tells how.
 static func fewest_turns(start: RoomState, most_states: int, stop: Array = []) -> int:
-	var graph := _explore(start, true, most_states, stop)
-	if graph.is_empty():
-		return TOO_BIG
-	if graph.won == "":
-		return NO_WAY
-	var turns := 0
-	var key: String = graph.won
-	while graph.came_from[key] != null:
-		turns += 1
-		key = graph.came_from[key][0]
-	return turns
+	return TurnSearch.fewest(start, most_states, stop)
+
+
+## Everything you can do here and survive: each [action, state after, its key].
+static func ways_on(from: RoomState) -> Array[Array]:
+	var ways: Array[Array] = []
+	for action in _actions(from):
+		# Rules says no to this too, but only after copying the whole room.
+		if action.kind == HeroAction.Kind.MOVE and action.direction != Rules.WAIT \
+				and Rules._is_wall(from, from.hero + action.direction, from.hero):
+			continue
+		var to := Rules.perform(from, action)
+		if to != null and to.status != RoomState.Status.DEAD:
+			ways.append([action, to, to.key()])
+	return ways
+
+
+## How many steps each tile is from the way out, if nobody stood in the way and every gate were
+## open. A tile that is not in it has no way there on foot.
+static func steps_to_exit(room: RoomState) -> Dictionary[Vector2i, int]:
+	var far: Dictionary[Vector2i, int] = {room.exit: 0}
+	var queue: Array[Vector2i] = [room.exit]
+	var inside := Rect2i(Vector2i.ZERO, room.size)
+	var index := 0
+	while index < queue.size():
+		var tile := queue[index]
+		index += 1
+		for direction in DIRECTIONS:
+			var next := tile + direction
+			if inside.has_point(next) and not room.walls.has(next) and not far.has(next) \
+					and not room.fences.has(RoomState.between(tile, next)):
+				far[next] = far[tile] + 1
+				queue.append(next)
+	return far
 
 
 ## True if the player can reach a point where they are not caught yet, but can no longer win.
@@ -74,7 +100,7 @@ static func _actions(state: RoomState) -> Array[HeroAction]:
 	return actions
 
 
-static func _explore(start: RoomState, stop_at_win: bool, most_states := 0, stop: Array = []) -> Dictionary:
+static func _explore(start: RoomState, stop_at_win: bool, most_states := 0) -> Dictionary:
 	var came_from := {start.key(): null}
 	var parents := {}
 	var playing: Array[String] = []
@@ -83,7 +109,7 @@ static func _explore(start: RoomState, stop_at_win: bool, most_states := 0, stop
 	var keys: Array[String] = [start.key()]
 	var index := 0
 	while index < queue.size():
-		if (most_states > 0 and queue.size() > most_states) or (not stop.is_empty() and stop[0]):
+		if most_states > 0 and queue.size() > most_states:
 			return {}
 		var state := queue[index]
 		var key := keys[index]

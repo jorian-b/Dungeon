@@ -152,6 +152,7 @@ func _set_building(on: bool) -> void:
 	build_square.set_pressed_no_signal(on)
 	play_button.text = "Build" if on else "Play"
 	%HeroPortrait.texture = (_workshop if on else _portrait).get_texture()
+	_rest()
 	for part: Control in [%StealthHeading, %StealthText, %AbilitiesHeading, %HeroAbilities]:
 		part.visible = not on
 
@@ -379,3 +380,6 @@ func _rest() -> void:
 		stage.render_target_update_mode = (SubViewport.UPDATE_ALWAYS if visible
 			else SubViewport.UPDATE_DISABLED)
 		stage.process_mode = Node.PROCESS_MODE_INHERIT if visible else Node.PROCESS_MODE_DISABLED
+	# The big picture of the bench is only drawn while it is the one that shows.
+	if not _building:
+		_workshop.render_target_update_mode = SubViewport.UPDATE_DISABLED

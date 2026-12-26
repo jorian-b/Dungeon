@@ -17,7 +17,7 @@ func _initialize() -> void:
 	if not asked.is_empty():
 		for one in asked:
 			var room := load_room(one.get_slice(":", 0), one.get_slice(":", 1))
-			print("TURNS %s %d %d" % [one, BestTurns.fingerprint(room), fewest(room)])
+			print("TURNS %s %d %d" % [one, BestTurns.fingerprint(room), Solver.fewest_turns(room, MOST_STATES)])
 		quit()
 		return
 	var jobs: Array[PackedStringArray] = []
@@ -65,31 +65,3 @@ static func load_room(hero_id: String, number: String) -> RoomState:
 	Heroes.enter(room, hero_id)
 	Heroes.equip(room, hero_id)
 	return room
-
-
-## The fewest turns to win, -1 if it can't be done and -2 if that takes too long to find out.
-## A shadow step does not use a turn.
-static func fewest(start: RoomState) -> int:
-	var seen := {start.key(): true}
-	var level: Array[RoomState] = [start]
-	var turns := 0
-	while not level.is_empty():
-		var next: Array[RoomState] = []
-		var index := 0
-		while index < level.size():
-			for way: Array in RoomCheck._ways_on(level[index]):
-				var to: RoomState = way[1]
-				if to.status == RoomState.Status.WON:
-					return turns + 1
-				if not seen.has(way[2]):
-					seen[way[2]] = true
-					if way[0].kind == HeroAction.Kind.SHADOW_STEP:
-						level.append(to)
-					else:
-						next.append(to)
-			index += 1
-		if seen.size() > MOST_STATES:
-			return -2
-		level = next
-		turns += 1
-	return -1

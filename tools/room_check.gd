@@ -121,7 +121,7 @@ static func best(start: RoomState, forbidden := Callable(), most_states := MOST_
 		for key: String in level:
 			var from: RoomState = level[key][0]
 			if not known.has(key):
-				known[key] = _ways_on(from)
+				known[key] = Solver.ways_on(from)
 			for way: Array in known[key]:
 				var action: HeroAction = way[0]
 				var to: RoomState = way[1]
@@ -158,7 +158,7 @@ static func ability_moments(room: RoomState, kind: HeroAction.Kind) -> Array[int
 	while not queue.is_empty():
 		var from: RoomState = queue.pop_back()
 		var key := from.key()
-		known[key] = _ways_on(from)
+		known[key] = Solver.ways_on(from)
 		for way: Array in known[key]:
 			before.get_or_add(way[2], []).append(key)
 			if way[1].status == RoomState.Status.WON:
@@ -192,7 +192,7 @@ static func ability_moments(room: RoomState, kind: HeroAction.Kind) -> Array[int
 ## towards the exit. This matches how hard rooms feel far better than the number of moves does:
 ## rooms that were called easy are above 1 in 100, the hard ones below 1 in 10000.
 static func luck(room: RoomState, known := {}) -> float:
-	var far := distances(room)
+	var far := Solver.steps_to_exit(room)
 	var chances := {room.key(): 1.0}
 	var states := {room.key(): room}
 	var out := 0.0
@@ -204,7 +204,7 @@ static func luck(room: RoomState, known := {}) -> float:
 				continue
 			var from: RoomState = states[key]
 			if not known.has(key):
-				known[key] = _ways_on(from)
+				known[key] = Solver.ways_on(from)
 			var total := 0.0
 			var weights: Array[float] = []
 			for way: Array in known[key]:
@@ -229,21 +229,6 @@ static func luck(room: RoomState, known := {}) -> float:
 	return out
 
 
-## How many steps every tile is from the exit, without looking at enemies.
-static func distances(room: RoomState) -> Dictionary:
-	var far := {room.exit: 0}
-	var queue: Array[Vector2i] = [room.exit]
-	var index := 0
-	while index < queue.size():
-		var tile := queue[index]
-		index += 1
-		for direction in DIRECTIONS:
-			if is_open(room, tile + direction) and not far.has(tile + direction):
-				far[tile + direction] = far[tile] + 1
-				queue.append(tile + direction)
-	return far
-
-
 ## What a solution does with the abilities, in order. Two rooms with the same trick feel the same,
 ## however different they look. Empty in rooms without both abilities: those differ in other ways.
 static func trick(room: RoomState, actions: Array[HeroAction]) -> String:
@@ -259,19 +244,6 @@ static func trick(room: RoomState, actions: Array[HeroAction]) -> String:
 			steps.append("shadow step onto spikes" if next.spikes.has(next.hero) else "shadow step")
 		state = next
 	return ", ".join(steps)
-
-
-## Everything you can do here and survive: each [action, state after, its key].
-static func _ways_on(from: RoomState) -> Array[Array]:
-	var ways: Array[Array] = []
-	for action in Solver._actions(from):
-		# Rules says no to this too, but only after copying the whole room.
-		if action.kind == HeroAction.Kind.MOVE and not is_open(from, from.hero + action.direction):
-			continue
-		var to := Rules.perform(from, action)
-		if to != null and to.status != RoomState.Status.DEAD:
-			ways.append([action, to, to.key()])
-	return ways
 
 
 static func _way(came: Dictionary, key: String, last: HeroAction) -> Array[HeroAction]:
