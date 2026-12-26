@@ -68,12 +68,10 @@ static func entrance_side(room: RoomState) -> Vector2i:
 ## stairs start there and turn a quarter to go down through the arch: -1 from the left, 1 from
 ## the right.
 static func exit_turn(room: RoomState) -> int:
-	var open := func(tile: Vector2i) -> bool:
-		return Rect2i(Vector2i.ZERO, room.size).has_point(tile) and not room.walls.has(tile)
-	if open.call(room.exit + Vector2i.DOWN):
+	if _is_open(room, room.exit + Vector2i.DOWN):
 		return 0
-	var left: bool = open.call(room.exit + Vector2i.LEFT)
-	var right: bool = open.call(room.exit + Vector2i.RIGHT)
+	var left := _is_open(room, room.exit + Vector2i.LEFT)
+	var right := _is_open(room, room.exit + Vector2i.RIGHT)
 	if left == right:
 		return 0
 	return -1 if left else 1
@@ -129,48 +127,64 @@ static func make_fence_slot() -> Node3D:
 	return kit.build_node()
 
 
-## The low walls between tiles, as straight runs: each is `edges` (as RoomState.between names
-## them), `down` (true if it runs from top to bottom), `from` (its first corner, counted in tiles
-## from the top left of the room), `length` in tiles, and how it finishes at the `start` and `end`.
-## A low wall along a wall tile is left out: the tile already stands there.
-static func fence_runs(room: RoomState) -> Array[Dictionary]:
+## A straight row of low walls between tiles, drawn as one wall.
+class FenceRun:
+	## Its edges in order, as RoomState.between names them.
+	var edges: Array[Vector3i] = []
+	## True if it runs from top to bottom, false from left to right.
+	var down := false
+	## Its first corner, counted in tiles from the top left of the room.
+	var from := Vector2i.ZERO
+	## How it finishes at its first and its last corner.
+	var start := FenceEnd.FREE
+	var end := FenceEnd.FREE
+
+
+## The low walls between tiles, as straight runs. A low wall along a wall tile is left out: the
+## tile already stands there.
+static func fence_runs(room: RoomState) -> Array[FenceRun]:
 	var shown := {}
 	for edge: Vector3i in room.fences:
 		var tile := Vector2i(edge.x, edge.y)
 		if not room.walls.has(tile) and not room.walls.has(tile + (Vector2i.RIGHT if edge.z == 0 else Vector2i.DOWN)):
 			shown[edge] = true
-	var runs: Array[Dictionary] = []
+	var runs: Array[FenceRun] = []
 	for edge: Vector3i in shown:
-		var down := edge.z == 0
-		var step := Vector3i(0, 1, 0) if down else Vector3i(1, 0, 0)
+		var run := FenceRun.new()
+		run.down = edge.z == 0
+		var along := Vector2i.DOWN if run.down else Vector2i.RIGHT
+		var step := Vector3i(along.x, along.y, 0)
 		if shown.has(edge - step):
 			continue
-		var edges: Array[Vector3i] = []
-		while shown.has(edge + step * edges.size()):
-			edges.append(edge + step * edges.size())
-		var from := Vector2i(edge.x + 1, edge.y) if down else Vector2i(edge.x, edge.y + 1)
-		var along := Vector2i.DOWN if down else Vector2i.RIGHT
-		runs.append({"edges": edges, "down": down, "from": from, "length": edges.size(),
-			"start": _fence_end(room, shown, from, -along),
-			"end": _fence_end(room, shown, from + along * edges.size(), along)})
+		while shown.has(edge + step * run.edges.size()):
+			run.edges.append(edge + step * run.edges.size())
+		run.from = Vector2i(edge.x, edge.y) + Vector2i(along.y, along.x)
+		run.start = _fence_end(room, shown, run.from, -along)
+		run.end = _fence_end(room, shown, run.from + along * run.edges.size(), along)
+		runs.append(run)
 	return runs
 
 
 ## How a low wall that runs `along` finishes at this corner between the tiles.
 static func _fence_end(room: RoomState, shown: Dictionary, corner: Vector2i, along: Vector2i) -> FenceEnd:
-	# The edges that cross it here: to the left and right of a wall that runs down, or above and below.
-	var across: Array[Vector3i] = [Vector3i(corner.x - 1, corner.y - 1, 1), Vector3i(corner.x, corner.y - 1, 1)]
-	if along.y == 0:
-		across = [Vector3i(corner.x - 1, corner.y - 1, 0), Vector3i(corner.x - 1, corner.y, 0)]
-	if shown.has(across[0]) or shown.has(across[1]):
-		return FenceEnd.JOINED
-	# The two tiles past the end.
+	# The tile up and to the left of the corner, and the two edges that cross the wall here: the
+	# ones under that tile and its neighbour for a wall that runs down, else the ones to their right.
+	var before := corner - Vector2i.ONE
 	var side := Vector2i(along.y, along.x).abs()
+	var crossing := 1 if along.x == 0 else 0
+	if shown.has(Vector3i(before.x, before.y, crossing)) or shown.has(Vector3i(before.x + side.x, before.y + side.y, crossing)):
+		return FenceEnd.JOINED
+	# The two tiles past the end. A corner is the top left of the tile down and to the right of
+	# it, so heading left or up they lie one back.
 	var ahead := corner + Vector2i(mini(along.x, 0), mini(along.y, 0))
-	for tile: Vector2i in [ahead, ahead - side]:
-		if not Rect2i(Vector2i.ZERO, room.size).has_point(tile) or room.walls.has(tile):
-			return FenceEnd.BUTTED
+	if not _is_open(room, ahead) or not _is_open(room, ahead - side):
+		return FenceEnd.BUTTED
 	return FenceEnd.FREE
+
+
+## Floor or anything else you could stand on: inside the room and not a wall.
+static func _is_open(room: RoomState, tile: Vector2i) -> bool:
+	return Rect2i(Vector2i.ZERO, room.size).has_point(tile) and not room.walls.has(tile)
 
 
 ## A low wall between tiles, `length` tiles long from left to right around the middle. Built like
@@ -179,31 +193,37 @@ static func _fence_end(room: RoomState, shown: Dictionary, corner: Vector2i, alo
 static func make_fence_wall(length := 1, start := FenceEnd.FREE, end := FenceEnd.FREE) -> Node3D:
 	var art := DungeonArt.new()
 	art._random.seed = hash(["fence", length])
-	var cap := CAP.darkened(0.03)
-	# The body, the capstone and the lighter slab on it: half as thick, and how far short of a free end.
-	for layer: Array in [[FENCE_HALF, 0.0], [FENCE_CAP_HALF, -0.01], [FENCE_HALF, 0.05]]:
-		var half: float = layer[0]
-		var reach: Array[float] = []
-		for finish: FenceEnd in [start, end]:
-			reach.append(length / 2.0 + (half if finish == FenceEnd.JOINED else FENCE_BUTT if finish == FenceEnd.BUTTED else -layer[1]))
-		var wide := reach[0] + reach[1]
-		var middle := (reach[1] - reach[0]) / 2
-		if layer == [FENCE_HALF, 0.0]:
-			art._kit.box(Vector3(wide, WALL_TOP, half * 2), 0.02, WALL, Vector3(middle, WALL_TOP / 2, 0), Vector3.ZERO, 0.4)
-			for face: float in [-half, half]:
-				art._add_bricks(Vector3(middle, 0, face), wide, WALL_TOP - 0.06)
-		elif half == FENCE_CAP_HALF:
-			art._kit.box(Vector3(wide, 0.12, half * 2), 0.03, cap, Vector3(middle, WALL_TOP, 0), Vector3.ZERO, 0.3)
-		else:
-			art._kit.box(Vector3(wide, 0.04, half * 2), 0.012, cap.lightened(0.1), Vector3(middle, WALL_TOP + 0.06, 0), Vector3.ZERO, 0.2)
+	# Where a layer lies along the wall, as its width and its middle: `half` as thick, and `short`
+	# of a free end.
+	var span := func(half: float, short: float) -> Vector2:
+		var left := length / 2.0 + _fence_reach(start, half, short)
+		var right := length / 2.0 + _fence_reach(end, half, short)
+		return Vector2(left + right, (right - left) / 2)
+	var body: Vector2 = span.call(FENCE_HALF, 0.0)
+	art._kit.box(Vector3(body.x, WALL_TOP, FENCE_HALF * 2), 0.02, WALL, Vector3(body.y, WALL_TOP / 2, 0), Vector3.ZERO, 0.4)
+	for face: float in [-FENCE_HALF, FENCE_HALF]:
+		art._add_bricks(Vector3(body.y, 0, face), body.x, WALL_TOP - 0.06)
+	var color := CAP.darkened(0.03)
+	var cap: Vector2 = span.call(FENCE_CAP_HALF, -0.01)
+	art._kit.box(Vector3(cap.x, 0.12, FENCE_CAP_HALF * 2), 0.03, color, Vector3(cap.y, WALL_TOP, 0), Vector3.ZERO, 0.3)
+	var slab: Vector2 = span.call(FENCE_HALF, 0.05)
+	art._kit.box(Vector3(slab.x, 0.04, FENCE_HALF * 2), 0.012, color.lightened(0.1), Vector3(slab.y, WALL_TOP + 0.06, 0), Vector3.ZERO, 0.2)
 	return art._kit.build_node()
 
 
-## What stands between two tiles on its own: a low wall, or a row of spikes that sinks away like
-## a gate. It runs from left to right, for the edge between a tile and the one below it.
-static func make_fence(gate: bool) -> Node3D:
-	if not gate:
-		return make_fence_wall()
+## How far past its last corner a layer of a low wall goes.
+static func _fence_reach(finish: FenceEnd, half: float, short: float) -> float:
+	match finish:
+		FenceEnd.JOINED:
+			return half
+		FenceEnd.BUTTED:
+			return FENCE_BUTT
+	return -short
+
+
+## A row of spikes between two tiles, that sinks away like a gate. It runs from left to right, for
+## the edge between a tile and the one below it.
+static func make_fence_gate() -> Node3D:
 	var kit := MeshKit.new()
 	for i in 4:
 		var along := -0.36 + i * 0.24
@@ -242,7 +262,7 @@ static func make_gate() -> Node3D:
 static func gate_side(room: RoomState, gate: Vector2i) -> Vector2i:
 	for side: Vector2i in [Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP]:
 		var tile := gate + side
-		if Rect2i(Vector2i.ZERO, room.size).has_point(tile) and not room.walls.has(tile) \
+		if _is_open(room, tile) \
 				and not room.gates.has(tile) and tile != room.exit:
 			return side
 	return Vector2i.DOWN
@@ -498,19 +518,15 @@ func _add_moss(at: Vector3, spread: Vector3, lobes := 5) -> void:
 		var far := 0.0 if i == 0 else _random.randf_range(0.45, 1.0)
 		var angle := _random.randf() * TAU
 		var middle := Vector2(cos(angle) * far * spread.x, sin(angle) * far * spread.z)
-		var lobe := _circle(middle, lerpf(0.075, 0.045, far) * _random.randf_range(0.9, 1.1))
-		var merged: Array[PackedVector2Array] = []
-		var joined := false
-		for outline in outlines:
-			var both := Geometry2D.merge_polygons(outline, lobe)
-			if not joined and both.size() == 1:
+		var lobe := _moss_lobe(middle, lerpf(0.075, 0.045, far) * _random.randf_range(0.9, 1.1))
+		# It takes in every outline it touches.
+		for j in range(outlines.size() - 1, -1, -1):
+			var both := Geometry2D.merge_polygons(outlines[j], lobe)
+			if both.size() == 1:
 				lobe = both[0]
-				joined = true
-			else:
-				merged.append(outline)
-		merged.append(lobe)
-		outlines = merged
-	var color := MOSS.darkened(_random.randf_range(0.2, 0.28)).lerp(FLOOR_DARK, 0.15)
+				outlines.remove_at(j)
+		outlines.append(lobe)
+	var color := _moss_color(_random.randf_range(0.2, 0.28))
 	for outline in outlines:
 		_kit.prism(outline, 0.012, 0.0, color, at, 0.1)
 		for inner in Geometry2D.offset_polygon(outline, -0.024, Geometry2D.JOIN_ROUND):
@@ -518,7 +534,11 @@ func _add_moss(at: Vector3, spread: Vector3, lobes := 5) -> void:
 				_kit.prism(inner, 0.02, 0.01, color.lightened(0.14), at + Vector3(-0.006, 0, -0.008), 0.1)
 
 
-func _circle(middle: Vector2, radius: float) -> PackedVector2Array:
+static func _moss_color(dark: float) -> Color:
+	return MOSS.darkened(dark).lerp(FLOOR_DARK, 0.15)
+
+
+func _moss_lobe(middle: Vector2, radius: float) -> PackedVector2Array:
 	var points := PackedVector2Array()
 	for i in MOSS_SEGMENTS:
 		points.append(middle + Vector2.from_angle(i * TAU / MOSS_SEGMENTS) * radius)
@@ -546,7 +566,7 @@ func _add_wall(tile: Vector2i, at: Vector3) -> void:
 		var along := _random.randf_range(-0.22, 0.22)
 		_add_moss(at + Vector3(along, WALL_TOP + 0.08, 0.38), Vector3(0.2, 0, 0.05), 6)
 		# Short tongues of it hang over the edge, side by side.
-		var drip := MOSS.darkened(0.3).lerp(FLOOR_DARK, 0.15)
+		var drip := _moss_color(0.3)
 		var x := along - 0.12
 		for i in _random.randi_range(2, 3):
 			var wide := _random.randf_range(0.05, 0.075)

@@ -233,16 +233,18 @@ func test_low_walls_between_tiles_join_up(t) -> void:
 		+ "divider 0 0 down wall\ndivider 1 0 down wall\ndivider 1 0 right wall\n" \
 		+ "divider 2 1 down wall\ndivider 3 2 down wall\ndivider 4 2 down wall\n")
 	var runs := DungeonArt.fence_runs(room)
-	var across: Dictionary = runs.filter(func(run: Dictionary) -> bool: return run.edges.has(Vector3i(0, 0, 1)))[0]
-	t.check(across.length == 2 and not across.down and across.from == Vector2i(0, 1), "two in a row are one wall")
+	var run_with := func(edge: Vector3i) -> DungeonArt.FenceRun:
+		return runs.filter(func(run: DungeonArt.FenceRun) -> bool: return run.edges.has(edge))[0]
+	var across: DungeonArt.FenceRun = run_with.call(Vector3i(0, 0, 1))
+	t.check(across.edges.size() == 2 and not across.down and across.from == Vector2i(0, 1), "two in a row are one wall")
 	t.check(across.start == DungeonArt.FenceEnd.BUTTED, "that runs into the edge of the room")
 	t.check(across.end == DungeonArt.FenceEnd.JOINED, "and closes the corner with the one it meets")
-	var down: Dictionary = runs.filter(func(run: Dictionary) -> bool: return run.down)[0]
-	t.check(down.length == 1 and down.end == DungeonArt.FenceEnd.JOINED and down.start == DungeonArt.FenceEnd.BUTTED,
+	var down: DungeonArt.FenceRun = run_with.call(Vector3i(1, 0, 0))
+	t.check(down.down and down.edges.size() == 1 and down.end == DungeonArt.FenceEnd.JOINED and down.start == DungeonArt.FenceEnd.BUTTED,
 		"which closes it too")
 	t.check(runs.size() == 3, "one along a wall tile is not drawn")
-	var beside: Dictionary = runs[2] if runs[2].edges.has(Vector3i(3, 2, 1)) else runs[0]
-	t.check(beside.edges.has(Vector3i(3, 2, 1)) and beside.start == DungeonArt.FenceEnd.BUTTED,
+	var beside: DungeonArt.FenceRun = run_with.call(Vector3i(3, 2, 1))
+	t.check(beside.edges.size() == 2 and beside.start == DungeonArt.FenceEnd.BUTTED,
 		"one that ends at its corner runs into it")
 	t.check(DungeonArt.fence_runs(RoomParser.parse("S...E\n.....\n.....\n\ndivider 2 1 right wall\n"))[0].start == DungeonArt.FenceEnd.FREE,
 		"one in the open stands free")

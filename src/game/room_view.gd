@@ -856,17 +856,16 @@ func _things_that_rise() -> Array[Node3D]:
 func _build_fences(state: RoomState) -> void:
 	var corner := _to_world(Vector2i.ZERO) - Vector3(0.5, 0, 0.5)
 	for run in DungeonArt.fence_runs(state):
-		var down: bool = run.down
-		# Turned to run down, left to right becomes bottom to top: so the ends swap.
-		var wall := DungeonArt.make_fence_wall(run.length, run.end if down else run.start, run.start if down else run.end)
-		var along := Vector3(0, 0, run.length) if down else Vector3(run.length, 0, 0)
-		wall.position = corner + Vector3(run.from.x, 0, run.from.y) + along / 2
-		wall.rotation.y = PI / 2 if down else 0.0
+		var length := run.edges.size()
+		var wall := DungeonArt.make_fence_wall(length, run.start, run.end)
+		# Turned so that its left end is still the start of the run.
+		wall.rotation.y = -PI / 2 if run.down else 0.0
+		wall.position = corner + Vector3(run.from.x, 0, run.from.y) + wall.basis.x * length / 2.0
 		_pieces.add_child(wall)
 		for edge: Vector3i in run.edges:
 			_fences[edge] = wall
 	for edge: Vector3i in state.fence_gates:
-		var fence := DungeonArt.make_fence(true)
+		var fence := DungeonArt.make_fence_gate()
 		var tile := Vector2i(edge.x, edge.y)
 		var other := tile + (Vector2i.RIGHT if edge.z == 0 else Vector2i.DOWN)
 		fence.position = (_to_world(tile) + _to_world(other)) / 2
