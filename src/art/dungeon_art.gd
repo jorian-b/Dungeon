@@ -37,7 +37,7 @@ const TO_CAMERA := Vector3(0, 0.8191520, 0.5735764)
 var _kit := MeshKit.new()
 var _room: RoomState
 var _critters: CritterPlan
-## Moss tufts are a few pixels wide, so they are rounded off roughly: a room with a lot of moss
+## Moss is a few pixels wide, so it is rounded off roughly: a room with a lot of moss
 ## stays cheap to draw.
 const MOSS_SEGMENTS := 10
 
@@ -489,17 +489,40 @@ func _wander(from: Vector2, step: Vector2, steps: int) -> PackedVector2Array:
 	return line
 
 
-## A patch of moss: flat tufts of different sizes, thick in the middle and thinning out, with
-## no two patches the same. `spread` is how far it reaches along x and z.
-func _add_moss(at: Vector3, spread: Vector3, tufts := 7) -> void:
-	for i in tufts:
-		var far := sqrt(_random.randf())
+## A patch of moss: one flat cushion with a scalloped edge, and a lighter one on top of it. A few
+## round lobes are merged into one outline, so it reads as one soft shape and not as loose blobs.
+func _add_moss(at: Vector3, spread: Vector3, lobes := 5) -> void:
+	var outlines: Array[PackedVector2Array] = []
+	for i in lobes:
+		# The first lobe is the heart of it; the others lean on it, smaller the further out.
+		var far := 0.0 if i == 0 else _random.randf_range(0.45, 1.0)
 		var angle := _random.randf() * TAU
-		var size := lerpf(0.095, 0.035, far) * _random.randf_range(0.8, 1.2)
-		var color := MOSS.darkened(_random.randf_range(0.1, 0.3)).lerp(FLOOR_DARK, 0.15)
-		_kit.ball(Vector3(size, size * 0.3, size * _random.randf_range(0.7, 1.0)), color,
-			at + Vector3(cos(angle) * far * spread.x, 0.004, sin(angle) * far * spread.z),
-			Vector3(0, _random.randf() * PI, 0), 0.15, MOSS_SEGMENTS)
+		var middle := Vector2(cos(angle) * far * spread.x, sin(angle) * far * spread.z)
+		var lobe := _circle(middle, lerpf(0.075, 0.045, far) * _random.randf_range(0.9, 1.1))
+		var merged: Array[PackedVector2Array] = []
+		var joined := false
+		for outline in outlines:
+			var both := Geometry2D.merge_polygons(outline, lobe)
+			if not joined and both.size() == 1:
+				lobe = both[0]
+				joined = true
+			else:
+				merged.append(outline)
+		merged.append(lobe)
+		outlines = merged
+	var color := MOSS.darkened(_random.randf_range(0.2, 0.28)).lerp(FLOOR_DARK, 0.15)
+	for outline in outlines:
+		_kit.prism(outline, 0.012, 0.0, color, at, 0.1)
+		for inner in Geometry2D.offset_polygon(outline, -0.024, Geometry2D.JOIN_ROUND):
+			if not Geometry2D.is_polygon_clockwise(inner):
+				_kit.prism(inner, 0.02, 0.01, color.lightened(0.14), at + Vector3(-0.006, 0, -0.008), 0.1)
+
+
+func _circle(middle: Vector2, radius: float) -> PackedVector2Array:
+	var points := PackedVector2Array()
+	for i in MOSS_SEGMENTS:
+		points.append(middle + Vector2.from_angle(i * TAU / MOSS_SEGMENTS) * radius)
+	return points
 
 
 func _add_wall(tile: Vector2i, at: Vector3) -> void:
@@ -521,11 +544,16 @@ func _add_wall(tile: Vector2i, at: Vector3) -> void:
 	if _random.randf() < 0.35:
 		# Creeps over the front edge of the wall and a little way down its face.
 		var along := _random.randf_range(-0.22, 0.22)
-		_add_moss(at + Vector3(along, WALL_TOP + 0.06, 0.38), Vector3(0.22, 0, 0.08), 9)
-		for i in _random.randi_range(2, 4):
-			var size := _random.randf_range(0.025, 0.04)
-			_kit.ball(Vector3(size, size * 1.3, size * 0.5), MOSS.darkened(_random.randf_range(0.2, 0.35)),
-				at + Vector3(along + _random.randf_range(-0.2, 0.2), WALL_TOP - _random.randf_range(0.03, 0.1), 0.51))
+		_add_moss(at + Vector3(along, WALL_TOP + 0.08, 0.38), Vector3(0.2, 0, 0.05), 6)
+		# Short tongues of it hang over the edge, side by side.
+		var drip := MOSS.darkened(0.3).lerp(FLOOR_DARK, 0.15)
+		var x := along - 0.12
+		for i in _random.randi_range(2, 3):
+			var wide := _random.randf_range(0.05, 0.075)
+			var long := _random.randf_range(0.08, 0.17)
+			_kit.ball(Vector3(wide / 2, long, 0.012), drip,
+				at + Vector3(x + wide / 2, WALL_TOP + 0.06, 0.5), Vector3.ZERO, 0.1, MOSS_SEGMENTS)
+			x += wide + _random.randf_range(0.0, 0.05)
 
 
 ## On the odd wall top: a few loose stones, or a bone. Has its own dice, so adding it left the
