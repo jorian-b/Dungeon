@@ -924,7 +924,7 @@ func test_you_see_the_plate_and_the_gate_move(t) -> void:
 	game.free()
 
 
-## The enemy is thrown when the dagger comes down, not before, with one star where it goes in.
+## The enemy is thrown when the dagger is in, not before, with one star where it goes in.
 func test_a_backstab_lands_with_a_flash(t) -> void:
 	var game: Node = await open(t, "..E..\n.....\nSR...\n.....\n.....")
 	var flashes := [0]

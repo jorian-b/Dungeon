@@ -49,10 +49,16 @@ static func stay_in_front(material: StandardMaterial3D) -> StandardMaterial3D:
 	return material
 
 
-## Shows through walls and floor, but not through a character: for the rings of a sound.
-static func drawn_over_terrain(material: StandardMaterial3D) -> StandardMaterial3D:
+## Shows through whatever is in front of it.
+static func drawn_over_everything(material: StandardMaterial3D) -> StandardMaterial3D:
 	material.no_depth_test = true
 	material.render_priority = DRAWN_LAST
+	return material
+
+
+## Shows through walls and floor, but not through a character: for the rings of a sound.
+static func drawn_over_terrain(material: StandardMaterial3D) -> StandardMaterial3D:
+	drawn_over_everything(material)
 	material.stencil_mode = BaseMaterial3D.STENCIL_MODE_CUSTOM
 	material.stencil_flags = BaseMaterial3D.STENCIL_FLAG_READ
 	material.stencil_compare = BaseMaterial3D.STENCIL_COMPARE_NOT_EQUAL
