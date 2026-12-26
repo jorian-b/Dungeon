@@ -14,12 +14,13 @@ func _initialize() -> void:
 		quit()
 		return
 	if numbers.is_empty():
-		while FileAccess.file_exists(path_of(numbers.size() + 1)):
-			numbers.append(str(numbers.size() + 1))
+		for number in Floors.order():
+			if not Floors.is_boss(number):
+				numbers.append(str(number))
 	var jobs: Array[PackedStringArray] = []
 	for number in numbers:
 		jobs.append(PackedStringArray([number]))
-	# The slow rooms come last, so start with those.
+	# The slowest room comes last, so start there.
 	jobs.reverse()
 	var reports: Array[String] = []
 	while not jobs.is_empty():
@@ -53,7 +54,7 @@ static func report(number: int) -> String:
 	if trick != "":
 		text += "\n    Trick: " + trick
 	for name in needed:
-		if Floors.is_before(number, RoomCheck.TAUGHT_IN[name]):
+		if RoomCheck.taught_after(name, number):
 			text += "\n    ! needs %s, which only room %d teaches" % [name, RoomCheck.TAUGHT_IN[name]]
 	for problem in RoomCheck.quick_problems(room) + RoomCheck.idle_enemies(room, whole, needed) + RoomCheck.odd_guards(room):
 		text += "\n    ! " + problem

@@ -77,7 +77,6 @@ var _stars := Node3D.new()
 var _skin: StandardMaterial3D
 ## What shows `_skin` with its shape, see `MeshKit.see_through`.
 var _shape: ShaderMaterial
-var _shapeless := false
 
 
 static func make_hero() -> PieceView:
@@ -373,9 +372,6 @@ func _show_crosses() -> void:
 
 ## With its shape, the parts of a see-through piece hide each other. Without, it is only colour.
 func _show_shape(value: bool) -> void:
-	if value != _shapeless:
-		return
-	_shapeless = not value
 	for mesh in _meshes:
 		mesh.material_override = _shape if value else _skin
 
@@ -385,7 +381,6 @@ func _tint(color: Color, time: float, tween: Tween, delay := 0.0) -> void:
 	if _skin == null:
 		_skin = MeshKit.ghost_material()
 		_shape = MeshKit.see_through(_skin)
-		_shapeless = true
 	_show_shape(true)
 	if tween == null:
 		_skin.albedo_color = color
@@ -426,15 +421,11 @@ func _init(art: CharacterArt) -> void:
 		streak.radial_segments = 6
 		streak.rings = 1
 		# It goes in where the enemy stands, so it is drawn over that enemy and not hidden in it.
-		# Not through `_add_flat`: it is no part of the body, so it doesn't stay in front of sounds.
-		_streak = MeshInstance3D.new()
-		_streak.mesh = streak
-		_streak.material_override = MeshKit.drawn_over_everything(MeshKit.flat_material(STREAK_COLOR))
-		_streak.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		# Its middle is at the fist, so its point is a blade's length ahead.
-		_streak.position = THRUST
+		_streak = _add_flat(_body, streak, STREAK_COLOR, THRUST)
+		# It is no part of the body, so it doesn't stay in front of sounds.
+		_streak.material_override = MeshKit.drawn_over_everything(MeshKit.flat_material(STREAK_COLOR))
 		_streak.rotation = STAB_TURN
-		_body.add_child(_streak)
 		_streak.hide()
 	var head := _head
 	head.position.y = art.neck

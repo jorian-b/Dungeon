@@ -187,7 +187,7 @@ func load_room(number: int) -> void:
 		return
 	_room_number = number
 	Heroes.equip(room, _hero_id)
-	if number in Heroes.ALL[_hero_id].rooms:
+	if number in Floors.of_hero(_hero_id):
 		Progress.set_room(_hero_id, number)
 	_mark_room()
 	_title.text = "Room %d" % Floors.number_on_floor(number)
@@ -200,7 +200,7 @@ func load_room(number: int) -> void:
 ## Starts the room with everything around it: its lesson and the walk down the stairs.
 func _begin(room: RoomState) -> void:
 	start_room(room)
-	var lessons: bool = _room_number in Heroes.ALL[_hero_id].rooms
+	var lessons := _room_number in Floors.of_hero(_hero_id)
 	if lessons and Tutorial.teaches(_room_number):
 		_tutorial = Tutorial.new(_room_number)
 		_show_cue()
@@ -397,8 +397,7 @@ func _give_back(before: RoomState, after: RoomState) -> void:
 func undo() -> void:
 	if fallen.visible:
 		_undo_taps_until = Time.get_ticks_msec() + UNDO_TAPS_TIME
-	if _tutorial != null and session != null \
-			and _tutorial.cue(session.state, HeroAction.Kind.MOVE).point == Tutorial.Point.BUTTON:
+	if _tutorial != null and session != null and not _tutorial.allows_undo(session.state):
 		cues.nudge()
 		return
 	if session != null and session.undo():

@@ -26,7 +26,8 @@ static var PRINCIPLES: Dictionary[String, Callable] = {
 		return to.beaten.values().any(func(at: Vector2i) -> bool: return to.spikes.has(at) and at != to.hero),
 	"noise trap": func(from: RoomState, _action: HeroAction, to: RoomState) -> bool:
 		return from.enemies.any(func(e: EnemyState) -> bool:
-			return e.mode == EnemyState.Mode.CALLED and to.beaten.has(e.id) and to.spikes.has(to.beaten[e.id]) and to.beaten[e.id] != to.hero),
+			var at: Vector2i = to.beaten.get(e.id, to.hero)
+			return e.mode == EnemyState.Mode.CALLED and at != to.hero and to.spikes.has(at)),
 	"gate trap": func(_from: RoomState, _action: HeroAction, to: RoomState) -> bool:
 		return to.beaten.values().any(func(at: Vector2i) -> bool: return to.gates.has(at) and at != to.hero),
 	"noise": func(_from: RoomState, action: HeroAction, _to: RoomState) -> bool:
@@ -67,31 +68,35 @@ static var PRINCIPLES: Dictionary[String, Callable] = {
 
 
 ## The room that teaches each principle. Room 3 has its lesson in the tutorial, and in
-## room 6 the shortest way shows it: in both you could do without. Room 16 shows the gate trap the same
-## way. 0 is for the character who moves two tiles, so new rooms for him may need several at once.
+## room 6 the shortest way shows it: in both you could do without. Rooms 12 and 16 show theirs the
+## same way. 0 is for the character who moves two tiles, so new rooms for him may need several at once.
 const TAUGHT_IN: Dictionary[String, int] = {
 	"backstab": 2, "wait": 3, "cross spikes": 4, "lure": 5, "spike trap": 6, "noise": 7,
 	"shadow step": 11, "shadow step while distracted": 12, "shadow step onto spikes": 29,
 	"shadow step to a lured enemy": 14, "shadow step first": 31,
 	"run through an enemy": 0, "stop at an enemy": 0, "run over spikes": 0,
-	"go through a gate": 17, "an enemy holds the gate": 17, "gate trap": 16, "enemies block each other": 33, "hide behind an enemy": 32, "noise trap": 35,
+	"go through a gate": 17, "an enemy holds the gate": 17, "gate trap": 16, "enemies block each other": 33,
+	"hide behind an enemy": 32, "noise trap": 35,
 }
+
+
+## Whether this principle is only taught in a room you play later.
+static func taught_after(name: String, room: int) -> bool:
+	return TAUGHT_IN[name] > 0 and Floors.is_before(room, TAUGHT_IN[name])
 
 
 ## An enemy that sees far looks the hero's way, but another one stands in between.
 static func hides_behind_an_enemy(room: RoomState) -> bool:
 	for enemy in room.enemies:
-		if not Rules._sees_far(enemy) or Rules.is_dazed(room, enemy):
+		if not Rules._sees_far(room, enemy) or Rules.is_dazed(room, enemy):
 			continue
 		var hidden := false
 		var tile := enemy.pos + enemy.facing
-		while not Rules._is_wall(room, tile):
-			if tile == room.hero:
-				if hidden:
-					return true
-				break
+		while tile != room.hero and not Rules._is_wall(room, tile):
 			hidden = hidden or Rules._enemy_at(room, tile) != null
 			tile += enemy.facing
+		if hidden and tile == room.hero:
+			return true
 	return false
 
 

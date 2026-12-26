@@ -150,12 +150,12 @@ func _make_plan(floor_number: int) -> Control:
 	var taken := path.duplicate()
 	# The stairs lead on from the boss, to where nothing else is.
 	plan.stairs = Floors.is_boss(boss)
-	for way: Vector2i in [path[-1] - path[-2], Vector2i.RIGHT, Vector2i.LEFT, Vector2i.DOWN, Vector2i.UP]:
-		if not path[-1] + way in taken:
-			plan.onward = Vector2(way)
-			if plan.stairs:
+	if plan.stairs:
+		for way: Vector2i in [path[-1] - path[-2], Vector2i.RIGHT, Vector2i.LEFT, Vector2i.DOWN, Vector2i.UP]:
+			if not path[-1] + way in taken:
+				plan.onward = Vector2(way)
 				taken.append(path[-1] + way)
-			break
+				break
 	for place in path:
 		for way: Vector2i in [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]:
 			var to := place + way

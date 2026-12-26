@@ -3,11 +3,11 @@ extends SceneTree
 ## Several processes share the work. Each is started with the "file:method"s it has to do.
 
 const Workers := preload("res://tools/workers.gd")
-## These take the longest, so they are dealt out first: then no process gets two of them.
+## These take the longest, so they are dealt out first, each to another process.
 const SLOWEST: Array[String] = [
 	"test_rooms.gd:test_floor_2_first_half", "test_rooms.gd:test_floor_2_second_half",
 	"test_rooms.gd:test_floor_3", "test_rooms.gd:test_the_bell_ringer",
-	"test_rooms.gd:test_what_the_last_room_needs", "test_rooms.gd:test_what_the_rooms_of_floor_2_need",
+	"test_rooms.gd:test_the_last_room", "test_rooms.gd:test_floor_1",
 ]
 
 ## Notices script errors, so a test that crashes halfway counts as failed.
@@ -50,10 +50,8 @@ func _share_out() -> void:
 			var methods := _tests_in(load("res://tests/" + file))
 			# Without any, the file itself: whoever gets it reports what is wrong with it.
 			work.append_array([file] if methods.is_empty() else methods.map(func(method: String) -> String: return file + ":" + method))
-	var slowest := SLOWEST.filter(func(one: String) -> bool: return one in work)
-	check(slowest.size() == SLOWEST.size(), "a test in SLOWEST no longer exists")
-	work = work.filter(func(one: String) -> bool: return not one in slowest)
-	work = slowest + work
+	check(SLOWEST.all(func(one: String) -> bool: return one in work), "a test in SLOWEST no longer exists")
+	work = SLOWEST + work.filter(func(one: String) -> bool: return not one in SLOWEST)
 	var jobs: Array[PackedStringArray] = []
 	for i in mini(Workers.how_many(), work.size()):
 		jobs.append(PackedStringArray())

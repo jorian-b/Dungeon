@@ -4,20 +4,16 @@ extends RefCounted
 ## screen, room files ("hero two_tiles") and the room generator (hero=two_tiles) all read it.
 ## "traits" are fields of RoomState. What a character leaves out stays as it is for the others.
 ## "abilities" are what it can ever learn. Each room decides which of them it has there.
-## "rooms" are the ones made for it: its own floors. "playable" says whether it can be chosen yet.
+## "playable" says whether it can be chosen yet. The rooms made for it are in Floors.
 
 const ALL: Dictionary[String, Dictionary] = {
 	"rogue": {
 		"name": "Rogue", "badge": "", "traits": {}, "abilities": ["noise", "shadow_step"], "playable": true,
-		"rooms": [1, 2, 3, 25, 4, 26, 5, 6, 27, 28, 101,
-			7, 8, 9, 10, 11, 12, 29, 13, 14, 30, 35, 31, 15, 32, 102,
-			16, 17, 18, 33, 19, 34, 20, 21],
 		"text": "Moves one tile at a time. Knocks out enemies from behind.",
 	},
 	# Set aside for now: it has no name or look yet. Its rooms are in rooms/two_tiles.
 	"two_tiles": {
 		"name": "No name yet", "badge": "x2", "traits": {"stride": 2}, "abilities": [], "playable": false,
-		"rooms": [],
 		"text": "Moves two tiles at once, or one if a wall is in the way. Dashes straight through enemies from behind.",
 	},
 }

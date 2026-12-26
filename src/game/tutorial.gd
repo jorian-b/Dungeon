@@ -86,6 +86,11 @@ func allows(state: RoomState, action: HeroAction) -> bool:
 	return not now.must_wait or (action.kind == HeroAction.Kind.MOVE and action.direction == Rules.WAIT)
 
 
+## While a button is pointed out, nothing else works.
+func allows_undo(state: RoomState) -> bool:
+	return cue(state, HeroAction.Kind.MOVE).point != Point.BUTTON
+
+
 func cue(state: RoomState, aiming: HeroAction.Kind) -> Cue:
 	var now := Cue.new()
 	if state.status != RoomState.Status.PLAYING:

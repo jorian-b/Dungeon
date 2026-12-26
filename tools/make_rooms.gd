@@ -337,9 +337,9 @@ func _kit() -> String:
 	if hard or bare:
 		return kit + "\n" if hero != "rogue" else kit
 	var own: Array = Heroes.ALL[hero].abilities
-	if not Floors.is_before(place, RoomCheck.TAUGHT_IN["shadow step"]) and "shadow_step" in own:
+	if not RoomCheck.taught_after("shadow step", place) and "shadow_step" in own:
 		kit += "\nshadow_step 1"
-	if not Floors.is_before(place, RoomCheck.TAUGHT_IN["noise"]) and "noise" in own:
+	if not RoomCheck.taught_after("noise", place) and "noise" in own:
 		kit += "\nnoise 1"
 	return kit + "\n"
 
@@ -400,7 +400,7 @@ func _judge(grid: String, least := -INF) -> Dictionary:
 	if faults > 0.0:
 		return {"score": -faults, "good": false}
 	var needed := RoomCheck.needs(room, whole, RoomCheck.PRINCIPLES.keys(), known)
-	var fresh := needed.filter(func(name: String) -> bool: return RoomCheck.TAUGHT_IN[name] == place or Floors.is_before(place, RoomCheck.TAUGHT_IN[name]))
+	var fresh := needed.filter(func(name: String) -> bool: return RoomCheck.TAUGHT_IN[name] == place or RoomCheck.taught_after(name, place))
 	# One new thing at a time, and always at least something to use.
 	faults = 6.0 * maxi(0, needed.size() - MOST_NEEDS) + 6.0 * maxi(0, fresh.size() - 1) + (6.0 if needed.is_empty() else 0.0)
 	if faults > 0.0:
@@ -416,7 +416,7 @@ func _judge(grid: String, least := -INF) -> Dictionary:
 		return _judge(cleaner, least)
 	var odd := RoomCheck.odd_guards(room).size()
 	faults = 2.0 * RoomCheck.idle_enemies(room, whole, needed).size() + 2.0 * maxi(0, odd - MOST_ODD_GUARDS)
-	if faults == 0.0 and place > 4 and not RoomCheck.can_be_doomed(room, known):
+	if faults == 0.0 and not Floors.is_before(place, 5) and not RoomCheck.can_be_doomed(room, known):
 		faults = 1.0
 	if faults > 0.0:
 		return {"score": -faults, "good": false, "grid": grid}
