@@ -11,17 +11,12 @@ extends RefCounted
 ## - What never changes is worked out once: which tile lies next to which, how far each is from
 ##   the way out, where the spikes are.
 ## - What the enemies do in a turn in which they have nothing to do with the hero is played once
-##   for each world, and kept with the tiles they mind in that turn. From then on a step of the
-##   hero to any other tile is a sum, not a turn played by the rules.
+##   for each world, and kept with the tiles on which the hero would have been part of it. From
+##   then on a step of the hero to any other tile is a sum, not a turn played by the rules.
 ## - It tries the positions first from which the way out is nearest, so it seldom tries them all.
 ##
-## The third rests on this: a patrol, and a guard or a hunter at its post, only minds the tile it
-## stands on and what it looks at, before and after its step. Away from its post one minds all
-## around it. If the hero ends the turn on none of those tiles, and on no spikes and not at the
-## way out, the enemies do what they would have done alone. Anything else is left to the rules: a
-## boss, anyone who is not calm, a distraction, a dash, and every room with a gate, where a plate
-## under the hero changes where enemies can go. tests/test_room_writer.gd holds it against the
-## rules.
+## The third is Rules.turn_without_hero, which tells both. tests/test_rules.gd holds it against
+## the turns the rules play.
 
 const UNKNOWN := -1
 const NEVER := -2
@@ -30,27 +25,30 @@ const MOST_TURNS := 4096
 ## The four ways and standing still, in the order Solver tries them.
 const MOVES: Array[Vector2i] = [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Vector2i.ZERO]
 const STAY := 4
-const QUIET_KINDS: Array[EnemyState.Kind] = [EnemyState.Kind.GUARD, EnemyState.Kind.PATROL, EnemyState.Kind.HUNTER]
 
 var _size: Vector2i
 var _tiles: int
-var _exit: int
-## Whether walls can open and shut. Then the rules are asked where you can go, every time.
+## Whether the room has gates, which are walls for as long as they are shut.
 var _gated: bool
-## For each tile and each of the four ways: the tile there, or -1 if you can't go.
+## For each tile and each of the four ways: the tile there, or -1 if you can never go.
 var _next_tile := PackedInt32Array()
+## For each tile and each of the four ways: 1 if a gate is in the way when the gates are shut.
+var _gate_ahead := PackedByteArray()
+var _plates := PackedByteArray()
 ## For each tile: the turns it takes at least to the way out, or -1 if no path leads there.
 var _far := PackedInt32Array()
-var _spikes := PackedByteArray()
 
 ## The worlds, by their code.
 var _numbers := {}
-## For each world: a state of it, with the hero anywhere.
+## For each world: a state of it, with the hero anywhere. The rules never change a state they are
+## given, so the search moves the hero of this one about and builds no state of its own.
 var _states: Array[RoomState] = []
 ## For each world: the world after a turn that had nothing to do with the hero, UNKNOWN or NEVER.
 var _quiet_next := PackedInt32Array()
 ## For each world with such a turn: 1 for every tile on which the hero would have to do with it.
 var _minded: Array[PackedByteArray] = []
+## For each world in a room with gates: 1 if they are shut while the hero is on no plate.
+var _shut := PackedByteArray()
 
 ## For each world: 1 if it is won, or a shadow step can still be made in it, now or later.
 var _can_jump := PackedByteArray()
@@ -76,16 +74,20 @@ static func fewest(start: RoomState, most_states: int, stop: Array = [], quick :
 func _read(room: RoomState) -> void:
 	_size = room.size
 	_tiles = _size.x * _size.y
-	_exit = _number(room.exit)
 	_gated = not room.gates.is_empty() or not room.fence_gates.is_empty()
+	# The walls that are always there are the walls of the room with its gates taken out.
+	var open := room.with_hero(room.hero)
+	open.gates = {}
+	open.fence_gates = {}
 	var steps := Solver.steps_to_exit(room)
 	for index in _tiles:
 		var tile := _tile(index)
 		_far.append(ceili(float(steps[tile]) / room.stride) if steps.has(tile) else -1)
-		_spikes.append(int(room.spikes.has(tile)))
+		_plates.append(int(room.plates.has(tile)))
 		for way in 4:
 			var to := tile + MOVES[way]
-			_next_tile.append(-1 if Rules._is_wall(room, to, tile) else _number(to))
+			_next_tile.append(-1 if Rules._is_wall(open, to, tile) else _number(to))
+			_gate_ahead.append(int(room.gates.has(to) or room.fence_gates.has(RoomState.between(tile, to))))
 
 
 func _number(tile: Vector2i) -> int:
@@ -97,7 +99,8 @@ func _tile(number: int) -> Vector2i:
 
 
 func _search(start: RoomState, most_states: int, stop: Array, quick: bool) -> int:
-	_file(_world(start), _number(start.hero), 0)
+	# A copy, because the states it keeps are its own to move the hero about in.
+	_file(_world(start.copy()), _number(start.hero), 0)
 	while _least < _waiting.size():
 		var bucket := _waiting[_least]
 		if bucket.is_empty():
@@ -117,18 +120,17 @@ func _search(start: RoomState, most_states: int, stop: Array, quick: bool) -> in
 		var state := _states[world]
 		if state.status == RoomState.Status.WON:
 			return so_far
-		# Only made if the rules have to be asked.
-		var here: RoomState = state.with_hero(_tile(at)) if _gated else null
-		var after := _quiet_next[world] if quick else NEVER
+		# The state of this world stands for the hero on any tile, so it is put on this one.
+		state.hero = _tile(at)
+		var after := _alone(world) if quick else NEVER
+		var shut := _gated and _shut[world] == 1 and _plates[at] == 0
 		for way in MOVES.size():
 			var to := at
 			if way < STAY:
-				to = _next_tile[at * 4 + way]
-				if _gated:
-					to = -1 if Rules._is_wall(here, here.hero + MOVES[way], here.hero) else _number(here.hero + MOVES[way])
+				to = -1 if shut and _gate_ahead[at * 4 + way] == 1 else _next_tile[at * 4 + way]
 			if to < 0:
 				continue
-			if after >= 0 and _minded[world][to] == 0 and to != _exit and _spikes[to] == 0:
+			if after >= 0 and _minded[world][to] == 0:
 				_file(after, to, so_far + 1)
 				continue
 			# With nobody on the tile, a step there ends the same wherever it came from.
@@ -139,10 +141,11 @@ func _search(start: RoomState, most_states: int, stop: Array, quick: bool) -> in
 			if known >= 0:
 				_file(known / _tiles, known % _tiles, so_far + 1)
 				continue
-			if here == null:
-				here = state.with_hero(_tile(at))
+			# No turn has to be played to know how this one ends.
+			if Rules.is_caught_at_once(state, _tile(to)):
+				continue
 			var keep := way < STAY and state.stride == 1 and Rules._enemy_at(state, _tile(to)) == null
-			var next := Rules.step(here, MOVES[way])
+			var next := Rules.step(state, MOVES[way])
 			if next == null or next.status == RoomState.Status.DEAD:
 				if keep:
 					_steps[step] = NEVER
@@ -151,19 +154,14 @@ func _search(start: RoomState, most_states: int, stop: Array, quick: bool) -> in
 			_file(next_world, _number(next.hero), so_far + 1)
 			if keep:
 				_steps[step] = next_world * _tiles + _number(next.hero)
-			if after == UNKNOWN:
-				_learn(world, next_world, next)
-				after = _quiet_next[world] if quick else NEVER
 		if state.shadow_steps > 0 or state.distracts > 0 or state.noises > 0:
-			if here == null:
-				here = state.with_hero(_tile(at))
 			# Every ability asks for that, and it is the same answer for all of them.
-			if not Rules.is_in_stealth(here):
+			if not Rules.is_in_stealth(state):
 				continue
-			for action in Solver._actions(here):
+			for action in Solver._actions(state):
 				if action.kind == HeroAction.Kind.MOVE:
 					continue
-				var next := Rules.perform(here, action)
+				var next := Rules.perform(state, action)
 				if next != null and next.status != RoomState.Status.DEAD:
 					# A shadow step takes no turn.
 					_file(_world(next), _number(next.hero),
@@ -181,6 +179,12 @@ func _world(state: RoomState) -> int:
 		_states.append(state)
 		_quiet_next.append(UNKNOWN)
 		_minded.append(PackedByteArray())
+		_shut.append(0)
+		if _gated:
+			var hero := state.hero
+			state.hero = Rules.NOWHERE
+			_shut[number] = int(Rules.gates_closed(state))
+			state.hero = hero
 		# Hitting the Bell Ringer gives the shadow steps back.
 		_can_jump.append(int(state.status == RoomState.Status.WON or state.shadow_steps > 0 or (state.kit.x > 0
 			and state.enemies.any(func(enemy: EnemyState) -> bool: return enemy.kind == EnemyState.Kind.RINGER))))
@@ -207,47 +211,13 @@ func _file(world: int, tile: int, turns: int) -> void:
 	_least = mini(_least, turns + more)
 
 
-## Takes in a turn that the rules played from this world: this came of it.
-func _learn(world: int, next_world: int, after: RoomState) -> void:
-	var before := _states[world]
-	if _gated or before.stride != 1 or before.distracted != 0 or not _all_calm(before.enemies):
-		# Nothing the hero does changes that.
+## The world after a turn of this one that had nothing to do with the hero, or NEVER.
+func _alone(world: int) -> int:
+	if _quiet_next[world] == UNKNOWN:
+		var turn := Rules.turn_without_hero(_states[world])
 		_quiet_next[world] = NEVER
-		return
-	if after.status != RoomState.Status.PLAYING or after.enemies.size() != before.enemies.size() \
-			or not after.hurt.is_empty() or not after.beaten.is_empty() or not _all_calm(after.enemies):
-		return
-	var minded := PackedByteArray()
-	minded.resize(_tiles)
-	for enemy: EnemyState in before.enemies + after.enemies:
-		_mind(before, enemy, minded)
-	# Only a turn in which the hero had nothing to do with them shows what the enemies do alone.
-	var hero := _number(after.hero)
-	if minded[hero] == 0 and hero != _exit and _spikes[hero] == 0:
-		_quiet_next[world] = next_world
-		_minded[world] = minded
-
-
-static func _all_calm(enemies: Array[EnemyState]) -> bool:
-	for enemy in enemies:
-		# Only those whose ways _mind knows. Anyone new is left to the rules until it does.
-		if enemy.mode != EnemyState.Mode.CALM or not enemy.kind in QUIET_KINDS:
-			return false
-	return true
-
-
-## Marks the tiles on which this calm enemy would have to do with the hero.
-func _mind(room: RoomState, enemy: EnemyState, minded: PackedByteArray) -> void:
-	minded[_number(enemy.pos)] = 1
-	var at_post := enemy.kind == EnemyState.Kind.PATROL or enemy.pos == enemy.post
-	for way in 4:
-		# At its post it only minds what is in front of it. On its way back it may turn anywhere.
-		if at_post and MOVES[way] != enemy.facing:
-			continue
-		var tile := enemy.pos + MOVES[way]
-		if Rect2i(Vector2i.ZERO, _size).has_point(tile):
-			minded[_number(tile)] = 1
-		# A hunter looks all the way down the line.
-		while enemy.kind == EnemyState.Kind.HUNTER and not Rules._is_wall(room, tile, tile - MOVES[way]):
-			minded[_number(tile)] = 1
-			tile += MOVES[way]
+		if turn != null:
+			_minded[world] = turn.asked
+			turn.asked = PackedByteArray()
+			_quiet_next[world] = _world(turn)
+	return _quiet_next[world]
