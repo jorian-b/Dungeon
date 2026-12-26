@@ -127,6 +127,47 @@ static func best(start: RoomState, forbidden := Callable(), most_states := MOST_
 	return {"length": 0, "count": 0, "actions": [] as Array[HeroAction], "states": seen.size()}
 
 
+## The hashes of the keys of every situation you can get into where all the shortest ways out start
+## with this ability. For AbilityMoments.
+static func ability_moments(room: RoomState, kind: HeroAction.Kind) -> Array[int]:
+	var known := {}
+	var before := {}
+	var won: Array[String] = []
+	var queue: Array[RoomState] = [room]
+	var seen := {room.key(): true}
+	while not queue.is_empty():
+		var from: RoomState = queue.pop_back()
+		var key := from.key()
+		known[key] = _ways_on(from)
+		for way: Array in known[key]:
+			before.get_or_add(way[2], []).append(key)
+			if way[1].status == RoomState.Status.WON:
+				if not seen.has(way[2]):
+					won.append(way[2])
+			elif not seen.has(way[2]):
+				queue.append(way[1])
+			seen[way[2]] = true
+	# How many actions it takes to win from everywhere, counted back from the exit.
+	var left := {}
+	for key in won:
+		left[key] = 0
+	var index := 0
+	while index < won.size():
+		for key: String in before[won[index]]:
+			if not left.has(key):
+				left[key] = left[won[index]] + 1
+				won.append(key)
+		index += 1
+	var moments: Array[int] = []
+	for key: String in known:
+		var shortest: Array = known[key].filter(func(way: Array) -> bool:
+			return left.has(way[2]) and left[way[2]] == left[key] - 1)
+		if not shortest.is_empty() and shortest.all(func(way: Array) -> bool: return way[0].kind == kind):
+			moments.append(key.hash())
+	moments.sort()
+	return moments
+
+
 ## The chance to get out within LUCK_MOVES for someone who wanders about, never dies and leans
 ## towards the exit. This matches how hard rooms feel far better than the number of moves does:
 ## rooms that were called easy are above 1 in 100, the hard ones below 1 in 10000.
