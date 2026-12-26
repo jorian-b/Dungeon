@@ -3,8 +3,8 @@ extends SceneTree
 ## Several processes share the work. Each is started with the files and "file:method"s it has to do.
 
 const Workers := preload("res://tools/workers.gd")
-## Longer than all others together, so its methods are shared out one by one.
-const SPLIT := "test_main.gd"
+## The slow ones: their methods are shared out one by one.
+const SPLIT: Array[String] = ["test_rooms.gd", "test_tools.gd", "test_main.gd"]
 
 ## Notices script errors, so a test that crashes halfway counts as failed.
 class CrashCounter extends Logger:
@@ -43,7 +43,7 @@ func _share_out() -> void:
 	var work: Array[String] = []
 	for file in DirAccess.get_files_at("res://tests"):
 		var methods: Array[String] = []
-		if file == SPLIT:
+		if file in SPLIT:
 			methods = _tests_in(load("res://tests/" + file))
 		if not methods.is_empty():
 			for method in methods:
