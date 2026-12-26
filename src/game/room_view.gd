@@ -12,6 +12,8 @@ const LEAVE_TIME := 0.55
 const STRIKE_TIME := 0.42
 ## From the middle of the star of a stab to a tip, in tiles.
 const FLASH_SIZE := 0.5
+## How far the hero steps back before it lunges, in tiles.
+const LUNGE_STEP := 0.28
 ## How much faster the rest of a move plays when the next one is already waiting.
 const HURRY := 2.5
 const ENTER_TIME := 0.5
@@ -139,6 +141,17 @@ func show_room(state: RoomState, facing := Vector2i.DOWN) -> void:
 	_fit_camera()
 
 
+## Whether this move beats an enemy by stepping onto it.
+func _backstabs(state: RoomState) -> bool:
+	var there := {}
+	for enemy in state.enemies:
+		there[enemy.id] = true
+	for id: int in _enemies.keys():
+		if not there.has(id) and state.beaten.get(id) == state.hero:
+			return true
+	return false
+
+
 ## The hero moves first, then the enemies and spikes, the same order as the rules.
 ## `thrown` is the way a pebble was thrown this turn, if one was.
 func animate_to(state: RoomState, thrown := Vector2i.ZERO) -> void:
@@ -166,9 +179,19 @@ func animate_to(state: RoomState, thrown := Vector2i.ZERO) -> void:
 		var step := target - _hero.position
 		hero_facing = Vector2i(roundi(step.x), roundi(step.z)).sign()
 		_hero.turn(hero_facing, _tween)
-		_tween.tween_property(_hero, "position", target, STEP_TIME)
-		if state.status == RoomState.Status.PLAYING:
-			_touch_down(_hero, target, STEP_TIME)
+		if _backstabs(state):
+			# A small step back, then a dash onto the enemy.
+			var back := _hero.position - step.normalized() * LUNGE_STEP
+			_tween.tween_property(_hero, "position", back, PieceView.LUNGE_BACK) \
+				.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			_tween.tween_property(_hero, "position", target, PieceView.LUNGE_DASH).set_delay(PieceView.LUNGE_BACK) \
+				.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			if state.status == RoomState.Status.PLAYING:
+				_touch_down(_hero, target, PieceView.STAB_LANDS)
+		else:
+			_tween.tween_property(_hero, "position", target, STEP_TIME)
+			if state.status == RoomState.Status.PLAYING:
+				_touch_down(_hero, target, STEP_TIME)
 	var middle := (_hero.position + target) / 2.0
 	var left := {}
 	for enemy in state.enemies:
@@ -629,11 +652,11 @@ func _shake(delay: float, strength := 1.0) -> void:
 ## it is doing for `extra` seconds before it falls.
 func _beat_enemy(piece: PieceView, tile: Vector2i, stabbed: bool, extra := 0.0) -> void:
 	if stabbed:
-		# The dagger goes up as the hero steps in, and the enemy is thrown when it comes down.
+		# The enemy is thrown when the dagger is in, far enough to land clear of the hero.
 		_hero.stab(0.0)
-		piece.fly_back(piece.basis.z * 0.45, PieceView.STAB_LANDS)
+		piece.fly_back(piece.basis.z * 0.7, PieceView.STAB_LANDS)
 		# On the enemy, just ahead of the hero.
-		_flash(_to_world(tile) + piece.basis.z * 0.3, PieceView.STAB_LANDS)
+		_flash(_to_world(tile) + piece.basis.z * 0.35, PieceView.STAB_LANDS)
 		_vanish(piece, PieceView.STAB_LANDS + 0.5)
 		return
 	_tween.tween_property(piece, "position", _to_world(tile), STEP_TIME).set_delay(STEP_TIME)

@@ -22,15 +22,18 @@ const STEALTH_SQUINT := Vector3(1.3, 0.55, 1)
 const FLOAT := 0.15
 ## A stab, as where the fist is and how the blade is turned. Raised: high over the head, the
 ## point down. Struck: low in front, the point still down and a little forward.
-const RAISED := Vector3(0.14, 1.06, 0.1)
-const STRUCK := Vector3(0.06, 0.32, 0.44)
-const STAB_RISE := 0.09
-const STAB_FALL := 0.06
+## Where the fist is when the dagger is drawn back, and when it is thrust out in front.
+const DRAWN := Vector3(0.2, 0.5, -0.05)
+const THRUST := Vector3(0.06, 0.5, 0.5)
+## A stab is a lunge: a small step back while the dagger is drawn, then a dash with it out in front.
+const LUNGE_BACK := 0.11
+const LUNGE_DASH := 0.08
 ## How long after a stab starts the dagger is in. Whoever is struck reacts then, not before.
-const STAB_LANDS := STAB_RISE + STAB_FALL
+const STAB_LANDS := LUNGE_BACK + LUNGE_DASH
 const REAR_TIME := 0.45
 const STREAK_COLOR := Color(1, 1, 1, 0.95)
-const STAB_TURN := Vector3(-0.3, 0, 0)
+## The blade points straight ahead.
+const STAB_TURN := Vector3(-PI / 2, 0, 0)
 
 var faded := false
 
@@ -287,20 +290,24 @@ func toss(way: Vector3) -> void:
 	tween.tween_property(_body, "position", Vector3.ZERO, 0.16).set_ease(Tween.EASE_IN_OUT)
 
 
-## Raises the dagger over its head and drives it down in front, leaving a white streak.
+## Draws the dagger back, then thrusts it out in front, point first, leaving a white streak.
+## The body leans into it. Whoever moves this piece steps it back and dashes it in meanwhile.
 func stab(delay: float) -> void:
 	if _weapon == null:
 		return
 	var tween := create_tween()
 	tween.tween_interval(delay)
-	tween.tween_property(_weapon, "position", RAISED, STAB_RISE).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tween.parallel().tween_property(_weapon, "rotation", STAB_TURN, STAB_RISE)
+	tween.tween_property(_weapon, "position", DRAWN, LUNGE_BACK).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.parallel().tween_property(_weapon, "rotation", STAB_TURN, LUNGE_BACK * 0.6)
+	tween.parallel().tween_property(_body, "rotation:x", -0.18, LUNGE_BACK).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tween.tween_callback(_show_streak)
-	tween.tween_property(_weapon, "position", STRUCK, STAB_FALL).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.tween_property(_weapon, "position", THRUST, LUNGE_DASH).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.parallel().tween_property(_body, "rotation:x", 0.3, LUNGE_DASH).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	# Held for a moment, so you see where it went in.
 	tween.tween_interval(0.22)
 	tween.tween_property(_weapon, "position", _art.weapon_at, 0.25).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
 	tween.parallel().tween_property(_weapon, "rotation", _art.weapon_turn, 0.25)
+	tween.parallel().tween_property(_body, "rotation:x", 0.0, 0.25).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
 
 
 ## The streak flashes up along the way down and fades as it thins.
@@ -397,15 +404,16 @@ func _init(art: CharacterArt) -> void:
 		_weapon = _meshes.back()
 		_weapon.position = art.weapon_at
 		_weapon.rotation = art.weapon_turn
-		# A thin spike of white, straight down onto where the dagger goes in, with its point there.
+		# A thin spike of white along the thrust, with its point at the tip of the blade.
 		var streak := CylinderMesh.new()
-		streak.top_radius = 0.055
+		streak.top_radius = 0.06
 		streak.bottom_radius = 0.0
 		streak.height = 0.9
 		streak.radial_segments = 6
 		streak.rings = 1
-		_streak = _add_flat(_body, streak, STREAK_COLOR, Vector3(STRUCK.x, STRUCK.y - 0.2 + streak.height / 2, STRUCK.z))
-		# It comes down where the enemy stands, so it is drawn over that enemy and not hidden in it.
+		_streak = _add_flat(_body, streak, STREAK_COLOR, THRUST + Vector3(0, 0, 0.45 - streak.height / 2))
+		_streak.rotation = STAB_TURN
+		# It goes in where the enemy stands, so it is drawn over that enemy and not hidden in it.
 		_streak.material_override = MeshKit.flat_material(STREAK_COLOR)
 		_streak.material_override.render_priority = MeshKit.DRAWN_LAST
 		_streak.material_override.no_depth_test = true
