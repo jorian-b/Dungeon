@@ -452,7 +452,7 @@ Proposed:
 
 **Decided:** the torchlit crypt (mood B in `docs/art/concept.png`): soft, rounded shapes, cool stone and warm torches. The exit is a stone arch with a black doorway that the hero walks into.
 
-- Enemies are skeletons, told apart by shape as well as colour: guard with helmet, shield and spear; patrol with feathered cap, sword and lantern; hunter with horns and an axe.
+- Enemies are skeletons, told apart by shape as well as colour: each looks like what it does (the user chose these from a sheet of concepts). The guard is a shield-bearer: a tower shield covers its whole front, its back is bare, and it wears a kettle helmet. The patrol is a night watchman: a wide hat, a hand bell, and a lantern on a pole held out the way it walks. The hunter is a bone hound off its chain: low and long on four paws, a dog's skull with pricked ears and glowing eyes, a spiked collar with a few links still swinging from it.
 - Under the room title, a counter for whoever makes the game: the turns used and the fewest this character needs here, "∞" if it can't be won. Not in the released game. The numbers come from `tools/count_turns.gd`: run it again after changing a room, a character or a rule.
 - Floor markings differ in pattern as well as colour: red with a skull is caught, dashed orange is spotted, dashed orange with a skull is caught at the end of this turn (an enemy looks back there, or a patrol turns around or walks up to it, or it is right in front of an enemy that chases you or walks back to its post: move away and you are fine), plain green is where shadow step lands (red with a skull if that is deadly).
 - Undo is a return arrow at the top left, as in Snakebird. Reset is behind the settings cog at the top right.
