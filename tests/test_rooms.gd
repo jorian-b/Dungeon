@@ -87,7 +87,7 @@ func check_rooms(t, numbers: Array) -> Array[HeroAction]:
 		# See "Placing enemies" in docs/design.md.
 		var problems := RoomCheck.quick_problems(room)
 		t.check(problems.is_empty(), name + ", ".join(problems))
-		var owners := Heroes.ALL.keys().filter(func(id: String) -> bool: return number in Heroes.ALL[id].rooms)
+		var owners := Heroes.ALL.keys().filter(func(id: String) -> bool: return number in Floors.of_hero(id))
 		t.check(owners.size() == 1, name + "made for one character")
 		var own := room.copy()
 		Heroes.enter(own, owners[0])
@@ -106,6 +106,8 @@ func check_rooms(t, numbers: Array) -> Array[HeroAction]:
 				t.check(Solver.solve(without).is_empty(), name + "needs its " + skill)
 		if not number in FORGIVING:
 			t.check(RoomCheck.can_be_doomed(room), name + "a bad plan can doom you")
+		if SHOWS.has(number):
+			t.check(RoomCheck.uses(room, actions, RoomCheck.PRINCIPLES[SHOWS[number]]), name + "shows " + SHOWS[number])
 	return actions
 
 
@@ -133,13 +135,6 @@ func check_needs(t, numbers: Array) -> void:
 		for name: String in NEEDS.get(number, []):
 			var around := RoomCheck.best(room, RoomCheck.PRINCIPLES[name], RoomCheck.MOST_STATES, known)
 			t.check(around.length == 0 and around.states < RoomCheck.MOST_STATES, "room %d needs %s" % [number, name])
-
-
-func test_what_the_rooms_show(t) -> void:
-	for number in SHOWS:
-		var room := load_room(number)
-		t.check(RoomCheck.uses(room, RoomCheck.best(room).actions, RoomCheck.PRINCIPLES[SHOWS[number]]),
-			"room %d shows %s" % [number, SHOWS[number]])
 
 
 ## You leave every room through a side, so you come in through one too: never in the middle, and

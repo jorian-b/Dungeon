@@ -47,6 +47,11 @@ static func order() -> Array[int]:
 	return all
 
 
+## The rooms made for this character. Only the rogue has any yet.
+static func of_hero(hero_id: String) -> Array[int]:
+	return order() if hero_id == "rogue" else [] as Array[int]
+
+
 ## Whether you play this room before the other one. A room that is on no floor yet comes last.
 static func is_before(room: int, other: int) -> bool:
 	var all := order()

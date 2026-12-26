@@ -91,7 +91,7 @@ static func _shadow_step(state: RoomState, enemy_id: int) -> RoomState:
 			_close_gates(next)
 			# It takes no turn, but whoever stands in front of an enemy is caught.
 			for other in next.enemies:
-				if other.pos + other.facing == to and not is_dazed(next, other):
+				if _strikes(next, other):
 					_catch_hero(next, other)
 			return next
 	return null
@@ -268,8 +268,7 @@ static func watched_tiles(room: RoomState, enemy: EnemyState) -> Array[Vector2i]
 	while not _is_wall(room, pos) and _enemy_at(room, pos) == null:
 		if pos != room.exit:
 			tiles.append(pos)
-		# A distraction shortens nobody's sight, except that of the Bell Ringer.
-		if not _sees_far(enemy) or (enemy.kind == EnemyState.Kind.RINGER and is_dazed(room, enemy)):
+		if not _sees_far(room, enemy):
 			break
 		pos += enemy.facing
 	return tiles
@@ -325,11 +324,10 @@ static func _run_on(room: RoomState, direction: Vector2i) -> void:
 		for other in room.enemies:
 			if other.kind == EnemyState.Kind.BULL:
 				continue
-			if other.pos + other.facing == room.hero and not is_dazed(room, other):
+			if _strikes(room, other):
 				_catch_hero(room, other)
 				return
-			if other.pos + other.facing == room.hero or _sees_far(other):
-				_notice(room, other)
+			_notice(room, other)
 		_move_hero(room, direction)
 		_close_gates(room)
 
@@ -368,7 +366,7 @@ static func _act_bull(room: RoomState, bull: EnemyState) -> void:
 	for direction in LOOK_ORDER:
 		if _sees_hero(room, bull, direction):
 			bull.facing = direction
-			_notice(room, bull)
+			_start_chase(room, bull)
 			return
 
 
@@ -436,7 +434,7 @@ static func _act_ringer(room: RoomState, ringer: EnemyState) -> void:
 
 ## Nobody sleeps through the bell: it ends any distraction.
 static func _ring(room: RoomState, ringer: EnemyState) -> void:
-	_notice(room, ringer)
+	_start_chase(room, ringer)
 	room.distracted = 0
 	for other in room.enemies:
 		if other != ringer and other.mode != EnemyState.Mode.CHASING:
@@ -471,20 +469,16 @@ static func _act(room: RoomState, enemy: EnemyState) -> void:
 	if enemy.kind == EnemyState.Kind.RINGER:
 		_act_ringer(room, enemy)
 		return
-	var in_front := enemy.pos + enemy.facing == room.hero
 	if is_dazed(room, enemy):
-		if in_front or (_sees_far(enemy) and _sees_hero(room, enemy, enemy.facing)):
-			_notice(room, enemy)
-		elif enemy.mode == EnemyState.Mode.CALLED:
-			pass
-		elif enemy.mode != EnemyState.Mode.CALM:
-			# Too slow to follow, but it keeps watching where the hero goes.
-			if not _notice(room, enemy) and enemy.mode == EnemyState.Mode.CHASING:
-				_lose_sight(room, enemy)
+		# Too slow to follow, but it keeps watching where the hero goes.
+		if _notice(room, enemy):
+			return
+		if enemy.mode == EnemyState.Mode.CHASING:
+			_lose_sight(room, enemy)
 		elif room.distracted == 1:
 			_look_back(room, enemy)
 		return
-	if in_front:
+	if _strikes(room, enemy):
 		_catch_hero(room, enemy)
 		return
 	if enemy.mode == EnemyState.Mode.CALLED:
@@ -505,8 +499,13 @@ static func _look_back(room: RoomState, enemy: EnemyState) -> void:
 	enemy.facing = enemy.facing_before
 	if enemy.pos + enemy.facing == room.hero:
 		_catch_hero(room, enemy)
-	elif _sees_far(enemy):
+	else:
 		_notice(room, enemy)
+
+
+## Whether the hero is right in front of an enemy that can strike.
+static func _strikes(room: RoomState, enemy: EnemyState) -> bool:
+	return enemy.pos + enemy.facing == room.hero and not is_dazed(room, enemy)
 
 
 static func _catch_hero(room: RoomState, enemy: EnemyState) -> void:
@@ -553,9 +552,7 @@ static func _return_to_post(room: RoomState, enemy: EnemyState) -> void:
 	_walk_to(room, enemy, enemy.post)
 	if enemy.pos == enemy.post:
 		enemy.facing = enemy.post_facing
-	# A guard does not look far, but it does not miss the hero right in front of it.
-	if _sees_far(enemy) or enemy.pos + enemy.facing == room.hero:
-		_notice(room, enemy)
+	_notice(room, enemy)
 
 
 ## One step along a shortest path. Prefers to keep going the way it faces. The way goes around the
@@ -597,28 +594,38 @@ static func _steps_to(room: RoomState, goal: Vector2i, walker: Vector2i, around_
 	return steps
 
 
-## Starts or continues the chase if the hero is in view.
+## Starts or continues the chase if the hero is in view. Whoever does not see far still does not miss
+## the hero right in front.
 static func _notice(room: RoomState, enemy: EnemyState) -> bool:
+	if enemy.pos + enemy.facing != room.hero and not _sees_far(room, enemy):
+		return false
 	if not _sees_hero(room, enemy, enemy.facing):
 		return false
+	_start_chase(room, enemy)
+	return true
+
+
+static func _start_chase(room: RoomState, enemy: EnemyState) -> void:
 	enemy.mode = EnemyState.Mode.CHASING
 	enemy.target = room.hero
 	enemy.heading = Vector2i.ZERO
-	return true
 
 
 static func _look_around(room: RoomState, enemy: EnemyState) -> void:
 	for direction in LOOK_ORDER:
 		if _sees_hero(room, enemy, direction):
 			enemy.facing = direction
-			_notice(room, enemy)
+			_start_chase(room, enemy)
 			return
 	enemy.mode = EnemyState.Mode.CALM
 
 
-## Hunters always look down the whole line. Others only do while they chase.
-static func _sees_far(enemy: EnemyState) -> bool:
-	return enemy.kind in [EnemyState.Kind.HUNTER, EnemyState.Kind.RINGER] or enemy.mode != EnemyState.Mode.CALM
+## Hunters always look down the whole line. Others only do while they chase. A distraction shortens
+## nobody's sight, except that of the Bell Ringer.
+static func _sees_far(room: RoomState, enemy: EnemyState) -> bool:
+	if enemy.kind == EnemyState.Kind.RINGER:
+		return not is_dazed(room, enemy)
+	return enemy.kind == EnemyState.Kind.HUNTER or enemy.mode != EnemyState.Mode.CALM
 
 
 static func _advance(room: RoomState, enemy: EnemyState) -> bool:

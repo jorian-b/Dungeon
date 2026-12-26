@@ -705,7 +705,7 @@ func test_only_the_new_ability_works_when_it_is_pointed_out(t) -> void:
 	for number: int in Tutorial.LEARNED:
 		var kind: HeroAction.Kind = Tutorial.LEARNED[number].kind
 		var game := await open_room(t, number)
-		var button: Button = game.noise_button if kind == HeroAction.Kind.NOISE else game.shadow_button
+		var button: Button = game.cues.buttons[kind]
 		game._next_card()
 		var use: HeroAction
 		for action in Solver.solve(game.session.state):
