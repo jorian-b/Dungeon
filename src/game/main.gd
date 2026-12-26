@@ -298,9 +298,6 @@ func toggle_aim(kind: HeroAction.Kind) -> void:
 		_set_aim(_aiming)
 		return
 	_next = null
-	# Whoever puts an ability away has seen the hint about it.
-	if _aiming == kind and _tutorial != null:
-		_tutorial.acknowledge()
 	_set_aim(HeroAction.Kind.MOVE if _aiming == kind else kind)
 
 
@@ -400,6 +397,10 @@ func _give_back(before: RoomState, after: RoomState) -> void:
 func undo() -> void:
 	if fallen.visible:
 		_undo_taps_until = Time.get_ticks_msec() + UNDO_TAPS_TIME
+	if _tutorial != null and session != null \
+			and _tutorial.cue(session.state, HeroAction.Kind.MOVE).point == Tutorial.Point.BUTTON:
+		cues.nudge()
+		return
 	if session != null and session.undo():
 		_refresh(true)
 
@@ -490,16 +491,16 @@ func _unhandled_input(event: InputEvent) -> void:
 				heroes.pick()
 		elif fallen.visible and event.keycode == KEY_SPACE:
 			undo()
+		elif _turn_page():
+			pass
+		elif KEYS.has(event.keycode):
+			_use_direction(KEYS[event.keycode])
 		elif event.keycode == KEY_1 and not shadow_button.disabled:
 			toggle_aim(HeroAction.Kind.SHADOW_STEP)
 		elif event.keycode == KEY_2 and not distract_button.disabled:
 			toggle_aim(HeroAction.Kind.DISTRACT)
 		elif event.keycode == KEY_2 and not noise_button.disabled:
 			toggle_aim(HeroAction.Kind.NOISE)
-		elif _turn_page():
-			pass
-		elif KEYS.has(event.keycode):
-			_use_direction(KEYS[event.keycode])
 		elif event.keycode == KEY_Z and not undo_button.disabled:
 			undo()
 		elif event.keycode == KEY_R and not retry_button.disabled:
