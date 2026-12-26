@@ -33,7 +33,7 @@ Four heroes deal with enemies differently, so the same room reads differently de
 | Floor | Rooms | Brings |
 |---|---|---|
 | 1 | 1, 2, 3, 25, 4, 26, 5, 6, 27, 28 | The tutorial: moving, backstabs, spikes, luring |
-| 2 | 7 to 12, 29, 13, 14, 30, 31, 35, 15, 32 | Noise and shadow step |
+| 2 | 7 to 12, 29, 13, 14, 30, 35, 31, 15, 32 | Noise and shadow step |
 | 3 | 16, 17, 18, 33, 19, 34, 20, 21 | The pressure plate and its gate |
 
 The floor stands above the room title. The settings only have a button for each floor; a floor opens its map, a screen of its own where you choose the room. The map is a plan of the floor: a corridor that winds across the screen, differently on every floor, with the rooms along it as numbered chambers in the order you play them, a few dead ends, stairs coming in at the first room and stairs down after a boss. Stairs up get wider away from the room, stairs down narrower. (Decided) The boss is a skull instead of a number. Arrows turn to the other floors. All rooms of a floor lie next to each other, so only the boss has stairs: down, at its exit. No other room has stairs, in or out (decided). On screen, every floor starts again at room 1 (Decided). This document, the room files and the code use the number of the file instead: room 16 here is room 1 of floor 3 on screen. That number says nothing about the order, so a new room can go in between without renaming the others. The order is in `src/game/floors.gd`.
@@ -107,7 +107,7 @@ Each level gives you one hero. Later levels add shrine tiles where you swap to a
 
 **Fixed kit:** each room decides which hero and abilities you have. Unlocking an ability opens new rooms built around it, and never changes the old ones. So old rooms can be replayed without becoming easier.
 
-**Decided:** each character has its own floors. Everything there is now belongs to the rogue: rooms 1 to 21, 25 to 35 and the bosses. Each room decides which of the character's abilities you have there: none on floor 1, in rooms 16 to 20, 33 and 34 and against the bull, noise in 7 to 10, 30, 32 and 35, shadow step in 29, and both in 11 to 15, 21, 31 and against the Bell Ringer. In room 11 the path along the bottom and up the right side is a trap: a patrol walks the first part and a hunter looks down the second. So you lure the hunter away from its post with a noise and shadow step to it. Without shadow step the rogue can't win it. Room 10 is about luring a hunter away from its post, around a pillar, and running past. Room 29 introduces the shadow step onto spikes, and in room 13 you have to turn the guard with a noise first. In room 14 you have to lure the guard there first, and the finale in room 15 turns it around: you shadow step first to get across, throw the noise onto the spikes so the hunter dies checking it, and let the guard at the exit chase you over the same spikes. Rooms 30 and 31 practise that: in 30 a noise and a chase each bring a hunter onto the spikes, in 31 you shadow step first and save the noise. Room 35 shows how to get a guard out of a doorway: step in front of it while it is distracted, and it chases you over the spikes. Room 32 comes right before the Bell Ringer and shows that a guard hides you from whoever is behind it. You never start a room on a square an enemy is watching.
+**Decided:** each character has its own floors. Everything there is now belongs to the rogue: rooms 1 to 21, 25 to 35 and the bosses. Each room decides which of the character's abilities you have there: none on floor 1, in rooms 16 to 20, 33 and 34 and against the bull, noise in 7 to 10, 30, 32 and 35, shadow step in 29, and both in 11 to 15, 21, 31 and against the Bell Ringer. In room 11 the path along the bottom and up the right side is a trap: a patrol walks the first part and a hunter looks down the second. So you lure the hunter away from its post with a noise and shadow step to it. Without shadow step the rogue can't win it. Room 10 is about luring a hunter away from its post, around a pillar, and running past. Room 29 introduces the shadow step onto spikes, and in room 13 you have to turn the guard with a noise first. In room 14 you have to lure the guard there first, and the finale in room 15 turns it around: you shadow step first to get across, throw the noise onto the spikes so the hunter dies checking it, and let the guard at the exit chase you over the same spikes. Rooms 30 and 31 practise that: in 30 a noise and a chase each bring a hunter onto the spikes, in 31 you shadow step first and save the noise. Three rooms build up to beating an enemy with a noise on the spikes (Decided): in room 35 nothing else works, because the spikes lie in a dead end where you can't lead the guard yourself; in room 31 it is only the fastest way; in room 15 you need it again, together with the rest. Room 32 comes right before the Bell Ringer and shows that a guard hides you from whoever is behind it. You never start a room on a square an enemy is watching.
 
 | Hero | Basic rule | Abilities |
 |---|---|---|
@@ -317,7 +317,7 @@ Checked on 2026-12-22, rooms 12, 21 and 25 to 34 on 2026-12-26 ("moves" is the s
 | 33 | 15 | Hunter (4, 7) | One of the two that block each other | Can't be solved |
 | 34 | 14 | Hunter (2, 2) | Looks out through the gate when it opens | Can't be solved |
 | 34 | 14 | Hunter (5, 7) | Has to hold the gate open for you | Can't be solved |
-| 35 | 10 | Guard (3, 2) | Stands in the doorway to the exit | Walk straight out |
+| 35 | 9 | Guard (3, 3) | Stands in the doorway to the exit | Walk straight out |
 
 Room 4 has only spikes.
 
@@ -343,7 +343,7 @@ A room needs a principle if you can't win without it. New principles so far:
 | Beat an enemy with the gate | Room 16 shows it |
 | Make two enemies block each other's way back | Room 33 |
 | Hide behind an enemy | Room 32 |
-| Make a distracted guard chase you onto spikes | Room 35 |
+| Send an enemy onto spikes with a noise | Room 35 |
 
 Room 1 teaches moving and staying off the red squares. Rooms 6, 8, 10, 15, 18, 20, 25, 27, 30, 31 and 34 combine earlier principles. In room 20 the obvious way is exactly one turn too slow.
 

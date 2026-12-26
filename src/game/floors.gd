@@ -7,7 +7,7 @@ extends RefCounted
 ## a new one can go anywhere without renaming the others.
 const ROOMS: Array[Array] = [
 	[1, 2, 3, 25, 4, 26, 5, 6, 27, 28],
-	[7, 8, 9, 10, 11, 12, 29, 13, 14, 30, 31, 35, 15, 32],
+	[7, 8, 9, 10, 11, 12, 29, 13, 14, 30, 35, 31, 15, 32],
 	[16, 17, 18, 33, 19, 34, 20, 21],
 ]
 ## The boss after the last room of a floor. Bosses have numbers of their own, which only the code uses:

@@ -24,10 +24,9 @@ static var PRINCIPLES: Dictionary[String, Callable] = {
 		return to.enemies.any(func(e: EnemyState) -> bool: return e.mode != EnemyState.Mode.CALM),
 	"spike trap": func(_from: RoomState, _action: HeroAction, to: RoomState) -> bool:
 		return to.beaten.values().any(func(at: Vector2i) -> bool: return to.spikes.has(at) and at != to.hero),
-	"trap a guard": func(from: RoomState, _action: HeroAction, to: RoomState) -> bool:
+	"noise trap": func(from: RoomState, _action: HeroAction, to: RoomState) -> bool:
 		return from.enemies.any(func(e: EnemyState) -> bool:
-			return (e.kind == EnemyState.Kind.GUARD and is_after_the_hero(e) and to.beaten.has(e.id)
-				and to.spikes.has(to.beaten[e.id]) and to.beaten[e.id] != to.hero)),
+			return e.mode == EnemyState.Mode.CALLED and to.beaten.has(e.id) and to.spikes.has(to.beaten[e.id]) and to.beaten[e.id] != to.hero),
 	"gate trap": func(_from: RoomState, _action: HeroAction, to: RoomState) -> bool:
 		return to.beaten.values().any(func(at: Vector2i) -> bool: return to.gates.has(at) and at != to.hero),
 	"noise": func(_from: RoomState, action: HeroAction, _to: RoomState) -> bool:
@@ -75,13 +74,8 @@ const TAUGHT_IN: Dictionary[String, int] = {
 	"shadow step": 11, "shadow step while distracted": 12, "shadow step onto spikes": 29,
 	"shadow step to a lured enemy": 14, "shadow step first": 31,
 	"run through an enemy": 0, "stop at an enemy": 0, "run over spikes": 0,
-	"go through a gate": 17, "an enemy holds the gate": 17, "gate trap": 16, "enemies block each other": 33, "hide behind an enemy": 32, "trap a guard": 35,
+	"go through a gate": 17, "an enemy holds the gate": 17, "gate trap": 16, "enemies block each other": 33, "hide behind an enemy": 32, "noise trap": 35,
 }
-
-
-## It chases the hero, or has just lost sight of them.
-static func is_after_the_hero(enemy: EnemyState) -> bool:
-	return enemy.mode != EnemyState.Mode.CALM and enemy.mode != EnemyState.Mode.CALLED
 
 
 ## An enemy that sees far looks the hero's way, but another one stands in between.
