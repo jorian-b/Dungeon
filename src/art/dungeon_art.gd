@@ -49,7 +49,8 @@ var _look := 0
 var _stairs_down := false
 ## Null, or the meshes of an earlier build of this room: {key, mesh} by tile, and "around".
 var _pieces: Variant = null
-var _stone: ShaderMaterial
+static var _stone: ShaderMaterial
+static var _stone_look := 0
 
 
 ## Which way out of the room the entrance leads from the hero's tile, or ZERO if the hero does
@@ -312,10 +313,17 @@ static func _spike_offsets() -> Array[Vector2]:
 ## The material of the room's stone: its walls vary a little in colour by where they stand, in
 ## patches that lie differently in every room.
 func _stone_material() -> ShaderMaterial:
-	if _stone == null:
+	return stone_material(_look)
+
+
+## The same for anything else of stone that stands in a room with this `look`, such as the low
+## walls between its tiles: one material, so the patches run on from one into the other.
+static func stone_material(room_look: int) -> ShaderMaterial:
+	if _stone == null or _stone_look != room_look:
 		_stone = ShaderMaterial.new()
 		_stone.shader = STONE_SHADER
-		_stone.set_shader_parameter("shift", Vector2(_look % 97, _look / 97 % 89))
+		_stone.set_shader_parameter("shift", Vector2(room_look % 97, room_look / 97 % 89))
+		_stone_look = room_look
 	return _stone
 
 

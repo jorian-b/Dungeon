@@ -1216,6 +1216,9 @@ func test_dividers_are_shown(t) -> void:
 	t.check(wall.position.is_equal_approx((view._to_world(Vector2i(1, 0)) + view._to_world(Vector2i(2, 0))) / 2), "right between them")
 	t.check(is_equal_approx(gate.position.x, view._to_world(Vector2i(2, 0)).x) and gate.position.y >= 0.0, "the gate is up")
 	t.check(not is_equal_approx(wall.rotation.y, gate.rotation.y), "each along its own edge")
+	var stone: MeshInstance3D = view._dungeon.find_children("*", "MeshInstance3D", false, false)[0]
+	t.check((wall as MeshInstance3D).material_override is ShaderMaterial
+		and (wall as MeshInstance3D).material_override == stone.material_override, "the wall is of the room's stone")
 	await game.act(Vector2i.RIGHT)
 	await game.act(Vector2i.RIGHT)
 	await settle(t, game)
