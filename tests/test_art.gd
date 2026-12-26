@@ -194,4 +194,10 @@ func test_a_sound_shows_through_the_walls(t) -> void:
 	var wave := AirArt.sound_wave()
 	var material: StandardMaterial3D = wave.material_override
 	t.check(material.no_depth_test and material.render_priority == MeshKit.DRAWN_LAST, "the ring is drawn over the terrain")
+	t.check(material.stencil_compare == BaseMaterial3D.STENCIL_COMPARE_NOT_EQUAL and material.stencil_reference == MeshKit.IN_FRONT,
+		"but not where a character is")
+	var body := MeshKit.piece_material()
+	t.check(body.stencil_flags == BaseMaterial3D.STENCIL_FLAG_WRITE and body.stencil_reference == MeshKit.IN_FRONT,
+		"a character marks where it is")
+	t.check(MeshKit.solid_material().stencil_mode == BaseMaterial3D.STENCIL_MODE_DISABLED, "the terrain doesn't")
 	wave.free()

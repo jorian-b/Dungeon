@@ -457,7 +457,7 @@ func _init(art: CharacterArt) -> void:
 func _add_mesh(parent: Node3D, mesh: ArrayMesh) -> void:
 	var instance := MeshInstance3D.new()
 	instance.mesh = mesh
-	instance.material_override = MeshKit.solid_material()
+	instance.material_override = MeshKit.piece_material()
 	parent.add_child(instance)
 	_meshes.append(instance)
 
@@ -465,7 +465,7 @@ func _add_mesh(parent: Node3D, mesh: ArrayMesh) -> void:
 func _add_flat(parent: Node3D, mesh: Mesh, color: Color, at: Vector3) -> MeshInstance3D:
 	var instance := MeshInstance3D.new()
 	instance.mesh = mesh
-	instance.material_override = MeshKit.flat_material(color)
+	instance.material_override = MeshKit.stay_in_front(MeshKit.flat_material(color))
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	instance.position = at
 	parent.add_child(instance)
