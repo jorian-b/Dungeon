@@ -193,6 +193,9 @@ static func fence_runs(room: RoomState) -> Array[FenceRun]:
 				run.shift -= FENCE_SHIFT
 		# With a wall tile on either side, one at each end, it stays in the middle.
 		run.shift = clampf(run.shift, -FENCE_SHIFT, FENCE_SHIFT)
+		# So does one that meets another low wall, or their corner would not close.
+		if run.start == FenceEnd.JOINED or run.end == FenceEnd.JOINED:
+			run.shift = 0.0
 		runs.append(run)
 	return runs
 
@@ -543,10 +546,14 @@ func _add_outer_wall(from: Vector2, to: Vector2) -> void:
 	var middle := (from + to) / 2
 	if long.x < RIM_WIDE + 0.05 and long.y < RIM_WIDE + 0.05:
 		return
-	_kit.box(Vector3(long.x, WALL_TOP + 0.2, long.y), 0.03, WALL, Vector3(middle.x, (WALL_TOP - 0.2) / 2, middle.y), Vector3.ZERO, 0.4)
+	var front := long.x > long.y
+	# The face of the front wall is all you see of it from the side: it sinks into the dark, so
+	# that it does not stand as a band of bricks under the room.
+	_kit.box(Vector3(long.x, WALL_TOP + 0.2, long.y), 0.03, WALL.lerp(VOID, 0.45) if front else WALL,
+		Vector3(middle.x, (WALL_TOP - 0.2) / 2, middle.y), Vector3.ZERO, 0.95 if front else 0.4)
 	_kit.box(Vector3(long.x + 0.02, 0.12, long.y + 0.02), 0.05, CAP.darkened(0.03), Vector3(middle.x, WALL_TOP, middle.y), Vector3.ZERO, 0.3)
 	# The lighter slab on top, as on the wall tiles, whose own slab runs on into it.
-	if long.x > long.y:
+	if front:
 		_kit.box(Vector3(long.x - RIM_EDGE * 2, 0.04, long.y - RIM_EDGE * 2), 0.018, SLAB,
 			Vector3(middle.x, WALL_TOP + 0.06, middle.y), Vector3.ZERO, 0.2)
 	else:
@@ -554,9 +561,6 @@ func _add_outer_wall(from: Vector2, to: Vector2) -> void:
 		var out := signf(middle.x) * RIM_EDGE / 2
 		_kit.box(Vector3(long.x - RIM_EDGE + 0.03, 0.04, long.y - RIM_EDGE * 2), 0.018, SLAB,
 			Vector3(middle.x + out + signf(middle.x) * 0.015, WALL_TOP + 0.06, middle.y), Vector3.ZERO, 0.2)
-	if long.x > long.y:
-		# The front one shows its face.
-		_add_bricks(Vector3(middle.x, 0, middle.y + RIM_WIDE / 2), long.x, WALL_TOP - 0.06)
 
 
 ## One stretch of the back wall. The bricks stop at the arch.
@@ -757,7 +761,8 @@ func _add_wall(tile: Vector2i, at: Vector3) -> void:
 		var x := along - 0.12
 		for i in _random.randi_range(2, 3):
 			var wide := _random.randf_range(0.05, 0.075)
-			var long := _random.randf_range(0.08, 0.17)
+			# On a high wall they trail further down its face.
+			var long := _random.randf_range(0.08, 0.17) * clampf(WALL_TOP / 0.42, 1.0, 2.6)
 			_kit.ball(Vector3(wide / 2, long, 0.012), drip,
 				at + Vector3(x + wide / 2, WALL_TOP + 0.06, 0.5), Vector3.ZERO, 0.1, MOSS_SEGMENTS)
 			x += wide + _random.randf_range(0.0, 0.05)
@@ -924,8 +929,10 @@ func _add_entrance() -> void:
 				place * (middle + Vector3(flank * (STAIR_HALF + 0.06), (top - 0.2) / 2, 0)), turn, 0.0)
 	for flank in [-1, 1]:
 		var post := Vector3(flank * (STAIR_HALF + 0.09), 0, 0.56)
-		_kit.box(Vector3(0.18, 0.5, 0.18), 0.03, STONE.darkened(0.3), place * (post + Vector3(0, 0.15, 0)), turn)
-		_kit.box(Vector3(0.22, 0.07, 0.22), 0.03, STONE.lightened(0.1), place * (post + Vector3(0, 0.42, 0)), turn, 0.1)
+		# The ends of the outer wall, as posts as high as it and under the same capstone.
+		_kit.box(Vector3(0.2, WALL_TOP + 0.1, 0.2), 0.03, WALL, place * (post + Vector3(0, (WALL_TOP - 0.1) / 2, 0)), turn, 0.4)
+		_kit.box(Vector3(0.26, 0.12, 0.26), 0.05, CAP.darkened(0.03), place * (post + Vector3(0, WALL_TOP, 0)), turn, 0.3)
+		_kit.box(Vector3(0.16, 0.04, 0.16), 0.018, SLAB, place * (post + Vector3(0, WALL_TOP + 0.06, 0)), turn, 0.2)
 
 
 ## A stone arch over the stairs, open to the dark behind it.
