@@ -258,7 +258,7 @@ func test_scenery_in_pieces_looks_like_the_whole(t) -> void:
 	var count := func(root: Node) -> int:
 		var points := 0
 		for node: MeshInstance3D in root.find_children("*", "MeshInstance3D", false, false):
-			if node.material_override == MeshKit.solid_material():
+			if node.material_override is ShaderMaterial and node.material_override.shader == DungeonArt.STONE_SHADER:
 				points += node.mesh.surface_get_array_len(0)
 		return points
 	t.check(count.call(whole) > 1000 and count.call(apart) == count.call(whole),
@@ -275,6 +275,9 @@ func test_scenery_in_pieces_is_what_a_fresh_build_makes(t) -> void:
 		func() -> void: room.walls[Vector2i(1, 0)] = true,
 		func() -> void: room.gates[Vector2i(3, 2)] = true,
 		func() -> void: room.walls[Vector2i(3, 3)] = true,
+		# Next to it: the two become one wall.
+		func() -> void: room.walls[Vector2i(2, 3)] = true,
+		func() -> void: room.walls[Vector2i(2, 2)] = true,
 		func() -> void: room.plates[Vector2i(0, 1)] = true,
 		func() -> void: room.spikes[Vector2i(4, 2)] = true,
 		func() -> void: room.walls.erase(Vector2i(1, 1)),
