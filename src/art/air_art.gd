@@ -107,6 +107,38 @@ static func wisps() -> CPUParticles3D:
 	return cloud
 
 
+## Grit that trickles from the ceiling onto one tile, because something up there is moving.
+static func grit() -> CPUParticles3D:
+	var specks := _make("Grit", 16, 0.7, 0.028, Color(DungeonArt.FLOOR.lightened(0.35), 0.8))
+	specks.position.y = 3.2
+	specks.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	specks.emission_box_extents = Vector3(0.3, 0.05, 0.3)
+	specks.direction = Vector3.DOWN
+	specks.spread = 4.0
+	specks.initial_velocity_min = 3.4
+	specks.initial_velocity_max = 5.0
+	specks.scale_amount_min = 0.5
+	specks.scale_amount_max = 1.3
+	return specks
+
+
+## The shadow on the floor of something that is coming down.
+static func shadow() -> MeshInstance3D:
+	var disc := CylinderMesh.new()
+	disc.top_radius = 0.42
+	disc.bottom_radius = 0.42
+	disc.height = 0.01
+	disc.radial_segments = 24
+	disc.rings = 0
+	var node := MeshInstance3D.new()
+	node.name = "Shadow"
+	node.mesh = disc
+	node.position.y = 0.065
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.material_override = MeshKit.flat_material(Color(0.04, 0.03, 0.09, 0.0))
+	return node
+
+
 ## A pebble to throw.
 static func pebble() -> MeshInstance3D:
 	var kit := MeshKit.new()
