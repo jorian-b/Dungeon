@@ -36,7 +36,7 @@ Four heroes deal with enemies differently, so the same room reads differently de
 | 2 | 7 to 15 | Noise and shadow step |
 | 3 | 16 to 21 | The pressure plate and its gate |
 
-The floor stands above the room title. The settings only have a button for each floor; a floor opens its map, a screen of its own where you choose the room. The map is a plan of the floor: a corridor that winds across the screen, differently on every floor, with the rooms along it as numbered chambers in the order you play them, a few dead ends, stairs coming in at the first room and stairs down after a boss. The boss is a skull instead of a number. Arrows turn to the other floors. All rooms of a floor lie next to each other, so only the boss has stairs: down, at its exit. No other room has stairs, in or out (decided). Rooms keep one running number. The list is in `src/game/floors.gd`.
+The floor stands above the room title. The settings only have a button for each floor; a floor opens its map, a screen of its own where you choose the room. The map is a plan of the floor: a corridor that winds across the screen, differently on every floor, with the rooms along it as numbered chambers in the order you play them, a few dead ends, stairs coming in at the first room and stairs down after a boss. The boss is a skull instead of a number. Arrows turn to the other floors. All rooms of a floor lie next to each other, so only the boss has stairs: down, at its exit. No other room has stairs, in or out (decided). On screen, every floor starts again at room 1 (Decided). This document, the room files and the code use one running number: room 16 here is room 1 of floor 3 on screen. The list is in `src/game/floors.gd`.
 
 **Bosses (the user likes the idea):** each floor ends with a boss that takes several hits, by backstabs or by the terrain. A boss room has no place in the running number: it has a skull instead of a number, above the room and on the map (Decided), and its file is `rooms/101.txt` for floor 1 and `rooms/102.txt` for floor 2. Nothing explains the boss before you start; you find out how to beat it. (Decided) Floors 1 and 2 have one; which boss floor 3 gets is still open.
 
@@ -266,8 +266,8 @@ Checked on 2026-12-22, all rooms ("moves" is the shortest solution):
 | 14 | 12 | Guard (5, 5) | The way over the double spikes, once lured | Can't be solved |
 | 15 | 17 | Guard (1, 5) | The way over the double spikes, once lured. The square it watches at the start is one you never need, on purpose | 29 moves |
 | 15 | 17 | Hunter (4, 5) | A red herring, on purpose: you can lure it below the double spikes too, but a shadow step to it never gets you out | More solutions |
-| 16 | 10 | Hunter (4, 5) | Has to hold the gate open for you | Can't be solved |
-| 17 | 14 | Hunter (5, 5) | Watches the crossing; the gate comes up while it is in it | 9 moves |
+| 16 | 14 | Hunter (5, 5) | Watches the crossing; the gate comes up while it is in it | 9 moves |
+| 17 | 10 | Hunter (4, 5) | Has to hold the gate open for you | Can't be solved |
 | 18 | 11 | Guard (1, 1) | Watches the way to the exit | 7 moves |
 | 18 | 11 | Guard (2, 3) | Watches the way to the gate | Four shortest solutions instead of one |
 | 18 | 11 | Hunter (3, 6) | Has to hold the gate open for you | Can't be solved |
@@ -306,8 +306,8 @@ A room needs a principle if you can't win without it. New principles so far:
 | Shadow step while they are distracted | Room 12 |
 | Shadow step onto spikes | Room 13 |
 | Shadow step to an enemy you lured | Room 14 |
-| Let an enemy hold the gate open | Room 16 |
-| Beat an enemy with the gate | Room 17 shows it |
+| Let an enemy hold the gate open | Room 17 |
+| Beat an enemy with the gate | Room 16 shows it |
 | Make two enemies block each other's way back | Room 19 |
 
 Room 1 teaches moving and staying off the red squares. Rooms 6, 8, 10, 15, 18 and 20 combine earlier principles. In room 20 the obvious way is exactly one turn too slow.

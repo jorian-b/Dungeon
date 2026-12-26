@@ -170,7 +170,7 @@ func _make_plan(floor_number: int) -> Control:
 			tile.expand_icon = true
 			tile.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		else:
-			tile.text = str(all[i])
+			tile.text = str(Floors.number_on_floor(all[i]))
 		tile.size = BOSS_CHAMBER if all[i] == boss else CHAMBER
 		tile.position = plan.path[at[i]] - tile.size / 2
 		tile.focus_mode = Control.FOCUS_NONE

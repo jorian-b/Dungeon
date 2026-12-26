@@ -187,7 +187,7 @@ func load_room(number: int) -> void:
 	if number in Heroes.ALL[_hero_id].rooms:
 		Progress.set_room(_hero_id, number)
 	_mark_room()
-	_title.text = "Room %d" % number
+	_title.text = "Room %d" % Floors.number_on_floor(number)
 	_title.visible = not Floors.is_boss(number)
 	%BossIcon.visible = Floors.is_boss(number)
 	%Floor.text = "Floor %d" % Floors.of(number)
