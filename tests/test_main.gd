@@ -957,6 +957,11 @@ func test_two_that_block_each_other_squabble(t) -> void:
 		await game.act(move)
 	t.check(Rules.blocking_each_other(game.session.state).is_empty(), "not yet in each other's way")
 	var pieces: Array = game.view._enemies.values()
+	var fumes := [0]
+	for piece: PieceView in pieces:
+		piece.child_entered_tree.connect(func(node: Node) -> void:
+			if node.name.begins_with("Anger"):
+				fumes[0] += 1)
 	var furthest := [0.0, 0.0]
 	var watch := func() -> void:
 		for i in 2:
@@ -969,6 +974,14 @@ func test_two_that_block_each_other_squabble(t) -> void:
 	t.check(Rules.blocking_each_other(game.session.state).size() == 1, "now they are")
 	t.check(furthest[0] > 0.1 and furthest[1] > 0.1, "and each shoves the other: %s" % [furthest])
 	t.check(is_zero_approx((pieces[0] as PieceView)._body.position.z), "then they stand as before")
+	t.check(fumes[0] == 2, "each with an anger mark over its head: %d" % fumes[0])
+	var gone := func() -> bool:
+		return pieces.all(func(piece: PieceView) -> bool: return piece.find_child("Anger*", false, false) == null)
+	for i in 300:
+		if gone.call():
+			break
+		await t.process_frame
+	t.check(gone.call(), "which is gone again")
 	game.free()
 
 
