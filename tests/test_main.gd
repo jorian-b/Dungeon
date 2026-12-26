@@ -503,6 +503,18 @@ func test_when_the_skill_buttons_work(t) -> void:
 	game.free()
 
 
+func test_a_marking_leaves_the_plate_in_sight(t) -> void:
+	var game := await open(t, "S..#E\n.L.L.\no....")
+	var view: RoomView = game.view
+	var on_plate := view._make_marker(Vector2i(0, 2), RoomView.Mark.CAUGHT, 0.03)
+	var on_floor := view._make_marker(Vector2i(1, 2), RoomView.Mark.CAUGHT, 0.03)
+	t.check(on_plate.mesh.size.x < on_floor.mesh.size.x, "smaller on a plate")
+	t.check(on_plate.material_override == on_floor.material_override, "the same marking")
+	on_plate.free()
+	on_floor.free()
+	game.free()
+
+
 func test_shadow_step_by_tapping(t) -> void:
 	# The second guard has a wall behind it.
 	var game := await open(t, "S.L.E\n..L#.\n....." + KIT)

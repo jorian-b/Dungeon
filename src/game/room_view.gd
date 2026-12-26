@@ -994,13 +994,16 @@ static func _marks(state: RoomState) -> Dictionary[Vector3i, bool]:
 
 func _make_marker(tile: Vector2i, mark: Mark, height: float) -> MeshInstance3D:
 	var mesh := PlaneMesh.new()
-	mesh.size = Vector2(0.92, 0.92)
+	# On a plate it leaves the rim free and lets more of the stone through, so you still see the plate.
+	var on_plate := _plates.has(tile) and mark != Mark.TARGET
+	mesh.size = Vector2.ONE * (0.72 if on_plate else 0.92)
 	var marker := MeshInstance3D.new()
 	marker.mesh = mesh
 	marker.material_override = _mark_material(mark)
 	marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	marker.set_instance_shader_parameter("see_through", 0.15 if on_plate else 0.0)
 	# On top of a plate, not hidden under it.
-	marker.position = _to_world(tile) + Vector3(0, height + (PLATE_UP if _plates.has(tile) else 0.0), 0)
+	marker.position = _to_world(tile) + Vector3(0, height + (PLATE_UP if on_plate else 0.0), 0)
 	return marker
 
 
