@@ -19,7 +19,7 @@ const WALL_INTO := 0.06
 ## How far the lighter slab on the outer wall stays from its edges.
 const RIM_EDGE := 0.05
 const STONE_SHADER := preload("res://src/art/stone.gdshader")
-const WALL_TOP := 0.42
+const WALL_TOP := BACK_TOP
 ## How high the spikes of a gate reach. Well above the timed ones, so you see that they shut the way.
 const GATE_TOP := 0.72
 const IRON := Color("6f7694")
@@ -496,6 +496,9 @@ func _add_surroundings() -> void:
 		# A side wall runs on up the back wall as a flat pillar, to meet the capstone there.
 		var x: float = side * (wide / 2 + RIM_IN + RIM_WIDE / 2)
 		var high := BACK_TOP - 0.06 - WALL_TOP
+		if high < 0.05:
+			# As high as the back wall already: it meets that capstone by itself.
+			continue
 		_kit.box(Vector3(RIM_WIDE + 0.02, high, 0.08), 0.02, CAP.darkened(0.03),
 			Vector3(x, WALL_TOP + high / 2, back + 0.18), Vector3.ZERO, 0.0)
 		_kit.box(Vector3(RIM_WIDE - RIM_EDGE + 0.03, high - 0.02, 0.04), 0.015, SLAB,
