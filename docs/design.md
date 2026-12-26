@@ -105,7 +105,7 @@ Each level gives you one hero. Later levels add shrine tiles where you swap to a
 
 **Fixed kit:** each room decides which hero and abilities you have. Unlocking an ability opens new rooms built around it, and never changes the old ones. So old rooms can be replayed without becoming easier.
 
-**Decided:** each character has its own floors. Everything there is now belongs to the rogue: rooms 1 to 21 and the bosses. Each room decides which of the character's abilities you have there: none in rooms 1 to 6, 16 to 20 and against the bull, noise in 7 to 10, noise and shadow step in 11 to 15, 21 and against the Bell Ringer. In room 11 the path along the bottom and up the right side is a trap: a patrol walks the first part and a hunter looks down the second. So you lure the hunter away from its post with a noise and shadow step to it. Without shadow step the rogue can't win it. Room 10 is about luring a hunter away from its post, around a pillar, and running past. Room 13 introduces crossing two spikes in a row: turn the guard next to them and shadow step onto the first one. In room 14 you have to lure the guard there first, and the finale in room 15 brings it all together. You never start a room on a square an enemy is watching.
+**Decided:** each character has its own floors. Everything there is now belongs to the rogue: rooms 1 to 21 and the bosses. Each room decides which of the character's abilities you have there: none in rooms 1 to 6, 16 to 20 and against the bull, noise in 7 to 10, noise and shadow step in 11 to 15, 21 and against the Bell Ringer. In room 11 the path along the bottom and up the right side is a trap: a patrol walks the first part and a hunter looks down the second. So you lure the hunter away from its post with a noise and shadow step to it. Without shadow step the rogue can't win it. Room 10 is about luring a hunter away from its post, around a pillar, and running past. Room 13 introduces crossing two spikes in a row: turn the guard next to them and shadow step onto the first one. In room 14 you have to lure the guard there first, and the finale in room 15 turns it around: you shadow step first to get across, throw the noise onto the spikes so the hunter dies checking it, and let the guard at the exit chase you over the same spikes. You never start a room on a square an enemy is watching.
 
 | Hero | Basic rule | Abilities |
 |---|---|---|
@@ -266,8 +266,9 @@ Checked on 2026-12-22, all rooms ("moves" is the shortest solution):
 | 12 | 7 | Guard (3, 7) | Watches the way right from the start | Six shortest solutions instead of three |
 | 13 | 6 | Guard (4, 4) | The way over the double spikes | Can't be solved |
 | 14 | 12 | Guard (5, 5) | The way over the double spikes, once lured | Can't be solved |
-| 15 | 17 | Guard (1, 5) | The way over the double spikes, once lured. The square it watches at the start is one you never need, on purpose | 29 moves |
-| 15 | 17 | Hunter (4, 5) | A red herring, on purpose: you can lure it below the double spikes too, but a shadow step to it never gets you out | More solutions |
+| 15 | 16 | Guard (3, 1) | Blocks the exit until it chases you onto the spikes. It watches nothing you need, on purpose | 7 moves |
+| 15 | 16 | Hunter (1, 2) | Watches the way to that guard, until a noise lures it onto the spikes | 10 moves |
+| 15 | 16 | Patrol (4, 6) | The way across: shadow step behind it | Can't be solved |
 | 16 | 14 | Hunter (5, 5) | Watches the crossing; the gate comes up while it is in it | 9 moves |
 | 17 | 10 | Hunter (4, 5) | Has to hold the gate open for you | Can't be solved |
 | 18 | 11 | Guard (1, 1) | Watches the way to the exit | 7 moves |
@@ -302,7 +303,7 @@ A room needs a principle if you can't win without it. New principles so far:
 | Wait a turn | Room 3, in the tutorial |
 | Cross spikes | Room 4 |
 | Lure an enemy away | Room 5 |
-| Let an enemy walk into spikes | Room 6 shows it, room 9 needs it |
+| Let an enemy walk into spikes | Room 6 shows it, rooms 9 and 15 need it |
 | Noise | Room 7 |
 | Shadow step | Room 11 |
 | Shadow step while they are distracted | Room 12 |
@@ -314,7 +315,7 @@ A room needs a principle if you can't win without it. New principles so far:
 
 Room 1 teaches moving and staying off the red squares. Rooms 6, 8, 10, 15, 18 and 20 combine earlier principles. In room 20 the obvious way is exactly one turn too slow.
 
-Rooms with both abilities also need their own trick: what you do with the abilities, in order. "Noise, then shadow step onto the spikes" is the trick of rooms 13 and 14, so a third room with it feels like the same room, whatever it looks like.
+Rooms with both abilities also need their own trick: what you do with the abilities, in order. "Noise, then shadow step onto the spikes" is the trick of rooms 13 and 14. Room 15 had it too, and the user called it the same level again: a third room with it feels like the same room, whatever it looks like.
 
 Rooms 1 to 6 are the tutorial and may be easier than the generator allows. Harder rooms without abilities are planned between rooms 6 and 7.
 
