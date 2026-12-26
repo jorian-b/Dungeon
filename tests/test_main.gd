@@ -428,6 +428,8 @@ func test_the_bell_ringer_stumbles_and_rings(t) -> void:
 	state.enemies[0].facing = Vector2i.RIGHT
 	state.distracts = 0
 	view.show_room(state)
+	# On a busy computer the lights could be over before the move is.
+	game.distract_button.process_mode = Node.PROCESS_MODE_DISABLED
 	await game.act(Vector2i.RIGHT)
 	t.check(game.distract_button.is_regaining(), "lights bring distract back")
 	t.check(not game.shadow_button.is_regaining(), "but not what you had left")
