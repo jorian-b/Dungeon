@@ -28,6 +28,8 @@ const STONE_SHADER := preload("res://src/art/stone.gdshader")
 const WALL_TOP := BACK_TOP
 ## How high a wall inside the room is, and a low wall between tiles: you see over it.
 const LOW_TOP := 0.42
+## How high the outer wall at the front is.
+const FRONT_TOP := LOW_TOP
 ## How high the spikes of a gate reach. Well above the timed ones, so you see that they shut the way.
 const GATE_TOP := 0.72
 const IRON := Color("6f7694")
@@ -446,7 +448,7 @@ static func stone_material(room_look: int, size: Vector2i) -> ShaderMaterial:
 		_stone.set_shader_parameter("shift", Vector2(room_look % 97, room_look / 97 % 89))
 		# Where the front wall stands, between the side walls, for the shader to fade it out
 		# towards its top. Only if it is high enough to hide the last row.
-		if WALL_TOP > FRONT_FADE_FROM:
+		if FRONT_TOP > FRONT_FADE_FROM:
 			_stone.set_shader_parameter("front", Vector2(size.y / 2.0 + 0.01, size.x / 2.0 + RIM_IN))
 			_stone.set_shader_parameter("front_fade", Vector2(FRONT_FADE_FROM, FRONT_FADE_TO))
 			if INSIDE_FADES:
@@ -694,22 +696,23 @@ func _add_outer_wall(from: Vector2, to: Vector2) -> void:
 	var middle := (from + to) / 2
 	if long.x < RIM_WIDE + 0.05 and long.y < RIM_WIDE + 0.05:
 		return
+	# The front wall is low, so that it hides nothing of the last row. The side walls are as high
+	# as the back wall.
 	var front := long.x > long.y
-	# The face of the front wall is all you see of it from the side: it sinks into the dark, so
-	# that it does not stand as a band of bricks under the room.
-	_kit.box(Vector3(long.x, WALL_TOP + 0.2, long.y), 0.03, WALL.lerp(VOID, 0.45) if front else WALL,
-		Vector3(middle.x, (WALL_TOP - 0.2) / 2, middle.y), Vector3.ZERO, 0.95 if front else 0.4)
-	_kit.box(Vector3(long.x + 0.02, 0.12, long.y + 0.02), 0.05, CAP.darkened(0.03), Vector3(middle.x, WALL_TOP, middle.y), Vector3.ZERO, 0.3)
+	var top := FRONT_TOP if front else WALL_TOP
+	_kit.box(Vector3(long.x, top + 0.2, long.y), 0.03, WALL, Vector3(middle.x, (top - 0.2) / 2, middle.y), Vector3.ZERO, 0.4)
+	_kit.box(Vector3(long.x + 0.02, 0.12, long.y + 0.02), 0.05, CAP.darkened(0.03), Vector3(middle.x, top, middle.y), Vector3.ZERO, 0.3)
 	# The lighter slab on top, as on the wall tiles, whose own slab runs on into it.
-	# It lies out over the outer edge, with a dark rim only towards the room, and runs the whole
-	# length: so the slabs of the walls round the room are one frame, closed at the corners.
-	var out := RIM_EDGE / 2 + 0.015
 	if front:
-		_kit.box(Vector3(long.x + 0.06, 0.04, long.y - RIM_EDGE + 0.03), 0.018, SLAB,
-			Vector3(middle.x, WALL_TOP + 0.06, middle.y + out), Vector3.ZERO, 0.2)
+		_kit.box(Vector3(long.x - RIM_EDGE * 2, 0.04, long.y - RIM_EDGE * 2), 0.018, SLAB,
+			Vector3(middle.x, top + 0.06, middle.y), Vector3.ZERO, 0.2)
+		# It shows its face.
+		_add_bricks(Vector3(middle.x, 0, middle.y + RIM_WIDE / 2), long.x, top - 0.06)
 	else:
+		# At the sides it lies out over the outer edge, with a dark rim only towards the room.
+		var out := RIM_EDGE / 2 + 0.015
 		_kit.box(Vector3(long.x - RIM_EDGE + 0.03, 0.04, long.y), 0.018, SLAB,
-			Vector3(middle.x + signf(middle.x) * out, WALL_TOP + 0.06, middle.y), Vector3.ZERO, 0.2)
+			Vector3(middle.x + signf(middle.x) * out, top + 0.06, middle.y), Vector3.ZERO, 0.2)
 
 
 ## One stretch of the back wall. The bricks stop at the arch.
