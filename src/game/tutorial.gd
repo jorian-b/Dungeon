@@ -32,7 +32,7 @@ const LEARNED := {
 	7: {
 		"kind": HeroAction.Kind.NOISE,
 		"name": "Noise",
-		"text": "Throw a pebble. Every enemy looks where it lands, and those nearby might walk over to check.",
+		"text": "Throw a pebble. Grabs all enemies' attention, and those nearby might walk over to check.",
 	},
 	11: {
 		"kind": HeroAction.Kind.SHADOW_STEP,
