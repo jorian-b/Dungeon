@@ -21,7 +21,7 @@ class Cue:
 	## For TILES, each with an arrow above it, and for AREA, lit together as one spot.
 	var tiles: Array[Vector2i] = []
 	var enemies: Array[int] = []
-	## For BUTTON: the ability whose button it is.
+	## For BUTTON: the ability whose button it is. Nothing else is allowed until it is used.
 	var button := HeroAction.Kind.MOVE
 	## Nothing but waiting a turn is allowed until this step is done.
 	var must_wait := false
@@ -80,9 +80,10 @@ func acknowledge() -> void:
 
 ## Whether the current step lets the player do this.
 func allows(state: RoomState, action: HeroAction) -> bool:
-	if not cue(state, HeroAction.Kind.MOVE).must_wait:
-		return true
-	return action.kind == HeroAction.Kind.MOVE and action.direction == Rules.WAIT
+	var now := cue(state, HeroAction.Kind.MOVE)
+	if now.point == Point.BUTTON:
+		return action.kind == now.button
+	return not now.must_wait or (action.kind == HeroAction.Kind.MOVE and action.direction == Rules.WAIT)
 
 
 func cue(state: RoomState, aiming: HeroAction.Kind) -> Cue:

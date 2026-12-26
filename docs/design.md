@@ -459,10 +459,10 @@ Proposed:
 
 - Room 1: a hand swipes up from the hero until the player moves. Then the guard and its red square are lit with the stealth rule at the bottom, and after a tap the exit. Each of these two waits for a tap, and that tap is no move.
 - Room 2: the tile behind the guard is lit until the first move, and keeps an arrow after that. Standing there, the hand swipes into the guard's back.
-- Room 3: the hand taps, and nothing but waiting a turn is accepted until the player has waited once. This is the only place where a move is refused.
+- Room 3: the hand taps, and nothing but waiting a turn is accepted until the player has waited once. Only here and when a new ability is pointed out are moves refused.
 - Every button stands on a darker base. Under a mouse pointer it gets a little lighter, and while it is pressed its face sinks onto the base, with what is on it. Whatever is chosen stays down and turns golden: an ability while you aim it, the room you are in on the map, a floor, a hero. (Decided)
 - The button of an ability is only its icon, bigger than undo and settings. It is dim when the ability is used up, and half lit when you can't use it right now. (Decided)
-- An ability is explained on a "New ability" screen in the first room that has it: noise in room 7, shadow step in room 11. The ability's button is only lit at a moment when the shortest way out starts with it: used earlier it is wasted and the room can no longer be won.
+- An ability is explained on a "New ability" screen in the first room that has it: noise in room 7, shadow step in room 11. The ability's button is only lit at a moment when the shortest way out starts with it: used earlier it is wasted and the room can no longer be won. While it is lit, nothing else works, not even undo, until you use the ability; only the settings still open. (Decided)
 - The tutorial plays every time one of these rooms is loaded. Undo and reset do not bring a finished step back.
 - Wall bricks have square corners: at game size the rounding did not show, and it was a quarter of a room's triangles.
 - All three enemies are plainly skeletons, and all are hopping bags like the rogue: no arms, ribs or feet. The guard's bag is worn leather, not bone-coloured, under a small cap pushed back so the skull shows from above. Standing still, a skeleton tips its skull to one side now and then with a short rattle; it never turns it, so where it looks stays plain. The guard weighs its spear.

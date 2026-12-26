@@ -701,6 +701,40 @@ func test_a_new_ability_gets_its_own_screen(t) -> void:
 	game.free()
 
 
+func test_only_the_new_ability_works_when_it_is_pointed_out(t) -> void:
+	for number: int in Tutorial.LEARNED:
+		var kind: HeroAction.Kind = Tutorial.LEARNED[number].kind
+		var game := await open_room(t, number)
+		var button: Button = game.noise_button if kind == HeroAction.Kind.NOISE else game.shadow_button
+		game._next_card()
+		var use: HeroAction
+		for action in Solver.solve(game.session.state):
+			use = action
+			if action.kind == kind:
+				break
+			await game.perform(action)
+		await fade_in(t, game)
+		var before: RoomState = game.session.state
+		tap(t, game.view.hero_screen_position())
+		for direction in Rules.LOOK_ORDER:
+			await game.act(direction)
+		game.undo()
+		press_key(t, KEY_Z)
+		await settle(t, game)
+		t.check(game.session.state == before, "room %d: no wait, move or undo" % number)
+		t.check(game.cues.cue().point == Tutorial.Point.BUTTON, "the button stays pointed out")
+		tap(t, center_of(button))
+		t.check(game._aiming == kind and game.cues.cue().point != Tutorial.Point.BUTTON, "the button works")
+		await game.perform(use)
+		t.check(game.session.state != before, "and so does the ability")
+		game.undo()
+		await settle(t, game)
+		t.check(game.session.state.key() == before.key(), "after that you can undo again")
+		await game.act(Rules.WAIT)
+		t.check(game.session.state.turn == before.turn + 1, "and do anything else")
+		game.free()
+
+
 func test_an_arrow_at_a_tile_stays_while_you_move(t) -> void:
 	var game := await open(t)
 	game.load_room(2)

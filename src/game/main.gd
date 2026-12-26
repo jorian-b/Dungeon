@@ -397,6 +397,10 @@ func _give_back(before: RoomState, after: RoomState) -> void:
 func undo() -> void:
 	if fallen.visible:
 		_undo_taps_until = Time.get_ticks_msec() + UNDO_TAPS_TIME
+	if _tutorial != null and session != null \
+			and _tutorial.cue(session.state, HeroAction.Kind.MOVE).point == Tutorial.Point.BUTTON:
+		cues.nudge()
+		return
 	if session != null and session.undo():
 		_refresh(true)
 
