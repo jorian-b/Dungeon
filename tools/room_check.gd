@@ -60,6 +60,12 @@ static var PRINCIPLES: Dictionary[String, Callable] = {
 			and from.enemies.any(func(e: EnemyState) -> bool:
 				return (from.plates.has(e.pos) and e.pos != e.post and e.kind != EnemyState.Kind.PATROL
 					and e.mode in [EnemyState.Mode.CALLED, EnemyState.Mode.CALM]))),
+	"chased by a lured guard": func(from: RoomState, _action: HeroAction, to: RoomState) -> bool:
+		return from.enemies.any(func(e: EnemyState) -> bool:
+			return (e.kind == EnemyState.Kind.GUARD and e.mode == EnemyState.Mode.CALLED
+				and to.enemies.any(func(after: EnemyState) -> bool:
+					return (after.id == e.id and after.pos != after.post
+						and after.mode in [EnemyState.Mode.CHASING, EnemyState.Mode.LOST])))),
 	"shadow step into a gate": func(_from: RoomState, action: HeroAction, to: RoomState) -> bool:
 		return action.kind == HeroAction.Kind.SHADOW_STEP and to.gates.has(to.hero),
 	"enemies block each other": func(from: RoomState, _action: HeroAction, to: RoomState) -> bool:
@@ -84,6 +90,7 @@ const TAUGHT_IN: Dictionary[String, int] = {
 	"run through an enemy": 0, "stop at an enemy": 0, "run over spikes": 0,
 	"go through a gate": 17, "an enemy holds the gate": 17, "gate trap": 16, "enemies block each other": 33,
 	"hide behind an enemy": 32, "noise trap": 35, "noise holds the gate": 36, "shadow step into a gate": 37,
+	"chased by a lured guard": 40,
 }
 
 
