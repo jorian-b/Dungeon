@@ -24,12 +24,10 @@ const WALL_INTO := 0.06
 ## How far the lighter slab on the outer wall stays from its edges.
 const RIM_EDGE := 0.05
 const STONE_SHADER := preload("res://src/art/stone.gdshader")
-## How high the outer wall is: as the back wall.
-const WALL_TOP := BACK_TOP
+## How high the outer wall at the sides and the front is: low, as a wall inside the room.
+const WALL_TOP := LOW_TOP
 ## How high a wall inside the room is, and a low wall between tiles: you see over it.
 const LOW_TOP := 0.42
-## How high the outer wall at the front is.
-const FRONT_TOP := LOW_TOP
 ## How high the spikes of a gate reach. Well above the timed ones, so you see that they shut the way.
 const GATE_TOP := 0.72
 const IRON := Color("6f7694")
@@ -436,7 +434,7 @@ static func wall_top(room: RoomState, tile: Vector2i) -> float:
 	for y in tile.y + 1:
 		if not room.walls.has(Vector2i(tile.x, y)):
 			return LOW_TOP
-	return WALL_TOP
+	return BACK_TOP
 
 
 ## The same for anything else of stone that stands in a room with this `look`, such as the low
@@ -448,7 +446,7 @@ static func stone_material(room_look: int, size: Vector2i) -> ShaderMaterial:
 		_stone.set_shader_parameter("shift", Vector2(room_look % 97, room_look / 97 % 89))
 		# Where the front wall stands, between the side walls, for the shader to fade it out
 		# towards its top. Only if it is high enough to hide the last row.
-		if FRONT_TOP > FRONT_FADE_FROM:
+		if WALL_TOP > FRONT_FADE_FROM:
 			_stone.set_shader_parameter("front", Vector2(size.y / 2.0 + 0.01, size.x / 2.0 + RIM_IN))
 			_stone.set_shader_parameter("front_fade", Vector2(FRONT_FADE_FROM, FRONT_FADE_TO))
 			if INSIDE_FADES:
@@ -570,6 +568,7 @@ func _add_surroundings() -> void:
 	var z := deep / 2 + RIM_IN + RIM_WIDE / 2
 	# A side wall ends inside the front one, so that the two don't cross at the corner.
 	var corner := z - RIM_WIDE / 2
+	var inner := edge.x - RIM_WIDE / 2
 	for side in [-1, 1]:
 		var x: float = side * (wide / 2 + RIM_IN + RIM_WIDE / 2)
 		if way_in.x == side:
@@ -578,10 +577,10 @@ func _add_surroundings() -> void:
 		else:
 			_add_outer_wall(Vector2(x, -edge.y), Vector2(x, corner))
 	if way_in == Vector2i.DOWN:
-		_add_outer_wall(Vector2(-edge.x + RIM_WIDE / 2, z), Vector2(hero.x - gap, z))
-		_add_outer_wall(Vector2(hero.x + gap, z), Vector2(edge.x - RIM_WIDE / 2, z))
+		_add_outer_wall(Vector2(-inner, z), Vector2(hero.x - gap, z))
+		_add_outer_wall(Vector2(hero.x + gap, z), Vector2(inner, z))
 	else:
-		_add_outer_wall(Vector2(-edge.x + RIM_WIDE / 2, z), Vector2(edge.x - RIM_WIDE / 2, z))
+		_add_outer_wall(Vector2(-inner, z), Vector2(inner, z))
 	var back := -deep / 2 - 0.17
 	if _room.exit.y == 0:
 		# Leaves a hole for the doorway, with a lintel above it.
@@ -616,9 +615,8 @@ func _add_surroundings() -> void:
 ## faces of high wall tiles, picked by the look of the room: away from the doorway and the torches.
 static func cobweb_spots(room: RoomState, room_look: Variant = null) -> Array[Vector4]:
 	var corners: Array[Vector4] = []
-	var tall := WALL_TOP > BACK_TOP - 0.1
 	var hidden := func(tile: Vector2i) -> bool:
-		return tall and room.walls.has(tile)
+		return room.walls.has(tile)
 	var half := room.size.x / 2.0
 	for x in room.size.x:
 		var tile := Vector2i(x, 0)
@@ -631,17 +629,16 @@ static func cobweb_spots(room: RoomState, room_look: Variant = null) -> Array[Ve
 			if (at_end or hidden.call(next)) and absi(x - room.exit.x) > 1:
 				var edge := x - half + 0.5 + side * (0.5 + (RIM_IN if at_end else 0.0))
 				corners.append(Vector4(edge, BACK_TOP - 0.07, -room.size.y / 2.0 + 0.02, -side))
-	if tall:
-		for tile: Vector2i in room.walls:
-			var below := tile + Vector2i.DOWN
-			if below.y >= room.size.y or room.walls.has(below) or wall_top(room, tile) < WALL_TOP:
-				continue
-			# Where the face of a high wall tile meets a high wall that stands further forward.
-			for side: int in [-1, 1]:
-				var beside := below + Vector2i(side, 0)
-				if beside.x < 0 or beside.x >= room.size.x or (room.walls.has(beside) and wall_top(room, beside) >= WALL_TOP):
-					var at := CritterPlan.tile_center(tile, room.size)
-					corners.append(Vector4(at.x + side * 0.5, WALL_TOP - 0.07, at.z + 0.51, -side))
+	for tile: Vector2i in room.walls:
+		var below := tile + Vector2i.DOWN
+		if below.y >= room.size.y or room.walls.has(below) or wall_top(room, tile) < BACK_TOP:
+			continue
+		# Where the face of a high wall tile meets a high wall that stands further forward.
+		for side: int in [-1, 1]:
+			var beside := below + Vector2i(side, 0)
+			if room.walls.has(beside) and wall_top(room, beside) >= BACK_TOP:
+				var at := CritterPlan.tile_center(tile, room.size)
+				corners.append(Vector4(at.x + side * 0.5, BACK_TOP - 0.07, at.z + 0.51, -side))
 	# Each corner has its own lot, so that a wall more in the builder leaves the others be.
 	var seed: int = look(room) if room_look == null else room_look
 	corners.sort_custom(func(a: Vector4, b: Vector4) -> bool: return hash([seed, a]) < hash([seed, b]))
@@ -696,23 +693,21 @@ func _add_outer_wall(from: Vector2, to: Vector2) -> void:
 	var middle := (from + to) / 2
 	if long.x < RIM_WIDE + 0.05 and long.y < RIM_WIDE + 0.05:
 		return
-	# The front wall is low, so that it hides nothing of the last row. The side walls are as high
-	# as the back wall.
 	var front := long.x > long.y
-	var top := FRONT_TOP if front else WALL_TOP
-	_kit.box(Vector3(long.x, top + 0.2, long.y), 0.03, WALL, Vector3(middle.x, (top - 0.2) / 2, middle.y), Vector3.ZERO, 0.4)
-	_kit.box(Vector3(long.x + 0.02, 0.12, long.y + 0.02), 0.05, CAP.darkened(0.03), Vector3(middle.x, top, middle.y), Vector3.ZERO, 0.3)
+	_kit.box(Vector3(long.x, WALL_TOP + 0.2, long.y), 0.03, WALL, Vector3(middle.x, (WALL_TOP - 0.2) / 2, middle.y), Vector3.ZERO, 0.4)
+	_kit.box(Vector3(long.x + 0.02, 0.12, long.y + 0.02), 0.05, CAP.darkened(0.03), Vector3(middle.x, WALL_TOP, middle.y), Vector3.ZERO, 0.3)
 	# The lighter slab on top, as on the wall tiles, whose own slab runs on into it.
+	# It lies out over the outer edge, with a dark rim only towards the room, and runs the whole
+	# length: so the slabs of the walls round the room are one frame, closed at the corners.
+	var out := RIM_EDGE / 2 + 0.015
 	if front:
-		_kit.box(Vector3(long.x - RIM_EDGE * 2, 0.04, long.y - RIM_EDGE * 2), 0.018, SLAB,
-			Vector3(middle.x, top + 0.06, middle.y), Vector3.ZERO, 0.2)
+		_kit.box(Vector3(long.x + 0.06, 0.04, long.y - RIM_EDGE + 0.03), 0.018, SLAB,
+			Vector3(middle.x, WALL_TOP + 0.06, middle.y + out), Vector3.ZERO, 0.2)
 		# It shows its face.
-		_add_bricks(Vector3(middle.x, 0, middle.y + RIM_WIDE / 2), long.x, top - 0.06)
+		_add_bricks(Vector3(middle.x, 0, middle.y + RIM_WIDE / 2), long.x, WALL_TOP - 0.06)
 	else:
-		# At the sides it lies out over the outer edge, with a dark rim only towards the room.
-		var out := RIM_EDGE / 2 + 0.015
 		_kit.box(Vector3(long.x - RIM_EDGE + 0.03, 0.04, long.y), 0.018, SLAB,
-			Vector3(middle.x + signf(middle.x) * out, top + 0.06, middle.y), Vector3.ZERO, 0.2)
+			Vector3(middle.x + signf(middle.x) * out, WALL_TOP + 0.06, middle.y), Vector3.ZERO, 0.2)
 
 
 ## One stretch of the back wall. The bricks stop at the arch.
@@ -936,7 +931,7 @@ func _wall_reach(tile: Vector2i, size: Vector2, slab := false) -> Rect2:
 	if tile.x == _room.size.x - 1:
 		to.x = 0.5 + RIM_IN + into
 	# The slab only runs on into the back wall's when that wall is no higher.
-	if tile.y == 0 and (not slab or WALL_TOP >= BACK_TOP):
+	if tile.y == 0:
 		from.y = -0.5 - (0.14 if slab else WALL_INTO)
 	# Not into a front wall that fades out: the tile would fade with it.
 	if tile.y == _room.size.y - 1 and wall_top(_room, tile) <= FRONT_FADE_FROM:
@@ -1144,10 +1139,10 @@ static func torch_spots(room: RoomState, room_look: Variant = null) -> Array[Vec
 	for x in room.size.x:
 		# Not in the doorway, and not behind a wall tile that hides it.
 		var tile := Vector2i(x, 0)
-		if tile == room.exit or (WALL_TOP > TORCH_HIGH - 0.15 and room.walls.has(tile)):
+		if tile == room.exit or room.walls.has(tile):
 			continue
 		places.append(Vector3(CritterPlan.tile_center(tile, room.size).x, TORCH_HIGH, -room.size.y / 2.0 + 0.02))
-	if WALL_TOP > TORCH_HIGH + 0.3:
+	if BACK_TOP > TORCH_HIGH + 0.3:
 		var walls: Array[Vector2i] = []
 		walls.assign(room.walls.keys())
 		walls.sort()
