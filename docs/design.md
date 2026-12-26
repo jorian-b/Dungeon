@@ -199,6 +199,8 @@ Still open: whether fireball stays next to these spells, and what breaks a ward.
 | Spikes | **Decided:** three steps that repeat: flat, tips showing, up. Only step on them while they are flat, and move on straight away. Raised spikes always knock you out, whether they rise under you or you walk onto them. The same goes for enemies. |
 | Pressure plate and gate | **Decided:** the gate is open while anyone stands on the plate, you or an enemy. When the last one steps off, the gate comes up and knocks you out if you are in it. The details below are proposed. |
 
+**What you see of it (Decided):** two enemies that are in each other's way on the walk back squabble: they take turns shoving each other, every turn it lasts. A gate that knocks someone out and is open again by the end of the same turn, because one enemy stepped off the plate and another onto it, still shows what it did: its spikes stab up and sink back.
+
 **Plate and gate, details (Proposed):**
 
 - A closed gate is a wall in every way: nobody can walk or look through it.

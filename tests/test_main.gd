@@ -942,3 +942,58 @@ func test_a_backstab_lands_with_a_flash(t) -> void:
 	t.check(furthest_back[0] < from - 0.05, "the hero steps back before it dashes in")
 	t.check(stands_on(game, Vector2i(1, 2)), "and ends where the enemy stood")
 	game.free()
+
+
+const TO_THE_BLOCK: Array[Vector2i] = [Vector2i.LEFT, Vector2i.LEFT, Vector2i.LEFT, Vector2i.DOWN, Vector2i.RIGHT,
+	Vector2i.RIGHT, Vector2i.DOWN, Vector2i.UP]
+
+
+## Room 33: lure both hunters, and on their way back each is in the other's way.
+func test_two_that_block_each_other_squabble(t) -> void:
+	var game: Node = await start(t)
+	game.load_room(33)
+	game.view.skip_intro()
+	for move: Vector2i in TO_THE_BLOCK + ([Vector2i.RIGHT, Vector2i.UP] as Array[Vector2i]):
+		await game.act(move)
+	t.check(Rules.blocking_each_other(game.session.state).is_empty(), "not yet in each other's way")
+	var pieces: Array = game.view._enemies.values()
+	var furthest := [0.0, 0.0]
+	var watch := func() -> void:
+		for i in 2:
+			furthest[i] = maxf(furthest[i], (pieces[i] as PieceView)._body.position.z)
+	t.process_frame.connect(watch)
+	await game.act(Vector2i.ZERO)
+	for i in 40:
+		await t.process_frame
+	t.process_frame.disconnect(watch)
+	t.check(Rules.blocking_each_other(game.session.state).size() == 1, "now they are")
+	t.check(furthest[0] > 0.1 and furthest[1] > 0.1, "and each shoves the other: %s" % [furthest])
+	t.check(is_zero_approx((pieces[0] as PieceView)._body.position.z), "then they stand as before")
+	game.free()
+
+
+## Room 33: one hunter steps off the plate and the other onto it in the same turn. The gate is
+## open again at the end, but it got you in between, and it shows.
+func test_a_gate_that_closes_and_opens_in_one_turn_stabs(t) -> void:
+	var game: Node = await start(t)
+	game.load_room(33)
+	game.view.skip_intro()
+	for move: Vector2i in TO_THE_BLOCK + ([Vector2i.UP] as Array[Vector2i]):
+		await game.act(move)
+	var state: RoomState = game.session.state
+	var gate: Vector2i = state.gates.keys()[0]
+	var lid: Node3D = game.view._lids[gate]
+	var down := lid.position.y
+	var highest := [down]
+	var watch := func() -> void: highest[0] = maxf(highest[0], lid.position.y)
+	t.process_frame.connect(watch)
+	await game.act(Vector2i.UP)
+	for i in 60:
+		await t.process_frame
+	t.process_frame.disconnect(watch)
+	state = game.session.state
+	t.check(state.status == RoomState.Status.DEAD and state.hero == gate and not Rules.is_closed(state, gate),
+		"knocked out in a gate that is open again")
+	t.check(highest[0] > down + DungeonArt.GATE_TOP * 0.8, "the spikes came up: %s" % [highest])
+	t.check(is_equal_approx(lid.position.y, down), "and went down again")
+	game.free()

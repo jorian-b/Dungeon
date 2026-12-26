@@ -29,6 +29,8 @@ const LUNGE_DASH_TIME := 0.08
 ## How long after a stab starts the dagger is in. Whoever is struck reacts then, not before.
 const STAB_LANDS := LUNGE_BACK_TIME + LUNGE_DASH_TIME
 const REAR_TIME := 0.45
+## One shove of a squabble, there and back.
+const QUIBBLE_BEAT := 0.16
 const STREAK_COLOR := Color(1, 1, 1, 0.95)
 ## The blade points straight ahead.
 const STAB_TURN := Vector3(-PI / 2, 0, 0)
@@ -335,6 +337,20 @@ func fly_back(away: Vector3, delay: float) -> void:
 	tween.tween_property(self, "rotation:y", TAU * signf(away.x + away.z), 0.3).set_delay(delay)
 	tween.tween_property(_body, "rotation:x", -0.4, 0.3).set_delay(delay)
 	_hop(tween, delay, 0.4, 0.0, 0.3)
+
+
+## Squabbles with whoever is in its way: shoves forward with its head down, `shoves` times, and
+## leans back from the other's shove in between. `first` says who starts.
+func quibble(delay: float, first: bool, shoves := 2) -> void:
+	var tween := create_tween()
+	tween.tween_interval(delay)
+	for i in shoves * 2:
+		var mine := (i % 2 == 0) == first
+		tween.tween_property(_body, "position:z", 0.2 if mine else -0.07, QUIBBLE_BEAT * 0.4) \
+			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tween.parallel().tween_property(_body, "rotation:x", 0.3 if mine else -0.22, QUIBBLE_BEAT * 0.4)
+		tween.tween_property(_body, "position:z", 0.0, QUIBBLE_BEAT * 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+		tween.parallel().tween_property(_body, "rotation:x", 0.0, QUIBBLE_BEAT * 0.6)
 
 
 ## Speared from below: jolts up, then sinks and stays stuck.
