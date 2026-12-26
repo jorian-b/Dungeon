@@ -50,7 +50,7 @@ const LEAST_DISTANCE := 2
 const PATIENCE := 200
 const ENEMIES := "URDLurdl^>v<"
 
-var place := 35
+var place := 36
 var wanted: Array[String] = []
 var seconds := 60.0
 var count := 5

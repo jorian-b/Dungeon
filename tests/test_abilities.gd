@@ -27,6 +27,17 @@ func test_shadow_step_onto_a_red_square_is_deadly(t) -> void:
 	t.check(Rules.perform(dazed, HeroAction.shadow_step(1)).status == RoomState.Status.PLAYING, "nor is one while they are distracted")
 
 
+func test_a_distraction_does_not_shorten_anyones_sight(t) -> void:
+	var hunter := Rules.perform(room("v...E\n.....\n....S"), HeroAction.distract(Vector2i.RIGHT))
+	t.check(Rules.watched_tiles(hunter, hunter.enemies[0]).size() == 3, "a hunter still sees its whole row")
+	var guard := Rules.perform(room("D...E\n.....\n....S"), HeroAction.distract(Vector2i.RIGHT))
+	t.check(Rules.watched_tiles(guard, guard.enemies[0]).size() == 1, "a guard only the next tile, as always")
+	var seen := Rules.perform(room("v...E\n..S.."), HeroAction.distract(Vector2i.RIGHT))
+	seen = Rules.step(seen, Vector2i.UP)
+	t.check(seen.status == PLAYING and seen.enemies[0].mode == EnemyState.Mode.CHASING, "a hunter spots you down its row")
+	t.check(seen.enemies[0].pos == Vector2i.ZERO, "but is too slow to follow yet")
+
+
 func test_shadow_step_refused(t) -> void:
 	for case: Array in [["S.L#E", "wall"], ["S.LE.", "exit"], ["S..EL", "edge"], ["S.LUE", "another enemy"],
 			[".SR.E", "already there"]]:

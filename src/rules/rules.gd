@@ -173,7 +173,7 @@ static func _end_turn(room: RoomState) -> void:
 		_trigger_spikes(room, true)
 
 
-## Too distracted to catch the hero. It can still spot the hero right in front and start a chase.
+## Too distracted to catch the hero. It can still spot the hero and start a chase.
 static func is_dazed(room: RoomState, enemy: EnemyState) -> bool:
 	return room.distracted >= STUNNED or (room.distracted > 0 and enemy.mode == EnemyState.Mode.CALM)
 
@@ -254,7 +254,8 @@ static func watched_tiles(room: RoomState, enemy: EnemyState) -> Array[Vector2i]
 	while not _is_wall(room, pos) and _enemy_at(room, pos) == null:
 		if pos != room.exit:
 			tiles.append(pos)
-		if is_dazed(room, enemy) or not _sees_far(enemy):
+		# A distraction shortens nobody's sight, except that of the Bell Ringer.
+		if not _sees_far(enemy) or (enemy.kind == EnemyState.Kind.RINGER and is_dazed(room, enemy)):
 			break
 		pos += enemy.facing
 	return tiles
@@ -458,7 +459,7 @@ static func _act(room: RoomState, enemy: EnemyState) -> void:
 		return
 	var in_front := enemy.pos + enemy.facing == room.hero
 	if is_dazed(room, enemy):
-		if in_front:
+		if in_front or (_sees_far(enemy) and _sees_hero(room, enemy, enemy.facing)):
 			_notice(room, enemy)
 		elif enemy.mode == EnemyState.Mode.CALLED:
 			pass
