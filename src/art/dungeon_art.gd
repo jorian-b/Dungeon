@@ -126,8 +126,10 @@ const FENCE_HALF := 0.08
 const FENCE_CAP_HALF := 0.13
 ## How far a low wall reaches into a wall tile or the edge of the room that it ends against.
 const FENCE_BUTT := 0.03
+## How far a low wall tapers off along the side of a wall tile it ends against.
+const FENCE_TAPER := 0.42
 ## How an end of a low wall finishes: on its own, round a corner with another one, or against stone.
-enum FenceEnd { FREE, JOINED, BUTTED }
+enum FenceEnd { FREE, JOINED, BUTTED, CORNER_FRONT, CORNER_BACK }
 
 
 ## The dark slot in the floor that a gate between two tiles comes out of.
@@ -187,9 +189,16 @@ static func _fence_end(room: RoomState, shown: Dictionary, corner: Vector2i, alo
 	# The two tiles past the end. A corner is the top left of the tile down and to the right of
 	# it, so heading left or up they lie one back.
 	var ahead := corner + Vector2i(mini(along.x, 0), mini(along.y, 0))
-	if not _is_open(room, ahead) or not _is_open(room, ahead - side):
+	var closed := int(not _is_open(room, ahead)) + int(not _is_open(room, ahead - side))
+	if closed == 2:
 		return FenceEnd.BUTTED
-	return FenceEnd.FREE
+	if closed == 0:
+		return FenceEnd.FREE
+	# Half against the corner of a wall tile and half past it. The tile `ahead` lies below a wall
+	# that runs across and to the right of one that runs down: in front of it as it is built, or
+	# behind it.
+	var in_front := _is_open(room, ahead) == (along.x == 0)
+	return FenceEnd.CORNER_FRONT if in_front else FenceEnd.CORNER_BACK
 
 
 ## Floor or anything else you could stand on: inside the room and not a wall.
@@ -218,6 +227,22 @@ static func make_fence_wall(length := 1, start := FenceEnd.FREE, end := FenceEnd
 	art._kit.box(Vector3(cap.x, 0.12, FENCE_CAP_HALF * 2), 0.03, color, Vector3(cap.y, WALL_TOP, 0), Vector3.ZERO, 0.3)
 	var slab: Vector2 = span.call(FENCE_HALF, 0.05)
 	art._kit.box(Vector3(slab.x, 0.04, FENCE_HALF * 2), 0.012, color.lightened(0.1), Vector3(slab.y, WALL_TOP + 0.06, 0), Vector3.ZERO, 0.2)
+	# Where it ends against the corner of a wall tile, half of it sticks out past that wall. There
+	# it tapers off along the wall's side, like a buttress, instead of stopping square.
+	var ends := [[start, -1.0], [end, 1.0]]
+	for finish: Array in ends:
+		if finish[0] != FenceEnd.CORNER_FRONT and finish[0] != FenceEnd.CORNER_BACK:
+			continue
+		var onward: float = finish[1]
+		var corner := onward * length / 2.0
+		# The side the wall tile is on, and the one that sticks out.
+		var wall := 1.0 if finish[0] == FenceEnd.CORNER_FRONT else -1.0
+		for layer: Array in [[FENCE_HALF, 0.0, WALL_TOP - 0.06, WALL, 0.4], [FENCE_CAP_HALF, WALL_TOP - 0.06, WALL_TOP + 0.06, color, 0.1]]:
+			var half: float = layer[0]
+			art._kit.prism(PackedVector2Array([
+				Vector2(corner - onward * 0.02, -wall * half), Vector2(corner - onward * 0.02, wall * 0.03),
+				Vector2(corner + onward * FENCE_TAPER, wall * 0.03), Vector2(corner + onward * FENCE_TAPER, -wall * 0.015)]),
+				layer[2], layer[1], layer[3], Vector3.ZERO, layer[4])
 	return art._kit.build_node()
 
 
@@ -226,7 +251,7 @@ static func _fence_reach(finish: FenceEnd, half: float, short: float) -> float:
 	match finish:
 		FenceEnd.JOINED:
 			return half
-		FenceEnd.BUTTED:
+		FenceEnd.BUTTED, FenceEnd.CORNER_FRONT, FenceEnd.CORNER_BACK:
 			return FENCE_BUTT
 	return -short
 
