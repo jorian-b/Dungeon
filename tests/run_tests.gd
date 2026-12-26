@@ -5,7 +5,8 @@ extends SceneTree
 const Workers := preload("res://tools/workers.gd")
 ## These take the longest, so they are dealt out first: then no process gets two of them.
 const SLOWEST: Array[String] = [
-	"test_rooms.gd:test_floor_2", "test_rooms.gd:test_floor_3", "test_rooms.gd:test_the_bell_ringer",
+	"test_rooms.gd:test_floor_2_first_half", "test_rooms.gd:test_floor_2_second_half",
+	"test_rooms.gd:test_floor_3", "test_rooms.gd:test_the_bell_ringer",
 	"test_rooms.gd:test_what_the_last_room_needs", "test_rooms.gd:test_what_the_rooms_of_floor_2_need",
 ]
 

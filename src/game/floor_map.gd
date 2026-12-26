@@ -206,16 +206,17 @@ class Plan:
 			draw_line(path[i - 1], path[i], CORRIDOR, 28.0)
 			draw_circle(path[i], 14.0, CORRIDOR)
 		# The corridor starts at the top row, so the stairs from the floor above come in from there.
-		_draw_stairs(path[0], Vector2.UP)
+		_draw_stairs(path[0], Vector2.UP, true)
 		if stairs:
-			_draw_stairs(path[-1], onward)
+			_draw_stairs(path[-1], onward, false)
 
-	## Stairs that lead away from a chamber. Every step is narrower and darker than the last,
-	## like the stairs in the room.
-	func _draw_stairs(chamber: Vector2, way: Vector2) -> void:
+	## Stairs that lead away from a chamber. Going down, every step is narrower and darker than the last,
+	## like the stairs in the room. Going up they come closer, so every step is wider and lighter.
+	func _draw_stairs(chamber: Vector2, way: Vector2, up: bool) -> void:
 		var across := Vector2(way.y, way.x)
 		var from := chamber + way * 78
 		for i in 4:
 			var at := from + way * (8 + i * 16)
-			var half := across * (34 - i * 5)
-			draw_line(at - half, at + half, CORRIDOR.darkened(i * 0.15).lightened(0.25), 10.0)
+			var half := across * (34 + i * (5 if up else -5))
+			var color := CORRIDOR.lightened(0.25 + i * 0.1) if up else CORRIDOR.darkened(i * 0.15).lightened(0.25)
+			draw_line(at - half, at + half, color, 10.0)

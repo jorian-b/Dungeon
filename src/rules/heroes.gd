@@ -10,7 +10,7 @@ const ALL: Dictionary[String, Dictionary] = {
 	"rogue": {
 		"name": "Rogue", "badge": "", "traits": {}, "abilities": ["noise", "shadow_step"], "playable": true,
 		"rooms": [1, 2, 3, 25, 4, 26, 5, 6, 27, 28, 101,
-			7, 8, 9, 10, 11, 12, 29, 13, 14, 30, 31, 15, 32, 102,
+			7, 8, 9, 10, 11, 12, 29, 13, 14, 30, 31, 35, 15, 32, 102,
 			16, 17, 18, 33, 19, 34, 20, 21],
 		"text": "Moves one tile at a time. Knocks out enemies from behind.",
 	},

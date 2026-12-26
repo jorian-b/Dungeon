@@ -12,13 +12,13 @@ const NEEDS: Dictionary[int, Array] = {
 	13: ["shadow step onto spikes"], 14: ["shadow step to a lured enemy"], 15: ["shadow step first", "spike trap"],
 	25: ["backstab"], 26: ["cross spikes"], 27: ["lure", "backstab"], 28: ["spike trap"],
 	29: ["shadow step onto spikes"], 30: ["spike trap"], 31: ["shadow step first", "spike trap"], 32: ["hide behind an enemy"],
-	33: ["an enemy holds the gate", "enemies block each other"], 34: ["an enemy holds the gate"],
+	33: ["an enemy holds the gate", "enemies block each other"], 34: ["an enemy holds the gate"], 35: ["trap a guard"],
 	17: ["an enemy holds the gate"], 18: ["an enemy holds the gate", "backstab"],
 	19: ["an enemy holds the gate", "enemies block each other"], 20: ["an enemy holds the gate"],
 	21: ["an enemy holds the gate", "shadow step first"],
 }
 ## These show a principle in their shortest solution, but there is another way.
-const SHOWS: Dictionary[int, String] = {6: "spike trap", 12: "shadow step while distracted", 16: "gate trap"}
+const SHOWS: Dictionary[int, String] = {6: "spike trap", 12: "shadow step while distracted", 15: "trap a guard", 16: "gate trap"}
 
 
 func test_solver(t) -> void:
@@ -33,8 +33,12 @@ func test_floor_1(t) -> void:
 	check_rooms(t, Floors.rooms(1))
 
 
-func test_floor_2(t) -> void:
-	check_rooms(t, Floors.rooms(2))
+func test_floor_2_first_half(t) -> void:
+	check_rooms(t, Floors.rooms(2).slice(0, 8))
+
+
+func test_floor_2_second_half(t) -> void:
+	check_rooms(t, Floors.rooms(2).slice(8))
 
 
 func test_floor_3(t) -> void:
