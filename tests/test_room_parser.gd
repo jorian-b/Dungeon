@@ -15,6 +15,13 @@ func test_reads_room(t) -> void:
 
 
 func test_rejects_bad_rooms(t) -> void:
-	for bad in ["", "..E", "S..", "SSE", "SEE", "S.E\n..", "S?E", "S....E", "S\n.\n.\n.\n.\n.\n.\nE",
+	for bad in ["", "..E", "S..", "SSE", "SEE", "S.E\n..", "S?E",
 			"S.E\n\nfireball 1", "S.E\n\ndistract", "S.E\n\ndistract x", "S.E\n\ndistract -1"]:
 		t.check(RoomParser.parse(bad) == null and RoomParser.last_error != "", "rejects: " + bad)
+
+
+func test_sizes(t) -> void:
+	var wide := "S" + ".".repeat(8) + "E"
+	t.check(RoomParser.parse(wide + ("\n" + ".".repeat(10)).repeat(13)) != null, "a room of your own can be twice as large")
+	t.check(RoomParser.parse(wide + ".") == null and RoomParser.parse(wide + ("\n" + ".".repeat(10)).repeat(14)) == null, "but no larger")
+	t.check(RoomParser.MAX_SIZE == Vector2i(5, 7), "the rooms of the game stay as they are")

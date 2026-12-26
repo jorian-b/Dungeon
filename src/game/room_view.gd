@@ -48,6 +48,8 @@ const PLATE_UP := 0.14
 ## Pressed, it lies just above the dark slot under it.
 const PLATE_DOWN := 0.012
 const PRESSED_COLOR := Color(0.74, 0.74, 0.8)
+## How much more of the screen the room takes at the back than at the front, in tiles.
+const BACK_WALL := 0.7
 const MARKER := preload("res://src/art/marker.gdshader")
 
 enum Mark {CAUGHT, WARNING, SEEN, LANDING}
@@ -66,6 +68,15 @@ var _spikes: Array[Node3D] = []
 ## The plates and gates, by tile. They go up and down.
 var _lids: Dictionary[Vector2i, Node3D] = {}
 var _plates: Dictionary = {}
+## What stands between two tiles, by edge. The gates among them sink away when they open.
+var _fences: Dictionary[Vector3i, Node3D] = {}
+var _fence_gates: Array[Node3D] = []
+## While you build a room, the gates between tiles stand up whatever the room says, so you see
+## where they are.
+var gates_shown := false
+## Where the hero starts in the room that is shown, for whoever moves that tile about: the way
+## in is built there. Leave it alone in a game, where the hero walks on and the way in stays.
+var start: Variant = null
 var _watched: Node3D
 var _markers: Dictionary[Vector3i, MeshInstance3D] = {}
 var _landings: Node3D
@@ -76,6 +87,10 @@ var _time := 0.0
 var _pieces := Node3D.new()
 ## Whether this room's way out goes down a floor. Set it before showing the room.
 var stairs_down := false
+## The part of the screen the room has to fit in, for a screen that covers more than the game
+## does: where it starts and ends, from 0 at the top to 1 at the bottom. Zero is the whole screen,
+## with the room where the game has it.
+var band := Vector2.ZERO
 var _dungeon: Node3D
 var _dungeon_plan: Array
 var _size: Vector2i
@@ -89,10 +104,13 @@ var _intro: Tween
 var _intro_piece: PieceView
 var _entry_end: Vector3
 
+var _camera_home: Vector3
+
 @onready var _camera: Camera3D = $Camera
 
 
 func _ready() -> void:
+	_camera_home = _camera.position
 	add_child(_pieces)
 	get_viewport().size_changed.connect(_fit_camera)
 
@@ -118,8 +136,11 @@ func show_room(state: RoomState, facing := Vector2i.DOWN) -> void:
 	_hovered = -1
 	_spikes.clear()
 	_lids.clear()
+	_fences.clear()
+	_fence_gates.clear()
 	_plates = state.plates
 	_build_dungeon(state)
+	_build_fences(state)
 	_watched = Node3D.new()
 	_pieces.add_child(_watched)
 	_landings = Node3D.new()
@@ -466,6 +487,33 @@ func tile_screen_position(tile: Vector2i) -> Vector2:
 	return _camera.unproject_position(_to_world(tile))
 
 
+## The tile under this point on the screen, or null next to the room.
+func tile_at(at: Vector2) -> Variant:
+	var on_floor: Variant = Plane.PLANE_XZ.intersects_ray(
+		_camera.project_ray_origin(at), _camera.project_ray_normal(at))
+	if on_floor == null:
+		return null
+	var tile := Vector2i((Vector2(on_floor.x, on_floor.z) + Vector2(_size) / 2).floor())
+	return tile if Rect2i(Vector2i.ZERO, _size).has_point(tile) else null
+
+
+## The edge between two tiles that is nearest to this point on the screen, as RoomState.between
+## names it. Null next to the room, and where the nearest edge is the side of the room.
+func edge_at(at: Vector2) -> Variant:
+	var tile: Variant = tile_at(at)
+	if tile == null:
+		return null
+	var on_floor: Vector3 = Plane.PLANE_XZ.intersects_ray(
+		_camera.project_ray_origin(at), _camera.project_ray_normal(at))
+	var from_middle := Vector2(on_floor.x, on_floor.z) - Vector2(_to_world(tile).x, _to_world(tile).z)
+	var way := Vector2i(signi(int(signf(from_middle.x))), 0) if absf(from_middle.x) > absf(from_middle.y) \
+		else Vector2i(0, signi(int(signf(from_middle.y))))
+	var other: Vector2i = tile + way
+	if way == Vector2i.ZERO or not Rect2i(Vector2i.ZERO, _size).has_point(other):
+		return null
+	return RoomState.between(tile, other)
+
+
 ## Whether this point on the screen lies on the floor of the room or the blocks around it.
 func is_in_dungeon(at: Vector2) -> bool:
 	var on_floor: Vector3 = Plane.PLANE_XZ.intersects_ray(
@@ -767,7 +815,7 @@ func _vanish(piece: PieceView, delay: float) -> void:
 ## Building it takes a moment, so undo and retry keep the one that is there.
 func _build_dungeon(state: RoomState) -> void:
 	var plan := [state.size, state.walls.duplicate(), state.spikes.duplicate(), state.plates.duplicate(),
-		state.gates.duplicate(), state.exit, stairs_down]
+		state.gates.duplicate(), state.exit, stairs_down, start]
 	if _dungeon == null or plan != _dungeon_plan:
 		if _dungeon != null:
 			_dungeon.free()
@@ -800,7 +848,32 @@ static func _plate_color(height: float) -> Color:
 
 
 func _things_that_rise() -> Array[Node3D]:
-	return _spikes + _lids.values()
+	return _spikes + _lids.values() + _fence_gates
+
+
+## A divider lies on the line between its two tiles.
+func _build_fences(state: RoomState) -> void:
+	for edge: Vector3i in state.fences.keys() + state.fence_gates.keys():
+		var gate := state.fence_gates.has(edge)
+		var fence := DungeonArt.make_fence(gate)
+		var tile := Vector2i(edge.x, edge.y)
+		var other := tile + (Vector2i.RIGHT if edge.z == 0 else Vector2i.DOWN)
+		fence.position = (_to_world(tile) + _to_world(other)) / 2
+		fence.rotation.y = PI / 2 if edge.z == 0 else 0.0
+		_pieces.add_child(fence)
+		_fences[edge] = fence
+		if gate:
+			# The slot it sinks into stays, so an open gate still shows where it is.
+			var slot := DungeonArt.make_fence_slot()
+			slot.position = fence.position
+			slot.rotation = fence.rotation
+			_pieces.add_child(slot)
+			fence.position.y = _fence_height(state)
+			_fence_gates.append(fence)
+
+
+func _fence_height(state: RoomState) -> float:
+	return 0.0 if gates_shown or Rules.gates_closed(state) else -0.05 - DungeonArt.GATE_TOP
 
 
 ## A plate goes down under whoever stands on it. A gate sinks away into the floor.
@@ -817,6 +890,12 @@ static func _lid_height(state: RoomState, tile: Vector2i) -> float:
 ## still shows it: it stabs up and sinks back.
 func _move_lids(state: RoomState, struck := {}) -> void:
 	var by_hero := state.plates.has(state.hero)
+	for gate in _fence_gates:
+		var level := _fence_height(state)
+		if not is_equal_approx(gate.position.y, level):
+			var wait := STEP_TIME * 2 if level > gate.position.y else STEP_TIME * (0.7 if by_hero else 1.6)
+			_tween.tween_property(gate, "position:y", level, STEP_TIME).set_delay(wait) \
+				.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	for tile in _lids:
 		var height := _lid_height(state, tile)
 		var lid := _lids[tile]
@@ -948,9 +1027,23 @@ func _to_world(pos: Vector2i) -> Vector3:
 
 
 ## Keeps the whole room on screen, whatever the shape of the phone.
+## Shows the room in another part of the screen.
+func fit(to: Vector2) -> void:
+	band = to
+	_fit_camera()
+
+
 func _fit_camera() -> void:
 	var window := get_viewport().get_visible_rect().size
 	var wide := _size.x + 0.6
-	# Room for the title above and the buttons below.
-	var high := (_size.y * sin(deg_to_rad(55)) + 1.0) * 1.45
-	_camera.size = maxf(wide, high * window.x / window.y)
+	var high := _size.y * sin(deg_to_rad(55)) + 1.0
+	if band == Vector2.ZERO:
+		# Room for the title above and the buttons below.
+		_camera.size = maxf(wide, high * 1.45 * window.x / window.y)
+		_camera.position = _camera_home
+		return
+	# The wall at the back stands higher than anything at the front, so the room lies a little low.
+	_camera.size = maxf(wide, (high + BACK_WALL) / (band.y - band.x) * window.x / window.y)
+	# The camera goes down as far as the middle of the band lies above the middle of the screen.
+	var up := (0.5 - (band.x + band.y) / 2) * _camera.size * window.y / window.x - BACK_WALL / 2
+	_camera.position = _camera_home - _camera.basis.y * up

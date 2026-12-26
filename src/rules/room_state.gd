@@ -14,6 +14,10 @@ var spikes: Dictionary = {}
 ## a gate is open is not kept here: see Rules.is_closed.
 var plates: Dictionary = {}
 var gates: Dictionary = {}
+## Dividers: what stands between two tiles, not on one. Sets too, keyed by `between`. A wall
+## there is always shut. A gate opens and shuts with the other gates.
+var fences: Dictionary = {}
+var fence_gates: Dictionary = {}
 var exit: Vector2i
 var hero: Vector2i
 ## Who the hero is, from Heroes. What that changes is in the fields for its traits.
@@ -40,6 +44,12 @@ var status: Status = Status.PLAYING
 var caught_by: int = -1
 
 
+## Names the edge between two tiles that lie next to each other: the tile on the left or above,
+## and 0 for the edge on its right or 1 for the one below it.
+static func between(a: Vector2i, b: Vector2i) -> Vector3i:
+	return Vector3i(mini(a.x, b.x), mini(a.y, b.y), 0 if a.y == b.y else 1)
+
+
 func spike_phase() -> Spikes:
 	return (turn % Spikes.size()) as Spikes
 
@@ -56,6 +66,8 @@ func copy() -> RoomState:
 	other.spikes = spikes
 	other.plates = plates
 	other.gates = gates
+	other.fences = fences
+	other.fence_gates = fence_gates
 	other.exit = exit
 	other.hero = hero
 	other.hero_id = hero_id

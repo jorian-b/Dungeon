@@ -4,7 +4,10 @@ extends RefCounted
 ## After an empty line, a room can list ability uses, such as "shadow_step 1". A room made for
 ## another character than the rogue says so, such as "hero two_tiles".
 
+## The size of the rooms of the game.
 const MAX_SIZE := Vector2i(5, 7)
+## The largest room that can be played: one that a player built can be twice as large.
+const LARGEST := Vector2i(10, 14)
 
 const ENEMIES := {
 	"U": [EnemyState.Kind.GUARD, Vector2i.UP],
@@ -37,8 +40,8 @@ static func parse(text: String) -> RoomState:
 	var rows := parts[0].split("\n")
 	var room := RoomState.new()
 	room.size = Vector2i(rows[0].length(), rows.size())
-	if room.size.x > MAX_SIZE.x or room.size.y > MAX_SIZE.y:
-		return _fail("The room is %s, but the largest size is %s." % [room.size, MAX_SIZE])
+	if room.size.x > LARGEST.x or room.size.y > LARGEST.y:
+		return _fail("The room is %s, but the largest size is %s." % [room.size, LARGEST])
 	var heroes := 0
 	var exits := 0
 	for y in rows.size():
@@ -89,6 +92,11 @@ static func _read_kit(room: RoomState, text: String) -> bool:
 		if words.size() == 2 and words[0] == "hero" and Heroes.ALL.has(words[1]):
 			Heroes.enter(room, words[1])
 			continue
+		if words[0] == "divider":
+			if not _read_divider(room, words):
+				last_error = "'%s' should be a divider: where, right or down, and wall or gate." % line
+				return false
+			continue
 		if words.size() != 2 or not words[1].is_valid_int() or words[1].to_int() < 0:
 			last_error = "'%s' should be an ability and a number." % line
 			return false
@@ -102,6 +110,23 @@ static func _read_kit(room: RoomState, text: String) -> bool:
 			_:
 				last_error = "Unknown ability '%s'." % words[0]
 				return false
+	return true
+
+
+## "divider 2 3 right wall": between tile 2,3 and the one on its right. Or "down", or "gate".
+static func _read_divider(room: RoomState, words: PackedStringArray) -> bool:
+	if words.size() != 5 or not words[1].is_valid_int() or not words[2].is_valid_int() \
+			or not words[3] in ["right", "down"] or not words[4] in ["wall", "gate"]:
+		return false
+	var tile := Vector2i(words[1].to_int(), words[2].to_int())
+	var other := tile + (Vector2i.RIGHT if words[3] == "right" else Vector2i.DOWN)
+	var inside := Rect2i(Vector2i.ZERO, room.size)
+	if not inside.has_point(tile) or not inside.has_point(other):
+		return false
+	var edge := RoomState.between(tile, other)
+	room.fences.erase(edge)
+	room.fence_gates.erase(edge)
+	(room.fences if words[4] == "wall" else room.fence_gates)[edge] = true
 	return true
 
 

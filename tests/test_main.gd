@@ -997,3 +997,218 @@ func test_a_gate_that_closes_and_opens_in_one_turn_stabs(t) -> void:
 	t.check(highest[0] > down + DungeonArt.GATE_TOP * 0.8, "the spikes came up: %s" % [highest])
 	t.check(is_equal_approx(lid.position.y, down), "and went down again")
 	game.free()
+
+
+func test_tile_under_a_point(t) -> void:
+	var game := await open(t, "S..\n...\n.#.\n..E")
+	for band: Vector2 in [Vector2.ZERO, Vector2(0.1, 0.5)]:
+		game.view.fit(band)
+		var wrong := ""
+		for y in 4:
+			for x in 3:
+				var tile := Vector2i(x, y)
+				if game.view.tile_at(game.view.tile_screen_position(tile)) != tile:
+					wrong += str(tile)
+		t.check(wrong == "", "every tile is found under its own middle, in %s: %s" % [band, wrong])
+		t.check(game.view.tile_at(Vector2(2, 2)) == null, "and none next to the room")
+	var high: float = game.get_viewport().get_visible_rect().size.y
+	t.check(game.view.tile_screen_position(Vector2i(1, 0)).y > 0.1 * high
+		and game.view.tile_screen_position(Vector2i(1, 3)).y < 0.5 * high, "the room is in its part of the screen")
+	var low: float = game.view.tile_screen_position(Vector2i(1, 3)).y
+	game.view.fit(Vector2.ZERO)
+	t.check(low < game.view.tile_screen_position(Vector2i(1, 3)).y - 50, "and back where the game has it")
+	game.free()
+
+
+func test_hammer_square(t) -> void:
+	var game := await start(t)
+	var abilities: Control = game.heroes.get_node("%HeroAbilities")
+	t.check(game.heroes.squares.size() == Heroes.playable().size() and not game.heroes.build_square.disabled,
+		"the last square is no character")
+	t.check(game.heroes.build_square.icon is ViewportTexture and game.heroes.build_square.text == "", "but a hammer")
+	var height: float = game.heroes.hammer.position.y
+	await t.create_timer(0.3).timeout
+	t.check(not is_equal_approx(height, game.heroes.hammer.position.y), "that is alive")
+	t.check(is_zero_approx(game.heroes.hammer.rotation.y), "and stays turned to you")
+	t.check(game.heroes.hammer.get_child(0).get_child_count() > 0 and game.heroes.hammer.get_viewport() != game.heroes._model.get_viewport(),
+		"a model on a stage of its own")
+	t.check(game.heroes.block.get_viewport() == game.heroes.hammer.get_viewport() and game.heroes.block.get_child_count() > 0
+		and game.heroes.block.global_position.y < game.heroes.hammer.global_position.y, "with a stone under it to hit")
+	var icon_camera: Camera3D = game.heroes._workshop_icon.get_camera_3d()
+	var stone: MeshInstance3D = game.heroes.block.get_child(0)
+	t.check(game.heroes.build_square.icon == game.heroes._workshop_icon.get_texture() and icon_camera.cull_mask & stone.layers == 0
+		and game.heroes._workshop.get_camera_3d().cull_mask & stone.layers != 0
+		and game.heroes._workshop_icon.find_world_3d() == game.heroes._workshop.find_world_3d(), "the square shows the same hammer without the stone")
+	var swing: Node3D = game.heroes.swing
+	var lean := swing.rotation.z
+	var hand: Vector3 = game.heroes.arm.position
+	game.heroes.strike()
+	await t.create_timer(HeroPicker.RAISE_TIME + HeroPicker.HANG_TIME / 2).timeout
+	t.check(game.heroes.arm.position.y > hand.y + 0.05 and game.heroes.arm.position.x < hand.x - 0.03, "the arm goes up and back with it")
+	await t.create_timer(HeroPicker.HANG_TIME / 2 + HeroPicker.STRIKE_TIME + 0.03).timeout
+	t.check(swing.rotation.z < lean - 0.5 and game.heroes.block.scale.y < 1.0, "it comes down on the stone, which gives a little")
+	var flying := func() -> int:
+		return game.heroes.sparks.get_children().filter(func(spark: Node3D) -> bool: return spark.visible).size()
+	var made: Array = game.heroes.sparks.get_children()
+	t.check(flying.call() >= 4 and game.heroes.sparks.get_viewport() == game.heroes.hammer.get_viewport(),
+		"and sparks fly where it lands")
+	await t.create_timer(HeroPicker.HOLD_TIME * 0.4).timeout
+	t.check(swing.rotation.z <= -PI / 2 + 0.02, "it stays on the stone for a moment")
+	await t.create_timer(0.8).timeout
+	t.check(flying.call() == 0 and game.heroes.sparks.get_children() == made, "they are gone again soon, and kept for the next blow")
+	tap(t, center_of(game.heroes.build_square))
+	await t.process_frame
+	t.check(game.heroes.play_button.text == "Build" and game.get_node("%HeroName").text == "Builder", "it builds")
+	t.check(not abilities.visible and not game.heroes.get_node("%StealthText").visible, "and has no abilities")
+	t.check(not game.heroes.squares[0].button_pressed and game.heroes.build_square.button_pressed, "only it is chosen")
+	game.heroes.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	game.heroes.size = Vector2(1080, 1920)
+	await t.process_frame
+	t.check(game.heroes.get_node("%HeroScreen").get_combined_minimum_size().y <= 1920, "fits on a short phone")
+	tap(t, center_of(game.heroes.squares[0]))
+	await t.process_frame
+	t.check(game.heroes.play_button.text == "Play" and game.get_node("%HeroName").text == "Rogue", "a character plays")
+	t.check(abilities.visible and game.heroes.get_node("%StealthText").visible, "and has them again")
+	game.heroes.build_square.pressed.emit()
+	game._open_heroes()
+	t.check(game.heroes.play_button.text == "Play", "the screen opens on your character")
+	game.heroes.hide()
+	await t.process_frame
+	height = game.heroes.hammer.position.y
+	await t.create_timer(0.3).timeout
+	t.check(is_equal_approx(height, game.heroes.hammer.position.y), "it rests while nobody looks")
+	game.free()
+
+
+## The game in the builder with this room open, on a fresh device.
+func build(t, text: String) -> Node:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(BuiltRooms.path))
+	var game := await start(t)
+	tap(t, center_of(game.heroes.build_square))
+	await t.process_frame
+	tap(t, center_of(game.heroes.play_button))
+	await t.process_frame
+	BuiltRooms.save(game.builder.room_id, text)
+	game.builder.open()
+	await t.process_frame
+	return game
+
+
+func test_build_and_test(t) -> void:
+	var before := Progress.room("rogue")
+	var game := await build(t, "S.E\n\nnoise 1\n")
+	t.check(not game.heroes.visible and game.builder.is_visible_in_tree() and not game.builder.is_testing(), "Build opens the builder")
+	t.check(not game.get_node("%Screen").visible and game.session == null, "without the buttons of the game")
+	tap(t, center_of(game.builder.test_button))
+	await t.process_frame
+	t.check(game.builder.is_testing() and game.get_node("%Screen").visible, "Test plays it")
+	t.check(game._title.text == "My room 1" and game._title.visible and game.get_node("%Floor").text == "Your room", "under its own name")
+	t.check(game.noise_button.visible and not game.shadow_button.visible, "with its abilities")
+	t.check(game.view.band == Vector2.ZERO and not game.learned.visible, "as any room")
+	t.check(game.builder.edit_button.is_visible_in_tree() and not game.builder.panel.is_visible_in_tree(), "only Edit is left of the builder")
+	for button: Control in [game.undo_button, game.settings_button, game.noise_button]:
+		t.check(not button.get_global_rect().intersects(game.builder.edit_button.get_global_rect()), "which covers no button")
+	await game.act(Vector2i.RIGHT)
+	t.check(game.builder.is_testing() and game.session.state.hero == Vector2i(1, 0), "a step is a step")
+	# Returns after the win has been shown.
+	await game.act(Vector2i.RIGHT)
+	await t.process_frame
+	t.check(not game.builder.is_testing() and game.builder.panel.is_visible_in_tree(), "then you are back in the builder")
+	t.check(game.builder.draft.to_text() == "S.E\n\nnoise 1\n" and game.view._size == Vector2i(3, 1), "with the room as it was")
+	t.check(not game.play_again_button.visible and not game.get_node("%Screen").visible, "and nothing about the rooms of the game")
+	t.check(Progress.room("rogue") == before, "the rogue is still where it was")
+	game.free()
+
+
+func test_edit_leaves_test(t) -> void:
+	var game := await build(t, "S..LE")
+	tap(t, center_of(game.builder.test_button))
+	await t.process_frame
+	await game.act(Vector2i.RIGHT)
+	await game.act(Vector2i.RIGHT)
+	await settle(t, game)
+	t.check(game.fallen.visible, "caught in your own room")
+	game.builder.edit_button.pressed.emit()
+	await t.process_frame
+	t.check(not game.builder.is_testing() and game.builder.panel.is_visible_in_tree() and not game.fallen.visible, "Edit leads back")
+	t.check(game.builder.draft.to_text() == "S..LE\n" and game.session == null, "to the room as it was")
+	tap(t, game.view.tile_screen_position(Vector2i(1, 0)))
+	t.check(game.builder.draft.symbol_at(Vector2i(1, 0)) == "#", "where you build on")
+	game.free()
+
+
+func test_rogue_after_testing(t) -> void:
+	var game := await build(t, "S...E")
+	tap(t, center_of(game.builder.test_button))
+	await t.process_frame
+	await game.act(Vector2i.RIGHT)
+	await settle(t, game)
+	game.settings_button.pressed.emit()
+	game.hero_button.pressed.emit()
+	t.check(game.heroes.visible and not game.builder.visible, "the main menu closes the builder")
+	game.heroes.pick()
+	await t.process_frame
+	t.check(game._title.text == "Room %d" % Floors.number_on_floor(Progress.room("rogue")) and game.get_node("%Floor").text.begins_with("Floor"),
+		"the rogue goes on in its own room, not in yours")
+	t.check(not game.builder.visible and game.get_node("%Screen").visible and game.session.state.size != Vector2i(5, 1), "as always")
+	game.free()
+
+
+func test_back_from_the_builder(t) -> void:
+	var game := await build(t, "S.E")
+	tap(t, center_of(game.builder.back_button))
+	await t.process_frame
+	t.check(game.heroes.visible and not game.builder.visible, "Back leads to the start")
+	game.heroes.pick()
+	await t.process_frame
+	t.check(game.get_node("%Screen").visible and game.session != null and game.view.band == Vector2.ZERO, "where you play on")
+	game.free()
+
+
+func test_a_large_room_of_your_own(t) -> void:
+	var rows: Array[String] = []
+	for y in 14:
+		rows.append(".".repeat(10))
+	rows[0] = ".........E"
+	rows[13] = "S........."
+	rows[6] = "...d..x.o="
+	var game := await build(t, "\n".join(rows) + "\n")
+	t.check(game.builder.draft.size == Vector2i(10, 14), "ten by fourteen")
+	tap(t, center_of(game.builder.test_button))
+	await t.process_frame
+	await game.act(Vector2i.RIGHT)
+	await game.act(Vector2i.UP)
+	await settle(t, game)
+	t.check(game.session.state.hero == Vector2i(1, 12) and game.view._size == Vector2i(10, 14), "plays like any room")
+	var wide: float = game.get_viewport().get_visible_rect().size.x
+	t.check(game.view.tile_screen_position(Vector2i(0, 7)).x > 0 and game.view.tile_screen_position(Vector2i(9, 7)).x < wide, "and fits on the screen")
+	game.free()
+
+
+func test_dividers_are_shown(t) -> void:
+	var game := await open(t, "S...\n.o.E\n\ndivider 1 0 right wall\ndivider 2 0 down gate")
+	var view: RoomView = game.view
+	t.check(view._fences.size() == 2 and view._fence_gates.size() == 1, "a wall and a gate between the tiles")
+	var wall: Node3D = view._fences[Vector3i(1, 0, 0)]
+	var gate: Node3D = view._fences[Vector3i(2, 0, 1)]
+	t.check(wall.position.is_equal_approx((view._to_world(Vector2i(1, 0)) + view._to_world(Vector2i(2, 0))) / 2), "right between them")
+	t.check(is_equal_approx(gate.position.x, view._to_world(Vector2i(2, 0)).x) and gate.position.y >= 0.0, "the gate is up")
+	t.check(not is_equal_approx(wall.rotation.y, gate.rotation.y), "each along its own edge")
+	await game.act(Vector2i.RIGHT)
+	await game.act(Vector2i.RIGHT)
+	await settle(t, game)
+	t.check(game.session.state.hero == Vector2i(1, 0), "the wall stops you")
+	await game.act(Vector2i.DOWN)
+	await settle(t, game)
+	t.check(view._fences[Vector3i(2, 0, 1)].position.y < -0.3, "on the plate the gate sinks away")
+	game.undo()
+	await settle(t, game)
+	t.check(view._fences[Vector3i(2, 0, 1)].position.y >= 0.0, "and undo brings it back up")
+	t.check(view.edge_at((view.tile_screen_position(Vector2i(1, 0)) + view.tile_screen_position(Vector2i(2, 0))) / 2) == Vector3i(1, 0, 0)
+		and view.edge_at((view.tile_screen_position(Vector2i(2, 0)) + view.tile_screen_position(Vector2i(2, 1))) / 2) == Vector3i(2, 0, 1),
+		"a point between two tiles is on their edge")
+	var left: Vector2 = view.tile_screen_position(Vector2i(0, 0))
+	var next: Vector2 = view.tile_screen_position(Vector2i(1, 0))
+	t.check(view.edge_at(left + (next - left) * 0.3) == Vector3i(0, 0, 0) and view.edge_at(left - (next - left) * 0.4) == null
+		and view.edge_at(Vector2(2, 2)) == null, "the nearest one, but not the edge of the room")
+	game.free()
