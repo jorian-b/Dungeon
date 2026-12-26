@@ -4,10 +4,10 @@ extends RefCounted
 ## Whatever is done to it, it keeps one start and one exit, so the game can always play it.
 
 ## What can be put on a tile, in the order of the builder. An enemy is put down facing down.
-const PIECES: Array[String] = [".", "#", "x", "o", "=", "S", "E", "D", "d", "v", "B", "T"]
+const PIECES: Array[String] = [".", "#", "x", "o", "=", "S", "E", "D", "d", "v", "B", "T", "W"]
 const NAMES: Dictionary[String, String] = {
 	".": "Floor", "#": "Wall", "x": "Spikes", "o": "Plate", "=": "Gate", "S": "Start", "E": "Exit",
-	"D": "Guard", "d": "Patrol", "v": "Hunter", "B": "Bull", "T": "Ringer",
+	"D": "Guard", "d": "Patrol", "v": "Hunter", "B": "Bull", "T": "Ringer", "W": "Warden",
 }
 ## The enemies that can be turned, each as it looks after every quarter.
 const TURNS: Array[String] = ["DLUR", "dlur", "v<^>"]

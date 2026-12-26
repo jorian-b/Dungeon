@@ -32,7 +32,7 @@ const CATEGORIES: Array[Array] = [
 	["Floor", [".", "#", "x", "o", "="]],
 	["Doors", ["S", "E"]],
 	["Enemies", ["D", "d", "v"]],
-	["Bosses", ["B", "T"]],
+	["Bosses", ["B", "T", "W"]],
 ]
 const UNDO := preload("res://src/art/icons/undo.svg")
 const COG := preload("res://src/art/icons/cog.svg")

@@ -25,6 +25,8 @@ const ENEMIES := {
 	"B": [EnemyState.Kind.BULL, Vector2i.DOWN],
 	# He looks away from the wall behind him.
 	"T": [EnemyState.Kind.RINGER, Vector2i.DOWN],
+	# So does he.
+	"W": [EnemyState.Kind.WARDEN, Vector2i.DOWN],
 }
 
 static var last_error := ""
@@ -76,8 +78,8 @@ static func parse(text: String) -> RoomState:
 	for enemy in room.enemies:
 		if enemy.kind == EnemyState.Kind.BULL:
 			enemy.hits = Rules.BULL_HITS
-		elif enemy.kind == EnemyState.Kind.RINGER:
-			enemy.hits = Rules.RINGER_HITS
+		elif enemy.is_boss():
+			enemy.hits = Rules.RINGER_HITS if enemy.kind == EnemyState.Kind.RINGER else Rules.WARDEN_HITS
 			enemy.facing = Rules.away_from_wall(room, enemy.pos)
 			enemy.post_facing = enemy.facing
 	if parts.size() > 1 and not _read_kit(room, parts[1]):
