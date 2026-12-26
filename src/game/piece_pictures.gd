@@ -78,7 +78,7 @@ static func _make_tile(symbol: String) -> Node3D:
 		"S":
 			tile.add_child(PieceView.make_hero())
 		"wall_between", "gate_between":
-			tile.add_child(DungeonArt.make_fence(symbol == "gate_between"))
+			tile.add_child(DungeonArt.make_fence_gate() if symbol == "gate_between" else DungeonArt.make_fence_wall())
 		_:
 			var room := RoomParser.parse("S.E\n.%s." % symbol)
 			if room != null and not room.enemies.is_empty():
