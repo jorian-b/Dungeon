@@ -127,26 +127,14 @@ func _make_rogue() -> void:
 	eye_size = Vector3(0.036, 0.055, 0.02)
 
 
-## The shield-bearer. It stands behind a tower shield that covers its whole front, which is why
-## you can't pass it there, and its back is bare.
 func _make_guard() -> void:
-	const SHIELD := Vector3(-0.03, 0.33, 0.31)
-	const LEAN := Vector3(-0.3, 0, 0)
 	var kit := MeshKit.new()
 	_add_legs(kit)
 	# A bag like the others, in worn leather: next to it the skull reads as bone.
 	kit.cone(0.22, 0.15, 0.32, LEATHER, Vector3(0, 0.32, 0), Vector3.ZERO, 0.35)
 	kit.cone(0.215, 0.205, 0.06, ARMOR, Vector3(0, 0.27, 0))
-	# The straps of the shield cross on its back.
-	for side: float in [-1.0, 1.0]:
-		kit.box(Vector3(0.05, 0.3, 0.03), 0.012, LEATHER.darkened(0.3), Vector3(0, 0.34, -0.175), Vector3(0.28, 0, side * 0.6))
-	kit.box(Vector3(0.54, 0.62, 0.06), 0.04, ARMOR, SHIELD, LEAN, 0.3)
-	kit.box(Vector3(0.43, 0.51, 0.03), 0.02, ARMOR.lightened(0.2), SHIELD + Vector3(0, 0.01, 0.03), LEAN, 0.15)
-	for up: float in [-0.18, 0.18]:
-		kit.box(Vector3(0.55, 0.05, 0.075), 0.015, ARMOR.darkened(0.25), SHIELD + Vector3(0, up, 0.005 - up * 0.3), LEAN, 0.0)
-	kit.ball(Vector3(0.1, 0.1, 0.055), GOLD, SHIELD + Vector3(0, 0.01, 0.05), LEAN)
-	# The hand that holds it by the rim.
-	kit.ball(Vector3.ONE * 0.06, BONE, Vector3(-0.28, 0.6, 0.2))
+	kit.cone(0.18, 0.18, 0.05, ARMOR, Vector3(-0.19, 0.32, 0.23), Vector3(PI / 2 - 0.25, -0.2, 0), 0.1)
+	kit.ball(Vector3(0.06, 0.06, 0.05), GOLD, Vector3(-0.195, 0.33, 0.26))
 	body = kit.build()
 
 	# The spear and the hand that holds it, which weighs it while standing still.
@@ -155,20 +143,20 @@ func _make_guard() -> void:
 	kit.cone(0.024, 0.024, 0.74, WOOD, Vector3(0, 0, -0.08), Vector3(PI / 2, 0, 0), 0.0)
 	kit.cone(0.075, 0.0, 0.18, STEEL, Vector3(0, 0, 0.38), Vector3(PI / 2, 0, 0), 0.0)
 	dangle = kit.build()
-	dangle_at = GUARD_HAND + Vector3(0.06, 0.02, -0.04)
+	dangle_at = GUARD_HAND + Vector3(0, 0.02, 0)
 
 	kit = MeshKit.new()
 	_add_skull(kit)
-	# A kettle helmet: a dome with a wide brim, pushed back so the skull shows from above.
-	kit.ball(Vector3(0.235, 0.15, 0.22), ARMOR, Vector3(0, 0.34, -0.05))
-	kit.cone(0.32, 0.3, 0.03, ARMOR.lightened(0.15), Vector3(0, 0.33, -0.05), Vector3(-0.2, 0, 0))
-	kit.box(Vector3(0.035, 0.05, 0.3), 0.015, ARMOR.lightened(0.25), Vector3(0, 0.47, -0.07), Vector3(-0.2, 0, 0))
+	# A small cap pushed back, so the skull shows from above.
+	kit.ball(Vector3(0.225, 0.14, 0.2), ARMOR, Vector3(0, 0.35, -0.07))
+	kit.cone(0.245, 0.235, 0.04, ARMOR.lightened(0.15), Vector3(0, 0.345, -0.07), Vector3(-0.2, 0, 0))
+	kit.ball(Vector3(0.04, 0.05, 0.04), ARMOR.lightened(0.25), Vector3(0, 0.49, -0.08))
 	head = kit.build()
 	sway = 0.5
 
 
 ## The night watchman. It walks its round behind a lantern on a pole, which lights the way it is
-## going, with a hand bell to raise the alarm.
+## going, with a short sword in its other hand and a bell on its belt.
 func _make_patrol() -> void:
 	const NIGHT := Color("3f5f96")
 	const HAND := Vector3(0.27, 0.4, 0.12)
@@ -180,11 +168,14 @@ func _make_patrol() -> void:
 	kit.cone(0.225, 0.21, 0.05, GOLD, Vector3(0, 0.26, 0))
 	# A short cape over the shoulders.
 	kit.cone(0.23, 0.13, 0.13, NIGHT.darkened(0.25), Vector3(0, 0.46, 0), Vector3.ZERO, 0.2)
-	# The bell, in the left hand.
-	kit.ball(Vector3.ONE * 0.06, BONE, Vector3(-0.27, 0.4, 0.12))
-	kit.cone(0.018, 0.018, 0.07, WOOD, Vector3(-0.27, 0.35, 0.12))
-	kit.cone(0.075, 0.03, 0.09, GOLD, Vector3(-0.27, 0.28, 0.12))
-	kit.ball(Vector3.ONE * 0.025, SOCKET, Vector3(-0.27, 0.23, 0.12))
+	# The sword, in the left hand, point ahead.
+	kit.ball(Vector3.ONE * 0.06, BONE, Vector3(-0.27, 0.36, 0.1))
+	kit.cone(0.024, 0.024, 0.14, WOOD, Vector3(-0.27, 0.37, 0.1), Vector3(PI / 2, 0, 0), 0.0)
+	kit.box(Vector3(0.16, 0.04, 0.04), 0.015, GOLD, Vector3(-0.27, 0.37, 0.18))
+	kit.box(Vector3(0.07, 0.025, 0.3), 0.01, STEEL, Vector3(-0.27, 0.37, 0.34), Vector3.ZERO, 0.0)
+	# The bell hangs from its belt, at the back.
+	kit.cone(0.065, 0.028, 0.08, GOLD, Vector3(0.1, 0.2, -0.24), Vector3(-0.25, 0, 0))
+	kit.ball(Vector3.ONE * 0.022, SOCKET, Vector3(0.1, 0.155, -0.25))
 	# The pole, in the right hand: up and out ahead.
 	var along := Vector3(0, cos(POLE_TILT), sin(POLE_TILT))
 	kit.ball(Vector3.ONE * 0.06, BONE, HAND)
@@ -212,59 +203,32 @@ func _make_patrol() -> void:
 	head = kit.build()
 
 
-## The bone hound, off its chain: a low, long bag on four paws behind a dog's skull. It sees far,
-## runs you down and loses the scent again.
 func _make_hunter() -> void:
-	const HIDE := Color("8a4a48")
-	const TAIL_RINGS := 6
 	var kit := MeshKit.new()
-	kit.ball(Vector3(0.27, 0.21, 0.37), HIDE, Vector3(0, 0.29, -0.06), Vector3.ZERO, 0.45)
-	kit.ball(Vector3(0.25, 0.2, 0.2), HIDE.darkened(0.12), Vector3(0, 0.3, -0.27), Vector3.ZERO, 0.3)
-	for side: float in [-1.0, 1.0]:
-		for at: float in [0.17, -0.3]:
-			kit.ball(Vector3(0.075, 0.055, 0.1), BONE, Vector3(side * 0.18, 0.055, at))
-	# The knobs of its spine show through along the back.
-	for i in 4:
-		kit.ball(Vector3(0.05, 0.035, 0.05), BONE, Vector3(0, 0.49 - 0.012 * i, 0.02 - 0.13 * i))
-	# A spiked collar.
-	kit.cone(0.21, 0.21, 0.08, RED.darkened(0.2), Vector3(0, 0.34, 0.2), Vector3(PI / 2, 0, 0), 0.0)
-	for i in 5:
-		var around := Vector3(0, 0.23, 0).rotated(Vector3.BACK, (i - 2) * 0.62)
-		kit.cone(0.035, 0.0, 0.08, STEEL, Vector3(0, 0.34, 0.2) + around, Vector3(0, 0, (i - 2) * 0.62), 0.0)
-	var path := PackedVector3Array()
-	var radii := PackedFloat32Array()
-	for i in TAIL_RINGS:
-		var along := i / (TAIL_RINGS - 1.0)
-		path.append(Vector3(0, 0.36 + 0.3 * along, -0.42 - 0.12 * sin(along * 2.6)))
-		radii.append(lerpf(0.04, 0.012, along))
-	kit.tube(path, radii, BONE.darkened(0.1), BONE)
+	kit.ball(Vector3(0.31, 0.09, 0.29), RED.darkened(0.4), Vector3(0, 0.09, 0))
+	kit.cone(0.31, 0.15, 0.44, RED, Vector3(0, 0.31, 0), Vector3.ZERO, 0.45)
+	kit.ball(Vector3.ONE * 0.07, BONE, Vector3(0.28, 0.36, 0.12))
+	kit.cone(0.028, 0.028, 0.66, WOOD, Vector3(0.28, 0.38, 0.12), Vector3(PI / 2, 0, 0), 0.0)
+	kit.ball(Vector3(0.1, 0.022, 0.15), STEEL, Vector3(0.36, 0.38, 0.35), Vector3.ZERO, 0.0)
+	kit.ball(Vector3(0.05, 0.024, 0.07), STEEL.darkened(0.15), Vector3(0.22, 0.38, 0.35), Vector3.ZERO, 0.0)
+	kit.cone(0.06, 0.06, 0.05, ARMOR, Vector3(0.28, 0.38, 0.36))
 	body = kit.build()
 
-	# What is left of its chain swings from the collar.
 	kit = MeshKit.new()
-	for i in 3:
-		kit.ball(Vector3(0.04, 0.05, 0.02), ARMOR.darkened(0.1 * i), Vector3(0, -0.04 - 0.075 * i, 0), Vector3(0, i * PI / 2, 0), 0.0)
-	dangle = kit.build()
-	dangle_at = Vector3(0.17, 0.3, 0.24)
-	dangle_lean = 0.15
-
-	# A long skull, carried low and out in front, with pricked ears.
-	kit = MeshKit.new()
-	kit.ball(Vector3(0.22, 0.19, 0.21), BONE, Vector3(0, 0.17, 0.2))
-	kit.box(Vector3(0.16, 0.12, 0.26), 0.05, BONE.darkened(0.06), Vector3(0, 0.1, 0.4))
-	kit.box(Vector3(0.14, 0.05, 0.2), 0.02, BONE.darkened(0.14), Vector3(0, 0.03, 0.38))
-	kit.ball(Vector3(0.04, 0.035, 0.03), SOCKET, Vector3(0, 0.14, 0.53), Vector3.ZERO, 0.0)
-	for side: float in [-1.0, 1.0]:
-		kit.ball(Vector3(0.06, 0.065, 0.04), SOCKET, Vector3(side * 0.09, 0.2, 0.36), Vector3.ZERO, 0.0)
-		kit.cone(0.07, 0.0, 0.2, BONE, Vector3(side * 0.14, 0.37, 0.13), Vector3(-0.25, 0, -side * 0.3), 0.1)
-		kit.cone(0.022, 0.0, 0.07, STEEL, Vector3(side * 0.055, 0.02, 0.49), Vector3(PI, 0, 0), 0.0)
+	_add_skull(kit)
+	kit.ball(Vector3(0.28, 0.25, 0.25), RED, Vector3(0, 0.24, -0.08))
+	kit.ball(Vector3(0.25, 0.1, 0.16), RED.lightened(0.1), Vector3(0, 0.37, 0.06))
+	for side in [-1.0, 1.0]:
+		for i in 9:
+			var along := i / 8.0
+			kit.ball(Vector3.ONE * lerpf(0.075, 0.02, along), BONE.lightened(0.3 * along),
+				Vector3(side * (0.22 + 0.13 * sin(along * 2.2)), 0.34 + 0.3 * along, -0.02), Vector3.ZERO, 0.1)
 	head = kit.build()
-	neck = 0.33
 	eye_color = GLOW
-	eye = Vector3(0.09, 0.2, 0.385)
 	eye_size = Vector3(0.035, 0.04, 0.02)
 	sway = 0.7
 	blinks = false
+	eye.z += 0.02
 
 
 ## Wide and low, with a long skull and horns that point forward.
