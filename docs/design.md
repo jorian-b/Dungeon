@@ -32,13 +32,15 @@ Four heroes deal with enemies differently, so the same room reads differently de
 
 | Floor | Rooms | Brings |
 |---|---|---|
-| 1 | 1 to 6 | The tutorial: moving, backstabs, spikes, luring |
-| 2 | 7 to 15 | Noise and shadow step |
-| 3 | 16 to 21 | The pressure plate and its gate |
+| 1 | 1, 2, 3, 25, 4, 26, 5, 27, 6, 28 | The tutorial: moving, backstabs, spikes, luring |
+| 2 | 7 to 12, 29, 13, 14, 30, 31, 15, 32 | Noise and shadow step |
+| 3 | 16, 17, 18, 33, 19, 34, 20, 21 | The pressure plate and its gate |
 
-The floor stands above the room title. The settings only have a button for each floor; a floor opens its map, a screen of its own where you choose the room. The map is a plan of the floor: a corridor that winds across the screen, differently on every floor, with the rooms along it as numbered chambers in the order you play them, a few dead ends, stairs coming in at the first room and stairs down after a boss. The boss is a skull instead of a number. Arrows turn to the other floors. All rooms of a floor lie next to each other, so only the boss has stairs: down, at its exit. No other room has stairs, in or out (decided). On screen, every floor starts again at room 1 (Decided). This document, the room files and the code use one running number: room 16 here is room 1 of floor 3 on screen. The list is in `src/game/floors.gd`.
+The floor stands above the room title. The settings only have a button for each floor; a floor opens its map, a screen of its own where you choose the room. The map is a plan of the floor: a corridor that winds across the screen, differently on every floor, with the rooms along it as numbered chambers in the order you play them, a few dead ends, stairs coming in at the first room and stairs down after a boss. The boss is a skull instead of a number. Arrows turn to the other floors. All rooms of a floor lie next to each other, so only the boss has stairs: down, at its exit. No other room has stairs, in or out (decided). On screen, every floor starts again at room 1 (Decided). This document, the room files and the code use the number of the file instead: room 16 here is room 1 of floor 3 on screen. That number says nothing about the order, so a new room can go in between without renaming the others. The order is in `src/game/floors.gd`.
 
-**Bosses (the user likes the idea):** each floor ends with a boss that takes several hits, by backstabs or by the terrain. A boss room has no place in the running number: it has a skull instead of a number, above the room and on the map (Decided), and its file is `rooms/101.txt` for floor 1 and `rooms/102.txt` for floor 2. Nothing explains the boss before you start; you find out how to beat it. (Decided) Floors 1 and 2 have one; which boss floor 3 gets is still open.
+**Difficulty climbs in small steps (Decided):** the user played all floors and found that they got hard too fast. Practise a mechanic in an easy room before a hard room needs it, and before a boss needs it. Rooms 25 to 34 were added for that. Rooms with several solutions are fine.
+
+**Bosses (the user likes the idea):** each floor ends with a boss that takes several hits, by backstabs or by the terrain. A boss room has no room number: it has a skull instead of a number, above the room and on the map (Decided), and its file is `rooms/101.txt` for floor 1 and `rooms/102.txt` for floor 2. Nothing explains the boss before you start; you find out how to beat it. (Decided) Floors 1 and 2 have one; which boss floor 3 gets is still open.
 
 **Coming into a boss room (Decided):** the boss makes an entrance. Dark bars close in above and below, over the buttons, and the camera goes in on the tile where the boss will stand while the rogue walks in. The tile is empty and no square is marked as watched. Grit trickles from the ceiling, the floor trembles more and more and a shadow grows on the tile. Then the boss drops in from above and lands hard: the room jumps, dust and a ring spread over the floor. The bull rears up and stamps, the Bell Ringer rings his bell. Then the camera comes back and the bars open. It takes about three and a half seconds. No name is shown: that was tried and dropped. The first touch only ends it and costs no turn. It plays when you arrive in the room, also from the map, and not when you retry or undo. The rings of a sound (a landing, a bell, a pebble) are drawn over the walls and the floor, never hidden behind them, but stay behind the characters.
 
@@ -105,7 +107,7 @@ Each level gives you one hero. Later levels add shrine tiles where you swap to a
 
 **Fixed kit:** each room decides which hero and abilities you have. Unlocking an ability opens new rooms built around it, and never changes the old ones. So old rooms can be replayed without becoming easier.
 
-**Decided:** each character has its own floors. Everything there is now belongs to the rogue: rooms 1 to 21 and the bosses. Each room decides which of the character's abilities you have there: none in rooms 1 to 6, 16 to 20 and against the bull, noise in 7 to 10, noise and shadow step in 11 to 15, 21 and against the Bell Ringer. In room 11 the path along the bottom and up the right side is a trap: a patrol walks the first part and a hunter looks down the second. So you lure the hunter away from its post with a noise and shadow step to it. Without shadow step the rogue can't win it. Room 10 is about luring a hunter away from its post, around a pillar, and running past. Room 13 introduces crossing two spikes in a row: turn the guard next to them and shadow step onto the first one. In room 14 you have to lure the guard there first, and the finale in room 15 turns it around: you shadow step first to get across, throw the noise onto the spikes so the hunter dies checking it, and let the guard at the exit chase you over the same spikes. You never start a room on a square an enemy is watching.
+**Decided:** each character has its own floors. Everything there is now belongs to the rogue: rooms 1 to 21, 25 to 34 and the bosses. Each room decides which of the character's abilities you have there: none on floor 1, in rooms 16 to 20, 33 and 34 and against the bull, noise in 7 to 10, 30 and 32, shadow step in 29, and both in 11 to 15, 21, 31 and against the Bell Ringer. In room 11 the path along the bottom and up the right side is a trap: a patrol walks the first part and a hunter looks down the second. So you lure the hunter away from its post with a noise and shadow step to it. Without shadow step the rogue can't win it. Room 10 is about luring a hunter away from its post, around a pillar, and running past. Room 29 introduces the shadow step onto spikes, and in room 13 you have to turn the guard with a noise first. In room 14 you have to lure the guard there first, and the finale in room 15 turns it around: you shadow step first to get across, throw the noise onto the spikes so the hunter dies checking it, and let the guard at the exit chase you over the same spikes. Rooms 30 and 31 practise that: in 30 a noise and a chase each bring a hunter onto the spikes, in 31 you shadow step first and save the noise. Room 32 comes right before the Bell Ringer and shows that a guard hides you from whoever is behind it. You never start a room on a square an enemy is watching.
 
 | Hero | Basic rule | Abilities |
 |---|---|---|
@@ -229,6 +231,8 @@ This lets the player lure a guard away from a door. The rogue has some form of s
 
 **The start is on an edge (Decided):** every room starts on its left, right or bottom edge, so the rogue always comes in through an opening in that side, as it leaves through one. Never in the middle, and not on the top row, where the way out is. A test checks it.
 
+**No walled-in starts (Decided):** don't close off the start with walls so that only one ability is left. Let an enemy stand in the way instead. You may still have to begin with that ability, but the room leaves you other ideas to try.
+
 ### Placing enemies
 
 **Decided.** Every enemy has to make sense where it stands:
@@ -242,7 +246,7 @@ This lets the player lure a guard away from a door. The rogue has some form of s
 
 The tests check 3, 4 and 5 for every room. Check 1 and 2 when you add or change a room. `tools/check_rooms.gd` checks all six.
 
-Checked on 2026-12-22, all rooms ("moves" is the shortest solution):
+Checked on 2026-12-22, rooms 12, 21 and 25 to 34 on 2026-12-26 ("moves" is the shortest solution):
 
 | Room | Moves | Enemy (column, row, counted from 1 at the top left) | What it does | Without it |
 |---|---|---|---|---|
@@ -263,9 +267,9 @@ Checked on 2026-12-22, all rooms ("moves" is the shortest solution):
 | 10 | 20 | Guard (4, 1) | Watches the corridor to the exit | 14 moves |
 | 11 | 9 | Hunter (5, 1) | Stands in the corner and watches the whole path up the right side | The path is free once you are past the patrol |
 | 11 | 9 | Patrol (4, 7) | Walks the bottom row, so you can't follow the path |  |
-| 12 | 7 | Guard (3, 4) | The only way across: shadow step behind it | Can't be solved |
-| 12 | 7 | Guard (1, 6) | Watches the way right. You never need that square, but the guard stays on purpose: it teaches you something | 6 moves |
-| 12 | 7 | Guard (3, 7) | Watches the way right from the start | Six shortest solutions instead of three |
+| 12 | 5 | Guard (3, 3) | Watches the way along the left, with a wall behind it: turn it with a noise, then shadow step behind it | 9 moves |
+| 12 | 5 | Guard (1, 6) | Watches the way right. You never need that square, but the guard stays on purpose: it blocks the way up | As long, three solutions instead of one |
+| 12 | 5 | Guard (3, 7) | Watches the way right from the start | The same solution, but you can take a step first |
 | 13 | 6 | Guard (4, 4) | The way over the double spikes | Can't be solved |
 | 14 | 12 | Guard (5, 5) | The way over the double spikes, once lured | Can't be solved |
 | 15 | 16 | Guard (3, 1) | Blocks the exit until it chases you onto the spikes. It watches nothing you need, on purpose | 7 moves |
@@ -281,15 +285,38 @@ Checked on 2026-12-22, all rooms ("moves" is the shortest solution):
 | 20 | 18 | Hunter (3, 3) | Stands behind the gate | 11 moves |
 | 20 | 18 | Guard (5, 3) | Watches the way up on the right | 9 moves |
 | 20 | 18 | Hunter (1, 7) | Has to hold the gate open for you | Can't be solved |
-| 21 | 17 | Guard (4, 2) | Watches the way to the gate | As long, but you no longer need a backstab |
-| 21 | 17 | Hunter (2, 4) | Watches the plate and later blocks the guard on it | Can't be solved |
-| 21 | 17 | Guard (4, 6) | Has to hold the gate open for you | Can't be solved |
+| 21 | 17 | Guard (4, 2) | Watches the way to the gate | 18 moves |
+| 21 | 17 | Hunter (2, 4) | Watches the plate and later blocks the guard on it | 10 moves |
+| 21 | 17 | Guard (2, 6) | Stands in the way out of the start, where a wall used to be | 12 moves |
+| 21 | 17 | Guard (4, 6) | The way out of the start: shadow step behind it | As long, with many more solutions |
 | 22 | 11 | Guard (3, 3) | You run through him, from the spikes to the left side | Two shortest solutions instead of one |
 | 22 | 11 | Guard (5, 3) | Blocks the straight way to the exit | 3 moves |
 | 22 | 11 | Hunter (1, 4) | Looks down the left edge | Two shortest solutions instead of one |
 | 23 | 15 | Hunter (3, 4) | You need it as a brake, to stop where you can turn | Can't be solved |
 | 24 | 17 | Hunter (3, 4) | Watches the way along the left | 10 moves |
 | 24 | 17 | Hunter (2, 6) | Watches the way right from the start | 11 moves |
+| 25 | 16 | Patrol (2, 3) | Walks the corridor to the exit | 12 moves |
+| 25 | 16 | Guard (4, 5) | Watches the way up on the right, so you have to backstab it | As long, with many more solutions |
+| 26 | 18 | Guard (3, 4) | Watches the short way in | As long, with many more solutions |
+| 26 | 18 | Patrol (2, 5) | Walks the row you have to cross | As long, 12 solutions |
+| 27 | 12 | Hunter (4, 3) | Watches the only way up, until you lure it away | 10 moves |
+| 27 | 12 | Guard (3, 4) | Watches the square below the hunter | 10 moves |
+| 28 | 16 | Hunter (3, 2) | Watches the exit, until it chases you onto the spikes | 14 moves |
+| 28 | 16 | Hunter (3, 5) | Watches the way down from the start | 10 moves |
+| 29 | 9 | Guard (3, 3) | The way over the spikes: shadow step behind it | 6 moves |
+| 29 | 9 | Guard (2, 4) | Watches the square before the first guard, so you have to backstab it | 6 moves |
+| 30 | 13 | Hunter (4, 2) | A noise brings it onto the spikes | As long, 34 solutions instead of 8 |
+| 30 | 13 | Guard (3, 3) | Watches the way right | As long, with many more solutions |
+| 30 | 13 | Hunter (5, 4) | Chases you over the same spikes | As long, 90 solutions instead of 8 |
+| 31 | 14 | Guard (3, 1) | Watches the way to the exit, until a noise brings it onto the spikes | 10 moves |
+| 31 | 14 | Hunter (1, 6) | Stands in the way up from the start | 10 moves |
+| 31 | 14 | Guard (3, 6) | The way out of the start: shadow step behind it | Can't be solved |
+| 32 | 10 | Hunter (3, 4) | Watches the corridor from the other end | 9 moves |
+| 32 | 10 | Guard (3, 6) | Hides you from the hunter | Can't be solved |
+| 33 | 15 | Hunter (1, 6) | One of the two that block each other | Can't be solved |
+| 33 | 15 | Hunter (4, 7) | One of the two that block each other | Can't be solved |
+| 34 | 14 | Hunter (2, 2) | Looks out through the gate when it opens | Can't be solved |
+| 34 | 14 | Hunter (5, 7) | Has to hold the gate open for you | Can't be solved |
 
 Room 4 has only spikes.
 
@@ -305,21 +332,22 @@ A room needs a principle if you can't win without it. New principles so far:
 | Wait a turn | Room 3, in the tutorial |
 | Cross spikes | Room 4 |
 | Lure an enemy away | Room 5 |
-| Let an enemy walk into spikes | Room 6 shows it, rooms 9 and 15 need it |
+| Let an enemy walk into spikes | Room 6 shows it, room 28 is the first that needs it |
 | Noise | Room 7 |
 | Shadow step | Room 11 |
-| Shadow step while they are distracted | Room 12 |
-| Shadow step onto spikes | Room 13 |
+| Shadow step while they are distracted | Room 12 shows it |
+| Shadow step onto spikes | Room 29 |
 | Shadow step to an enemy you lured | Room 14 |
 | Let an enemy hold the gate open | Room 17 |
 | Beat an enemy with the gate | Room 16 shows it |
-| Make two enemies block each other's way back | Room 19 |
+| Make two enemies block each other's way back | Room 33 |
+| Hide behind an enemy | Room 32 |
 
-Room 1 teaches moving and staying off the red squares. Rooms 6, 8, 10, 15, 18 and 20 combine earlier principles. In room 20 the obvious way is exactly one turn too slow.
+Room 1 teaches moving and staying off the red squares. Rooms 6, 8, 10, 15, 18, 20, 25, 27, 30, 31 and 34 combine earlier principles. In room 20 the obvious way is exactly one turn too slow.
 
 Rooms with both abilities also need their own trick: what you do with the abilities, in order. "Noise, then shadow step onto the spikes" is the trick of rooms 13 and 14. Room 15 had it too, and the user called it the same level again: a third room with it feels like the same room, whatever it looks like.
 
-Rooms 1 to 6 are the tutorial and may be easier than the generator allows. Harder rooms without abilities are planned between rooms 6 and 7.
+Floor 1 is the tutorial and may be easier than the generator allows.
 
 ### Finding new rooms
 

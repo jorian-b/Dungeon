@@ -6,7 +6,7 @@ const DIRECTIONS := Solver.DIRECTIONS
 ## Turns to watch the enemies while nobody moves. Patrols repeat themselves well within this.
 const WATCH_TURNS := 48
 ## Give up on a room with more different situations than this: too open to be a puzzle.
-const MOST_STATES := 40000
+const MOST_STATES := 60000
 const LUCK_MOVES := 60
 
 ## What a room can ask of the player. A room needs a principle if it can't be won without it.
@@ -53,6 +53,8 @@ static var PRINCIPLES: Dictionary[String, Callable] = {
 			and from.enemies.any(func(e: EnemyState) -> bool: return from.plates.has(e.pos))),
 	"enemies block each other": func(from: RoomState, _action: HeroAction, to: RoomState) -> bool:
 		return block_each_other(to) and block_each_other(from),
+	"hide behind an enemy": func(_from: RoomState, _action: HeroAction, to: RoomState) -> bool:
+		return hides_behind_an_enemy(to),
 	"shadow step to a lured enemy": func(from: RoomState, action: HeroAction, _to: RoomState) -> bool:
 		if action.kind != HeroAction.Kind.SHADOW_STEP:
 			return false
@@ -66,11 +68,28 @@ static var PRINCIPLES: Dictionary[String, Callable] = {
 ## way. 0 is for the character who moves two tiles, so new rooms for him may need several at once.
 const TAUGHT_IN: Dictionary[String, int] = {
 	"backstab": 2, "wait": 3, "cross spikes": 4, "lure": 5, "spike trap": 6, "noise": 7,
-	"shadow step": 11, "shadow step while distracted": 12, "shadow step onto spikes": 13,
-	"shadow step to a lured enemy": 14, "shadow step first": 15,
+	"shadow step": 11, "shadow step while distracted": 12, "shadow step onto spikes": 29,
+	"shadow step to a lured enemy": 14, "shadow step first": 31,
 	"run through an enemy": 0, "stop at an enemy": 0, "run over spikes": 0,
-	"go through a gate": 17, "an enemy holds the gate": 17, "gate trap": 16, "enemies block each other": 19,
+	"go through a gate": 17, "an enemy holds the gate": 17, "gate trap": 16, "enemies block each other": 33, "hide behind an enemy": 32,
 }
+
+
+## An enemy that sees far looks the hero's way, but another one stands in between.
+static func hides_behind_an_enemy(room: RoomState) -> bool:
+	for enemy in room.enemies:
+		if not Rules._sees_far(enemy) or Rules.is_dazed(room, enemy):
+			continue
+		var hidden := false
+		var tile := enemy.pos + enemy.facing
+		while not Rules._is_wall(room, tile):
+			if tile == room.hero:
+				if hidden:
+					return true
+				break
+			hidden = hidden or Rules._enemy_at(room, tile) != null
+			tile += enemy.facing
+	return false
 
 
 ## Two enemies on their way back stand nose to nose, so neither ever gets home.

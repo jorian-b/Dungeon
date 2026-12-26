@@ -3,16 +3,21 @@ extends RefCounted
 ## The rogue's rooms in groups. Each floor brings something new: the basics, abilities, the pressure
 ## plate. Another character will get floors of its own.
 
-## The last room of each floor.
-const LAST_ROOMS: Array[int] = [6, 15, 21]
-## The boss after the last room of a floor. Bosses have no place in the running number of the rooms, which only the code uses:
+## The rooms of each floor, in the order you play them. A room keeps the number of its file, so that
+## a new one can go anywhere without renaming the others.
+const ROOMS: Array[Array] = [
+	[1, 2, 3, 25, 4, 26, 5, 27, 6, 28],
+	[7, 8, 9, 10, 11, 12, 29, 13, 14, 30, 31, 15, 32],
+	[16, 17, 18, 33, 19, 34, 20, 21],
+]
+## The boss after the last room of a floor. Bosses have numbers of their own, which only the code uses:
 ## the one on floor 1 is room 101, the one on floor 2 room 102.
 const BOSSES: Array[int] = [101, 102]
 
 
 ## The rooms of a floor. The first floor is 1.
 static func rooms(number: int) -> Array:
-	return range(1 if number == 1 else LAST_ROOMS[number - 2] + 1, LAST_ROOMS[number - 1] + 1)
+	return ROOMS[number - 1]
 
 
 ## A boss is the last thing on its floor.
@@ -22,7 +27,9 @@ static func is_boss(room: int) -> bool:
 
 ## The floor this room is on.
 static func of(room: int) -> int:
-	return room - 100 if room in BOSSES else LAST_ROOMS.bsearch(room) + 1
+	if room in BOSSES:
+		return room - 100
+	return ROOMS.find_custom(func(on_floor: Array) -> bool: return room in on_floor) + 1
 
 
 ## The number the player sees: every floor starts again at 1. Bosses have a skull instead.
@@ -33,11 +40,17 @@ static func number_on_floor(room: int) -> int:
 ## Every room and boss, in the order you play them.
 static func order() -> Array[int]:
 	var all: Array[int] = []
-	for number in range(1, LAST_ROOMS.size() + 1):
+	for number in range(1, ROOMS.size() + 1):
 		all.append_array(rooms(number))
 		if 100 + number in BOSSES:
 			all.append(100 + number)
 	return all
+
+
+## Whether you play this room before the other one. A room that is on no floor yet comes last.
+static func is_before(room: int, other: int) -> bool:
+	var all := order()
+	return room in all and (not other in all or all.find(room) < all.find(other))
 
 
 ## The room or boss after this one, or 0 after the last.

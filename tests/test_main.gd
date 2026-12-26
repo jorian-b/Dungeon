@@ -244,7 +244,7 @@ func test_settings_menu(t) -> void:
 
 
 func test_the_map_of_a_floor(t) -> void:
-	for number in range(1, Floors.LAST_ROOMS.size() + 1):
+	for number in range(1, Floors.ROOMS.size() + 1):
 		var path := FloorMap.corridor(number, 10)
 		t.check(path == FloorMap.corridor(number, 10), "floor %d always looks the same" % number)
 		for i in path.size():
@@ -258,8 +258,13 @@ func test_the_map_of_a_floor(t) -> void:
 			return other != room and Floors.of(other) == Floors.of(room) \
 				and map.tiles[other].get_rect().intersects(map.tiles[room].get_rect()))
 		t.check(others.is_empty(), "room %d has its own place" % room)
+	for floor_number: int in map._plans:
+		var plan: FloorMap.Plan = map._plans[floor_number]
+		var beyond := plan.path[-1] + plan.onward * FloorMap.PLACE
+		t.check(not plan.stairs or not plan.path.any(func(place: Vector2) -> bool: return place.is_equal_approx(beyond)),
+			"the stairs of floor %d lead to an empty place" % floor_number)
 	t.check(map.tiles[101].icon == FloorMap.BOSS and map.tiles[101].text == "", "the boss is a skull")
-	t.check(map.tiles[7].text == "1" and map.tiles[21].text == "6", "that start again on every floor")
+	t.check(map.tiles[7].text == "1" and map.tiles[21].text == "8", "that start again on every floor")
 	map.free()
 
 
@@ -346,7 +351,7 @@ func test_you_go_on_where_you_were(t) -> void:
 func test_the_boss_lies_between_two_floors(t) -> void:
 	var game := await open(t)
 	for floor: int in [1, 2]:
-		game._room_number = Floors.LAST_ROOMS[floor - 1]
+		game._room_number = Floors.rooms(floor).back()
 		game.start_room(RoomParser.parse("SE"))
 		await game.act(Vector2i.RIGHT)
 		t.check(game._room_number == Floors.BOSSES[floor - 1], "after the last room")

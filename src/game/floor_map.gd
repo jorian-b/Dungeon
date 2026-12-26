@@ -108,7 +108,7 @@ func _init() -> void:
 	var middle := CenterContainer.new()
 	middle.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	rows.add_child(middle)
-	for floor_number in range(1, Floors.LAST_ROOMS.size() + 1):
+	for floor_number in range(1, Floors.ROOMS.size() + 1):
 		var plan := _make_plan(floor_number)
 		_plans[floor_number] = plan
 		middle.add_child(plan)
@@ -148,6 +148,14 @@ func _make_plan(floor_number: int) -> Control:
 	var random := RandomNumberGenerator.new()
 	random.seed = hash(["dead ends", floor_number])
 	var taken := path.duplicate()
+	# The stairs lead on from the boss, to where nothing else is.
+	plan.stairs = Floors.is_boss(boss)
+	for way: Vector2i in [path[-1] - path[-2], Vector2i.RIGHT, Vector2i.LEFT, Vector2i.DOWN, Vector2i.UP]:
+		if not path[-1] + way in taken:
+			plan.onward = Vector2(way)
+			if plan.stairs:
+				taken.append(path[-1] + way)
+			break
 	for place in path:
 		for way: Vector2i in [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]:
 			var to := place + way
@@ -155,12 +163,6 @@ func _make_plan(floor_number: int) -> Control:
 				taken.append(to)
 				var from := (Vector2(place) + Vector2(0.5, 0.5)) * PLACE
 				plan.dead_ends.append([from, from + Vector2(way) * PLACE * random.randf_range(0.6, 1.0)])
-	# The stairs lead on from the boss, to where nothing else is.
-	plan.stairs = Floors.is_boss(boss)
-	for way: Vector2i in [path[-1] - path[-2], Vector2i.RIGHT, Vector2i.LEFT, Vector2i.DOWN, Vector2i.UP]:
-		if not path[-1] + way in taken:
-			plan.onward = Vector2(way)
-			break
 	var at := places(path.size(), all.size())
 	for i in all.size():
 		var tile := Button.new()
