@@ -226,3 +226,29 @@ func test_the_hero_fades_into_a_doorway_without_its_shape(t) -> void:
 	hero.set_faded(true)
 	t.check(hero._meshes[0].material_override is ShaderMaterial, "shown again, it has its shape back")
 	hero.free()
+
+
+func test_low_walls_between_tiles_join_up(t) -> void:
+	var room := RoomParser.parse("S....\n.....\n..#..\n....E\n\n" \
+		+ "divider 0 0 down wall\ndivider 1 0 down wall\ndivider 1 0 right wall\n" \
+		+ "divider 2 1 down wall\ndivider 3 2 down wall\ndivider 4 2 down wall\n")
+	var runs := DungeonArt.fence_runs(room)
+	var across: Dictionary = runs.filter(func(run: Dictionary) -> bool: return run.edges.has(Vector3i(0, 0, 1)))[0]
+	t.check(across.length == 2 and not across.down and across.from == Vector2i(0, 1), "two in a row are one wall")
+	t.check(across.start == DungeonArt.FenceEnd.BUTTED, "that runs into the edge of the room")
+	t.check(across.end == DungeonArt.FenceEnd.JOINED, "and closes the corner with the one it meets")
+	var down: Dictionary = runs.filter(func(run: Dictionary) -> bool: return run.down)[0]
+	t.check(down.length == 1 and down.end == DungeonArt.FenceEnd.JOINED and down.start == DungeonArt.FenceEnd.BUTTED,
+		"which closes it too")
+	t.check(runs.size() == 3, "one along a wall tile is not drawn")
+	var beside: Dictionary = runs[2] if runs[2].edges.has(Vector3i(3, 2, 1)) else runs[0]
+	t.check(beside.edges.has(Vector3i(3, 2, 1)) and beside.start == DungeonArt.FenceEnd.BUTTED,
+		"one that ends at its corner runs into it")
+	t.check(DungeonArt.fence_runs(RoomParser.parse("S...E\n.....\n.....\n\ndivider 2 1 right wall\n"))[0].start == DungeonArt.FenceEnd.FREE,
+		"one in the open stands free")
+	var wide := func(node: Node3D) -> float:
+		var size := (node as MeshInstance3D).get_aabb().size.x
+		node.free()
+		return size
+	t.check(wide.call(DungeonArt.make_fence_wall(1, DungeonArt.FenceEnd.JOINED)) > wide.call(DungeonArt.make_fence_wall()) + 0.1,
+		"a wall reaches on into the corner it shares")
