@@ -13,8 +13,6 @@ uniform float width = 0.045;
 // How much the brightness goes up and down. The pattern and the colour stay as they are.
 uniform float throb = 0.0;
 instance uniform float strength = 1.0;
-// How much of the fill is taken away. The edge and the skull stay.
-instance uniform float see_through = 0.0;
 
 float cover(float distance_to_shape) {
 	float blur = max(fwidth(distance_to_shape), 0.0001);
@@ -52,7 +50,7 @@ void fragment() {
 	if (skull) {
 		line = max(line, cover(skull_shape(at)));
 	}
-	vec4 color = mix(vec4(fill.rgb, fill.a * (1.0 - see_through)), edge, line);
+	vec4 color = mix(fill, edge, line);
 	ALBEDO = color.rgb * (1.0 + throb * sin(TIME * 3.0));
 	ALPHA = color.a * cover(outside) * strength;
 }

@@ -213,7 +213,7 @@ Still open: whether fireball stays next to these spells, and what breaks a ward.
 **Plate and gate, details (Proposed):**
 
 - A closed gate is a wall in every way: nobody can walk or look through it.
-- The gate is a block of nine tall spikes that sink into the floor, higher and closer together than the timed spikes. The plate is a plain stone panel that stands a little above the floor. Pressed, it lies below its rim and is darker. (Decided) A red or orange square on a plate is smaller and a little more see-through, so that you still see the plate. (Decided)
+- The gate is a block of nine tall spikes that sink into the floor, higher and closer together than the timed spikes. The plate is a plain stone panel that stands a little above the floor. Pressed, it lies below its rim and is darker. (Decided) A red or orange square on a plate looks the same as on any other tile. A smaller one of its own was tried and dropped; instead the red square is slightly see-through everywhere, so the plate shows through. (Decided)
 - It knocks out enemies too. So with a hunter in the gate, stepping off the plate beats it.
 - Your move comes first: if you leave the gate in the same turn that an enemy leaves the plate, you are safe.
 - When an enemy is about to step off, the gate gets the dashed orange square with a skull, like other dangers one turn ahead. Next to the plate you stand on, the gate has it as well: stepping from one into the other is deadly.
