@@ -44,7 +44,7 @@ static func make(room: RoomState) -> CritterPlan:
 		var middle := tile_center(Vector2i(x, 0), room.size).x
 		var by_torch := lit.any(func(spot: Vector3) -> bool: return spot.z < -room.size.y / 2.0 + 0.1 and absf(spot.x - middle) < 0.9)
 		# Tall wall tiles in the first row stand in front of it.
-		var covered := DungeonArt.WALL_TOP > 1.0 and room.walls.has(Vector2i(x, 0))
+		var covered := room.walls.has(Vector2i(x, 0))
 		if absi(x - room.exit.x) >= 2 and not by_torch and not covered:
 			columns.append(x)
 	_shuffle(columns, random)
