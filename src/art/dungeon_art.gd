@@ -9,6 +9,7 @@ const CAP := Color("585f88")
 const STONE := Color("a0a4b8")
 const MOSS := Color("5fa58c")
 const PIT := Color("2c2f55")
+const STONE_SHADER := preload("res://src/art/stone.gdshader")
 const WALL_TOP := 0.42
 ## How high the spikes of a gate reach. Well above the timed ones, so you see that they shut the way.
 const GATE_TOP := 0.72
@@ -48,6 +49,7 @@ var _look := 0
 var _stairs_down := false
 ## Null, or the meshes of an earlier build of this room: {key, mesh} by tile, and "around".
 var _pieces: Variant = null
+var _stone: ShaderMaterial
 
 
 ## Which way out of the room the entrance leads from the hero's tile, or ZERO if the hero does
@@ -307,6 +309,16 @@ static func _spike_offsets() -> Array[Vector2]:
 		Vector2(-0.23, 0.23), Vector2(0.23, 0.23)]
 
 
+## The material of the room's stone: its walls vary a little in colour by where they stand, in
+## patches that lie differently in every room.
+func _stone_material() -> ShaderMaterial:
+	if _stone == null:
+		_stone = ShaderMaterial.new()
+		_stone.shader = STONE_SHADER
+		_stone.set_shader_parameter("shift", Vector2(_look % 97, _look / 97 % 89))
+	return _stone
+
+
 ## A number that belongs to this room's layout. Everything that is scattered by chance (cracks,
 ## moss, litter, shades of stone, critters) starts from it, so each room looks different and a
 ## room looks the same every time you come back to it.
@@ -329,7 +341,9 @@ func _build(room: RoomState) -> Node3D:
 				_add_tile(Vector2i(x, y))
 		_add_entrance()
 		_kit.drop_hidden(TO_CAMERA)
-		root.add_child(_kit.build_node())
+		var stone := _kit.build_node()
+		stone.material_override = _stone_material()
+		root.add_child(stone)
 	else:
 		_add_pieces(root)
 	_add_torches(root)
@@ -373,7 +387,10 @@ func _tile_key(tile: Vector2i) -> Array:
 	var wall := _room.walls.has(tile)
 	var key := [_look, _room.size, wall]
 	if wall:
-		return key + [_room.walls.has(tile + Vector2i.DOWN), _critters.crevices.has(tile)]
+		# It runs on into the walls to its right and below it, and its bricks into those beside it.
+		return key + [_room.walls.has(tile + Vector2i.DOWN), _critters.crevices.has(tile),
+			_room.walls.has(tile + Vector2i.RIGHT), _room.walls.has(tile + Vector2i.ONE),
+			_shows_face(tile + Vector2i.LEFT), _shows_face(tile + Vector2i.RIGHT)]
 	key += [_room.spikes.has(tile), _room.plates.has(tile), _room.gates.has(tile)]
 	if _room.gates.has(tile):
 		key += [_room.plates.is_empty(), gate_side(_room, tile)]
@@ -388,7 +405,9 @@ func _add_piece(root: Node3D, name: Variant, key: Array, add: Callable) -> void:
 		_kit.drop_hidden(TO_CAMERA)
 		known = {key = key, mesh = _kit.build()}
 		_pieces[name] = known
-	root.add_child(MeshKit.node_of(known.mesh))
+	var stone := MeshKit.node_of(known.mesh)
+	stone.material_override = _stone_material()
+	root.add_child(stone)
 
 
 func _add_surroundings() -> void:
