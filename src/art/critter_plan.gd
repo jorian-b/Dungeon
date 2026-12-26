@@ -37,10 +37,15 @@ static func make(room: RoomState) -> CritterPlan:
 		var at := tile_center(tile, room.size) + Vector3(0, DungeonArt.WALL_TOP + 0.085, 0)
 		plan._add_route(at, Vector3(0.3, 0, 0), Vector3(0, 0, 0.3), Vector3.UP)
 
-	# The back wall, away from the doorway and its torches.
+	# The back wall, away from the doorway and the torches.
+	var lit := DungeonArt.torch_spots(room)
 	var columns: Array[int] = []
 	for x in room.size.x:
-		if absi(x - room.exit.x) >= 2:
+		var middle := tile_center(Vector2i(x, 0), room.size).x
+		var by_torch := lit.any(func(spot: Vector3) -> bool: return spot.z < -room.size.y / 2.0 + 0.1 and absf(spot.x - middle) < 0.9)
+		# Tall wall tiles in the first row stand in front of it.
+		var covered := DungeonArt.WALL_TOP > 1.0 and room.walls.has(Vector2i(x, 0))
+		if absi(x - room.exit.x) >= 2 and not by_torch and not covered:
 			columns.append(x)
 	_shuffle(columns, random)
 	var face := -room.size.y / 2.0 + 0.012

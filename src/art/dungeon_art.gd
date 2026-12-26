@@ -139,7 +139,7 @@ const FENCE_BUTT := 0.03
 const FENCE_INTO := 0.14
 ## How far a low wall moves aside to line up with a wall tile it ends against: until the edges
 ## of their capstones are one line.
-const FENCE_SHIFT := FENCE_CAP_HALF - 0.005
+const FENCE_SHIFT := FENCE_CAP_HALF + 0.005
 ## How an end of a low wall finishes: on its own, round a corner with another one, or against stone.
 enum FenceEnd { FREE, JOINED, BUTTED, CORNER_FRONT, CORNER_BACK }
 
@@ -165,6 +165,10 @@ class FenceRun:
 	## How far it stands from the line between the tiles, to the front as it is built: it moves
 	## aside so that its edge runs on from the edge of a wall tile it ends against.
 	var shift := 0.0
+	## How much further it runs at its first and its last corner, to meet a low wall across it that
+	## has moved aside. Less than nothing if that one came closer.
+	var start_more := 0.0
+	var end_more := 0.0
 
 
 ## The low walls between tiles, as straight runs. A low wall along a wall tile is left out: the
@@ -195,10 +199,31 @@ static func fence_runs(room: RoomState) -> Array[FenceRun]:
 				run.shift -= FENCE_SHIFT
 		# With a wall tile on either side, one at each end, it stays in the middle.
 		run.shift = clampf(run.shift, -FENCE_SHIFT, FENCE_SHIFT)
-		# So does one that meets another low wall, or their corner would not close.
-		if run.start == FenceEnd.JOINED or run.end == FenceEnd.JOINED:
-			run.shift = 0.0
 		runs.append(run)
+	# One that ends at a low wall across it goes as far as where that one stands.
+	var by_edge := {}
+	for run in runs:
+		for edge in run.edges:
+			by_edge[edge] = run
+	for run in runs:
+		var along := Vector2i.DOWN if run.down else Vector2i.RIGHT
+		for at_end in [false, true]:
+			if (run.end if at_end else run.start) != FenceEnd.JOINED:
+				continue
+			var corner := run.from + (along * run.edges.size() if at_end else Vector2i.ZERO)
+			var before := corner - Vector2i.ONE
+			var more := -INF
+			for edge: Vector3i in [Vector3i(before.x, before.y, 1 if run.down else 0),
+					Vector3i(before.x + along.y, before.y + along.x, 1 if run.down else 0)]:
+				if by_edge.has(edge):
+					# A run from left to right moves to the front, one that runs down to the left.
+					var across: FenceRun = by_edge[edge]
+					var moved := across.shift if run.down else -across.shift
+					more = maxf(more, moved if at_end else -moved)
+			if at_end:
+				run.end_more = more
+			else:
+				run.start_more = more
 	return runs
 
 
@@ -234,36 +259,41 @@ static func _is_open(room: RoomState, tile: Vector2i) -> bool:
 ## A low wall between tiles, `length` tiles long from left to right around the middle. Built like
 ## the walls of the room and as high: bricks on both faces, under a capstone. Where two meet they
 ## run through each other, so every layer has one colour and a corner closes by itself.
-## `lined` says that the run is moved aside to line up with the wall tile at its corner.
-static func make_fence_wall(length := 1, start := FenceEnd.FREE, end := FenceEnd.FREE, lined := false) -> Node3D:
+## `lined` says that the run is moved aside to line up with the wall tile at its corner, and
+## `start_more` and `end_more` how much further it runs to meet a low wall across it.
+static func make_fence_wall(length := 1, start := FenceEnd.FREE, end := FenceEnd.FREE, lined := false,
+		start_more := 0.0, end_more := 0.0) -> Node3D:
 	var art := DungeonArt.new()
 	art._random.seed = hash(["fence", length])
 	# Where a layer lies along the wall, as its width and its middle: `half` as thick, and `short`
 	# of a free end.
-	var span := func(half: float, short: float) -> Vector2:
-		var left := length / 2.0 + _fence_reach(start, half, short)
-		var right := length / 2.0 + _fence_reach(end, half, short)
+	var corners := [FenceEnd.CORNER_FRONT, FenceEnd.CORNER_BACK]
+	var span := func(half: float, short: float, deep := FENCE_BUTT) -> Vector2:
+		var reach := func(finish: FenceEnd, more: float) -> float:
+			if finish == FenceEnd.JOINED:
+				return half + more
+			# Moved aside it stands wholly against the wall tile, and goes into it.
+			if finish == FenceEnd.BUTTED or (lined and finish in corners):
+				return deep
+			return _fence_reach(finish, half, short)
+		var left: float = length / 2.0 + reach.call(start, start_more)
+		var right: float = length / 2.0 + reach.call(end, end_more)
 		return Vector2(left + right, (right - left) / 2)
 	var body: Vector2 = span.call(FENCE_HALF, 0.0)
 	art._kit.box(Vector3(body.x, WALL_TOP, FENCE_HALF * 2), 0.02, WALL, Vector3(body.y, WALL_TOP / 2, 0), Vector3.ZERO, 0.4)
 	for face: float in [-FENCE_HALF, FENCE_HALF]:
 		art._add_bricks(Vector3(body.y, 0, face), body.x, WALL_TOP - 0.06)
 	var color := CAP.darkened(0.03)
-	var cap: Vector2 = span.call(FENCE_CAP_HALF, -0.01)
+	var cap: Vector2 = span.call(FENCE_CAP_HALF, -0.01, 0.1)
 	art._kit.box(Vector3(cap.x, 0.12, FENCE_CAP_HALF * 2), 0.03, color, Vector3(cap.y, WALL_TOP, 0), Vector3.ZERO, 0.3)
 	# The slab runs on into that of the wall it ends at: the two are as high, and one stone.
-	var into := func(finish: FenceEnd) -> float:
-		if finish == FenceEnd.BUTTED or (lined and finish in [FenceEnd.CORNER_FRONT, FenceEnd.CORNER_BACK]):
-			return FENCE_INTO
-		return _fence_reach(finish, FENCE_HALF, 0.05)
-	var left: float = length / 2.0 + into.call(start)
-	var right: float = length / 2.0 + into.call(end)
-	art._kit.box(Vector3(left + right, 0.04, FENCE_HALF * 2), 0.018, SLAB, Vector3((right - left) / 2, WALL_TOP + 0.06, 0), Vector3.ZERO, 0.2)
+	var slab: Vector2 = span.call(FENCE_HALF, 0.05, FENCE_INTO)
+	art._kit.box(Vector3(slab.x, 0.04, FENCE_HALF * 2), 0.018, SLAB, Vector3(slab.y, WALL_TOP + 0.06, 0), Vector3.ZERO, 0.2)
 	if not lined:
 		# Half past the corner of a wall tile, it turns in over that tile's rim.
 		var ends: Array[FenceEnd] = [start, end]
 		for i in 2:
-			if ends[i] in [FenceEnd.CORNER_FRONT, FenceEnd.CORNER_BACK]:
+			if ends[i] in corners:
 				var x := (i * 2 - 1) * (length / 2.0 + FENCE_INTO / 2)
 				var z := 0.065 if ends[i] == FenceEnd.CORNER_FRONT else -0.065
 				art._kit.box(Vector3(FENCE_INTO + 0.04, 0.04, 0.13), 0.018, SLAB, Vector3(x, WALL_TOP + 0.06, z), Vector3.ZERO, 0.2)
@@ -428,7 +458,7 @@ func _add_pieces(root: Node3D) -> void:
 	for known: Variant in _pieces.keys():
 		if known is Vector2i and (known == _room.exit or not Rect2i(Vector2i.ZERO, _room.size).has_point(known)):
 			_pieces.erase(known)
-	_add_piece(root, "around", [_look, _room.size, _room.exit, _room.hero, _stairs_down, exit_turn(_room)], func() -> void:
+	_add_piece(root, "around", [_look, _room.size, _room.exit, _room.hero, _stairs_down, exit_turn(_room), cobweb_spots(_room, _look)], func() -> void:
 		_add_surroundings()
 		_add_tile(_room.exit)
 		_add_entrance())
@@ -523,24 +553,74 @@ func _add_surroundings() -> void:
 			Vector3(x, WALL_TOP + high / 2, back + 0.18), Vector3.ZERO, 0.0)
 		_kit.box(Vector3(RIM_WIDE - RIM_EDGE + 0.03, high - 0.02, 0.04), 0.015, SLAB,
 			Vector3(x + side * (RIM_EDGE / 2 + 0.015), WALL_TOP + high / 2, back + 0.225), Vector3.ZERO, 0.0)
-	for side in [-1, 1]:
-		# Not over the doorway, and a torch would have burnt it away.
-		var column := 0 if side < 0 else _room.size.x - 1
-		if absi(column - _room.exit.x) > 1:
-			_add_cobweb(Vector3(side * (wide / 2 + RIM_IN), BACK_TOP - 0.07, back + 0.19), -side)
+	for web in cobweb_spots(_room, _look):
+		_add_cobweb(Vector3(web.x, web.y, web.z), web.w)
 
 
 ## A quarter web in a top corner of the back wall, opening towards the middle of the room.
+## Where the cobwebs of a room hang, each as the corner it is spun in and, in `w`, which way it
+## opens: 1 to the right, -1 to the left. A few, in the upper corners of the back wall and of the
+## faces of high wall tiles, picked by the look of the room: away from the doorway and the torches.
+static func cobweb_spots(room: RoomState, room_look: Variant = null) -> Array[Vector4]:
+	var corners: Array[Vector4] = []
+	var tall := WALL_TOP > BACK_TOP - 0.1
+	var hidden := func(tile: Vector2i) -> bool:
+		return tall and room.walls.has(tile)
+	var half := room.size.x / 2.0
+	for x in room.size.x:
+		var tile := Vector2i(x, 0)
+		if tile == room.exit or hidden.call(tile):
+			continue
+		# A stretch of the back wall ends at the side wall, or at a wall tile that stands before it.
+		for side: int in [-1, 1]:
+			var next := tile + Vector2i(side, 0)
+			var at_end := x + side < 0 or x + side >= room.size.x
+			if (at_end or hidden.call(next)) and absi(x - room.exit.x) > 1:
+				var edge := x - half + 0.5 + side * (0.5 + (RIM_IN if at_end else 0.0))
+				corners.append(Vector4(edge, BACK_TOP - 0.07, -room.size.y / 2.0 + 0.02, -side))
+	if tall:
+		for tile: Vector2i in room.walls:
+			var below := tile + Vector2i.DOWN
+			if below.y >= room.size.y or room.walls.has(below):
+				continue
+			# Where the face of a wall tile meets a wall that stands further forward.
+			for side: int in [-1, 1]:
+				var beside := below + Vector2i(side, 0)
+				if beside.x < 0 or beside.x >= room.size.x or room.walls.has(beside):
+					var at := CritterPlan.tile_center(tile, room.size)
+					corners.append(Vector4(at.x + side * 0.5, WALL_TOP - 0.07, at.z + 0.51, -side))
+	# Each corner has its own lot, so that a wall more in the builder leaves the others be.
+	var seed: int = look(room) if room_look == null else room_look
+	corners.sort_custom(func(a: Vector4, b: Vector4) -> bool: return hash([seed, a]) < hash([seed, b]))
+	var most := 1 + absi(hash([seed, "cobwebs"])) % 3
+	var lit := torch_spots(room, room_look)
+	var spots: Array[Vector4] = []
+	for corner in corners:
+		var place := Vector3(corner.x, corner.y, corner.z)
+		var apart := func(other: Vector4) -> bool: return Vector3(other.x, other.y, other.z).distance_to(place) >= 1.5
+		var burnt := lit.any(func(torch: Vector3) -> bool: return torch.distance_to(place) < 1.1)
+		if spots.size() < most and not burnt and spots.all(apart):
+			spots.append(corner)
+	return spots
+
+
+## Each is its own: bigger or smaller, with more or fewer spokes and rings.
 func _add_cobweb(corner: Vector3, inward: float) -> void:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = hash([_look, corner, "cobweb"])
 	var silk := STONE.lightened(0.35)
-	var spokes := 4
+	var spokes := dice.randi_range(3, 5)
+	var big := dice.randf_range(0.65, 1.2)
 	var ends: Array[Vector3] = []
 	for i in spokes:
 		var angle := (PI / 2) * i / (spokes - 1.0)
-		var reach := Vector3(inward * cos(angle), -sin(angle), 0) * _random.randf_range(0.42, 0.55)
+		var reach := Vector3(inward * cos(angle), -sin(angle), 0) * dice.randf_range(0.42, 0.55) * big
 		ends.append(reach)
 		_add_strand(corner, corner + reach, silk)
-	for ring: float in [0.45, 0.8]:
+	var rings: Array[float] = [0.45, 0.8]
+	if big > 0.95:
+		rings = [0.3, 0.55, 0.82]
+	for ring in rings:
 		for i in spokes - 1:
 			# The threads between the spokes sag towards the corner.
 			var from: Vector3 = corner + ends[i] * ring
@@ -995,16 +1075,42 @@ func _add_fog(root: Node3D, at: Vector3) -> void:
 		fog.add_layer(layer)
 
 
-## One on each side of the doorway, where there is room.
+## How far apart two torches hang at least, in tiles.
+const TORCH_APART := 2.6
+const TORCH_HIGH := 0.85
+
+
+## Where the torches of a room hang: a few, on the back wall or on the face of a wall tile that is
+## high enough, picked by the look of the room and never close to each other.
+static func torch_spots(room: RoomState, room_look: Variant = null) -> Array[Vector3]:
+	var places: Array[Vector3] = []
+	for x in room.size.x:
+		# Not in the doorway, and not behind a wall tile that hides it.
+		var tile := Vector2i(x, 0)
+		if tile == room.exit or (WALL_TOP > TORCH_HIGH - 0.15 and room.walls.has(tile)):
+			continue
+		places.append(Vector3(CritterPlan.tile_center(tile, room.size).x, TORCH_HIGH, -room.size.y / 2.0 + 0.02))
+	if WALL_TOP > TORCH_HIGH + 0.3:
+		var walls: Array[Vector2i] = []
+		walls.assign(room.walls.keys())
+		walls.sort()
+		for tile in walls:
+			# Only on a face that you see, with floor in front of it.
+			if tile.y < room.size.y - 1 and not room.walls.has(tile + Vector2i.DOWN):
+				places.append(CritterPlan.tile_center(tile, room.size) + Vector3(0, TORCH_HIGH, 0.5))
+	# Each place has its own lot, so that a wall more in the builder moves as few as can be.
+	var seed: int = look(room) if room_look == null else room_look
+	places.sort_custom(func(a: Vector3, b: Vector3) -> bool: return hash([seed, a]) < hash([seed, b]))
+	var most := clampi(roundi(room.size.x * room.size.y / 12.0), 2, 5)
+	var spots: Array[Vector3] = []
+	for place in places:
+		if spots.size() < most and spots.all(func(spot: Vector3) -> bool: return spot.distance_to(place) >= TORCH_APART):
+			spots.append(place)
+	return spots
+
+
 func _add_torches(root: Node3D) -> void:
-	var half := (_room.size.x - 1) / 2.0
-	for side in [-1, 1]:
-		var x: float = _room.exit.x - half + side
-		if absf(x) > half:
-			continue
-		# Not inside a wall tile that stands against the back wall and is as high as the torch.
-		if WALL_TOP > 0.7 and _room.walls.has(Vector2i(_room.exit.x + side, 0)):
-			continue
+	for spot in torch_spots(_room, _look):
 		var torch := Torch.new()
-		torch.position = Vector3(x, 0.85, -_room.size.y / 2.0 + 0.02)
+		torch.position = spot
 		root.add_child(torch)
