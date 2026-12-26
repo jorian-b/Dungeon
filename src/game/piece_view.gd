@@ -31,6 +31,10 @@ const STAB_LANDS := LUNGE_BACK_TIME + LUNGE_DASH_TIME
 const REAR_TIME := 0.45
 ## One shove of a squabble, there and back.
 const QUIBBLE_BEAT := 0.16
+## Where the anger mark of a squabble is, from the feet and in the room: on the side of the head.
+## And how wide: a small detail.
+const ANGER_AT := Vector3(0.13, 1.3, 0.1)
+const ANGER_SIZE := 0.15
 const STREAK_COLOR := Color(1, 1, 1, 0.95)
 ## The blade points straight ahead.
 const STAB_TURN := Vector3(-PI / 2, 0, 0)
@@ -341,6 +345,7 @@ func fly_back(away: Vector3, delay: float) -> void:
 ## Squabbles with whoever is in its way: shoves forward with its head down, `shoves` times, and
 ## leans back from the other's shove in between. `first` says who starts.
 func quibble(delay: float, first: bool, shoves := 2) -> void:
+	_fume(delay + (0.0 if first else QUIBBLE_BEAT), shoves * 2 * QUIBBLE_BEAT)
 	var tween := create_tween()
 	tween.tween_interval(delay)
 	for i in shoves * 2:
@@ -350,6 +355,31 @@ func quibble(delay: float, first: bool, shoves := 2) -> void:
 		tween.parallel().tween_property(_body, "rotation:x", 0.3 if mine else -0.22, QUIBBLE_BEAT * 0.4)
 		tween.tween_property(_body, "position:z", 0.0, QUIBBLE_BEAT * 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
 		tween.parallel().tween_property(_body, "rotation:x", 0.0, QUIBBLE_BEAT * 0.6)
+
+
+## A small anger mark pops up on its head, throbs for `time` seconds and is gone.
+func _fume(delay: float, time: float) -> void:
+	var mark := AirArt.anger()
+	mark.hide()
+	add_child(mark)
+	var tween := mark.create_tween()
+	tween.tween_interval(delay)
+	tween.tween_callback(func() -> void:
+		# It lies flat: stood up and turned to the camera, whichever way the piece faces.
+		var camera := get_viewport().get_camera_3d()
+		if camera != null:
+			mark.global_basis = camera.global_basis * Basis(Vector3.RIGHT, PI / 2)
+		# On the same side of the head on the screen, whichever way the piece faces.
+		mark.global_position = global_position + ANGER_AT
+		mark.scale = Vector3.ONE * 0.01
+		mark.show())
+	tween.tween_property(mark, "scale", Vector3.ONE * ANGER_SIZE, 0.1).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	var throbs := maxi(1, roundi((time - 0.2) / 0.16))
+	for i in throbs:
+		tween.tween_property(mark, "scale", Vector3.ONE * ANGER_SIZE * 0.78, 0.08)
+		tween.tween_property(mark, "scale", Vector3.ONE * ANGER_SIZE, 0.08)
+	tween.tween_property(mark, "scale", Vector3.ONE * 0.01, 0.1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.tween_callback(mark.queue_free)
 
 
 ## Speared from below: jolts up, then sinks and stays stuck.

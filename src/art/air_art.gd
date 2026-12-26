@@ -4,6 +4,7 @@ extends RefCounted
 
 const ARROW_LENGTH := 0.22
 const ARROW_EDGE := Color("2f5a50")
+const ANGER_COLOR := Color("f0392b")
 
 
 ## Slow motes all through the room. They are there from the first frame.
@@ -188,6 +189,29 @@ static func flash() -> MeshInstance3D:
 	node.name = "Flash"
 	MeshKit.drawn_over_everything(node.material_override)
 	node.material_override.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	return node
+
+
+## The mark of someone who is fed up: four red hooks around a gap, each bent in towards the
+## middle, about one unit across. It lies flat, so turn it to the camera. Drawn over everything.
+static func anger() -> Node3D:
+	var node := Node3D.new()
+	node.name = "Anger"
+	for corner in 4:
+		# A quarter of a ring around the corner of its own quarter, its round side to the middle.
+		var middle := Vector2(0.5, 0.5).rotated(TAU * corner / 4)
+		var hook := PackedVector2Array()
+		for i in 7:
+			hook.append(middle + Vector2.from_angle(TAU * corner / 4 + PI + PI / 2 * i / 6) * 0.44)
+		for i in 7:
+			hook.append(middle + Vector2.from_angle(TAU * corner / 4 + PI * 1.5 - PI / 2 * i / 6) * 0.27)
+		# A white edge, or it is lost on a red enemy.
+		var edge := _flat_shape(Geometry2D.offset_polygon(hook, 0.07, Geometry2D.JOIN_ROUND)[0], Color.WHITE)
+		MeshKit.drawn_over_everything(edge.material_override)
+		node.add_child(edge)
+		var part := _flat_shape(hook, ANGER_COLOR)
+		MeshKit.drawn_over_everything(part.material_override).render_priority += 1
+		node.add_child(part)
 	return node
 
 
