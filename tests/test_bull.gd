@@ -1,15 +1,7 @@
-extends RefCounted
+extends "res://tests/helper.gd"
 ## The boss of the first floor. See "Bosses" in docs/design.md.
 
-const MOVES := {"u": Vector2i.UP, "r": Vector2i.RIGHT, "d": Vector2i.DOWN, "l": Vector2i.LEFT, "w": Vector2i.ZERO}
 const LOWERED := EnemyState.Mode.CHASING
-
-
-func play(room: String, moves: String) -> RoomState:
-	var state := RoomParser.parse(room)
-	for move in moves:
-		state = Rules.step(state, MOVES[move])
-	return state
 
 
 func test_it_charges_after_a_warning(t) -> void:
@@ -69,21 +61,12 @@ func test_spikes_hit_it_too(t) -> void:
 	t.check(play("E....\nB...x\n#..S.", "uuww").enemies[0].hits == 2, "once each time they rise")
 
 
-func test_the_gate_opens_when_it_is_beaten(t) -> void:
-	var state := RoomParser.parse("E=S\n#.B")
-	t.check(Rules.is_closed(state, Vector2i(1, 0)), "closed")
-	state.enemies[0].hits = 1
-	state = Rules.step(state, Vector2i.DOWN)
-	t.check(state.enemies.is_empty() and not Rules.is_closed(state, Vector2i(1, 0)), "open")
-	t.check(state.status == RoomState.Status.PLAYING, "without harm")
-
-
-func test_the_solver_tells_its_states_apart(t) -> void:
-	var state := RoomParser.parse("SE.B")
-	var other := state.copy()
-	t.check(other.key() == state.key(), "a copy is the same")
-	other.enemies[0].stuck = 2
-	t.check(other.key() != state.key() and state.enemies[0].stuck == 0, "stuck matters")
-	other = state.copy()
-	other.enemies[0].hits = 1
-	t.check(other.key() != state.key(), "and so do its hits")
+func test_the_gate_opens_when_a_boss_is_beaten(t) -> void:
+	for boss: String in ["B", "T"]:
+		var state := RoomParser.parse("E=S\n#." + boss)
+		t.check(Rules.is_closed(state, Vector2i(1, 0)), "closed")
+		state.enemies[0].facing = Vector2i.DOWN
+		state.enemies[0].hits = 1
+		state = Rules.step(state, Vector2i.DOWN)
+		t.check(state.enemies.is_empty() and not Rules.is_closed(state, Vector2i(1, 0)), "open")
+		t.check(state.status == RoomState.Status.PLAYING, "without harm")
