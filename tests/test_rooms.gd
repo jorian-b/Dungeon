@@ -72,8 +72,26 @@ func test_the_bell_ringer(t) -> void:
 	t.check(session.turns() == turns, "a hit that gives back your shadow step is a turn too: %d of %d" % [session.turns(), turns])
 
 
+func test_the_warden(t) -> void:
+	var room := load_room(103)
+	var gates := {}
+	var by_hero := []
+	for action: HeroAction in check_rooms(t, [103]):
+		var before := room
+		room = Rules.perform(room, action)
+		if room.broken.size() > before.broken.size():
+			gates.merge(room.broken)
+			by_hero.append(before.plates.has(before.hero))
+	t.check(gates.size() == 2 and by_hero == [false, true], "a guard shuts the one gate, you the other")
+	for enemy in load_room(103).enemies:
+		if not enemy.is_boss():
+			var without := load_room(103)
+			without.enemies = without.enemies.filter(func(other: EnemyState) -> bool: return other.id != enemy.id)
+			t.check(Solver.solve(without).is_empty(), "the guard is needed")
+
+
 func test_no_room_is_left_out(t) -> void:
-	t.check(Floors.ROOMS.size() == 3 and Floors.BOSSES == ([101, 102] as Array[int]), "a new floor or boss needs a test here")
+	t.check(Floors.ROOMS.size() == 3 and Floors.BOSSES == ([101, 102, 103] as Array[int]), "a new floor or boss needs a test here")
 	var files := 0
 	for file in DirAccess.get_files_at("res://rooms"):
 		files += int(file.ends_with(".txt"))

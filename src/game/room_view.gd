@@ -66,6 +66,8 @@ var _spikes: Array[Node3D] = []
 ## The plates and gates, by tile. They go up and down.
 var _lids: Dictionary[Vector2i, Node3D] = {}
 var _plates: Dictionary = {}
+## The gates that are shown broken.
+var _broken: Dictionary = {}
 ## What stands between two tiles, by edge. The gates among them sink away when they open.
 var _fences: Dictionary[Vector3i, Node3D] = {}
 var _fence_gates: Array[Node3D] = []
@@ -141,6 +143,7 @@ func show_room(state: RoomState, facing := Vector2i.DOWN) -> void:
 	_fences.clear()
 	_fence_gates.clear()
 	_plates = state.plates
+	_broken = state.broken
 	_build_dungeon(state)
 	_build_fences(state)
 	_watched = Node3D.new()
@@ -255,6 +258,7 @@ func animate_to(state: RoomState, thrown := Vector2i.ZERO) -> void:
 		if state.gates.has(tile) and tile != state.hero:
 			struck[tile] = true
 	_move_lids(state, struck)
+	_broken = state.broken
 	# After a shadow step, the hero first has to appear again.
 	var arrival := STEP_TIME * 3.5 if state.shadow_steps < _shadow_steps else STEP_TIME
 	if crushed:
@@ -369,7 +373,7 @@ func enter(state: RoomState) -> void:
 ## Call it after `enter`. Anything that happens in the room cuts it short.
 func introduce(state: RoomState) -> void:
 	for enemy in state.enemies:
-		if not enemy.kind in [EnemyState.Kind.BULL, EnemyState.Kind.RINGER]:
+		if not enemy.is_boss():
 			continue
 		var piece := _enemies[enemy.id]
 		var tile := piece.position
@@ -770,11 +774,15 @@ func _throw(state: RoomState, thrown: Vector2i) -> void:
 
 
 ## A boss takes a hit and loses a piece of what it wears. The bull stays and turns to whoever did
-## that; the Bell Ringer stumbles away to the next wall.
+## that; the Bell Ringer stumbles away to the next wall. A gate breaks on the Warden, and a stab only
+## makes him turn round.
 func _hurt(state: RoomState, enemy: EnemyState, piece: PieceView) -> void:
 	var away: Vector2i = state.hurt[enemy.id] - state.hero
 	var impact := STEP_TIME * 2.2
-	if absi(away.x) + absi(away.y) == 1:
+	var by_gate := state.broken.size() > _broken.size()
+	if by_gate:
+		_hop_on(piece, impact)
+	elif absi(away.x) + absi(away.y) == 1:
 		hero_facing = away
 		_hero.turn(hero_facing, _tween)
 		var run_up := STEP_TIME if not _hero.position.is_equal_approx(_to_world(state.hero)) else 0.0
@@ -786,10 +794,19 @@ func _hurt(state: RoomState, enemy: EnemyState, piece: PieceView) -> void:
 	if stumbles and enemy.mode == EnemyState.Mode.CHASING:
 		_ring(piece, impact + STEP_TIME * 2.5)
 	_burst(_to_world(state.hurt[enemy.id]), impact)
-	_shake(impact)
+	_shake(impact, 1.6 if by_gate else 1.0)
 	_tween.tween_callback(piece.show_hits.bind(enemy.hits)).set_delay(impact)
 	piece.turn(enemy.facing, _tween, impact + STEP_TIME * 1.5)
 	_tween.tween_callback(piece.set_mark.bind(enemy, state.distracted)).set_delay(impact + STEP_TIME * 2)
+
+
+## Thrown up a little by the gate that comes up under him, and down on what is left of it.
+func _hop_on(piece: PieceView, delay: float) -> void:
+	_tween.tween_property(piece, "position:y", 0.3, STEP_TIME * 0.6).set_delay(delay) \
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_tween.tween_property(piece, "position:y", 0.0, STEP_TIME * 0.7).set_delay(delay + STEP_TIME * 0.6) \
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	piece.land(_tween, delay + STEP_TIME * 1.3)
 
 
 ## Speared by the gate that rises under it, and left hanging near the tips.
@@ -829,6 +846,8 @@ func _build_dungeon(state: RoomState) -> void:
 		elif state.plates.is_empty():
 			# No plate opens it: it waits for the boss to fall, and looks like nothing else.
 			lid = DungeonArt.make_bars(DungeonArt.gate_side(state, tile))
+		elif state.broken.has(tile):
+			lid = DungeonArt.make_broken_gate()
 		else:
 			lid = DungeonArt.make_gate()
 		lid.position = _to_world(tile) + Vector3(0, _lid_height(state, tile), 0)
@@ -836,6 +855,18 @@ func _build_dungeon(state: RoomState) -> void:
 		if state.plates.has(tile):
 			(lid as MeshInstance3D).material_override.albedo_color = _plate_color(lid.position.y)
 		_lids[tile] = lid
+	if Rules.is_exit_shut(state):
+		# The bars stand on the line between the exit and the tile before it, clear of the stairs.
+		var side := DungeonArt.gate_side(state, state.exit)
+		var line := _to_world(state.exit) + Vector3(side.x, 0, side.y) * 0.5
+		var bars := DungeonArt.make_bars(side)
+		bars.position = line - Vector3(side.x, 0, side.y) * DungeonArt.BARS_OUT + Vector3(0, _lid_height(state, state.exit), 0)
+		var slot := DungeonArt.make_bars_slot()
+		slot.position = line
+		slot.rotation.y = 0.0 if side.x == 0 else PI / 2
+		for part: Node3D in [bars, slot]:
+			_pieces.add_child(part)
+		_lids[state.exit] = bars
 
 
 static func _plate_color(height: float) -> Color:
@@ -884,6 +915,10 @@ func _fence_height(state: RoomState) -> float:
 
 ## A plate goes down under whoever stands on it. A gate sinks away into the floor.
 static func _lid_height(state: RoomState, tile: Vector2i) -> float:
+	if tile == state.exit:
+		return 0.0 if Rules.is_exit_shut(state) else -0.05 - DungeonArt.GATE_TOP
+	if state.broken.has(tile):
+		return 0.0
 	if state.gates.has(tile):
 		return 0.0 if Rules.is_closed(state, tile) else -0.05 - DungeonArt.GATE_TOP
 	var pressed := state.hero == tile or state.enemies.any(
@@ -905,6 +940,16 @@ func _move_lids(state: RoomState, struck := {}) -> void:
 	for tile in _lids:
 		var height := _lid_height(state, tile)
 		var lid := _lids[tile]
+		if state.broken.has(tile):
+			if not _broken.has(tile):
+				# It comes up under him and snaps.
+				_tween.tween_property(lid, "position:y", -DungeonArt.GATE_TOP * 0.5, STEP_TIME * 0.4).set_delay(STEP_TIME * 1.8)
+				_tween.tween_callback(func() -> void:
+					var stumps := DungeonArt.make_broken_gate() as MeshInstance3D
+					(lid as MeshInstance3D).mesh = stumps.mesh
+					lid.position.y = 0.0
+					stumps.free()).set_delay(STEP_TIME * 2.2)
+			continue
 		if struck.has(tile) and height < 0.0:
 			_tween.tween_property(lid, "position:y", 0.0, STEP_TIME).set_delay(STEP_TIME * 2) \
 				.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)

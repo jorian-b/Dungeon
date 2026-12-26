@@ -645,7 +645,7 @@ func test_pictures_are_made_beforehand(t) -> void:
 	for symbol: String in PiecePictures.all():
 		t.check(not pictures.texture(symbol) is ViewportTexture and pictures.texture(symbol).get_size() == Vector2(PiecePictures.SIZE),
 			"%s has a picture that is ready: run tools/make_piece_pictures.gd" % symbol)
-	t.check(pictures.get_child_count() == 0 and PiecePictures.all().size() == 14, "so nothing is drawn for them")
+	t.check(pictures.get_child_count() == 0 and PiecePictures.all().size() == 15, "so nothing is drawn for them")
 	for category: Array in Builder.CATEGORIES:
 		for symbol: String in category[1]:
 			t.check(PiecePictures.all().has(symbol), "%s is among them" % symbol)

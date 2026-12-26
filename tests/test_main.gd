@@ -403,6 +403,35 @@ func test_the_bell_ringer_stumbles_and_rings(t) -> void:
 	game.free()
 
 
+func test_a_gate_breaks_on_the_warden(t) -> void:
+	var game := await open(t)
+	game.load_room(103)
+	game.view.skip_intro()
+	var view: RoomView = game.view
+	var gate := Vector2i(2, 1)
+	var exit: Vector2i = game.session.state.exit
+	var whole: Mesh = view._lids[gate].mesh
+	t.check(is_zero_approx(view._lids[exit].position.y), "bars before the way out")
+	for action: HeroAction in Solver.solve(game.session.state):
+		if game.session.state.enemies.size() == 1 or not game.session.state.enemies[0].kind == EnemyState.Kind.WARDEN:
+			break
+		await game.perform(action)
+		await settle(t, game)
+		if game.session.state.enemies[0].hits == Rules.WARDEN_HITS - 1 and view._lids[gate].mesh != whole and not game.has_meta("seen"):
+			game.set_meta("seen", true)
+			t.check(is_zero_approx(view._lids[gate].position.y), "stumps where the gate was")
+			t.check(view._enemies[0]._armour[0].visible and not view._enemies[0]._armour[1].visible, "and his shoulders are bare")
+			t.check(is_zero_approx(view._enemies[0].position.y), "back on his feet")
+			game.undo()
+			await settle(t, game)
+			t.check(view._enemies[0]._armour[1].visible and game.session.state.broken.is_empty(), "undo mends both")
+			await game.perform(action)
+			await settle(t, game)
+	t.check(game.has_meta("seen"), "a gate broke")
+	t.check(view._lids[exit].position.y < -0.4, "with him down, the bars are gone")
+	game.free()
+
+
 func test_a_stuck_bull_sees_stars(t) -> void:
 	var game := await open(t, "S...E\n.....\nB....")
 	var view: RoomView = game.view
@@ -872,7 +901,7 @@ func test_a_boss_is_shown_as_you_come_in(t) -> void:
 		t.check(view.is_introducing() and game.boss_intro.is_playing(), "boss %d is shown" % number)
 		var boss: PieceView
 		for enemy: EnemyState in game.session.state.enemies:
-			if enemy.kind in [EnemyState.Kind.BULL, EnemyState.Kind.RINGER]:
+			if enemy.is_boss():
 				boss = view._enemies[enemy.id]
 		t.check(not boss.visible and not view._watched.visible, "it is not there yet, and nothing gives it away")
 		var shadows := view._pieces.get_children().filter(func(node: Node) -> bool: return node.name == "Shadow")

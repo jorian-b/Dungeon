@@ -514,7 +514,7 @@ static func tiles_on_a_route(room: RoomState) -> Dictionary:
 
 
 static func describe(enemy: EnemyState) -> String:
-	return "%s (%d, %d)" % [["guard", "patrol", "hunter", "bull", "bell ringer"][enemy.kind], enemy.pos.x + 1, enemy.pos.y + 1]
+	return "%s (%d, %d)" % [["guard", "patrol", "hunter", "bull", "bell ringer", "warden"][enemy.kind], enemy.pos.x + 1, enemy.pos.y + 1]
 
 
 ## A solution to read, such as "up up distract left shadow step to guard (3, 4)".

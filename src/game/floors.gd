@@ -11,8 +11,8 @@ const ROOMS: Array[Array] = [
 	[16, 17, 18, 33, 36, 19, 37, 34, 20, 38, 40, 39, 41, 21],
 ]
 ## The boss after the last room of a floor. Bosses have numbers of their own, which only the code uses:
-## the one on floor 1 is room 101, the one on floor 2 room 102.
-const BOSSES: Array[int] = [101, 102]
+## the one on floor 1 is room 101, the one on floor 2 room 102, and so on.
+const BOSSES: Array[int] = [101, 102, 103]
 
 
 ## The rooms of a floor. The first floor is 1.

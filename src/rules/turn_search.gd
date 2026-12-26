@@ -79,6 +79,8 @@ func _read(room: RoomState) -> void:
 	var open := room.with_hero(room.hero)
 	open.gates = {}
 	open.fence_gates = {}
+	# Nor does the Warden keep the exit shut for good.
+	open.enemies = []
 	var steps := Solver.steps_to_exit(room)
 	for index in _tiles:
 		var tile := _tile(index)
@@ -127,7 +129,10 @@ func _search(start: RoomState, most_states: int, stop: Array, quick: bool) -> in
 		for way in MOVES.size():
 			var to := at
 			if way < STAY:
-				to = -1 if shut and _gate_ahead[at * 4 + way] == 1 else _next_tile[at * 4 + way]
+				to = _next_tile[at * 4 + way]
+				if shut and _gate_ahead[at * 4 + way] == 1 and not (to >= 0 and state.broken.has(_tile(to))
+						and not state.fence_gates.has(RoomState.between(_tile(at), _tile(to)))):
+					to = -1
 			if to < 0:
 				continue
 			if after >= 0 and _minded[world][to] == 0:
