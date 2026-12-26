@@ -148,8 +148,8 @@ func test_a_copy_keeps_every_field(t) -> void:
 	for state: Object in [RoomState.new(), EnemyState.new()]:
 		var fields: Array[String] = []
 		for property in state.get_property_list():
-			# These two only describe the turn that led here.
-			if property.usage & PROPERTY_USAGE_SCRIPT_VARIABLE and not property.name in ["beaten", "hurt"]:
+			# These only describe the turn that led here.
+			if property.usage & PROPERTY_USAGE_SCRIPT_VARIABLE and not property.name in ["beaten", "hurt", "asked"]:
 				fields.append(property.name)
 		for field in fields:
 			var value: Variant = state.get(field)
@@ -180,3 +180,51 @@ func test_what_you_have_left_is_in_the_key(t) -> void:
 		var owner: Object = other if field in other else other.enemies[0]
 		owner.set(field, owner.get(field) + 1)
 		t.check(other.key() != room.key() and other.code() != room.code(), field)
+
+
+## The search for the fewest turns plays this one turn for all the tiles the hero could step on,
+## so it has to be the turn the rules play for each of them.
+func test_the_turn_without_the_hero_is_the_turn_wherever_nobody_asked(t) -> void:
+	var texts: Array[String] = [
+		"..E...\n.r..U.\n..#...\n.o.=..\n..S...\n\ndivider 0 2 down gate\ndivider 3 1 right wall\n",
+		".E....\n..d.v.\n.r....\n....l.\n..S...\n\nshadow_step 1\nnoise 1\ndistract 1\n",
+		"E....\n.B...\n...#.\n..T.S\n\nnoise 1\n",
+	]
+	for file in DirAccess.get_files_at("res://rooms"):
+		if file.ends_with(".txt"):
+			texts.append(FileAccess.get_file_as_string("res://rooms/" + file))
+	var same := 0
+	var caught := 0
+	var rooms_with_some := 0
+	for text in texts:
+		var start := RoomParser.parse(text)
+		t.check(start != null, "a room to try")
+		var seen := {start.key(): true}
+		var states: Array[RoomState] = [start]
+		var index := 0
+		var before := same
+		while index < states.size() and index < 300:
+			var state := states[index]
+			index += 1
+			for way: Array in Solver.ways_on(state):
+				if way[1].status == RoomState.Status.PLAYING and not seen.has(way[2]):
+					seen[way[2]] = true
+					states.append(way[1])
+			var alone := Rules.turn_without_hero(state)
+			if alone == null:
+				continue
+			for move: Vector2i in [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Rules.WAIT]:
+				var to := state.hero + move
+				var next := Rules.step(state, move)
+				if next != null and Rules.is_caught_at_once(state, to):
+					caught += 1
+					t.check(next.status == RoomState.Status.DEAD, "caught at once on %s, turn %d" % [to, state.turn])
+				if next == null or alone.asked[to.y * state.size.x + to.x] == 1:
+					continue
+				same += 1
+				if next.status != RoomState.Status.PLAYING or next.hero != to or next.code_of_world() != alone.code_of_world():
+					t.check(false, "%s, turn %d, a step %s from %s: %s, and without the hero %s" % [text.get_slice("\n\n", 0).replace("\n", "/"), state.turn, move, state.hero, next.key(), alone.key()])
+					return
+		rooms_with_some += int(same > before)
+	t.check(same > 5000 and rooms_with_some == texts.size(), "%d turns were the same, in %d of %d rooms" % [same, rooms_with_some, texts.size()])
+	t.check(caught > 500, "%d steps were told to end at once" % caught)

@@ -144,6 +144,26 @@ func test_size_and_abilities(t) -> void:
 	game.free()
 
 
+## Some rooms take seconds to check on a phone. That is spent once for each room, not again on
+## every undo, and not at all on a room of the game, whose answer is known.
+func test_an_answer_is_remembered(t) -> void:
+	var game := await _open(t)
+	var builder: Builder = game.builder
+	await _use(t, game, "S.E\n...\n")
+	t.check(await _verdict(t, game) == "Can be won in 2 turns", "worked out once: " + builder.verdict.text)
+	m.tap(t, _tile(game, 1, 0))
+	m.tap(t, _tile(game, 1, 1))
+	t.check(await _verdict(t, game) == "Can't be won", "and the next: " + builder.verdict.text)
+	builder.undo()
+	builder.undo()
+	t.check(builder.verdict.text == "Can be won in 2 turns" and not builder.is_checking(), "known at once after undo: " + builder.verdict.text)
+	builder._copy_floor_room(21)
+	var room := RoomParser.parse(FileAccess.get_file_as_string("res://rooms/21.txt"))
+	t.check(builder.verdict.text == "Can be won in %s turns" % BestTurns.tell(room) and not builder.is_checking(),
+		"a room of the game is known at once: " + builder.verdict.text)
+	game.free()
+
+
 func test_verdict(t) -> void:
 	var game := await _open(t)
 	var builder: Builder = game.builder

@@ -141,6 +141,9 @@ var _filling := 0
 var _last_tile: Variant
 ## Whether the room as it is now still has to be searched, or is being searched.
 var _checking := false
+## The answers so far, by the text of the room: an undo, or a room opened again, has its own at
+## once. Some rooms take seconds to check on a phone.
+var _answers: Dictionary[String, int] = {}
 var _check_from := 0
 var _task := -1
 var _answer: Array[int] = [0]
@@ -789,7 +792,16 @@ func _fill_floors() -> void:
 
 ## A room of your own that starts as this room of the game.
 func _copy_floor_room(room: int) -> void:
-	var id := BuiltRooms.add(FileAccess.get_file_as_string("res://rooms/%02d.txt" % room))
+	var text := FileAccess.get_file_as_string("res://rooms/%02d.txt" % room)
+	var id := BuiltRooms.add(text)
+	# The game knows in how few turns its own rooms can be won, for as long as the copy is the room.
+	var theirs := RoomParser.parse(text)
+	Heroes.enter(theirs, "rogue")
+	Heroes.equip(theirs, "rogue")
+	var mine := RoomDraft.from_text(text)
+	var turns: int = BestTurns.TURNS.get(BestTurns.fingerprint(theirs), -1)
+	if turns >= 0 and mine.to_room().key() == theirs.key():
+		_answers[mine.to_text()] = turns
 	BuiltRooms.rename(id, "F%d boss copy" % Floors.of(room) if Floors.is_boss(room)
 		else "F%d-%d copy" % [Floors.of(room), Floors.number_on_floor(room)])
 	list.hide()
@@ -864,6 +876,10 @@ func _delete(buttons: Dictionary) -> void:
 
 func _check_later() -> void:
 	_stop[0] = true
+	if _answers.has(_text):
+		_checking = false
+		verdict.text = _words(_answers[_text])
+		return
 	_checking = true
 	_check_from = Time.get_ticks_msec() + int(CHECK_DELAY * 1000)
 	verdict.text = "Checking…"
@@ -877,6 +893,7 @@ func _process(_delta: float) -> void:
 		_task = -1
 		# Not stopped: the room is still the one that was searched.
 		if not _stop[0]:
+			_answers[_text] = _answer[0]
 			_checking = false
 			verdict.text = _words(_answer[0])
 	if _checking and _task < 0 and Time.get_ticks_msec() >= _check_from:

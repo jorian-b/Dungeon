@@ -80,6 +80,62 @@ static func step(state: RoomState, action: Vector2i) -> RoomState:
 	return next
 
 
+## The enemies' turn as it goes when the hero has nothing to do with it, played with the hero out
+## of the room. `asked` of what it returns tells where that holds: a hero who takes a single step
+## onto a tile that is not marked there, or waits on one, gets this very turn. Null if no turn is
+## the same for that many tiles. The search for the fewest turns plays a turn once this way,
+## where it would play it for every tile.
+static func turn_without_hero(state: RoomState) -> RoomState:
+	if state.status != RoomState.Status.PLAYING or state.stride != 1:
+		return null
+	var next := state.copy()
+	next.hero = NOWHERE
+	# A gate that has yet to come down on someone does so before the first enemy moves if the hero
+	# stepped away, and after it if they waited.
+	for enemy in next.enemies:
+		if is_closed(next, enemy.pos):
+			return null
+	next.asked.resize(next.size.x * next.size.y)
+	# Where the hero matters without anyone asking: nobody steps onto an enemy just like that,
+	# and these tiles do something to whoever stands on them.
+	_ask(next, next.exit)
+	for enemy in next.enemies:
+		_ask(next, enemy.pos)
+	for tiles: Dictionary in [next.plates, next.gates, next.spikes]:
+		for tile: Vector2i in tiles:
+			_ask(next, tile)
+	_end_turn(next)
+	return next
+
+
+## Whether a hero who steps onto this tile, or waits on it, is caught before anything else can
+## happen: someone who can strike looks right at it. The search for the fewest turns asks this
+## where it would play the whole turn to find the same. Only tells of a single step that the
+## rules allow.
+static func is_caught_at_once(state: RoomState, tile: Vector2i) -> bool:
+	if state.stride != 1 or tile == state.exit or _enemy_at(state, tile) != null:
+		return false
+	for enemy in state.enemies:
+		# A boss has ways of its own, and a gate may still come down on whoever stands in one.
+		if (enemy.pos + enemy.facing == tile and not enemy.is_boss() and not is_dazed(state, enemy)
+				and not state.gates.has(enemy.pos)):
+			return true
+	return false
+
+
+## Whether the hero stands here. All that an enemy's turn wants to know about where the hero is,
+## it asks here, so that turn_without_hero can tell what was asked.
+static func _hero_at(room: RoomState, tile: Vector2i) -> bool:
+	if not room.asked.is_empty():
+		_ask(room, tile)
+	return room.hero == tile
+
+
+static func _ask(room: RoomState, tile: Vector2i) -> void:
+	if tile.x >= 0 and tile.y >= 0 and tile.x < room.size.x and tile.y < room.size.y:
+		room.asked[tile.y * room.size.x + tile.x] = 1
+
+
 ## Does not use a turn, so the hero can backstab before the enemy moves on.
 static func _shadow_step(state: RoomState, enemy_id: int) -> RoomState:
 	if state.shadow_steps < 1 or not is_in_stealth(state):
@@ -135,8 +191,10 @@ static func _make_noise(state: RoomState, direction: Vector2i) -> RoomState:
 	next.noises -= 1
 	var at := pebble_lands(next, direction)
 	_turn_heads(next, _towards.bind(at, direction))
+	# Who is near enough to come: one look around where it landed, for all of them.
+	var near := _steps_to(next, at, NOWHERE, true, NOISE_REACH)
 	for enemy in next.enemies:
-		if not enemy.is_boss() and enemy.pos != at and _steps_to(next, at, enemy.pos, true).get(enemy.pos, INF) <= NOISE_REACH:
+		if not enemy.is_boss() and enemy.pos != at and near.has(enemy.pos):
 			enemy.mode = EnemyState.Mode.CALLED
 			enemy.target = at
 	_end_turn(next)
@@ -362,7 +420,7 @@ static func _act_bull(room: RoomState, bull: EnemyState) -> void:
 		bull.mode = EnemyState.Mode.CALM
 		bull.stuck = STUCK
 		while true:
-			if bull.pos + bull.facing == room.hero:
+			if _hero_at(room, bull.pos + bull.facing):
 				_catch_hero(room, bull)
 				return
 			if not _advance(room, bull):
@@ -424,14 +482,14 @@ static func _act_ringer(room: RoomState, ringer: EnemyState) -> void:
 	# Right after a hit he still has to find his feet.
 	var hurt := room.hurt.has(ringer.id)
 	if is_dazed(room, ringer) and not hurt:
-		if ringer.pos + ringer.facing == room.hero:
+		if _hero_at(room, ringer.pos + ringer.facing):
 			_ring(room, ringer)
 			return
 		if room.distracted != 1:
 			return
 	if not hurt and not _sees_hero(room, ringer, ringer.facing):
 		ringer.facing = ringer.post_facing
-	if ringer.pos + ringer.facing == room.hero and not hurt:
+	if _hero_at(room, ringer.pos + ringer.facing) and not hurt:
 		_catch_hero(room, ringer)
 		return
 	ringer.mode = EnemyState.Mode.CALM
@@ -497,14 +555,14 @@ static func _act(room: RoomState, enemy: EnemyState) -> void:
 	else:
 		if not _advance(room, enemy):
 			enemy.facing = -enemy.facing
-		if enemy.pos + enemy.facing == room.hero:
+		if _hero_at(room, enemy.pos + enemy.facing):
 			_catch_hero(room, enemy)
 
 
 ## The distraction wears off. Like a patrol that turns around, it strikes at once.
 static func _look_back(room: RoomState, enemy: EnemyState) -> void:
 	enemy.facing = enemy.facing_before
-	if enemy.pos + enemy.facing == room.hero:
+	if _hero_at(room, enemy.pos + enemy.facing):
 		_catch_hero(room, enemy)
 	else:
 		_notice(room, enemy)
@@ -512,7 +570,7 @@ static func _look_back(room: RoomState, enemy: EnemyState) -> void:
 
 ## Whether the hero is right in front of an enemy that can strike.
 static func _strikes(room: RoomState, enemy: EnemyState) -> bool:
-	return enemy.pos + enemy.facing == room.hero and not is_dazed(room, enemy)
+	return _hero_at(room, enemy.pos + enemy.facing) and not is_dazed(room, enemy)
 
 
 static func _catch_hero(room: RoomState, enemy: EnemyState) -> void:
@@ -548,6 +606,10 @@ static func _hunt(room: RoomState, enemy: EnemyState) -> void:
 
 ## It saw the hero step out of its line, so it knows which way to turn.
 static func _lose_sight(room: RoomState, enemy: EnemyState) -> void:
+	# The same question as _hero_at, of the four tiles around.
+	if not room.asked.is_empty():
+		for direction in LOOK_ORDER:
+			_ask(room, enemy.target + direction)
 	var left := room.hero - enemy.target
 	enemy.heading = left if left.length_squared() == 1 else Vector2i.ZERO
 	enemy.mode = EnemyState.Mode.LOST
@@ -576,19 +638,21 @@ static func _walk_to(room: RoomState, enemy: EnemyState, goal: Vector2i) -> void
 	for direction in options:
 		if steps.get(enemy.pos + direction, -1) == steps.get(enemy.pos, 0) - 1:
 			enemy.facing = direction
-			if enemy.pos + direction != room.hero:
+			if not _hero_at(room, enemy.pos + direction):
 				_advance(room, enemy)
 			break
 
 
 ## How far every tile is from the goal, at least up to where the walker is.
-static func _steps_to(room: RoomState, goal: Vector2i, walker: Vector2i, around_ringer: bool) -> Dictionary:
+static func _steps_to(room: RoomState, goal: Vector2i, walker: Vector2i, around_ringer: bool, most := -1) -> Dictionary:
 	var steps := {goal: 0}
 	var queue: Array[Vector2i] = [goal]
 	var index := 0
 	while index < queue.size() and not steps.has(walker):
 		var pos := queue[index]
 		index += 1
+		if steps[pos] == most:
+			continue
 		for direction in LOOK_ORDER:
 			var to := pos + direction
 			if steps.has(to) or _is_wall(room, to, pos) or to == room.exit:
@@ -604,7 +668,7 @@ static func _steps_to(room: RoomState, goal: Vector2i, walker: Vector2i, around_
 ## Starts or continues the chase if the hero is in view. Whoever does not see far still does not miss
 ## the hero right in front.
 static func _notice(room: RoomState, enemy: EnemyState) -> bool:
-	if enemy.pos + enemy.facing != room.hero and not _sees_far(room, enemy):
+	if not _hero_at(room, enemy.pos + enemy.facing) and not _sees_far(room, enemy):
 		return false
 	if not _sees_hero(room, enemy, enemy.facing):
 		return false
@@ -646,7 +710,7 @@ static func _advance(room: RoomState, enemy: EnemyState) -> bool:
 static func _sees_hero(room: RoomState, enemy: EnemyState, direction: Vector2i) -> bool:
 	var pos := enemy.pos + direction
 	while not _is_wall(room, pos, pos - direction) and _enemy_at(room, pos) == null:
-		if pos == room.hero:
+		if _hero_at(room, pos):
 			return true
 		pos += direction
 	return false
@@ -668,6 +732,12 @@ static func _trigger_spikes(room: RoomState, rising: bool) -> void:
 static func _close_gates(room: RoomState) -> void:
 	# Asked after every move of everyone, and most rooms have no gate on a tile.
 	if room.gates.is_empty():
+		return
+	# And in a room that has one, nearly always nobody stands in it.
+	var someone := room.gates.has(room.hero)
+	for enemy in room.enemies:
+		someone = someone or room.gates.has(enemy.pos)
+	if not someone:
 		return
 	for enemy: EnemyState in room.enemies.duplicate():
 		if is_closed(room, enemy.pos):
