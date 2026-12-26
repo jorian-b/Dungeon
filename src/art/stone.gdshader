@@ -17,6 +17,9 @@ uniform float warmth = 0.035;
 // that nothing has to be sorted.
 uniform vec2 front = vec2(1000.0, 0.0);
 uniform vec2 front_fade = vec2(1000.0, 1001.0);
+// The walls inside the room fade the same way, so that what stands behind them shows: from
+// which z they stand, in front of the back wall, and how far to either side.
+uniform vec2 inside = vec2(1000.0, 0.0);
 
 varying vec3 place;
 
@@ -30,7 +33,8 @@ void vertex() {
 }
 
 void fragment() {
-	if (place.z > front.x && abs(place.x) < front.y && place.y > front_fade.x) {
+	vec2 fades = place.z > front.x ? front : inside;
+	if (place.z > fades.x && abs(place.x) < fades.y && place.y > front_fade.x) {
 		float there = 1.0 - smoothstep(front_fade.x, front_fade.y, place.y);
 		ivec2 dot = ivec2(FRAGCOORD.xy) % 4;
 		const float BAYER[16] = float[](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);

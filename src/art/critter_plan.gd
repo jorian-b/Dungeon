@@ -34,7 +34,7 @@ static func make(room: RoomState) -> CritterPlan:
 	var tops := walls.duplicate()
 	_shuffle(tops, random)
 	for tile: Vector2i in tops.slice(0, MOST_WALL_BEETLES):
-		var at := tile_center(tile, room.size) + Vector3(0, DungeonArt.WALL_TOP + 0.085, 0)
+		var at := tile_center(tile, room.size) + Vector3(0, DungeonArt.wall_top(room, tile) + 0.085, 0)
 		plan._add_route(at, Vector3(0.3, 0, 0), Vector3(0, 0, 0.3), Vector3.UP)
 
 	# The back wall, away from the doorway and the torches.
