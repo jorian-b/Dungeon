@@ -33,12 +33,12 @@ func undo() -> bool:
 	return true
 
 
-## How many turns were used so far. A shadow step does not use one.
+## How many turns were used so far. A shadow step does not use one. A hit that gives it back does.
 func turns() -> int:
 	var used := 0
 	for i in _history.size():
 		var after := _history[i + 1] if i + 1 < _history.size() else state
-		used += int(after.shadow_steps == _history[i].shadow_steps)
+		used += int(after.shadow_steps >= _history[i].shadow_steps)
 	return used
 
 

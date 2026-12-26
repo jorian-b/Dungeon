@@ -46,7 +46,11 @@ func test_the_bell_ringer(t) -> void:
 	var places := {}
 	var directions := {}
 	var room := load_room(102)
+	var session := RoomSession.new(room)
+	var turns := 0
 	for action: HeroAction in check_rooms(t, [102]):
+		session.perform(action)
+		turns += int(action.kind != HeroAction.Kind.SHADOW_STEP)
 		var before := room
 		room = Rules.perform(room, action)
 		for id: int in room.hurt.keys() + room.beaten.keys():
@@ -55,6 +59,7 @@ func test_the_bell_ringer(t) -> void:
 					places[enemy.pos] = true
 					directions[action.direction] = true
 	t.check(places.size() > 1 and directions.size() > 1, "not every hit is the same")
+	t.check(session.turns() == turns, "a hit that gives back your shadow step is a turn too: %d of %d" % [session.turns(), turns])
 
 
 func test_no_room_is_left_out(t) -> void:
