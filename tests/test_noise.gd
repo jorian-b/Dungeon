@@ -89,13 +89,6 @@ func test_one_that_comes_to_check_chases_you(t) -> void:
 	t.check(s.enemies[0].mode == CHASING, "it sees you from there")
 
 
-func test_having_it_matters(t) -> void:
-	var room := RoomParser.parse("S...E\n....U\n\nnoise 1")
-	var without := room.copy()
-	without.noises = 0
-	t.check(room.key() != without.key(), "to the solver")
-
-
 func test_the_bell_ringer_only_looks(t) -> void:
 	var s := throw("..T..\n.....\nS...E", Vector2i.UP)
 	t.check(s.enemies[0].facing == Vector2i.LEFT, "at the noise")

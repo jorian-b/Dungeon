@@ -1,9 +1,6 @@
-extends RefCounted
+extends "res://tests/helper.gd"
 ## Walking, enemies, spikes and undo. The skills are in test_abilities.gd.
 
-const MOVES: Dictionary[String, Vector2i] = {
-	"u": Vector2i.UP, "r": Vector2i.RIGHT, "d": Vector2i.DOWN, "l": Vector2i.LEFT, "w": Vector2i.ZERO,
-}
 const PLAYING := RoomState.Status.PLAYING
 const WON := RoomState.Status.WON
 const DEAD := RoomState.Status.DEAD
@@ -12,23 +9,12 @@ const CHASING := EnemyState.Mode.CHASING
 const LOST := EnemyState.Mode.LOST
 
 
-func play(t, room: String, moves: String) -> RoomState:
-	var state := RoomParser.parse(room)
-	for move in moves:
-		var next := Rules.step(state, MOVES[move])
-		t.check(next != null, "move '%s' of '%s' is allowed in %s" % [move, moves, room])
-		if next == null:
-			return state
-		state = next
-	return state
-
-
 func test_refused_moves(t) -> void:
 	for case: Array in [["S#E", "r", "wall"], ["S.E", "u", "edge"], ["SLE", "r", "front of an enemy"],
 			["SU.E", "r", "side of an enemy"]]:
 		t.check(Rules.step(RoomParser.parse(case[0]), MOVES[case[1]]) == null, case[2])
-	t.check(Rules.step(play(t, "SE", "r"), Vector2i.LEFT) == null, "after winning")
-	t.check(Rules.step(play(t, "S.LE", "r"), Vector2i.LEFT) == null, "after being caught")
+	t.check(Rules.step(play("SE", "r"), Vector2i.LEFT) == null, "after winning")
+	t.check(Rules.step(play("S.LE", "r"), Vector2i.LEFT) == null, "after being caught")
 
 
 func test_how_a_turn_ends(t) -> void:
@@ -47,43 +33,43 @@ func test_how_a_turn_ends(t) -> void:
 		["Sx.E", "wwr", DEAD, "raised spikes"],
 		["Sx.E", "wwwrr", PLAYING, "spikes are flat again after three turns"],
 	]:
-		t.check(play(t, case[0], case[1]).status == case[2], case[3])
+		t.check(play(case[0], case[1]).status == case[2], case[3])
 
 
 func test_backstab(t) -> void:
-	var s := play(t, "SR.E", "r")
+	var s := play("SR.E", "r")
 	t.check(s.enemies.is_empty() and s.hero == Vector2i(1, 0) and s.status == PLAYING, "takes its tile")
 
 
 func test_patrol_walks_and_turns(t) -> void:
-	t.check(play(t, "r..#\nS..E", "w").enemies[0].pos == Vector2i(1, 0), "one tile on")
-	var turned := play(t, "r#\nSE", "w").enemies[0]
+	t.check(play("r..#\nS..E", "w").enemies[0].pos == Vector2i(1, 0), "one tile on")
+	var turned := play("r#\nSE", "w").enemies[0]
 	t.check(turned.pos == Vector2i(0, 0) and turned.facing == Vector2i.LEFT, "turns on the spot")
 
 
 func test_spikes_beat_enemies(t) -> void:
-	t.check(play(t, "r.x.\nS..E", "ww").enemies.is_empty(), "they rise under a patrol")
-	t.check(play(t, "r..x\nS..E", "www").enemies.is_empty(), "a patrol walks onto raised ones")
-	t.check(play(t, "Sx.<E", "ww").enemies.is_empty(), "a hunter is lured onto them")
+	t.check(play("r.x.\nS..E", "ww").enemies.is_empty(), "they rise under a patrol")
+	t.check(play("r..x\nS..E", "www").enemies.is_empty(), "a patrol walks onto raised ones")
+	t.check(play("Sx.<E", "ww").enemies.is_empty(), "a hunter is lured onto them")
 
 
 func test_what_a_hunter_notices(t) -> void:
-	var s := play(t, "S..<E", "w")
+	var s := play("S..<E", "w")
 	t.check(s.enemies[0].mode == CHASING and s.enemies[0].pos == Vector2i(2, 0), "chases what it sees")
 	for case: Array in [["S#<E", "a wall"], ["S.U<E", "another enemy"], ["S.>.E", "its back"]]:
-		t.check(play(t, case[0], "w").enemies[-1].mode == CALM, "not past " + case[1])
+		t.check(play(case[0], "w").enemies[-1].mode == CALM, "not past " + case[1])
 
 
 func test_hunter_turns_the_corner_with_you(t) -> void:
-	t.check(play(t, "S..<\n.##E", "wd").enemies[0].mode == LOST, "loses sight")
-	var hunter := play(t, "S..<\n.##E", "wdw").enemies[0]
+	t.check(play("S..<\n.##E", "wd").enemies[0].mode == LOST, "loses sight")
+	var hunter := play("S..<\n.##E", "wdw").enemies[0]
 	t.check(hunter.pos == Vector2i(0, 0) and hunter.facing == Vector2i.DOWN and hunter.mode == CHASING,
 		"turned at the corner and chasing again")
-	t.check(play(t, "S..<\n.##E", "wdww").status == DEAD, "without losing a turn")
+	t.check(play("S..<\n.##E", "wdww").status == DEAD, "without losing a turn")
 
 
 func test_hunter_gives_up_and_goes_back(t) -> void:
-	var s := play(t, "S...<\n.####\n...E#", "wddr")
+	var s := play("S...<\n.####\n...E#", "wddr")
 	t.check(s.enemies[0].pos == Vector2i(0, 0) and s.enemies[0].mode == LOST, "does not know where next")
 	s = Rules.step(s, Vector2i.RIGHT)
 	t.check(s.enemies[0].pos == Vector2i(0, 0) and s.enemies[0].mode == CALM, "looks for a turn, then gives up")
@@ -122,7 +108,7 @@ func test_where_a_patrol_strikes_next(t) -> void:
 	t.check(Rules.step(room, Rules.WAIT).status == DEAD, "and it is right")
 	# Every skull in every room, a while long: true for whoever would stand there.
 	for number in range(1, 16):
-		var state := RoomParser.parse(FileAccess.get_file_as_string("res://rooms/%02d.txt" % number))
+		var state := load_room(number)
 		for turn in 24:
 			for enemy in state.enemies:
 				var danger: Variant = Rules.next_danger(state, enemy)
@@ -155,3 +141,38 @@ func test_undo_restores_every_step(t) -> void:
 	var caught := RoomSession.new(RoomParser.parse("S.LE"))
 	caught.act(Vector2i.RIGHT)
 	t.check(caught.undo() and caught.state.status == PLAYING, "also after being caught")
+
+
+## A forgotten field goes wrong only much later: in undo, or as a wrong answer from the solver.
+func test_a_copy_keeps_every_field(t) -> void:
+	for state: Object in [RoomState.new(), EnemyState.new()]:
+		var fields: Array[String] = []
+		for property in state.get_property_list():
+			# These two only describe the turn that led here.
+			if property.usage & PROPERTY_USAGE_SCRIPT_VARIABLE and not property.name in ["beaten", "hurt"]:
+				fields.append(property.name)
+		for field in fields:
+			var value: Variant = state.get(field)
+			match typeof(value):
+				TYPE_INT: state.set(field, value + 1)
+				TYPE_STRING: state.set(field, "someone")
+				TYPE_VECTOR2I: state.set(field, Vector2i(3, 4))
+				TYPE_VECTOR3I: state.set(field, Vector3i(3, 4, 5))
+				TYPE_DICTIONARY: value[Vector2i(3, 4)] = true
+				TYPE_ARRAY: value.append(EnemyState.new())
+				_: t.check(false, "this test does not know what to do with " + field)
+		var other: Object = state.copy()
+		for field in fields:
+			if typeof(state.get(field)) == TYPE_ARRAY:
+				t.check(other.get(field).size() == 1 and other.get(field)[0] != state.get(field)[0], field + " are copies too")
+			else:
+				t.check(other.get(field) == state.get(field), field)
+
+
+func test_what_you_have_left_is_in_the_key(t) -> void:
+	var room := RoomParser.parse("SE.B")
+	for field: String in ["stride", "shadow_steps", "distracts", "noises", "stuck", "hits"]:
+		var other := room.copy()
+		var owner: Object = other if field in other else other.enemies[0]
+		owner.set(field, owner.get(field) + 1)
+		t.check(other.key() != room.key(), field)

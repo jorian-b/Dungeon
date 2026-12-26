@@ -7,11 +7,12 @@ static func how_many() -> int:
 	return clampi(OS.get_processor_count() / 3, 1, 8)
 
 
-## One process for each list of arguments. Gives what each of them printed.
+## One process for each list of arguments. Gives what each of them printed. Every frame counts as 1/60 of a
+## second, however long it took, so animations play the same on a busy computer, and nobody waits for them.
 static func run(script: String, jobs: Array[PackedStringArray]) -> Array[String]:
 	var threads: Array[Thread] = []
 	for job in jobs:
-		var arguments := PackedStringArray(["--headless", "--path", ProjectSettings.globalize_path("res://"), "-s", script, "--"])
+		var arguments := PackedStringArray(["--headless", "--fixed-fps", "60", "--path", ProjectSettings.globalize_path("res://"), "-s", script, "--"])
 		arguments.append_array(job)
 		var thread := Thread.new()
 		thread.start(_run_one.bind(arguments))

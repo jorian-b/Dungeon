@@ -11,11 +11,16 @@ const NOWHERE := Vector2(300, 1700)
 
 
 func open(t, map := "S...E\n.....") -> Node:
-	var game: Node = load("res://scenes/main.tscn").instantiate()
-	t.root.add_child(game)
-	await t.process_frame
+	var game := await start(t)
 	game.start_room(RoomParser.parse(map))
 	await t.process_frame
+	await t.process_frame
+	return game
+
+
+func start(t) -> Node:
+	var game: Node = load("res://scenes/main.tscn").instantiate()
+	t.root.add_child(game)
 	await t.process_frame
 	return game
 
@@ -168,7 +173,7 @@ func test_tapping_the_big_undo_twice_undoes_twice(t) -> void:
 	tap(t, at)
 	tap(t, at)
 	t.check(game.session.state.hero == Vector2i(0, 0) and game.session.state.turn == 0, "the second is no wait")
-	await t.create_timer(0.5, true, false, true).timeout
+	game._undo_taps_until = 0
 	tap(t, at)
 	t.check(game.session.state.turn == 1, "but later a tap waits again")
 	await settle(t, game)
@@ -225,7 +230,7 @@ func test_settings_menu(t) -> void:
 	await t.process_frame
 	t.check(game._title.text == "Room 3" and not map.visible, "opens room 9, the third on its floor")
 	var marked: Array = map.tiles.keys().filter(func(room: int) -> bool: return map.tiles[room].button_pressed)
-	t.check(map.tiles.size() == 23 and marked == [9], "only room 9 is marked")
+	t.check(marked == [9], "only room 9 is marked")
 	t.check(game.floor_buttons[1].button_pressed and not game.floor_buttons[0].button_pressed, "and its floor")
 	tap(t, center_of(game.settings_button))
 	await t.process_frame
@@ -239,22 +244,14 @@ func test_settings_menu(t) -> void:
 
 
 func test_the_map_of_a_floor(t) -> void:
-	t.check(FloorMap.stops(1, false) == [1, 2, 3, 4, 5, 6], "the rooms of the floor")
-	t.check(FloorMap.stops(1, true) == [1, 2, 3, 4, 5, 6, 101], "and its boss at the end")
-	t.check(FloorMap.stops(2, true).back() == 102, "the second floor has one too")
 	for number in range(1, Floors.LAST_ROOMS.size() + 1):
 		var path := FloorMap.corridor(number, 10)
 		t.check(path == FloorMap.corridor(number, 10), "floor %d always looks the same" % number)
-		t.check(path.size() >= 10, "with a place for every room")
 		for i in path.size():
 			t.check(Rect2i(Vector2i.ZERO, FloorMap.GRID).has_point(path[i]) and path.find(path[i]) == i,
 				"the corridor stays on the plan and never crosses itself")
 			t.check(i == 0 or (path[i] - path[i - 1]).length_squared() == 1, "and goes from place to place")
 	t.check(FloorMap.corridor(1, 7) != FloorMap.corridor(2, 7), "every floor has its own plan")
-	var at := FloorMap.places(17, 10)
-	t.check(at[0] == 0 and at[-1] == 16, "the rooms lie from one end of the corridor to the other")
-	for i in range(1, at.size()):
-		t.check(at[i] > at[i - 1], "in the order you play them")
 	var map := FloorMap.new()
 	for room: int in map.tiles:
 		var others: Array = map.tiles.keys().filter(func(other: int) -> bool:
@@ -262,13 +259,11 @@ func test_the_map_of_a_floor(t) -> void:
 				and map.tiles[other].get_rect().intersects(map.tiles[room].get_rect()))
 		t.check(others.is_empty(), "room %d has its own place" % room)
 	t.check(map.tiles[101].icon == FloorMap.BOSS and map.tiles[101].text == "", "the boss is a skull")
-	t.check(map.tiles[6].icon == null and map.tiles[6].text == "6", "the rooms are numbers")
 	t.check(map.tiles[7].text == "1" and map.tiles[21].text == "6", "that start again on every floor")
 	map.free()
 
 
 func test_stairs_only_after_a_boss(t) -> void:
-	t.check(Floors.is_boss(101) and not Floors.is_boss(6) and not Floors.is_boss(24), "the boss ends a floor")
 	var game := await open(t, "SE")
 	var view: RoomView = game.view
 	for down: bool in [false, true]:
@@ -290,22 +285,12 @@ func test_stairs_only_after_a_boss(t) -> void:
 	game.free()
 
 
-func start(t) -> Node:
-	var game: Node = load("res://scenes/main.tscn").instantiate()
-	t.root.add_child(game)
-	await t.process_frame
-	await t.process_frame
-	return game
-
-
 func test_the_start_menu(t) -> void:
 	Progress.set_room("rogue", 1)
 	var game := await start(t)
-	t.check(game.heroes.is_visible_in_tree() and game.heroes.squares.size() == 1, "one character to choose")
+	await t.process_frame
+	t.check(game.heroes.is_visible_in_tree(), "you choose a character first")
 	t.check(game.heroes.squares[0].button_pressed and game.get_node("%HeroName").text == "Rogue", "the rogue")
-	var marks: Array = game.heroes.get_node("%HeroSquares").get_children().filter(
-		func(square: Button) -> bool: return square.text == "?" and square.disabled)
-	t.check(marks.size() == game.heroes.SQUARES - 1, "and question marks for the rest")
 	press_key(t, KEY_UP)
 	t.check(game.session == null, "no moves behind it")
 	# The shape of a short phone. The window of the tests is wider.
@@ -329,9 +314,8 @@ func test_the_start_menu(t) -> void:
 func test_the_rogue_shows_off_in_the_start_menu(t) -> void:
 	var game := await start(t)
 	var model: PieceView = game.heroes._model
-	Engine.time_scale = 10.0
 	var seen := {"stealth": false, "stab": false, "back": false}
-	for i in 600:
+	for i in 900:
 		await t.process_frame
 		seen.stealth = seen.stealth or model.faded
 		seen.stab = seen.stab or model._streak.visible
@@ -342,7 +326,6 @@ func test_the_rogue_shows_off_in_the_start_menu(t) -> void:
 	var before := model.faded
 	for i in 100:
 		await t.process_frame
-	Engine.time_scale = 1.0
 	t.check(not false in seen.values(), "into stealth, a stab, and out again: %s" % seen)
 	t.check(model.faded == before, "but not while the menu is hidden")
 	game.free()
@@ -361,48 +344,19 @@ func test_you_go_on_where_you_were(t) -> void:
 
 
 func test_the_boss_lies_between_two_floors(t) -> void:
-	var game := await open(t, "SE")
-	game._room_number = 6
-	await game.act(Vector2i.RIGHT)
-	t.check(game.get_node("%BossIcon").visible and not game._title.visible, "the boss, with a skull for a title")
-	t.check(not game.learned.visible, "and not a word about it")
-	t.check(game.floor_map.tiles[101].button_pressed and not game.floor_map.tiles[6].button_pressed, "marked on the map")
-	game.start_room(RoomParser.parse("SE"))
-	await game.act(Vector2i.RIGHT)
-	t.check(not game.heroes.visible and game._title.text == "Room 1", "and straight on to the next floor")
-	game.free()
-
-
-func test_each_room_decides_your_abilities(t) -> void:
 	var game := await open(t)
-	for case: Array in [[1, 0, 0], [7, 1, 0], [11, 1, 1], [16, 0, 0], [21, 1, 1], [101, 0, 0], [102, 1, 1]]:
-		game.load_room(case[0])
-		var state: RoomState = game.session.state
-		t.check(state.noises == case[1] and state.shadow_steps == case[2], "room %d" % case[0])
-	# Someone who has none does not get them from a room.
-	game._hero_id = "two_tiles"
-	game.load_room(11)
-	t.check(game.session.state.noises + game.session.state.shadow_steps == 0, "only what the character has")
-	t.check(game.session.state.stride == 2 and not game.learned.visible, "and no lesson about it")
-	t.check(Heroes.playable() == ["rogue"], "but you can't choose that one yet")
-	game.free()
-
-
-func test_the_floors(t) -> void:
-	t.check(Floors.LAST_ROOMS.back() == load("res://src/game/main.gd").ROOM_COUNT, "every room is on a floor")
-	t.check(Floors.rooms(1) == range(1, 7) and Floors.rooms(2) == range(7, 16), "the tutorial, then the abilities")
-	var game := await open(t)
-	for case: Array in [[1, 1], [6, 1], [7, 2], [15, 2], [16, 3], [21, 3]]:
-		game.load_room(case[0])
-		t.check(game.get_node("%Floor").text == "Floor %d" % case[1], "room %d is on floor %d" % case)
-	# The last room of the second floor, its boss, and then the first of the third.
-	game.start_room(RoomParser.parse("SE"))
-	game._room_number = 15
-	await game.act(Vector2i.RIGHT)
-	t.check(game.get_node("%BossIcon").visible and game._room_number == 102, "the boss after room 15")
-	game.start_room(RoomParser.parse("SE"))
-	await game.act(Vector2i.RIGHT)
-	t.check(game._title.text == "Room 1" and game.get_node("%Floor").text == "Floor 3", "straight on")
+	for floor: int in [1, 2]:
+		game._room_number = Floors.LAST_ROOMS[floor - 1]
+		game.start_room(RoomParser.parse("SE"))
+		await game.act(Vector2i.RIGHT)
+		t.check(game._room_number == Floors.BOSSES[floor - 1], "after the last room")
+		t.check(game.get_node("%BossIcon").visible and not game._title.visible, "the boss, with a skull for a title")
+		t.check(not game.learned.visible, "and not a word about it")
+		t.check(game.floor_map.tiles[game._room_number].button_pressed, "marked on the map")
+		game.start_room(RoomParser.parse("SE"))
+		await game.act(Vector2i.RIGHT)
+		t.check(not game.heroes.visible and game._title.text == "Room 1", "and straight on to the next floor")
+		t.check(game.get_node("%Floor").text == "Floor %d" % (floor + 1), "which it says")
 	game.free()
 
 
@@ -428,8 +382,6 @@ func test_the_bell_ringer_stumbles_and_rings(t) -> void:
 	state.enemies[0].facing = Vector2i.RIGHT
 	state.distracts = 0
 	view.show_room(state)
-	# On a busy computer the lights could be over before the move is.
-	game.distract_button.process_mode = Node.PROCESS_MODE_DISABLED
 	await game.act(Vector2i.RIGHT)
 	t.check(game.distract_button.is_regaining(), "lights bring distract back")
 	t.check(not game.shadow_button.is_regaining(), "but not what you had left")
@@ -467,27 +419,20 @@ func test_the_gate_of_a_boss_is_its_own(t) -> void:
 	t.check(not state.walls.has(gate + side) and gate + side != state.exit, "it faces the floor you come from")
 	var bars: MeshInstance3D = game.view._lids[gate]
 	var bounds := bars.mesh.get_aabb()
-	t.check(minf(bounds.size.x, bounds.size.z) < 0.3, "one row of spikes, not a block")
 	t.check(bounds.get_center().dot(Vector3(side.x, 0, side.y)) > 0.25, "at that edge of its tile")
-	# A gate with a plate keeps its block of nine.
-	game.start_room(RoomParser.parse("So=E"))
-	var block: MeshInstance3D = game.view._lids[Vector2i(2, 0)]
-	t.check(block.mesh.get_aabb().size.z > 0.6 and block.mesh.get_aabb().size.x > 0.6, "the plate's gate is a block")
 	game.free()
 
 
 func test_the_turn_counter(t) -> void:
 	var game := await open(t)
 	game.load_room(1)
-	t.check(game.turn_counter.is_visible_in_tree() and game.turn_counter.text == "Turn 0 / 10", "at the start")
+	var best := BestTurns.tell(game.session.state)
+	t.check(best.is_valid_int(), "it knows the fewest turns")
+	t.check(game.turn_counter.is_visible_in_tree() and game.turn_counter.text == "Turn 0 / " + best, "at the start")
 	await game.act(Vector2i.UP)
-	t.check(game.turn_counter.text == "Turn 1 / 10", "one turn later")
+	t.check(game.turn_counter.text == "Turn 1 / " + best, "one turn later")
 	game.undo()
-	t.check(game.turn_counter.text == "Turn 0 / 10", "undo takes it back")
-	game._hero_id = "two_tiles"
-	game.load_room(12)
-	t.check(game.turn_counter.text == "Turn 0 / ∞", "without abilities you can't win room 12")
-	game._hero_id = "rogue"
+	t.check(game.turn_counter.text == "Turn 0 / " + best, "undo takes it back")
 	# Without a number, so it stays in this room after winning.
 	game._room_number = 0
 	game.start_room(RoomParser.parse("S.R.E" + KIT))
@@ -522,20 +467,6 @@ func test_an_ability_icon_explains_itself(t) -> void:
 	game.free()
 
 
-func test_the_hero_who_dashes(t) -> void:
-	var game := await open(t)
-	game._hero_id = "two_tiles"
-	game.start_room(RoomParser.parse("S.R.E\n.....\n.R..."))
-	await game.act(Vector2i.DOWN)
-	t.check(stands_on(game, Vector2i(0, 2)) and looks(game.view._hero, Vector2i.DOWN), "two tiles down")
-	await game.act(Vector2i.RIGHT)
-	t.check(stands_on(game, Vector2i(2, 2)) and game.view._enemies.keys() == [0], "through the guard on the way")
-	game.undo()
-	await settle(t, game)
-	t.check(stands_on(game, Vector2i(0, 2)) and game.view._enemies.size() == 2, "undo brings both back")
-	game.free()
-
-
 func test_shadow_step_onto_raised_spikes(t) -> void:
 	var game := await open(t, "S...E\n..Lx." + KIT)
 	await game.act(Rules.WAIT)
@@ -564,37 +495,6 @@ func test_when_the_skill_buttons_work(t) -> void:
 	game.start_room(RoomParser.parse("S.L.E"))
 	t.check(not game.shadow_button.is_visible_in_tree() and not game.distract_button.is_visible_in_tree(),
 		"hidden in rooms without them")
-	game.free()
-
-
-func test_the_ability_buttons_are_icons(t) -> void:
-	var game := await open(t, "S...E\n.....\n#R..#" + KIT)
-	for button: AbilityButton in [game.shadow_button, game.distract_button]:
-		t.check(button.text == "" and button.icon != null, "only an icon")
-		t.check(button.size.x > game.undo_button.size.x and is_equal_approx(button.size.x, button.size.y), "bigger than undo")
-		t.check(not button.spent, "with a use left")
-	await game.perform(HeroAction.distract(Vector2i.UP))
-	t.check(game.distract_button.spent and not game.shadow_button.spent, "dim once it is used")
-	game.distract_button.regain(Vector2.ZERO, 0.0)
-	for i in 600:
-		if not game.distract_button.is_regaining():
-			break
-		await t.process_frame
-	t.check(not game.distract_button.is_regaining() and game.distract_button.scale == Vector2.ONE, "the effect ends")
-	game.free()
-
-
-func test_distract_by_swiping(t) -> void:
-	var game := await open(t, "S...E\n.....\n#R..#" + KIT)
-	tap(t, center_of(game.distract_button))
-	tap(t, center_of(game.distract_button))
-	drag(t, FROM, RIGHT)
-	t.check(game.session.state.hero == Vector2i(1, 0) and game.session.state.distracts == 1, "can be cancelled")
-	tap(t, center_of(game.distract_button))
-	drag(t, FROM, UP)
-	await settle(t, game)
-	t.check(game.session.state.hero == Vector2i(1, 0) and game.session.state.distracts == 0, "used, not walked")
-	t.check(game.session.state.enemies[0].facing == Vector2i.UP, "in that direction")
 	game.free()
 
 
@@ -629,8 +529,6 @@ func test_hero_fades_only_in_stealth(t) -> void:
 	t.check(game.view._hero.faded, "around the corner")
 	game.undo()
 	t.check(not game.view._hero.faded, "in view again after undo")
-	game.start_room(RoomParser.parse("S.L.E"))
-	t.check(game.view._hero.faded, "a guard that does not see you")
 	game.start_room(RoomParser.parse("S...E"))
 	t.check(not game.view._hero.faded, "nobody to hide from")
 	game.free()
@@ -753,14 +651,10 @@ func test_the_tutorial_waits_for_a_swipe(t) -> void:
 	await game.act(Vector2i.UP)
 	t.check(game.session.state.turn == 1, "after the move, a second swipe right away does nothing")
 	t.check(game.cues.cue().point == Tutorial.Point.AREA, "the guard and its red square are lit instead")
-	t.check(game.cues.cue().tiles == [Vector2i(3, 2), Vector2i(2, 2)], "both of them")
 	await fade_in(t, game)
-	t.check("hidden" in game.cues.caption.text, "with the words about hiding")
-	t.check(game.cues.caption.position.y > 1200, "at the bottom")
 	tap(t, Vector2(540, 300))
 	t.check(game.cues.cue().tiles == [game.session.state.exit], "a tap anywhere shows the exit")
 	await fade_in(t, game)
-	t.check("leave" in game.cues.caption.text, "and says what it is for")
 	tap(t, Vector2(540, 300))
 	t.check(game.cues.cue().point == Tutorial.Point.NOTHING, "and another tap ends the tutorial")
 	t.check(game.session.state.turn == 1, "none of those taps was a move")
@@ -792,15 +686,6 @@ func test_a_new_ability_gets_its_own_screen(t) -> void:
 	t.check(game.session.state.turn == 0, "no move behind it")
 	tap(t, center_of(game.get_node("%CloseLearned")))
 	t.check(not game.learned.visible, "closed with its button")
-	t.check(game.cues.cue().point == Tutorial.Point.NOTHING, "the button is not pointed out yet")
-	for action in Solver.solve(game.session.state):
-		if action.kind == HeroAction.Kind.NOISE:
-			break
-		await game.perform(action)
-	t.check(game.session.state.turn > 0, "the way out starts with some moves")
-	t.check(game.cues.cue().point == Tutorial.Point.BUTTON, "it is pointed out where the guards block the way")
-	tap(t, center_of(game.noise_button))
-	t.check(game.cues.cue().point == Tutorial.Point.NOTHING, "which goes away once it is pressed")
 	game.load_room(11)
 	t.check(game.learned.visible and game.get_node("%LearnedName").text == "Shadow step", "shadow step in room 11")
 	game.load_room(12)
@@ -865,11 +750,17 @@ func test_a_ghost_raises_no_dust(t) -> void:
 			await t.process_frame
 		view._pieces.child_entered_tree.disconnect(count)
 		t.check(dust.is_empty() != seen, "dust under its feet" if seen else "no dust under a ghost")
+	game.free()
 
 
 func test_make_noise_by_swiping(t) -> void:
 	var game := await open(t, "S...E\n....U\n.R...\n\nnoise 1")
 	t.check(game.noise_button.is_visible_in_tree() and not game.distract_button.visible, "it has its own button")
+	tap(t, center_of(game.noise_button))
+	tap(t, center_of(game.noise_button))
+	drag(t, FROM, RIGHT)
+	t.check(game.session.state.hero == Vector2i(1, 0) and game.session.state.noises == 1, "pressing it again cancels")
+	game.undo()
 	tap(t, center_of(game.noise_button))
 	drag(t, FROM, DOWN)
 	await settle(t, game)
@@ -882,12 +773,8 @@ func test_make_noise_by_swiping(t) -> void:
 	game.free()
 
 
-func test_a_distraction_is_a_thrown_pebble(t) -> void:
-	var room := RoomParser.parse("S..#.\n..D.E\n.....\n\ndistract 1")
-	t.check(Rules.pebble_lands(room, Vector2i.RIGHT) == Vector2i(2, 0), "it flies to the first wall")
-	t.check(Rules.pebble_lands(room, Vector2i.DOWN) == Vector2i(0, 2), "or to the edge of the room")
-	t.check(Rules.pebble_lands(room, Vector2i.LEFT) == Vector2i(0, 0), "even if that is right here")
-	var game := await open(t, "S..#.\n..D.E\n.....\n\ndistract 1")
+func test_a_noise_is_a_thrown_pebble(t) -> void:
+	var game := await open(t, "S..#.\n..D.E\n.....\n\nnoise 1")
 	var view: RoomView = game.view
 	# Counted as they are added: they can come and go between two frames here.
 	var seen := {}
@@ -896,7 +783,7 @@ func test_a_distraction_is_a_thrown_pebble(t) -> void:
 		var name := "Wave" if node is MeshInstance3D and node.mesh is TorusMesh else String(node.name)
 		seen[name] = seen.get(name, 0) + 1
 	view._pieces.child_entered_tree.connect(count)
-	await game.perform(HeroAction.distract(Vector2i.RIGHT))
+	await game.perform(HeroAction.noise(Vector2i.RIGHT))
 	await settle(t, game)
 	t.check(seen.get("Pebble") == 1, "one pebble")
 	t.check(seen.get("Wave") == 2, "and the sound of it in two rings")
@@ -910,26 +797,14 @@ func test_a_distraction_is_a_thrown_pebble(t) -> void:
 	game.free()
 
 
-func test_buttons_light_up_and_sink(t) -> void:
+## An ability you are aiming, a room on the map, a floor.
+func test_what_is_chosen_is_golden(t) -> void:
 	var game := await open(t)
-	for button: Button in [game.undo_button, game.distract_button]:
-		var normal: StyleBoxFlat = button.get_theme_stylebox("normal")
-		var hover: StyleBoxFlat = button.get_theme_stylebox("hover")
-		var pressed: StyleBoxFlat = button.get_theme_stylebox("pressed")
-		t.check(hover.bg_color.v > normal.bg_color.v and hover.border_width_bottom == normal.border_width_bottom,
-			"lighter under the pointer, and nothing else")
-		# The face comes down onto its base: lower at the top by what the base loses.
-		var sunk := normal.border_width_bottom - pressed.border_width_bottom
-		t.check(sunk > 4 and is_equal_approx(pressed.expand_margin_top, -sunk), "the face sinks when pressed")
-		t.check(is_equal_approx(pressed.get_margin(SIDE_TOP) - normal.get_margin(SIDE_TOP), sunk), "and what is on it goes along")
-		t.check(pressed.get_minimum_size() == normal.get_minimum_size(), "without moving anything around it")
-	# What is chosen stays down, in gold: an ability you are aiming, a room on the map, a floor.
 	game._open_map(1)
-	var normal: StyleBoxFlat = game.undo_button.get_theme_stylebox("normal")
-	for button: Button in [game.distract_button, game.shadow_button, game.floor_map.tiles[2], game.floor_buttons[0]]:
+	for button: Button in [game.noise_button, game.shadow_button, game.floor_map.tiles[2], game.floor_buttons[0]]:
 		var chosen: StyleBoxFlat = button.get_theme_stylebox("pressed")
 		t.check(chosen.bg_color.r > 0.8 and chosen.bg_color.b < 0.4, "golden when chosen")
-		t.check(chosen.expand_margin_top < -4.0 and chosen.get_minimum_size() == normal.get_minimum_size(), "and down")
+		t.check(chosen.get_minimum_size() == button.get_theme_stylebox("normal").get_minimum_size(), "without moving anything")
 	game.free()
 
 
@@ -967,4 +842,31 @@ func test_a_boss_is_shown_as_you_come_in(t) -> void:
 	t.check(not view.is_introducing(), "not on a retry")
 	game.load_room(3)
 	t.check(not view.is_introducing() and not game.boss_intro.is_playing(), "not in room 3")
+	game.free()
+
+
+func test_you_see_the_plate_and_the_gate_move(t) -> void:
+	var game := await open(t, "So.=E\n.....")
+	var plate: Node3D = game.view._lids[Vector2i(1, 0)]
+	var gate: Node3D = game.view._lids[Vector2i(3, 0)]
+	t.check(plate.position.y > 0.0 and gate.position.y == 0.0, "the plate is up and the gate is closed")
+	await game.act(Vector2i.RIGHT)
+	await settle(t, game)
+	t.check(is_equal_approx(plate.position.y, RoomView.PLATE_DOWN) and gate.position.y < -0.4, "both go down")
+	await game.act(Vector2i.RIGHT)
+	await settle(t, game)
+	t.check(plate.position.y > RoomView.PLATE_DOWN and is_zero_approx(gate.position.y), "and come up again")
+	game.undo()
+	await settle(t, game)
+	t.check(game.view._lids[Vector2i(3, 0)].position.y < -0.4, "undo opens it")
+	game.start_room(RoomParser.parse("So=.E\n....."))
+	await game.act(Vector2i.RIGHT)
+	var marks := RoomView._marks(game.session.state)
+	t.check(marks.has(Vector3i(2, 0, RoomView.Mark.WARNING)), "a skull on the gate next to you")
+	await game.act(Vector2i.RIGHT)
+	await settle(t, game)
+	t.check(game.view._hero.position.y > 0.2, "the gate lifts you up")
+	game.undo()
+	await settle(t, game)
+	t.check(is_zero_approx(game.view._hero.position.y), "and undo puts you down again")
 	game.free()

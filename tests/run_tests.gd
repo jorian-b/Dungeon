@@ -1,10 +1,8 @@
 extends SceneTree
 ## Runs every test_* method in tests/test_*.gd. Exits 1 if anything failed.
-## Several processes share the work. Each is started with the files and "file:method"s it has to do.
+## Several processes share the work. Each is started with the "file:method"s it has to do.
 
 const Workers := preload("res://tools/workers.gd")
-## The slow ones: their methods are shared out one by one.
-const SPLIT: Array[String] = ["test_rooms.gd", "test_tools.gd", "test_main.gd"]
 
 ## Notices script errors, so a test that crashes halfway counts as failed.
 class CrashCounter extends Logger:
@@ -30,8 +28,8 @@ func _initialize() -> void:
 		OS.add_logger(_crashes)
 		# Each process has its own, or they would change each other's.
 		Progress.path = "user://test_progress_%d.cfg" % OS.get_process_id()
-		# So nobody waits for the animations.
-		Engine.time_scale = 5.0
+		# Nothing is in the tree before the first frame.
+		await process_frame
 		for one in asked:
 			await _run(one.get_slice(":", 0), one.get_slice(":", 1) if ":" in one else "")
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
@@ -42,14 +40,10 @@ func _initialize() -> void:
 func _share_out() -> void:
 	var work: Array[String] = []
 	for file in DirAccess.get_files_at("res://tests"):
-		var methods: Array[String] = []
-		if file in SPLIT:
-			methods = _tests_in(load("res://tests/" + file))
-		if not methods.is_empty():
-			for method in methods:
-				work.append(file + ":" + method)
-		elif file.begins_with("test_") and file.ends_with(".gd"):
-			work.push_front(file)
+		if file.begins_with("test_") and file.ends_with(".gd"):
+			var methods := _tests_in(load("res://tests/" + file))
+			# Without any, the file itself: whoever gets it reports what is wrong with it.
+			work.append_array([file] if methods.is_empty() else methods.map(func(method: String) -> String: return file + ":" + method))
 	var jobs: Array[PackedStringArray] = []
 	for i in mini(Workers.how_many(), work.size()):
 		jobs.append(PackedStringArray())

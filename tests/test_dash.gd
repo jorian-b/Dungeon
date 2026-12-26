@@ -56,13 +56,6 @@ func test_what_dash_runs_over_counts(t) -> void:
 	t.check(seen.enemies[0].mode != EnemyState.Mode.CALM, "a hunter spots him as he crosses its line")
 
 
-func test_stride_is_part_of_the_state(t) -> void:
-	var room := RoomParser.parse("S...E")
-	var key := room.key()
-	room.stride = 2
-	t.check(room.copy().stride == 2 and room.key() != key, "copied, and in the key")
-
-
 func test_a_room_can_be_made_for_him(t) -> void:
 	t.check(RoomParser.parse("S...E\n\nhero two_tiles").stride == 2, "the room says so")
 	t.check(RoomParser.parse("S...E").stride == 1, "the others are for the rogue")
