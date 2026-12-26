@@ -534,7 +534,8 @@ static func _return_to_post(room: RoomState, enemy: EnemyState) -> void:
 	_walk_to(room, enemy, enemy.post)
 	if enemy.pos == enemy.post:
 		enemy.facing = enemy.post_facing
-	if _sees_far(enemy):
+	# A guard does not look far, but it does not miss the hero right in front of it.
+	if _sees_far(enemy) or enemy.pos + enemy.facing == room.hero:
 		_notice(room, enemy)
 
 
