@@ -46,8 +46,6 @@ var _moves := 0
 var _waited := false
 ## How many steps that only wait for a tap are behind us.
 var _page := 0
-## Remembers _best_start for each state it was asked about.
-var _best_starts: Dictionary[String, HeroAction.Kind] = {}
 var _used: Dictionary[HeroAction.Kind, bool] = {}
 
 
@@ -150,7 +148,7 @@ func _noise(now: Cue, state: RoomState, aiming: HeroAction.Kind) -> void:
 	# Once it is pressed the game asks for a direction itself, and swiping was taught in room 1.
 	if _used.has(HeroAction.Kind.NOISE) or aiming == HeroAction.Kind.NOISE:
 		return
-	if _best_start(state) == HeroAction.Kind.NOISE:
+	if AbilityMoments.is_now(room, state):
 		now.point = Point.BUTTON
 		now.button = HeroAction.Kind.NOISE
 		now.dim = true
@@ -166,21 +164,11 @@ func _shadow_step(now: Cue, state: RoomState, aiming: HeroAction.Kind) -> void:
 		for enemy in state.enemies:
 			if Rules.shadow_step_target(state, enemy) != null:
 				now.enemies.append(enemy.id)
-	elif _best_start(state) == HeroAction.Kind.SHADOW_STEP:
+	elif AbilityMoments.is_now(room, state):
 		now.point = Point.BUTTON
 		now.button = HeroAction.Kind.SHADOW_STEP
 		now.dim = true
 		now.text = "Press Shadow step, then tap a skeleton to appear behind it."
-
-
-## What the shortest way out from here starts with. An ability is only pointed out when this
-## says it is time for it: used too early it is wasted, and the room can no longer be won.
-func _best_start(state: RoomState) -> HeroAction.Kind:
-	var key := state.key()
-	if not _best_starts.has(key):
-		var solution := Solver.solve(state)
-		_best_starts[key] = HeroAction.Kind.MOVE if solution.is_empty() else solution[0].kind
-	return _best_starts[key]
 
 
 ## Points into the enemy the hero stands right behind, if there is one.
