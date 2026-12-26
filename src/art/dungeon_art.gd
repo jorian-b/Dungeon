@@ -9,10 +9,11 @@ const CAP := Color("585f88")
 const STONE := Color("a0a4b8")
 const MOSS := Color("5fa58c")
 const PIT := Color("2c2f55")
-## How far the kerb round the room goes out past the tiles, and how far into the back wall a wall
-## tile in the first row reaches.
-const RIM_OUT := 0.25
-const BACK_IN := 0.06
+## The outer wall at the sides and the front: how far it stands from the tiles and how thick it
+## is. And how far a wall tile next to an outer wall reaches into it.
+const RIM_IN := 0.03
+const RIM_WIDE := 0.22
+const WALL_INTO := 0.06
 const STONE_SHADER := preload("res://src/art/stone.gdshader")
 const WALL_TOP := 0.42
 ## How high the spikes of a gate reach. Well above the timed ones, so you see that they shut the way.
@@ -453,11 +454,26 @@ func _add_surroundings() -> void:
 	_add_slab(Vector2(-edge.x, hole_back), Vector2(exit.x - 0.36, exit.z + 0.5))
 	_add_slab(Vector2(exit.x + 0.36, hole_back), Vector2(edge.x, exit.z + 0.5))
 	_add_slab(Vector2(-edge.x, exit.z + 0.5), edge)
-	for side in [-1, 1]:
-		_kit.box(Vector3(0.22, 0.36, deep + 0.5), 0.07, CAP, Vector3(side * (wide / 2 + 0.14), -0.08, 0))
-	_kit.box(Vector3(wide + 0.5, 0.36, 0.22), 0.07, CAP, Vector3(0, -0.08, deep / 2 + 0.14))
-	var back := -deep / 2 - 0.17
 	_random.seed = hash([_look, "back wall"])
+	# The outer wall at the sides and the front is as high as the wall tiles, under the same
+	# capstone, so a wall tile next to it is one with it. It leaves a gap where the hero came in.
+	var way_in := entrance_side(_room)
+	var hero := CritterPlan.tile_center(_room.hero, _room.size)
+	var gap := STAIR_HALF + 0.19
+	for side in [-1, 1]:
+		var x: float = side * (wide / 2 + RIM_IN + RIM_WIDE / 2)
+		if way_in.x == side:
+			_add_outer_wall(Vector2(x, -edge.y), Vector2(x, hero.z - gap))
+			_add_outer_wall(Vector2(x, hero.z + gap), Vector2(x, edge.y))
+		else:
+			_add_outer_wall(Vector2(x, -edge.y), Vector2(x, edge.y))
+	var z := deep / 2 + RIM_IN + RIM_WIDE / 2
+	if way_in == Vector2i.DOWN:
+		_add_outer_wall(Vector2(-edge.x, z), Vector2(hero.x - gap, z))
+		_add_outer_wall(Vector2(hero.x + gap, z), Vector2(edge.x, z))
+	else:
+		_add_outer_wall(Vector2(-edge.x, z), Vector2(edge.x, z))
+	var back := -deep / 2 - 0.17
 	if _room.exit.y == 0:
 		# Leaves a hole for the doorway, with a lintel above it.
 		_add_back_wall(-wide / 2 - 0.25, exit.x - STAIR_HALF, exit.x - 0.46, back)
@@ -499,6 +515,19 @@ func _add_strand(from: Vector3, to: Vector3, color: Color) -> void:
 	var step := to - from
 	_kit.box(Vector3(step.length(), 0.008, 0.004), 0.001, color, (from + to) / 2,
 		Vector3(0, 0, atan2(step.y, step.x)), 0.0)
+
+
+## One straight stretch of the outer wall at a side or the front, between the middles of its ends.
+func _add_outer_wall(from: Vector2, to: Vector2) -> void:
+	var long := (to - from).abs() + Vector2(RIM_WIDE, RIM_WIDE)
+	var middle := (from + to) / 2
+	if long.x < RIM_WIDE + 0.05 and long.y < RIM_WIDE + 0.05:
+		return
+	_kit.box(Vector3(long.x, WALL_TOP + 0.2, long.y), 0.03, WALL, Vector3(middle.x, (WALL_TOP - 0.2) / 2, middle.y), Vector3.ZERO, 0.4)
+	_kit.box(Vector3(long.x + 0.02, 0.12, long.y + 0.02), 0.05, CAP.darkened(0.03), Vector3(middle.x, WALL_TOP, middle.y), Vector3.ZERO, 0.3)
+	if long.x > long.y:
+		# The front one shows its face.
+		_add_bricks(Vector3(middle.x, 0, middle.y + RIM_WIDE / 2), long.x, WALL_TOP - 0.06)
 
 
 ## One stretch of the back wall. The bricks stop at the arch.
@@ -658,9 +687,9 @@ func _add_wall(tile: Vector2i, at: Vector3) -> void:
 			[Vector3(0.99, 0.12, 0.98), 0.05, CAP.darkened(0.03), WALL_TOP, 0.3],
 			[Vector3(0.82, 0.04, 0.8), 0.018, CAP.lightened(0.075), WALL_TOP + 0.06, 0.2]]:
 		var size: Vector3 = layer[0]
-		# At the edge of the room it runs on into the outer wall: over the kerb at the sides and
-		# the front, and into the back wall.
-		var reach := _wall_reach(tile, Vector2(size.x, size.z))
+		# At the edge of the room it runs on into the outer wall.
+		# The lighter slab keeps to its own tile: the capstone is what they share.
+		var reach := _wall_reach(tile, Vector2(size.x, size.z)) if layer[3] <= WALL_TOP else Rect2(-size.x / 2, -size.z / 2, size.x, size.z)
 		size = Vector3(reach.size.x, size.y, reach.size.y)
 		var middle := at + Vector3(reach.get_center().x, layer[3], reach.get_center().y)
 		_kit.box(size, layer[1], layer[2], middle, Vector3.ZERO, layer[4])
@@ -674,9 +703,10 @@ func _add_wall(tile: Vector2i, at: Vector3) -> void:
 		if block:
 			_kit.box(Vector3(gap.x, size.y, gap.z), 0.0, layer[2], Vector3(at.x + 0.5, middle.y, at.z + 0.5), Vector3.ZERO, layer[4])
 	_add_litter(tile, at + Vector3(0, WALL_TOP + 0.08, 0))
-	if down:
+	if not _shows_face(tile):
 		return
-	# The bricks of its face run on to those of a neighbour that shows its face too.
+	# The bricks of its face run on to those of a neighbour that shows its face too, and to the
+	# outer wall.
 	var face := _wall_reach(tile, Vector2(0.94, 0.96))
 	var from := face.position.x
 	var to := face.end.x
@@ -684,9 +714,6 @@ func _add_wall(tile: Vector2i, at: Vector3) -> void:
 		from = -0.5
 	if _shows_face(tile + Vector2i.RIGHT):
 		to = 0.5
-	# How far its front stands out, on the last row.
-	var out := face.end.y - 0.48
-	at.z += out
 	_add_bricks(at + Vector3((from + to) / 2, 0, 0.48), to - from, WALL_TOP - 0.06)
 	if _critters.crevices.has(tile):
 		# A dark hole at the foot of the wall. Something lives in it.
@@ -709,26 +736,25 @@ func _add_wall(tile: Vector2i, at: Vector3) -> void:
 
 
 ## How far a layer of a wall tile reaches around the middle of its tile, when it is this big on a
-## tile in the middle of the room. A tile at the edge of the room reaches on to the outside of
-## the outer wall, keeping the margin it has elsewhere.
+## tile in the middle of the room. At the edge of the room it reaches on into the outer wall, to
+## be one with it.
 func _wall_reach(tile: Vector2i, size: Vector2) -> Rect2:
 	var from := -size / 2
 	var to := size / 2
-	var margin := (Vector2.ONE - size) / 2
 	if tile.x == 0:
-		from.x = -0.5 - RIM_OUT + margin.x
+		from.x = -0.5 - RIM_IN - WALL_INTO
 	if tile.x == _room.size.x - 1:
-		to.x = 0.5 + RIM_OUT - margin.x
+		to.x = 0.5 + RIM_IN + WALL_INTO
 	if tile.y == 0:
-		from.y = -0.5 - BACK_IN + margin.y
+		from.y = -0.5 - WALL_INTO
 	if tile.y == _room.size.y - 1:
-		to.y = 0.5 + RIM_OUT - margin.y
+		to.y = 0.5 + RIM_IN + WALL_INTO
 	return Rect2(from, to - from)
 
 
-## A wall tile with no wall below it: you see the bricks of its front.
+## A wall tile with no wall below it, nor the outer wall: you see the bricks of its front.
 func _shows_face(tile: Vector2i) -> bool:
-	return _room.walls.has(tile) and not _room.walls.has(tile + Vector2i.DOWN)
+	return _room.walls.has(tile) and not _room.walls.has(tile + Vector2i.DOWN) and tile.y < _room.size.y - 1
 
 
 ## On the odd wall top: a few loose stones, or a bone. Has its own dice, so adding it left the
