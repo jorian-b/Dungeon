@@ -19,7 +19,11 @@ const WALL_INTO := 0.06
 ## How far the lighter slab on the outer wall stays from its edges.
 const RIM_EDGE := 0.05
 const STONE_SHADER := preload("res://src/art/stone.gdshader")
-const WALL_TOP := BACK_TOP
+const WALL_TOP := 0.42
+## How high the walls round the room stand: as high as the back wall.
+const FRAME_TOP := BACK_TOP
+## How many courses of bricks a wall climbs in, where it runs into a wall round the room.
+const RUIN_COURSES := 5
 ## How high the spikes of a gate reach. Well above the timed ones, so you see that they shut the way.
 const GATE_TOP := 0.72
 const IRON := Color("6f7694")
@@ -60,6 +64,7 @@ var _stairs_down := false
 var _pieces: Variant = null
 static var _stone: ShaderMaterial
 static var _stone_look := 0
+static var _stone_size := Vector2i.ZERO
 
 
 ## Which way out of the room the entrance leads from the hero's tile, or ZERO if the hero does
@@ -392,17 +397,20 @@ static func _spike_offsets() -> Array[Vector2]:
 ## The material of the room's stone: its walls vary a little in colour by where they stand, in
 ## patches that lie differently in every room.
 func _stone_material() -> ShaderMaterial:
-	return stone_material(_look)
+	return stone_material(_look, _room.size)
 
 
 ## The same for anything else of stone that stands in a room with this `look`, such as the low
 ## walls between its tiles: one material, so the patches run on from one into the other.
-static func stone_material(room_look: int) -> ShaderMaterial:
-	if _stone == null or _stone_look != room_look:
+static func stone_material(room_look: int, size: Vector2i) -> ShaderMaterial:
+	if _stone == null or _stone_look != room_look or _stone_size != size:
 		_stone = ShaderMaterial.new()
 		_stone.shader = STONE_SHADER
 		_stone.set_shader_parameter("shift", Vector2(room_look % 97, room_look / 97 % 89))
+		# Where the high front wall is, for the shader to fade it out.
+		_stone.set_shader_parameter("front", Vector3(size.y / 2.0 + RIM_IN - 0.02, size.x / 2.0, WALL_TOP + 0.09))
 		_stone_look = room_look
+		_stone_size = size
 	return _stone
 
 
@@ -545,14 +553,14 @@ func _add_surroundings() -> void:
 	for side in [-1, 1]:
 		# A side wall runs on up the back wall as a flat pillar, to meet the capstone there.
 		var x: float = side * (wide / 2 + RIM_IN + RIM_WIDE / 2)
-		var high := BACK_TOP - 0.06 - WALL_TOP
+		var high := BACK_TOP - 0.06 - FRAME_TOP
 		if high < 0.05:
 			# As high as the back wall already: it meets that capstone by itself.
 			continue
 		_kit.box(Vector3(RIM_WIDE + 0.02, high, 0.08), 0.02, CAP.darkened(0.03),
-			Vector3(x, WALL_TOP + high / 2, back + 0.18), Vector3.ZERO, 0.0)
+			Vector3(x, FRAME_TOP + high / 2, back + 0.18), Vector3.ZERO, 0.0)
 		_kit.box(Vector3(RIM_WIDE - RIM_EDGE + 0.03, high - 0.02, 0.04), 0.015, SLAB,
-			Vector3(x + side * (RIM_EDGE / 2 + 0.015), WALL_TOP + high / 2, back + 0.225), Vector3.ZERO, 0.0)
+			Vector3(x + side * (RIM_EDGE / 2 + 0.015), FRAME_TOP + high / 2, back + 0.225), Vector3.ZERO, 0.0)
 	for web in cobweb_spots(_room, _look):
 		_add_cobweb(Vector3(web.x, web.y, web.z), web.w)
 
@@ -644,21 +652,26 @@ func _add_outer_wall(from: Vector2, to: Vector2) -> void:
 	if long.x < RIM_WIDE + 0.05 and long.y < RIM_WIDE + 0.05:
 		return
 	var front := long.x > long.y
-	# The face of the front wall is all you see of it from the side: it sinks into the dark, so
-	# that it does not stand as a band of bricks under the room.
-	_kit.box(Vector3(long.x, WALL_TOP + 0.2, long.y), 0.03, WALL.lerp(VOID, 0.45) if front else WALL,
-		Vector3(middle.x, (WALL_TOP - 0.2) / 2, middle.y), Vector3.ZERO, 0.95 if front else 0.4)
-	_kit.box(Vector3(long.x + 0.02, 0.12, long.y + 0.02), 0.05, CAP.darkened(0.03), Vector3(middle.x, WALL_TOP, middle.y), Vector3.ZERO, 0.3)
-	# The lighter slab on top, as on the wall tiles, whose own slab runs on into it.
-	# It lies out over the outer edge, with a dark rim only towards the room, and runs the whole
-	# length: so the slabs of the walls round the room are one frame, closed at the corners.
-	var out := RIM_EDGE / 2 + 0.015
+	# The front wall is there twice: low, and as high as the others. The stone fades the high one
+	# out away from the corners, so that it does not hide the last row.
+	var tops: Array[float] = [FRAME_TOP]
 	if front:
-		_kit.box(Vector3(long.x + 0.06, 0.04, long.y - RIM_EDGE + 0.03), 0.018, SLAB,
-			Vector3(middle.x, WALL_TOP + 0.06, middle.y + out), Vector3.ZERO, 0.2)
-	else:
-		_kit.box(Vector3(long.x - RIM_EDGE + 0.03, 0.04, long.y), 0.018, SLAB,
-			Vector3(middle.x + signf(middle.x) * out, WALL_TOP + 0.06, middle.y), Vector3.ZERO, 0.2)
+		tops.append(WALL_TOP)
+	for top in tops:
+		# The face of the front wall is all you see of it from the side: it sinks into the dark,
+		# so that it does not stand as a band of bricks under the room.
+		_kit.box(Vector3(long.x, top + 0.2, long.y), 0.03, WALL.lerp(VOID, 0.45) if front else WALL,
+			Vector3(middle.x, (top - 0.2) / 2, middle.y), Vector3.ZERO, 0.95 if front else 0.4)
+		_kit.box(Vector3(long.x + 0.02, 0.12, long.y + 0.02), 0.05, CAP.darkened(0.03), Vector3(middle.x, top, middle.y), Vector3.ZERO, 0.3)
+		# The lighter slab lies out over the outer edge, with a dark rim only towards the room, and
+		# runs the whole length: so the slabs of the walls round the room are one frame.
+		var out := RIM_EDGE / 2 + 0.015
+		if front:
+			_kit.box(Vector3(long.x + 0.06, 0.04, long.y - RIM_EDGE + 0.03), 0.018, SLAB,
+				Vector3(middle.x, top + 0.06, middle.y + out), Vector3.ZERO, 0.2)
+		else:
+			_kit.box(Vector3(long.x - RIM_EDGE + 0.03, 0.04, long.y), 0.018, SLAB,
+				Vector3(middle.x + signf(middle.x) * out, top + 0.06, middle.y), Vector3.ZERO, 0.2)
 
 
 ## One stretch of the back wall. The bricks stop at the arch.
@@ -832,6 +845,7 @@ func _add_wall(tile: Vector2i, at: Vector3) -> void:
 			_kit.box(Vector3(size.x, size.y, gap.z), layer[1], layer[2], Vector3(middle.x, middle.y, at.z + 0.5), Vector3.ZERO, layer[4])
 		if block:
 			_kit.box(Vector3(gap.x, size.y, gap.z), 0.0, layer[2], Vector3(at.x + 0.5, middle.y, at.z + 0.5), Vector3.ZERO, layer[4])
+	_add_ruin(tile, at)
 	_add_litter(tile, at + Vector3(0, WALL_TOP + 0.08, 0))
 	if not _shows_face(tile):
 		return
@@ -864,6 +878,41 @@ func _add_wall(tile: Vector2i, at: Vector3) -> void:
 			_kit.ball(Vector3(wide / 2, long, 0.012), drip,
 				at + Vector3(x + wide / 2, WALL_TOP + 0.06, 0.5), Vector3.ZERO, 0.1, MOSS_SEGMENTS)
 			x += wide + _random.randf_range(0.0, 0.05)
+
+
+## Where a wall tile runs into a wall round the room it climbs to that wall's height: broken off,
+## in courses of bricks that are each shorter than the one below. Not at the front, where it
+## would stand in the way.
+func _add_ruin(tile: Vector2i, at: Vector3) -> void:
+	var ways: Array[Vector2i] = []
+	if tile.x == 0:
+		ways.append(Vector2i.LEFT)
+	if tile.x == _room.size.x - 1:
+		ways.append(Vector2i.RIGHT)
+	if tile.y == 0:
+		ways.append(Vector2i.UP)
+	var foot := WALL_TOP + 0.05
+	var high := (FRAME_TOP - 0.07 - foot) / RUIN_COURSES
+	for way in ways:
+		var dice := RandomNumberGenerator.new()
+		dice.seed = hash([_look, tile, way, "ruin"])
+		var out := Vector3(way.x, 0, way.y)
+		var across := Vector3(absf(out.z), 0, absf(out.x))
+		for course in RUIN_COURSES:
+			# How far it comes out from the wall it leans on.
+			var reach := 0.16 + 0.66 * pow(1.0 - (course + 1.0) / RUIN_COURSES, 1.5) + dice.randf_range(-0.04, 0.05)
+			var y := foot + (course + 0.5) * high
+			# Two rows of bricks, the joints of one course over the middle of the bricks below.
+			for row in 2:
+				var done := 0.0
+				var first := true
+				while done < reach - 0.02:
+					var brick := minf(0.3 if not first or (course + row) % 2 == 0 else 0.15, reach - done)
+					first = false
+					var middle := at + out * (0.53 - done - brick / 2) + across * ((row - 0.5) * 0.46) + Vector3(0, y, 0)
+					var size := out.abs() * (brick - 0.012) + across * 0.45 + Vector3(0, high - 0.012, 0)
+					_kit.box(size, 0.012, WALL.lightened(dice.randf_range(0.02, 0.12)), middle, Vector3.ZERO, 0.25)
+					done += brick
 
 
 ## How far a layer of a wall tile reaches around the middle of its tile, when it is this big on a

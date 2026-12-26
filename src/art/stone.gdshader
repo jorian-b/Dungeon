@@ -12,6 +12,10 @@ uniform vec2 shift = vec2(0.0);
 // How much lighter or darker, and how much warmer or cooler, at most.
 uniform float light = 0.07;
 uniform float warmth = 0.035;
+// The high front wall: from which z it stands, half the width of the room, and above which
+// height it fades. It is whole at the corners and gone towards the middle, in a pattern of dots
+// and not see-through, so that nothing has to be sorted.
+uniform vec3 front = vec3(1000.0, 0.0, 0.0);
 
 varying vec3 place;
 
@@ -25,6 +29,14 @@ void vertex() {
 }
 
 void fragment() {
+	if (place.z > front.x && place.y > front.z) {
+		float there = smoothstep(front.y - 0.95, front.y - 0.1, abs(place.x));
+		ivec2 dot = ivec2(FRAGCOORD.xy) % 4;
+		const float BAYER[16] = float[](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
+		if (there < (BAYER[dot.y * 4 + dot.x] + 0.5) / 16.0) {
+			discard;
+		}
+	}
 	vec2 at = place.xz + shift;
 	// Wide patches with smaller ones in them.
 	float patches = 0.65 * sin(at.x * 1.7 + at.y * 0.9) * sin(at.y * 1.9 - at.x * 0.6 + 4.1)
