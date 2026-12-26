@@ -98,3 +98,17 @@ func test_guard_goes_back_after_a_chase(t) -> void:
 	s.enemies[0].pos = Vector2i(1, 2)
 	s = Rules.step(Rules.step(s, Rules.WAIT), Rules.WAIT)
 	t.check(s.enemies[0].pos == Vector2i(3, 2) and s.enemies[0].facing == Vector2i.LEFT, "back at its post")
+
+
+func test_a_guard_on_its_way_back_chases_whoever_is_right_in_front(t) -> void:
+	var s := RoomParser.parse("..S..\n.....\n...LE")
+	s.enemies[0].pos = Vector2i(0, 0)
+	s.enemies[0].facing = Vector2i.RIGHT
+	var far := Rules.step(s, Vector2i.RIGHT)
+	t.check(far.enemies[0].mode == EnemyState.Mode.CALM, "not from two steps away")
+	s = Rules.step(s, Rules.WAIT)
+	t.check(s.status == RoomState.Status.PLAYING and s.enemies[0].mode == EnemyState.Mode.CHASING, "it sees you, with a moment to get away")
+	t.check(Rules.step(s, Rules.WAIT).status == RoomState.Status.DEAD, "but no more than that")
+	s = Rules.step(s, Vector2i.DOWN)
+	t.check(s.enemies[0].pos == Vector2i(2, 0) and s.enemies[0].mode == EnemyState.Mode.CHASING
+		and s.enemies[0].facing == Vector2i.DOWN, "and it comes after you round the corner")
