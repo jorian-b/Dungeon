@@ -940,16 +940,27 @@ func test_a_boss_is_shown_as_you_come_in(t) -> void:
 		game.load_room(number)
 		var wide := view._camera.size
 		t.check(view.is_introducing() and game.boss_intro.is_playing(), "boss %d is shown" % number)
-		t.check(game.boss_intro.title.text == Floors.BOSS_NAMES[number], "by name")
+		var boss: PieceView
+		for enemy: EnemyState in game.session.state.enemies:
+			if enemy.kind in [EnemyState.Kind.BULL, EnemyState.Kind.RINGER]:
+				boss = view._enemies[enemy.id]
+		t.check(not boss.visible and not view._watched.visible, "it is not there yet, and nothing gives it away")
+		var shadows := view._pieces.get_children().filter(func(node: Node) -> bool: return node.name == "Shadow")
+		t.check(shadows.size() == 1, "but its shadow is")
+		var highest := 0.0
 		var closest := view._camera.size
 		var away := 0.0
 		while view.is_introducing():
 			await t.process_frame
 			closest = minf(closest, view._camera.size)
 			away = maxf(away, Vector2(view._camera.h_offset, view._camera.v_offset).length())
+			if boss.visible:
+				highest = maxf(highest, boss.position.y)
 		t.check(closest < view._camera.size * 0.7 and away > 0.3, "the camera goes to it")
 		t.check(is_zero_approx(view._camera.h_offset) and is_zero_approx(view._camera.v_offset)
 			and is_equal_approx(view._camera.size, wide), "and comes back")
+		t.check(highest > 1.0 and boss.visible and is_zero_approx(boss.position.y), "it drops in from above")
+		t.check(view._watched.visible, "and then looks around")
 		t.check(game.session.state.turn == 0, "without a turn passing")
 	# The first touch only ends the show.
 	game.load_room(Floors.BOSSES[0])
@@ -959,6 +970,8 @@ func test_a_boss_is_shown_as_you_come_in(t) -> void:
 	t.check(not view.is_introducing() and game.session.state.turn == 0 and game.session.state.hero == hero,
 		"a swipe ends it and does nothing else")
 	t.check(is_zero_approx(view._camera.v_offset) and is_equal_approx(view._camera.size, wide), "with the camera back at once")
+	var bull: PieceView = view._enemies[game.session.state.enemies[0].id]
+	t.check(bull.visible and is_zero_approx(bull.position.y) and view._watched.visible, "and the boss in its place")
 	await settle(t, game)
 	await game.act(Vector2i.RIGHT)
 	t.check(game.session.state.turn == 1, "the next one moves")

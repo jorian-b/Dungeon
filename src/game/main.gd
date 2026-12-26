@@ -213,7 +213,7 @@ func _begin(room: RoomState) -> void:
 	if Floors.is_boss(_room_number):
 		view.introduce(room)
 		if view.is_introducing():
-			boss_intro.play(Floors.BOSS_NAMES.get(_room_number, ""))
+			boss_intro.play()
 
 
 func start_room(room: RoomState) -> void:
