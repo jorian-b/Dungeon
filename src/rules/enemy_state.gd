@@ -29,7 +29,7 @@ var stuck: int = 0
 
 ## A boss takes several hits, and the gate without a plate opens when it is beaten.
 func is_boss() -> bool:
-	return kind in [Kind.BULL, Kind.RINGER]
+	return kind == Kind.BULL or kind == Kind.RINGER
 
 
 func copy() -> EnemyState:

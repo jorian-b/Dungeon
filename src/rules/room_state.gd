@@ -60,6 +60,16 @@ func spikes_up() -> bool:
 
 ## Leaves out `beaten` and `hurt`, which only describe the turn that led here.
 func copy() -> RoomState:
+	var other := with_hero(hero)
+	other.enemies = []
+	for enemy in enemies:
+		other.enemies.append(enemy.copy())
+	return other
+
+
+## The same state with the hero on another tile, for a search that keeps states apart from where
+## the hero is. The enemies are not copied: like every state, it is not to be changed.
+func with_hero(tile: Vector2i) -> RoomState:
 	var other := RoomState.new()
 	other.size = size
 	other.walls = walls
@@ -69,11 +79,10 @@ func copy() -> RoomState:
 	other.fences = fences
 	other.fence_gates = fence_gates
 	other.exit = exit
-	other.hero = hero
+	other.hero = tile
 	other.hero_id = hero_id
 	other.stride = stride
-	for enemy in enemies:
-		other.enemies.append(enemy.copy())
+	other.enemies = enemies
 	other.turn = turn
 	other.shadow_steps = shadow_steps
 	other.distracts = distracts
@@ -83,6 +92,38 @@ func copy() -> RoomState:
 	other.status = status
 	other.caught_by = caught_by
 	return other
+
+
+## What key() tells, as numbers. Much quicker to make, for a search that makes it for every state
+## it tries. Not for keeping: nothing promises it stays the same.
+func code() -> PackedInt32Array:
+	return PackedInt32Array([hero.x, hero.y]) + code_of_world()
+
+
+## The code without where the hero is.
+func code_of_world() -> PackedInt32Array:
+	var parts := PackedInt32Array([stride, status, shadow_steps, distracts, distracted, noises,
+		spike_phase() if not spikes.is_empty() else 0])
+
+
+	for enemy in enemies:
+		parts.append(enemy.id)
+		parts.append(enemy.pos.x)
+		parts.append(enemy.pos.y)
+		# A way to look is one step, or none: -4 to 4.
+		parts.append(enemy.facing.x * 3 + enemy.facing.y)
+		parts.append(enemy.mode)
+		if enemy.mode != EnemyState.Mode.CALM:
+			parts.append(enemy.target.x)
+			parts.append(enemy.target.y)
+			parts.append(enemy.heading.x * 3 + enemy.heading.y)
+		if enemy.is_boss():
+			parts.append(enemy.hits)
+			parts.append(enemy.stuck)
+			parts.append(enemy.post_facing.x * 3 + enemy.post_facing.y)
+		if distracted > 0:
+			parts.append(enemy.facing_before.x * 3 + enemy.facing_before.y)
+	return parts
 
 
 ## Two states with the same key play out the same way from here on. It leaves out what no longer

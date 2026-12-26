@@ -55,6 +55,12 @@ static func shadow_step_target(state: RoomState, enemy: EnemyState) -> Variant:
 static func step(state: RoomState, action: Vector2i) -> RoomState:
 	if state.status != RoomState.Status.PLAYING:
 		return null
+	# What _move_hero says no to, asked before the whole room is copied for nothing.
+	if action != WAIT:
+		var to := state.hero + action
+		var enemy := _enemy_at(state, to)
+		if _is_wall(state, to, state.hero) or (enemy != null and enemy.facing != action):
+			return null
 	var next := state.copy()
 	if action != WAIT:
 		if not _move_hero(next, action):
@@ -647,6 +653,8 @@ static func _sees_hero(room: RoomState, enemy: EnemyState, direction: Vector2i) 
 
 
 static func _trigger_spikes(room: RoomState, rising: bool) -> void:
+	if room.spikes.is_empty():
+		return
 	for enemy: EnemyState in room.enemies.duplicate():
 		# A bull that survived the spikes when they rose is not hit again until the next time.
 		var again := enemy.kind == EnemyState.Kind.BULL and not rising and enemy.stuck < STUCK
@@ -658,6 +666,9 @@ static func _trigger_spikes(room: RoomState, rising: bool) -> void:
 
 ## A gate comes up as soon as the last one steps off a plate, and knocks out whoever is in it.
 static func _close_gates(room: RoomState) -> void:
+	# Asked after every move of everyone, and most rooms have no gate on a tile.
+	if room.gates.is_empty():
+		return
 	for enemy: EnemyState in room.enemies.duplicate():
 		if is_closed(room, enemy.pos):
 			_hit(room, enemy)
@@ -686,13 +697,12 @@ static func gates_closed(room: RoomState) -> bool:
 ## Whether nobody can go or look from one tile to the one next to it: because that one is a wall,
 ## or because of what stands between the two.
 static func _is_wall(room: RoomState, pos: Vector2i, from: Vector2i) -> bool:
-	if (room.walls.has(pos) or not Rect2i(Vector2i.ZERO, room.size).has_point(pos)
-			or is_closed(room, pos)):
+	if pos.x < 0 or pos.y < 0 or pos.x >= room.size.x or pos.y >= room.size.y or room.walls.has(pos):
 		return true
+	# The same answer as the line below gives, sooner, for all the rooms with nothing between tiles.
 	if room.fences.is_empty() and room.fence_gates.is_empty():
-		return false
-	var between := RoomState.between(from, pos)
-	return room.fences.has(between) or (room.fence_gates.has(between) and gates_closed(room))
+		return is_closed(room, pos)
+	return room.fences.has(RoomState.between(from, pos)) or _gate_ahead(room, from, pos)
 
 
 ## Whether a gate that is shut keeps someone from going to the tile next to them.

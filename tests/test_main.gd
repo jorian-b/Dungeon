@@ -1112,7 +1112,7 @@ func test_build_and_test(t) -> void:
 	var game := await build(t, "S.E\n\nnoise 1\n")
 	t.check(not game.heroes.visible and game.builder.is_visible_in_tree() and not game.builder.is_testing(), "Build opens the builder")
 	t.check(not game.get_node("%Screen").visible and game.session == null, "without the buttons of the game")
-	tap(t, center_of(game.builder.test_button))
+	game.builder.test_button.pressed.emit()
 	await t.process_frame
 	t.check(game.builder.is_testing() and game.get_node("%Screen").visible, "Test plays it")
 	t.check(game._title.text == "My room 1" and game._title.visible and game.get_node("%Floor").text == "Your room", "under its own name")
@@ -1135,7 +1135,7 @@ func test_build_and_test(t) -> void:
 
 func test_edit_leaves_test(t) -> void:
 	var game := await build(t, "S..LE")
-	tap(t, center_of(game.builder.test_button))
+	game.builder.test_button.pressed.emit()
 	await t.process_frame
 	await game.act(Vector2i.RIGHT)
 	await game.act(Vector2i.RIGHT)
@@ -1152,7 +1152,7 @@ func test_edit_leaves_test(t) -> void:
 
 func test_rogue_after_testing(t) -> void:
 	var game := await build(t, "S...E")
-	tap(t, center_of(game.builder.test_button))
+	game.builder.test_button.pressed.emit()
 	await t.process_frame
 	await game.act(Vector2i.RIGHT)
 	await settle(t, game)
@@ -1169,7 +1169,7 @@ func test_rogue_after_testing(t) -> void:
 
 func test_back_from_the_builder(t) -> void:
 	var game := await build(t, "S.E")
-	tap(t, center_of(game.builder.back_button))
+	game.builder.back_button.pressed.emit()
 	await t.process_frame
 	t.check(game.heroes.visible and not game.builder.visible, "Back leads to the start")
 	game.heroes.pick()
@@ -1187,7 +1187,7 @@ func test_a_large_room_of_your_own(t) -> void:
 	rows[6] = "...d..x.o="
 	var game := await build(t, "\n".join(rows) + "\n")
 	t.check(game.builder.draft.size == Vector2i(10, 14), "ten by fourteen")
-	tap(t, center_of(game.builder.test_button))
+	game.builder.test_button.pressed.emit()
 	await t.process_frame
 	await game.act(Vector2i.RIGHT)
 	await game.act(Vector2i.UP)

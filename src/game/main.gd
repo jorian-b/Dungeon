@@ -201,6 +201,7 @@ func play_built(room: RoomState, title: String) -> void:
 	_testing = true
 	view.gates_shown = false
 	view.start = null
+	# The look stays the builder's: the same cracks as while building, and no scenery to make anew.
 	_screen.show()
 	_mark_room()
 	_title.text = title
@@ -232,6 +233,7 @@ func _stop_playing() -> void:
 func load_room(number: int) -> void:
 	view.gates_shown = false
 	view.start = null
+	view.look = null
 	var path := "res://rooms/%02d.txt" % number
 	var room := RoomParser.parse(FileAccess.get_file_as_string(path))
 	if room == null:

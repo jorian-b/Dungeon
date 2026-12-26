@@ -1,7 +1,8 @@
 class_name PiecePictures
 extends Node
 ## A small picture of everything that can be put in a room, for the builder: the piece on its own,
-## seen from a corner. Each is drawn once, the first time it is asked for.
+## seen from a corner. They are made beforehand, by tools/make_piece_pictures.gd: run that after
+## changing how a piece looks. One that has no file yet is drawn the first time it is asked for.
 
 const SIZE := Vector2i(192, 192)
 ## How much of the world the picture of a piece shows, and how high above the floor its middle
@@ -13,17 +14,29 @@ const FRAMES: Dictionary[String, Vector2] = {
 ## How far every piece is turned away from you, to show two of its sides.
 const TURN := 0.6
 
-var _stages: Dictionary[String, SubViewport] = {}
+var _made: Dictionary[String, Texture2D] = {}
+
+
+## Everything there is a picture of: the symbols of the room files, and what goes between tiles.
+static func all() -> Array[String]:
+	return RoomDraft.PIECES + (["wall_between", "gate_between"] as Array[String])
+
+
+## Where the picture of a piece is kept. By name: a file can't tell "D" from "d".
+static func file(symbol: String) -> String:
+	return "res://src/art/pieces/%s.png" % RoomDraft.NAMES.get(symbol, symbol).to_lower()
 
 
 ## The picture of a piece, by its symbol in the room files.
 func texture(symbol: String) -> Texture2D:
-	if not _stages.has(symbol):
-		_stages[symbol] = _make_stage(symbol)
-	return _stages[symbol].get_texture()
+	if not _made.has(symbol):
+		var path := file(symbol)
+		_made[symbol] = load(path) if ResourceLoader.exists(path) else make_stage(symbol).get_texture()
+	return _made[symbol]
 
 
-func _make_stage(symbol: String) -> SubViewport:
+## Draws the piece, once.
+func make_stage(symbol: String) -> SubViewport:
 	var stage := SubViewport.new()
 	stage.size = SIZE
 	stage.own_world_3d = true

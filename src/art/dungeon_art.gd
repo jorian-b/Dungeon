@@ -46,6 +46,8 @@ var _look := 0
 ## Whether the way out goes down to the next floor. Otherwise the next room is on the same floor,
 ## and the way out is level.
 var _stairs_down := false
+## Null, or the meshes of an earlier build of this room: {key, mesh} by tile, and "around".
+var _pieces: Variant = null
 
 
 ## Which way out of the room the entrance leads from the hero's tile, or ZERO if the hero does
@@ -82,9 +84,14 @@ static func exit_turn(room: RoomState) -> int:
 ## All of it is one mesh, apart from the torches. Give it the room as it is at the start, because
 ## the entrance is built where the hero stands. Only the last room of a floor, its boss, has
 ## stairs down.
-static func build(room: RoomState, stairs_down := false) -> Node3D:
+## With `pieces`, every tile is a mesh of its own, kept there between calls: a room that is built
+## again after a small change only makes anew what changed. For a room that is being drawn. Give
+## such a room a `look` of its own too, or every wall you add shuffles the cracks of all the rest.
+static func build(room: RoomState, stairs_down := false, own_look: Variant = null, pieces: Variant = null) -> Node3D:
 	var art := DungeonArt.new()
 	art._stairs_down = stairs_down
+	art._look = look(room) if own_look == null else own_look
+	art._pieces = pieces
 	return art._build(room)
 
 
@@ -224,32 +231,76 @@ static func look(room: RoomState) -> int:
 
 func _build(room: RoomState) -> Node3D:
 	_room = room
-	_look = look(room)
 	_critters = CritterPlan.make(room)
 	var root := Node3D.new()
-	_add_surroundings()
-	for y in room.size.y:
-		for x in room.size.x:
-			var tile := Vector2i(x, y)
-			_random.seed = hash([_look, tile])
-			var at := Vector3(x - (room.size.x - 1) / 2.0, 0, y - (room.size.y - 1) / 2.0)
-			if tile == room.exit:
-				_add_stairs(at)
-				_add_doorway(at)
-				_add_fog(root, at)
-			elif room.walls.has(tile):
-				_add_wall(tile, at)
-			else:
-				_add_floor(tile, at)
-	_add_entrance()
-	_kit.drop_hidden(TO_CAMERA)
-	root.add_child(_kit.build_node())
+	_add_fog(root, CritterPlan.tile_center(room.exit, room.size))
+	if _pieces == null:
+		_add_surroundings()
+		for y in room.size.y:
+			for x in room.size.x:
+				_add_tile(Vector2i(x, y))
+		_add_entrance()
+		_kit.drop_hidden(TO_CAMERA)
+		root.add_child(_kit.build_node())
+	else:
+		_add_pieces(root)
 	_add_torches(root)
 	root.add_child(AirArt.dust(room.size))
 	var critters := Critters.new(_critters, room.size)
 	critters.name = "Critters"
 	root.add_child(critters)
 	return root
+
+
+func _add_tile(tile: Vector2i) -> void:
+	_random.seed = hash([_look, tile])
+	var at := CritterPlan.tile_center(tile, _room.size)
+	if tile == _room.exit:
+		_add_stairs(at)
+		_add_doorway(at)
+	elif _room.walls.has(tile):
+		_add_wall(tile, at)
+	else:
+		_add_floor(tile, at)
+
+
+## The same room as one mesh would show, but a mesh for each tile and one for the rest.
+func _add_pieces(root: Node3D) -> void:
+	for known: Variant in _pieces.keys():
+		if known is Vector2i and (known == _room.exit or not Rect2i(Vector2i.ZERO, _room.size).has_point(known)):
+			_pieces.erase(known)
+	_add_piece(root, "around", [_look, _room.size, _room.exit, _room.hero, _stairs_down, exit_turn(_room)], func() -> void:
+		_add_surroundings()
+		_add_tile(_room.exit)
+		_add_entrance())
+	for y in _room.size.y:
+		for x in _room.size.x:
+			var tile := Vector2i(x, y)
+			if tile != _room.exit:
+				_add_piece(root, tile, _tile_key(tile), _add_tile.bind(tile))
+
+
+## Everything the look of this tile depends on.
+func _tile_key(tile: Vector2i) -> Array:
+	var wall := _room.walls.has(tile)
+	var key := [_look, _room.size, wall]
+	if wall:
+		return key + [_room.walls.has(tile + Vector2i.DOWN), _critters.crevices.has(tile)]
+	key += [_room.spikes.has(tile), _room.plates.has(tile), _room.gates.has(tile)]
+	if _room.gates.has(tile):
+		key += [_room.plates.is_empty(), gate_side(_room, tile)]
+	return key
+
+
+func _add_piece(root: Node3D, name: Variant, key: Array, add: Callable) -> void:
+	var known: Variant = _pieces.get(name)
+	if known == null or known.key != key:
+		_kit = MeshKit.new()
+		add.call()
+		_kit.drop_hidden(TO_CAMERA)
+		known = {key = key, mesh = _kit.build()}
+		_pieces[name] = known
+	root.add_child(MeshKit.node_of(known.mesh))
 
 
 func _add_surroundings() -> void:

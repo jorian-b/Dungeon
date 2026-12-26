@@ -161,6 +161,10 @@ func test_a_copy_keeps_every_field(t) -> void:
 				TYPE_DICTIONARY: value[Vector2i(3, 4)] = true
 				TYPE_ARRAY: value.append(EnemyState.new())
 				_: t.check(false, "this test does not know what to do with " + field)
+		if state is RoomState:
+			var moved: RoomState = state.with_hero(Vector2i(7, 7))
+			for field in fields:
+				t.check(moved.get(field) == state.get(field) or field == "hero", field + " goes along with the hero")
 		var other: Object = state.copy()
 		for field in fields:
 			if typeof(state.get(field)) == TYPE_ARRAY:
@@ -175,4 +179,4 @@ func test_what_you_have_left_is_in_the_key(t) -> void:
 		var other := room.copy()
 		var owner: Object = other if field in other else other.enemies[0]
 		owner.set(field, owner.get(field) + 1)
-		t.check(other.key() != room.key(), field)
+		t.check(other.key() != room.key() and other.code() != room.code(), field)
