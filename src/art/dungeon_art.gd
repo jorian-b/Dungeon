@@ -597,16 +597,38 @@ func _moss_lobe(middle: Vector2, radius: float) -> PackedVector2Array:
 
 
 func _add_wall(tile: Vector2i, at: Vector3) -> void:
-	_kit.box(Vector3(0.98, WALL_TOP + 0.2, 0.96), 0.04, WALL,
-		at + Vector3(0, (WALL_TOP - 0.2) / 2, 0), Vector3.ZERO, 0.4)
-	_kit.box(Vector3(0.99, 0.12, 0.98), 0.05, CAP.darkened(_random.randf() * 0.06),
-		at + Vector3(0, WALL_TOP, 0), Vector3.ZERO, 0.3)
-	_kit.box(Vector3(0.82, 0.04, 0.8), 0.018, CAP.lightened(0.05 + _random.randf() * 0.05),
-		at + Vector3(0, WALL_TOP + 0.06, 0), Vector3.ZERO, 0.2)
+	# The body, the capstone and the lighter slab on it. Each has one colour for every wall, so
+	# that neighbours can run into each other without a seam.
+	var right := _room.walls.has(tile + Vector2i.RIGHT)
+	var down := _room.walls.has(tile + Vector2i.DOWN)
+	var block := right and down and _room.walls.has(tile + Vector2i.ONE)
+	for layer: Array in [
+			[Vector3(0.98, WALL_TOP + 0.2, 0.96), 0.04, WALL, (WALL_TOP - 0.2) / 2, 0.4],
+			[Vector3(0.99, 0.12, 0.98), 0.05, CAP.darkened(0.03), WALL_TOP, 0.3],
+			[Vector3(0.82, 0.04, 0.8), 0.018, CAP.lightened(0.075), WALL_TOP + 0.06, 0.2]]:
+		var size: Vector3 = layer[0]
+		var middle := at + Vector3(0, layer[3], 0)
+		_kit.box(size, layer[1], layer[2], middle, Vector3.ZERO, layer[4])
+		# A piece over the gap to the wall on the right, to the one below, and where four meet.
+		# It reaches a little way into both, over their rounded edges.
+		var gap := Vector3(1.0 - size.x, 0, 1.0 - size.z) + Vector3(0.12, 0, 0.12)
+		if right:
+			_kit.box(Vector3(gap.x, size.y, size.z), layer[1], layer[2], middle + Vector3(0.5, 0, 0), Vector3.ZERO, layer[4])
+		if down:
+			_kit.box(Vector3(size.x, size.y, gap.z), layer[1], layer[2], middle + Vector3(0, 0, 0.5), Vector3.ZERO, layer[4])
+		if block:
+			_kit.box(Vector3(gap.x, size.y, gap.z), 0.0, layer[2], middle + Vector3(0.5, 0, 0.5), Vector3.ZERO, layer[4])
 	_add_litter(tile, at + Vector3(0, WALL_TOP + 0.08, 0))
-	if _room.walls.has(tile + Vector2i.DOWN):
+	if down:
 		return
-	_add_bricks(at + Vector3(0, 0, 0.48), 0.94, WALL_TOP - 0.06)
+	# The bricks of its face run on to those of a neighbour that shows its face too.
+	var from := -0.47
+	var to := 0.47
+	if _shows_face(tile + Vector2i.LEFT):
+		from = -0.5
+	if _shows_face(tile + Vector2i.RIGHT):
+		to = 0.5
+	_add_bricks(at + Vector3((from + to) / 2, 0, 0.48), to - from, WALL_TOP - 0.06)
 	if _critters.crevices.has(tile):
 		# A dark hole at the foot of the wall. Something lives in it.
 		var hole := CritterPlan.crevice_center(tile, _room.size)
@@ -625,6 +647,11 @@ func _add_wall(tile: Vector2i, at: Vector3) -> void:
 			_kit.ball(Vector3(wide / 2, long, 0.012), drip,
 				at + Vector3(x + wide / 2, WALL_TOP + 0.06, 0.5), Vector3.ZERO, 0.1, MOSS_SEGMENTS)
 			x += wide + _random.randf_range(0.0, 0.05)
+
+
+## A wall tile with no wall below it: you see the bricks of its front.
+func _shows_face(tile: Vector2i) -> bool:
+	return _room.walls.has(tile) and not _room.walls.has(tile + Vector2i.DOWN)
 
 
 ## On the odd wall top: a few loose stones, or a bone. Has its own dice, so adding it left the
