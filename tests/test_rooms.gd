@@ -114,3 +114,10 @@ func test_what_the_rooms_need(t) -> void:
 		var room := load_room(number)
 		t.check(RoomCheck.uses(room, RoomCheck.best(room).actions, RoomCheck.PRINCIPLES[SHOWS[number]]),
 			"room %d shows %s" % [number, SHOWS[number]])
+
+
+## You leave every room through a side, so you come in through one too: never in the middle, and
+## not from the top, where the way out is.
+func test_every_room_is_entered_from_a_side(t) -> void:
+	for number: int in Floors.order():
+		t.check(DungeonArt.entrance_side(load_room(number)) != Vector2i.ZERO, "room %d" % number)
