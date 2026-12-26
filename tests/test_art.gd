@@ -309,8 +309,13 @@ func test_low_walls_between_tiles_join_up(t) -> void:
 		"which closes it too")
 	t.check(runs.size() == 3, "one along a wall tile is not drawn")
 	var beside: DungeonArt.FenceRun = run_with.call(Vector3i(3, 2, 1))
-	t.check(beside.edges.size() == 2 and beside.start == DungeonArt.FenceEnd.BUTTED,
-		"one that ends at its corner runs into it")
+	t.check(beside.edges.size() == 2 and beside.start == DungeonArt.FenceEnd.CORNER_BACK,
+		"one that ends at its corner knows which side the wall tile is on")
+	var plain := DungeonArt.make_fence_wall(1, DungeonArt.FenceEnd.BUTTED)
+	var tapered := DungeonArt.make_fence_wall(1, DungeonArt.FenceEnd.CORNER_BACK)
+	t.check(tapered.get_aabb().size.x > plain.get_aabb().size.x + 0.3, "and tapers off along that tile's side")
+	plain.free()
+	tapered.free()
 	t.check(DungeonArt.fence_runs(RoomParser.parse("S...E\n.....\n.....\n\ndivider 2 1 right wall\n"))[0].start == DungeonArt.FenceEnd.FREE,
 		"one in the open stands free")
 	var wide := func(node: Node3D) -> float:
