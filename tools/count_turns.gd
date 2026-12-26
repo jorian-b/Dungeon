@@ -1,12 +1,14 @@
 extends SceneTree
 ## Works out in how few turns every character can win every numbered room, and writes that to
-## src/rules/best_turns.gd for the counter in the game. Run it after changing a room, a character
+## src/rules/best_turns.gd for the counter in the game. Also when the tutorial should point out an
+## ability, in src/game/ability_moments.gd. Run it after changing a room, a character
 ## or a rule. Takes about ten seconds.
 ## godot --headless --path . -s tools/count_turns.gd
 
 const RoomCheck := preload("res://tools/room_check.gd")
 const Workers := preload("res://tools/workers.gd")
 const FILE := "res://src/rules/best_turns.gd"
+const MOMENTS_FILE := "res://src/game/ability_moments.gd"
 const MOST_STATES := 1000000
 
 
@@ -41,7 +43,21 @@ func _initialize() -> void:
 	text = text.substr(0, start) + "\n".join(lines) + "\n" + text.substr(text.find("}\n", start))
 	FileAccess.open(FILE, FileAccess.WRITE).store_string(text)
 	print("%d of %d written." % [lines.size(), next])
+	write_moments()
 	quit()
+
+
+static func write_moments() -> void:
+	var lines := ""
+	for number: int in Tutorial.LEARNED:
+		var room := load_room("rogue", "%02d" % number)
+		var moments := RoomCheck.ability_moments(room, Tutorial.LEARNED[number].kind)
+		print("room %d: %d moments to point out %s" % [number, moments.size(), Tutorial.LEARNED[number].name])
+		lines += "\t%d: %s,\n" % [number, moments]
+	var text := FileAccess.get_file_as_string(MOMENTS_FILE)
+	var start := text.find("= {\n") + 4
+	text = text.substr(0, start) + lines + text.substr(text.find("}\n", start))
+	FileAccess.open(MOMENTS_FILE, FileAccess.WRITE).store_string(text)
 
 
 static func load_room(hero_id: String, number: String) -> RoomState:

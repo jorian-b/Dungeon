@@ -1,6 +1,7 @@
 extends RefCounted
 
 const MOVE := HeroAction.Kind.MOVE
+const RoomCheck := preload("res://tools/room_check.gd")
 const NOISE := HeroAction.Kind.NOISE
 const SHADOW_STEP := HeroAction.Kind.SHADOW_STEP
 
@@ -110,6 +111,13 @@ func test_room_11_teaches_shadow_step_when_it_is_time(t) -> void:
 	t.check(cue.point == Tutorial.Point.ENEMIES and solution[before].enemy_id in cue.enemies, "then at the enemies in reach")
 	state = play(tutorial, state, [solution[before]])
 	t.check(tutorial.cue(state, MOVE).point == Tutorial.Point.NOTHING, "and after the step it is done")
+
+
+## If this fails after changing a room or a rule, run tools/count_turns.gd.
+func test_the_moments_to_point_out_an_ability_are_up_to_date(t) -> void:
+	for number: int in Tutorial.LEARNED:
+		var moments := RoomCheck.ability_moments(load_room(number), Tutorial.LEARNED[number].kind)
+		t.check(moments == AbilityMoments.MOMENTS.get(number, []) and not moments.is_empty(), "room %d" % number)
 
 
 func test_following_the_tutorial_never_spoils_a_room(t) -> void:
