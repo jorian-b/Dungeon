@@ -188,3 +188,10 @@ func test_the_dark_takes_the_eyes_of_the_hero_too(t) -> void:
 		t.check(hero._eye_meshes[0].material_override.albedo_color.is_equal_approx(Color.BLACK),
 			"black eyes, %s" % ("as a ghost" if hidden else "on its feet"))
 		hero.free()
+
+
+func test_a_sound_shows_through_the_walls(t) -> void:
+	var wave := AirArt.sound_wave()
+	var material: StandardMaterial3D = wave.material_override
+	t.check(material.no_depth_test and material.render_priority == MeshKit.DRAWN_LAST, "the ring is drawn over the terrain")
+	wave.free()
