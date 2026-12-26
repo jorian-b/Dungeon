@@ -11,7 +11,7 @@ class Cue:
 	var text := ""
 	## A step that is new darkens the screen, apart from what it points at.
 	var dim := false
-	## It stays until the player taps, and that tap does nothing else. The button it points at works.
+	## Just something to read: it stays until the player taps, and nothing else happens meanwhile.
 	var confirm := false
 	## Puts the text at the bottom of the screen instead of next to what is lit.
 	var low := false
@@ -146,12 +146,11 @@ func _wait(now: Cue) -> void:
 
 func _noise(now: Cue, state: RoomState, aiming: HeroAction.Kind) -> void:
 	# Once it is pressed the game asks for a direction itself, and swiping was taught in room 1.
-	if _used.has(HeroAction.Kind.NOISE) or aiming == HeroAction.Kind.NOISE or _page > 0:
+	if _used.has(HeroAction.Kind.NOISE) or aiming == HeroAction.Kind.NOISE:
 		return
 	if AbilityMoments.is_now(room, state):
 		now.point = Point.BUTTON
 		now.button = HeroAction.Kind.NOISE
-		now.confirm = true
 		now.dim = true
 		now.text = "No way past?\nPress Noise, then swipe to throw a pebble that way."
 
@@ -165,10 +164,9 @@ func _shadow_step(now: Cue, state: RoomState, aiming: HeroAction.Kind) -> void:
 		for enemy in state.enemies:
 			if Rules.shadow_step_target(state, enemy) != null:
 				now.enemies.append(enemy.id)
-	elif _page == 0 and AbilityMoments.is_now(room, state):
+	elif AbilityMoments.is_now(room, state):
 		now.point = Point.BUTTON
 		now.button = HeroAction.Kind.SHADOW_STEP
-		now.confirm = true
 		now.dim = true
 		now.text = "Press Shadow step, then tap a skeleton to appear behind it."
 

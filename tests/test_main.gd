@@ -701,44 +701,6 @@ func test_a_new_ability_gets_its_own_screen(t) -> void:
 	game.free()
 
 
-func test_the_hint_for_an_ability_can_be_tapped_away(t) -> void:
-	for number: int in Tutorial.LEARNED:
-		var kind: HeroAction.Kind = Tutorial.LEARNED[number].kind
-		var game := await open_room(t, number)
-		game._next_card()
-		for action in Solver.solve(game.session.state):
-			if action.kind == kind:
-				break
-			await game.perform(action)
-		await fade_in(t, game)
-		t.check(game.cues.cue().point == Tutorial.Point.BUTTON, "room %d: the button is pointed out" % number)
-		t.check(not "Tap to go on" in game.cues.caption.text, "with only what the button does")
-		var turn: int = game.session.state.turn
-		tap(t, game.view.hero_screen_position())
-		await settle(t, game)
-		t.check(game.cues.cue().point == Tutorial.Point.NOTHING, "a tap takes the hint away")
-		t.check(game.session.state.turn == turn, "without waiting a turn")
-		tap(t, game.view.hero_screen_position())
-		await settle(t, game)
-		t.check(game.session.state.turn == turn + 1, "the next tap does wait")
-		game.undo()
-		await settle(t, game)
-		t.check(game.cues.cue().point == Tutorial.Point.NOTHING, "and it does not come back")
-		game.load_room(number)
-		game._next_card()
-		var key := KEY_1 if kind == HeroAction.Kind.SHADOW_STEP else KEY_2
-		for action in Solver.solve(game.session.state):
-			if action.kind == kind:
-				break
-			await game.perform(action)
-		await fade_in(t, game)
-		press_key(t, key)
-		t.check(game._aiming == kind, "its key works while the hint is there")
-		press_key(t, key)
-		t.check(game.cues.cue().point == Tutorial.Point.NOTHING, "putting it away again is an answer too")
-		game.free()
-
-
 func test_an_arrow_at_a_tile_stays_while_you_move(t) -> void:
 	var game := await open(t)
 	game.load_room(2)

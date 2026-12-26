@@ -60,8 +60,7 @@ func show_cue(cue: Tutorial.Cue) -> void:
 		darkened = 0.0
 	_cue = cue
 	caption.text = cue.text if cue.dim else ""
-	# Next to a button it would sound as if that is the one to tap.
-	if cue.confirm and cue.text != "" and cue.point != Tutorial.Point.BUTTON:
+	if cue.confirm and cue.text != "":
 		caption.text += "\n\nTap to go on"
 	queue_redraw()
 
