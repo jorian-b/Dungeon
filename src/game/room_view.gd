@@ -851,25 +851,35 @@ func _things_that_rise() -> Array[Node3D]:
 	return _spikes + _lids.values() + _fence_gates
 
 
-## A divider lies on the line between its two tiles.
+## A divider lies on the line between its two tiles. The low walls are built as whole runs, so
+## they go round corners and end against the walls; every edge of a run names the same node.
 func _build_fences(state: RoomState) -> void:
-	for edge: Vector3i in state.fences.keys() + state.fence_gates.keys():
-		var gate := state.fence_gates.has(edge)
-		var fence := DungeonArt.make_fence(gate)
+	var corner := _to_world(Vector2i.ZERO) - Vector3(0.5, 0, 0.5)
+	for run in DungeonArt.fence_runs(state):
+		var down: bool = run.down
+		# Turned to run down, left to right becomes bottom to top: so the ends swap.
+		var wall := DungeonArt.make_fence_wall(run.length, run.end if down else run.start, run.start if down else run.end)
+		var along := Vector3(0, 0, run.length) if down else Vector3(run.length, 0, 0)
+		wall.position = corner + Vector3(run.from.x, 0, run.from.y) + along / 2
+		wall.rotation.y = PI / 2 if down else 0.0
+		_pieces.add_child(wall)
+		for edge: Vector3i in run.edges:
+			_fences[edge] = wall
+	for edge: Vector3i in state.fence_gates:
+		var fence := DungeonArt.make_fence(true)
 		var tile := Vector2i(edge.x, edge.y)
 		var other := tile + (Vector2i.RIGHT if edge.z == 0 else Vector2i.DOWN)
 		fence.position = (_to_world(tile) + _to_world(other)) / 2
 		fence.rotation.y = PI / 2 if edge.z == 0 else 0.0
 		_pieces.add_child(fence)
 		_fences[edge] = fence
-		if gate:
-			# The slot it sinks into stays, so an open gate still shows where it is.
-			var slot := DungeonArt.make_fence_slot()
-			slot.position = fence.position
-			slot.rotation = fence.rotation
-			_pieces.add_child(slot)
-			fence.position.y = _fence_height(state)
-			_fence_gates.append(fence)
+		# The slot it sinks into stays, so an open gate still shows where it is.
+		var slot := DungeonArt.make_fence_slot()
+		slot.position = fence.position
+		slot.rotation = fence.rotation
+		_pieces.add_child(slot)
+		fence.position.y = _fence_height(state)
+		_fence_gates.append(fence)
 
 
 func _fence_height(state: RoomState) -> float:
