@@ -11,12 +11,15 @@ const DRAWN_FIRST := -1
 const DRAWN_AS_SHAPE := 0
 const DRAWN_AS_COLOUR := 1
 const DRAWN_LAST := 2
+## What a character writes in the stencil, see `stay_in_front`.
+const IN_FRONT := 1
 const DEPTH_ONLY := preload("res://src/art/depth_only.gdshader")
 
 ## Edges rounded less than this are a few pixels wide, so they get fewer triangles.
 const SMALL_EDGE := 0.04
 
 static var _solid: StandardMaterial3D
+static var _piece: StandardMaterial3D
 
 var _points := PackedVector3Array()
 var _normals := PackedVector3Array()
@@ -30,6 +33,33 @@ static func solid_material() -> StandardMaterial3D:
 	return _solid
 
 
+## The solid material for a character. It looks the same, but stays in front of sounds.
+static func piece_material() -> StandardMaterial3D:
+	if _piece == null:
+		_piece = stay_in_front(_make_material())
+	return _piece
+
+
+## Marks every pixel this material draws, so that `drawn_over_terrain` leaves it alone.
+static func stay_in_front(material: StandardMaterial3D) -> StandardMaterial3D:
+	material.stencil_mode = BaseMaterial3D.STENCIL_MODE_CUSTOM
+	material.stencil_flags = BaseMaterial3D.STENCIL_FLAG_WRITE
+	material.stencil_compare = BaseMaterial3D.STENCIL_COMPARE_ALWAYS
+	material.stencil_reference = IN_FRONT
+	return material
+
+
+## Shows through walls and floor, but not through a character: for the rings of a sound.
+static func drawn_over_terrain(material: StandardMaterial3D) -> StandardMaterial3D:
+	material.no_depth_test = true
+	material.render_priority = DRAWN_LAST
+	material.stencil_mode = BaseMaterial3D.STENCIL_MODE_CUSTOM
+	material.stencil_flags = BaseMaterial3D.STENCIL_FLAG_READ
+	material.stencil_compare = BaseMaterial3D.STENCIL_COMPARE_NOT_EQUAL
+	material.stencil_reference = IN_FRONT
+	return material
+
+
 ## A new material whose tint can be see-through, for the hero in stealth. Put it on a model with
 ## `see_through`, or the parts of the model show through each other.
 static func ghost_material() -> StandardMaterial3D:
@@ -37,7 +67,7 @@ static func ghost_material() -> StandardMaterial3D:
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	material.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 	material.render_priority = DRAWN_AS_COLOUR
-	return material
+	return stay_in_front(material)
 
 
 ## What to put on a mesh to show it with a ghost material: its shape first, its colours after.

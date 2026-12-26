@@ -161,7 +161,8 @@ static func sound_wave(color := CharacterArt.GLOW) -> MeshInstance3D:
 	wave.mesh = ring
 	wave.position.y = 0.08
 	wave.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	wave.material_override = MeshKit.flat_material(Color(color, 0.8))
+	# A sound goes through walls: the ring shows over them, but stays behind the characters.
+	wave.material_override = MeshKit.drawn_over_terrain(MeshKit.flat_material(Color(color, 0.8)))
 	return wave
 
 
