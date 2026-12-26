@@ -29,6 +29,9 @@ var enemies: Array[EnemyState] = []
 var beaten: Dictionary = {}
 ## Enemies that took a hit in the last turn and are still up: id to the tile where it happened.
 var hurt: Dictionary = {}
+## Set by Rules.turn_without_hero: 1 for every tile on which the hero would have been part of
+## the last turn. Like the two above it tells of that turn only, so a copy does not have it.
+var asked := PackedByteArray()
 var turn: int = 0
 ## Ability uses left.
 var shadow_steps: int = 0
