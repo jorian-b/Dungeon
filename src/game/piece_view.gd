@@ -75,6 +75,9 @@ var _mark := Label3D.new()
 var _stars := Node3D.new()
 ## Only made when the piece needs a tint of its own.
 var _skin: StandardMaterial3D
+## What shows `_skin` with its shape, see `MeshKit.see_through`.
+var _shape: ShaderMaterial
+var _shapeless := false
 
 
 static func make_hero() -> PieceView:
@@ -129,6 +132,10 @@ func set_faded(value: bool, tween: Tween = null) -> void:
 ## The dark takes the hero in, from the outline to the eyes.
 func swallow(tween: Tween, delay: float, time: float) -> void:
 	_tint(Color.BLACK, time * 0.7, tween, delay)
+	# Once it is all black its parts can show through each other unseen. Its shape must go by
+	# then: that keeps the dark of the doorway from being drawn where it stands, which showed
+	# the lit stone behind it as a grey figure while it faded.
+	tween.tween_callback(_show_shape.bind(false)).set_delay(delay + time * 0.7)
 	_tint(Color(0, 0, 0, 0), time * 0.3, tween, delay + time * 0.7)
 	for eye: MeshInstance3D in _eyes.get_children():
 		tween.tween_property(eye.material_override, "albedo_color", Color.BLACK, time * 0.7).set_delay(delay)
@@ -364,13 +371,22 @@ func _show_crosses() -> void:
 	_show_stars(0)
 
 
+## With its shape, the parts of a see-through piece hide each other. Without, it is only colour.
+func _show_shape(value: bool) -> void:
+	if value != _shapeless:
+		return
+	_shapeless = not value
+	for mesh in _meshes:
+		mesh.material_override = _shape if value else _skin
+
+
 ## Without a tween, the tint changes at once.
 func _tint(color: Color, time: float, tween: Tween, delay := 0.0) -> void:
 	if _skin == null:
 		_skin = MeshKit.ghost_material()
-		var shown := MeshKit.see_through(_skin)
-		for mesh in _meshes:
-			mesh.material_override = shown
+		_shape = MeshKit.see_through(_skin)
+		_shapeless = true
+	_show_shape(true)
 	if tween == null:
 		_skin.albedo_color = color
 	else:
