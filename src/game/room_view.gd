@@ -17,7 +17,12 @@ const ENTER_TIME := 0.5
 ## comes back.
 const INTRO_ZOOM := 0.58
 const INTRO_IN := 0.55
-const INTRO_HOLD := 1.3
+## Then the wait before the boss drops, the drop itself and from how high, and the time it has
+## to show off.
+const INTRO_DREAD := 0.9
+const INTRO_DROP := 0.2
+const INTRO_HEIGHT := 7.0
+const INTRO_HOLD := 1.25
 const INTRO_OUT := 0.5
 const INTRO_GROUP := "boss_intro"
 ## How long after arriving a piece squashes.
@@ -74,6 +79,8 @@ var _rewinding := false
 ## The hero's walk down the entrance stairs. Only for show: a move cuts it short.
 var _entry: Tween
 var _intro: Tween
+## The boss that is being shown, which is out of the room until it drops.
+var _intro_piece: PieceView
 var _entry_end: Vector3
 
 @onready var _camera: Camera3D = $Camera
@@ -299,33 +306,77 @@ func enter(state: RoomState) -> void:
 	_hero.turn(Vector2i.DOWN, _entry, ENTER_TIME)
 
 
-## Shows off the boss of the room, if it has one: the camera goes to it as the hero comes in, it
-## does what it is known for, and the camera comes back. Call it after `enter`. Anything that
-## happens in the room cuts it short.
+## Shows off the boss of the room, if it has one. The camera goes to its tile as the hero comes
+## in, and the tile is empty: grit trickles down, the floor trembles and a shadow grows. Then the
+## boss drops in from above, lands hard and does what it is known for, and the camera comes back.
+## Call it after `enter`. Anything that happens in the room cuts it short.
 func introduce(state: RoomState) -> void:
 	for enemy in state.enemies:
 		if not enemy.kind in [EnemyState.Kind.BULL, EnemyState.Kind.RINGER]:
 			continue
 		var piece := _enemies[enemy.id]
+		var tile := piece.position
 		var at := _camera.global_transform.affine_inverse() * (piece.global_position + Vector3(0, 0.55, 0))
+		var wide := _camera.size
 		var start := ENTER_TIME * 0.6
-		var back := start + INTRO_IN + INTRO_HOLD
+		var dread := start + INTRO_IN
+		var drop := dread + INTRO_DREAD
+		var impact := drop + INTRO_DROP
+		var back := impact + INTRO_HOLD
 		_intro = create_tween().set_parallel()
-		for move: Array in [["h_offset", at.x, 0.0], ["v_offset", at.y, 0.0], ["size", _camera.size * INTRO_ZOOM, _camera.size]]:
+		for move: Array in [["h_offset", at.x, 0.0], ["v_offset", at.y, 0.0], ["size", wide * INTRO_ZOOM, wide]]:
 			_intro.tween_property(_camera, move[0], move[1], INTRO_IN).set_delay(start) \
 				.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 			_intro.tween_property(_camera, move[0], move[2], INTRO_OUT).set_delay(back) \
 				.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-		var show_off := start + INTRO_IN + 0.1
+		# Nobody there yet, and nothing that gives it away.
+		_intro_piece = piece
+		piece.hide()
+		_watched.hide()
+		var grit := AirArt.grit()
+		var shadow := AirArt.shadow()
+		for part: Node3D in [grit, shadow]:
+			part.position += tile
+			part.add_to_group(INTRO_GROUP)
+			_pieces.add_child(part)
+		grit.emitting = false
+		_intro.tween_callback(grit.set_emitting.bind(true)).set_delay(start + INTRO_IN * 0.5)
+		_intro.tween_callback(grit.set_emitting.bind(false)).set_delay(drop)
+		shadow.scale = Vector3(0.15, 1, 0.15)
+		_intro.tween_property(shadow, "scale", Vector3.ONE * 1.15, INTRO_DREAD + INTRO_DROP).set_delay(dread) \
+			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		_intro.tween_property(shadow, "material_override:albedo_color:a", 0.5, INTRO_DREAD + INTRO_DROP).set_delay(dread)
+		_intro.tween_callback(shadow.queue_free).set_delay(impact)
+		# The floor trembles more and more, and the camera creeps closer.
+		_intro.tween_method(func(along: float) -> void:
+			_camera.h_offset = at.x + 0.035 * along * sin(along * 70.0)
+			_camera.size = wide * INTRO_ZOOM * (1.0 - 0.06 * along), 0.0, 1.0, INTRO_DREAD + INTRO_DROP).set_delay(dread)
+		# It comes down.
+		_intro.tween_callback(func() -> void:
+			piece.position.y = INTRO_HEIGHT
+			piece.show()).set_delay(drop)
+		_intro.tween_property(piece, "position:y", 0.0, INTRO_DROP).set_delay(drop) \
+			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		piece.land(_intro, impact)
+		_intro.tween_callback(func() -> void:
+			_watched.show()
+			for i in 2:
+				var puff := AirArt.puff()
+				puff.position = tile + Vector3(0, 0.06, 0)
+				puff.scale = Vector3.ONE * (1.5 + i)
+				_pieces.add_child(puff)).set_delay(impact)
+		_sound(_pieces, tile, impact, DungeonArt.FLOOR.lightened(0.5), 3.4, _intro)
+		# The whole room jumps.
+		_intro.tween_method(func(along: float) -> void:
+			_camera.h_offset = at.x + 0.16 * (1.0 - along) * sin(along * 38.0)
+			_camera.v_offset = at.y + 0.2 * (1.0 - along) * cos(along * 31.0)
+			_camera.size = wide * INTRO_ZOOM * (0.94 + 0.06 * along), 0.0, 1.0, 0.35).set_delay(impact)
+		var show_off := impact + 0.45
 		if enemy.kind == EnemyState.Kind.RINGER:
 			_intro.tween_callback(piece.ring).set_delay(show_off)
 			_sound(piece, Vector3.ZERO, show_off, CharacterArt.GLOW, 4.5, _intro)
 		else:
 			_intro.tween_callback(piece.rear).set_delay(show_off)
-			_intro.tween_callback(func() -> void:
-				var puff := AirArt.puff()
-				puff.position = piece.position + Vector3(0, 0.06, 0)
-				_pieces.add_child(puff)).set_delay(show_off + PieceView.REAR_TIME)
 		_intro.tween_callback(_stop_intro).set_delay(back + INTRO_OUT)
 		return
 
@@ -346,6 +397,11 @@ func _stop_intro() -> void:
 	_intro = null
 	for left in get_tree().get_nodes_in_group(INTRO_GROUP):
 		left.queue_free()
+	if is_instance_valid(_intro_piece):
+		_intro_piece.position.y = 0.0
+		_intro_piece.show()
+	_intro_piece = null
+	_watched.show()
 	_camera.h_offset = 0.0
 	_camera.v_offset = 0.0
 	_fit_camera()

@@ -15,10 +15,6 @@ static func rooms(number: int) -> Array:
 	return range(1 if number == 1 else LAST_ROOMS[number - 2] + 1, LAST_ROOMS[number - 1] + 1)
 
 
-## What each boss is called, when it is shown as you come in.
-const BOSS_NAMES := {101: "The Bone Bull", 102: "The Bell Ringer"}
-
-
 ## A boss is the last thing on its floor.
 static func is_boss(room: int) -> bool:
 	return room in BOSSES
