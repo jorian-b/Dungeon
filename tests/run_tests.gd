@@ -7,7 +7,7 @@ const Workers := preload("res://tools/workers.gd")
 const SLOWEST: Array[String] = [
 	"test_rooms.gd:test_floor_2_first_half", "test_rooms.gd:test_floor_2_second_half",
 	"test_rooms.gd:test_floor_3", "test_rooms.gd:test_the_bell_ringer",
-	"test_rooms.gd:test_the_last_room", "test_rooms.gd:test_floor_1",
+	"test_rooms.gd:test_what_the_last_room_needs", "test_rooms.gd:test_what_the_rooms_of_floor_2_need",
 ]
 
 ## Notices script errors, so a test that crashes halfway counts as failed.

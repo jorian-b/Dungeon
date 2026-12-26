@@ -42,12 +42,7 @@ func test_floor_2_second_half(t) -> void:
 
 
 func test_floor_3(t) -> void:
-	check_rooms(t, Floors.rooms(3).slice(0, -1))
-
-
-# This one takes as long as all the others on its floor together.
-func test_the_last_room(t) -> void:
-	check_rooms(t, [Floors.rooms(3).back()])
+	check_rooms(t, Floors.rooms(3))
 
 
 func test_the_bone_bull(t) -> void:
@@ -109,16 +104,37 @@ func check_rooms(t, numbers: Array) -> Array[HeroAction]:
 				var without := room.copy()
 				without.set(skill, 0)
 				t.check(Solver.solve(without).is_empty(), name + "needs its " + skill)
-		# Shared by these searches, so that each situation is worked out only once.
-		var known := {}
 		if not number in FORGIVING:
-			t.check(RoomCheck.can_be_doomed(room, known), name + "a bad plan can doom you")
-		for principle: String in NEEDS.get(number, []):
-			var around := RoomCheck.best(room, RoomCheck.PRINCIPLES[principle], RoomCheck.MOST_STATES, known)
-			t.check(around.length == 0 and around.states < RoomCheck.MOST_STATES, name + "needs " + principle)
+			t.check(RoomCheck.can_be_doomed(room), name + "a bad plan can doom you")
 		if SHOWS.has(number):
 			t.check(RoomCheck.uses(room, actions, RoomCheck.PRINCIPLES[SHOWS[number]]), name + "shows " + SHOWS[number])
 	return actions
+
+
+func test_what_the_rooms_of_floor_1_need(t) -> void:
+	check_needs(t, Floors.rooms(1))
+
+
+func test_what_the_rooms_of_floor_2_need(t) -> void:
+	check_needs(t, Floors.rooms(2))
+
+
+# The last one takes as long as all the others together.
+func test_what_the_rooms_of_floor_3_need(t) -> void:
+	check_needs(t, Floors.rooms(3).slice(0, -1))
+
+
+func test_what_the_last_room_needs(t) -> void:
+	check_needs(t, [Floors.rooms(3).back()])
+
+
+func check_needs(t, numbers: Array) -> void:
+	for number: int in numbers:
+		var room := load_room(number)
+		var known := {}
+		for name: String in NEEDS.get(number, []):
+			var around := RoomCheck.best(room, RoomCheck.PRINCIPLES[name], RoomCheck.MOST_STATES, known)
+			t.check(around.length == 0 and around.states < RoomCheck.MOST_STATES, "room %d needs %s" % [number, name])
 
 
 ## You leave every room through a side, so you come in through one too: never in the middle, and
