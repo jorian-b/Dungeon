@@ -34,11 +34,13 @@ func _initialize() -> void:
 		OS.add_logger(_crashes)
 		# Each process has its own, or they would change each other's.
 		Progress.path = "user://test_progress_%d.cfg" % OS.get_process_id()
+		BuiltRooms.path = "user://test_built_rooms_%d.cfg" % OS.get_process_id()
 		# Nothing is in the tree before the first frame.
 		await process_frame
 		for one in asked:
 			await _run(one.get_slice(":", 0), one.get_slice(":", 1) if ":" in one else "")
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(BuiltRooms.path))
 	print("%d passed, %d failed" % [_passed, _failed])
 	quit(1 if _failed > 0 or _passed == 0 else 0)
 

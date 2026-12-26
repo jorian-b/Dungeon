@@ -428,18 +428,21 @@ theme_override_font_sizes/font_size = 38
 autowrap_mode = 3
 
 [node name="StealthHeading" type="Label" parent="UI/Heroes/HeroScreen/Rows/Columns/Info"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.776, 0.24, 1)
 theme_override_font_sizes/font_size = 48
 text = "Stealth"
 
 [node name="StealthText" type="Label" parent="UI/Heroes/HeroScreen/Rows/Columns/Info"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 38
 text = "You are in stealth while no enemy sees you or chases you. Abilities only work in stealth."
 autowrap_mode = 3
 
 [node name="AbilitiesHeading" type="Label" parent="UI/Heroes/HeroScreen/Rows/Columns/Info"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.776, 0.24, 1)
 theme_override_font_sizes/font_size = 48

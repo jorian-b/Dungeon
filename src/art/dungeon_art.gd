@@ -48,17 +48,18 @@ var _look := 0
 var _stairs_down := false
 
 
-## Which way out of the room the entrance stairs lead from the hero's tile, or ZERO if the hero
-## does not start at an edge. The back wall has no entrance: the doorway there is the way out.
+## Which way out of the room the entrance leads from the hero's tile, or ZERO if the hero does
+## not start at an edge. In a corner it is the front or a side: the back wall, where the way out
+## usually is, comes last, and the way in there is an arch of its own.
 static func entrance_side(room: RoomState) -> Vector2i:
 	if room.hero.y == room.size.y - 1:
 		return Vector2i.DOWN
-	if room.hero.y == 0:
-		return Vector2i.ZERO
 	if room.hero.x == 0:
 		return Vector2i.LEFT
 	if room.hero.x == room.size.x - 1:
 		return Vector2i.RIGHT
+	if room.hero.y == 0:
+		return Vector2i.UP
 	return Vector2i.ZERO
 
 
@@ -85,6 +86,62 @@ static func build(room: RoomState, stairs_down := false) -> Node3D:
 	var art := DungeonArt.new()
 	art._stairs_down = stairs_down
 	return art._build(room)
+
+
+## One part of a room on its own, as the room would show it, for a picture: "." a tile of floor,
+## "#" a wall, "E" the way out, "x" "=" and "o" what lies in the floor under spikes, a gate and a
+## plate.
+static func make_sample(symbol: String) -> Node3D:
+	var art := DungeonArt.new()
+	art._room = RoomState.new()
+	art._room.size = Vector2i.ONE
+	art._critters = CritterPlan.new()
+	art._random.seed = hash(["sample", symbol])
+	match symbol:
+		"#":
+			art._add_wall(Vector2i.ZERO, Vector3.ZERO)
+		"E":
+			art._add_doorway(Vector3.ZERO, false)
+		"x":
+			art._add_spike_plate(Vector3.ZERO)
+		"=":
+			art._add_gate_slab(Vector3.ZERO, FLOOR)
+		"o":
+			art._add_plate_slot(Vector3.ZERO, FLOOR)
+		_:
+			art._add_floor(Vector2i.ZERO, Vector3.ZERO)
+	return art._kit.build_node()
+
+
+const FENCE_TOP := 0.4
+
+
+## The dark slot in the floor that a gate between two tiles comes out of.
+static func make_fence_slot() -> Node3D:
+	var kit := MeshKit.new()
+	kit.box(Vector3(0.96, 0.02, 0.16), 0.01, PIT, Vector3(0, 0.012, 0), Vector3.ZERO, 0.0)
+	return kit.build_node()
+
+
+## What stands between two tiles: a low wall, or a row of spikes that sinks away like a gate.
+## It runs from left to right, for the edge between a tile and the one below it.
+static func make_fence(gate: bool) -> Node3D:
+	if not gate:
+		# Built like the walls of the room: bricks on both faces, under a capstone.
+		var art := DungeonArt.new()
+		art._random.seed = hash("fence")
+		art._kit.box(Vector3(1.0, FENCE_TOP, 0.16), 0.02, WALL, Vector3(0, FENCE_TOP / 2, 0), Vector3.ZERO, 0.4)
+		for face: float in [-0.08, 0.08]:
+			art._add_bricks(Vector3(0, 0, face), 1.0, FENCE_TOP - 0.04)
+		art._kit.box(Vector3(1.02, 0.09, 0.26), 0.03, CAP, Vector3(0, FENCE_TOP, 0), Vector3.ZERO, 0.3)
+		art._kit.box(Vector3(0.9, 0.03, 0.16), 0.012, CAP.lightened(0.08), Vector3(0, FENCE_TOP + 0.05, 0), Vector3.ZERO, 0.2)
+		return art._kit.build_node()
+	var kit := MeshKit.new()
+	for i in 4:
+		var along := -0.36 + i * 0.24
+		kit.cone(0.07, 0.055, GATE_TOP - 0.24, IRON, Vector3(along, (GATE_TOP - 0.24) / 2, 0), Vector3.ZERO, 0.45)
+		kit.cone(0.055, 0.0, 0.2, CharacterArt.STEEL, Vector3(along, GATE_TOP - 0.14, 0), Vector3.ZERO, 0.2)
+	return kit.build_node()
 
 
 static func make_spikes() -> Node3D:
@@ -274,9 +331,7 @@ func _add_floor(tile: Vector2i, at: Vector3) -> void:
 	_kit.box(Vector3(0.95, 0.24, 0.95), 0.05, color.darkened(_random.randf() * 0.05),
 		at + Vector3(0, -0.12, 0), Vector3.ZERO, 0.45)
 	if _room.spikes.has(tile):
-		_kit.box(Vector3(0.78, 0.03, 0.78), 0.015, PIT.lightened(0.12), at)
-		for offset in _spike_offsets():
-			_kit.cone(0.105, 0.105, 0.01, PIT.darkened(0.5), at + Vector3(offset.x, 0.016, offset.y))
+		_add_spike_plate(at)
 		return
 	if _room.gates.has(tile) and _room.plates.is_empty():
 		# The gate of a boss leaves a strip with three holes at the edge you come from.
@@ -287,17 +342,10 @@ func _add_floor(tile: Vector2i, at: Vector3) -> void:
 			_kit.cone(0.135, 0.135, 0.01, PIT.darkened(0.5), at + offset + Vector3(0, 0.006, 0))
 		return
 	if _room.gates.has(tile):
-		# What you see of an open gate: a slab with holes.
-		_kit.box(Vector3(0.88, 0.012, 0.88), 0.004, color.darkened(0.3), at, Vector3.ZERO, 0.0)
-		for offset in _gate_offsets():
-			_kit.cone(0.115, 0.115, 0.01, PIT.darkened(0.5), at + Vector3(offset.x, 0.006, offset.y))
+		_add_gate_slab(at, color)
 		return
 	if _room.plates.has(tile):
-		# The dark slot it sinks into, with a stone rim that a pressed plate lies below.
-		_kit.box(Vector3(0.76, 0.012, 0.76), 0.004, PIT.darkened(0.3), at, Vector3.ZERO, 0.0)
-		for side in [-1, 1]:
-			_kit.box(Vector3(0.92, 0.07, 0.1), 0.02, color.darkened(0.12), at + Vector3(0, 0.01, side * 0.41))
-			_kit.box(Vector3(0.1, 0.07, 0.92), 0.02, color.darkened(0.12), at + Vector3(side * 0.41, 0.01, 0))
+		_add_plate_slot(at, color)
 		return
 	if _random.randf() < 0.25:
 		_add_crack(at, color.darkened(0.25))
@@ -305,6 +353,28 @@ func _add_floor(tile: Vector2i, at: Vector3) -> void:
 		# In a corner or along an edge, where feet do not wear it away.
 		var spot := Vector3(_random.randf_range(-0.34, 0.34), 0, -0.36)
 		_add_moss(at + spot.rotated(Vector3.UP, (_random.randi() % 4) * PI / 2), Vector3(0.14, 0, 0.07))
+
+
+## The dark plate with a hole for every spike.
+func _add_spike_plate(at: Vector3) -> void:
+	_kit.box(Vector3(0.78, 0.03, 0.78), 0.015, PIT.lightened(0.12), at)
+	for offset in _spike_offsets():
+		_kit.cone(0.105, 0.105, 0.01, PIT.darkened(0.5), at + Vector3(offset.x, 0.016, offset.y))
+
+
+## What you see of an open gate: a slab with holes.
+func _add_gate_slab(at: Vector3, color: Color) -> void:
+	_kit.box(Vector3(0.88, 0.012, 0.88), 0.004, color.darkened(0.3), at, Vector3.ZERO, 0.0)
+	for offset in _gate_offsets():
+		_kit.cone(0.115, 0.115, 0.01, PIT.darkened(0.5), at + Vector3(offset.x, 0.006, offset.y))
+
+
+## The dark slot a plate sinks into, with a stone rim that a pressed plate lies below.
+func _add_plate_slot(at: Vector3, color: Color) -> void:
+	_kit.box(Vector3(0.76, 0.012, 0.76), 0.004, PIT.darkened(0.3), at, Vector3.ZERO, 0.0)
+	for side in [-1, 1]:
+		_kit.box(Vector3(0.92, 0.07, 0.1), 0.02, color.darkened(0.12), at + Vector3(0, 0.01, side * 0.41))
+		_kit.box(Vector3(0.1, 0.07, 0.92), 0.02, color.darkened(0.12), at + Vector3(side * 0.41, 0.01, 0))
 
 
 ## One of four kinds of crack, turned and mirrored, so that no two tiles need look alike.
@@ -500,6 +570,13 @@ func _add_entrance() -> void:
 	var side := entrance_side(_room)
 	if side == Vector2i.ZERO:
 		return
+	if side == Vector2i.UP:
+		# Through the back wall: an arch like the way out, dark against the bricks.
+		var at := CritterPlan.tile_center(_room.hero, _room.size)
+		_add_doorway(at, false)
+		_kit.box(Vector3(0.62, SPRING + 0.3, 0.02), 0.001, Color.BLACK, at + Vector3(0, (SPRING + 0.3) / 2, -0.47),
+			Vector3.ZERO, 0.0)
+		return
 	var turn := Vector3(0, atan2(side.x, side.y), 0)
 	# Built as if the stairs lead towards the camera, then turned to the right side.
 	var place := Transform3D(Basis.from_euler(turn), CritterPlan.tile_center(_room.hero, _room.size))
@@ -523,7 +600,8 @@ func _add_entrance() -> void:
 
 
 ## A stone arch over the stairs, open to the dark behind it.
-func _add_doorway(at: Vector3) -> void:
+## `deep` is how far the dark behind it goes down: far, where stairs lead down through it.
+func _add_doorway(at: Vector3, deep := true) -> void:
 	var front := at + Vector3(0, 0, DOOR_FRONT)
 	var body := STONE.darkened(0.42)
 	for side in [-1, 1]:
@@ -534,8 +612,12 @@ func _add_doorway(at: Vector3) -> void:
 		_kit.box(Vector3(0.18, 0.18, 0.45), 0.01, body,
 			front + Vector3(-cos(angle) * 0.38, SPRING + sin(angle) * 0.38, -0.26),
 			Vector3(0, 0, PI / 2 - angle), 0.0)
-	_kit.box(Vector3(0.9, 2.0, 0.04), 0.001, Color.BLACK, at + Vector3(0, -0.45, DOOR_BACK - 0.02),
-		Vector3.ZERO, 0.0)
+	if deep:
+		_kit.box(Vector3(0.9, 2.0, 0.04), 0.001, Color.BLACK, at + Vector3(0, -0.45, DOOR_BACK - 0.02),
+			Vector3.ZERO, 0.0)
+	else:
+		_kit.box(Vector3(0.9, 1.1, 0.04), 0.001, Color.BLACK, at + Vector3(0, 0.55, DOOR_FRONT - 0.3),
+			Vector3.ZERO, 0.0)
 	for i in 7:
 		var angle := PI * (i + 0.5) / 7
 		var key := i == 3

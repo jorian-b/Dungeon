@@ -30,6 +30,8 @@ var floor_buttons: Array[Button] = []
 ## The screen to choose a room, floor by floor.
 var floor_map := FloorMap.new()
 var boss_intro := BossIntro.new()
+## The screen to make rooms of your own.
+var builder := Builder.new()
 var _fewest_turns := "?"
 ## The abilities that still have to be explained before the room starts.
 var _cards: Array[String] = []
@@ -50,6 +52,8 @@ var _next: HeroAction
 var _shown := 0
 ## Teaches what is new in this room. Null in a room that has nothing new.
 var _tutorial: Tutorial
+## True while a room from the builder is tried out. It has no number, and nothing comes after it.
+var _testing := false
 
 @onready var view: RoomView = $RoomView
 @onready var undo_button: Button = %Undo
@@ -106,6 +110,13 @@ func _ready() -> void:
 	floor_map.theme = menu.theme
 	menu.add_sibling(floor_map)
 	floor_map.picked.connect(load_room)
+	builder.theme = menu.theme
+	builder.view = view
+	floor_map.add_sibling(builder)
+	heroes.build.connect(_open_builder)
+	builder.closed.connect(_open_heroes)
+	builder.test_asked.connect(play_built)
+	builder.edit_button.pressed.connect(_leave_test)
 	turn_counter.visible = OS.is_debug_build()
 	get_viewport().size_changed.connect(_avoid_cutout)
 	_avoid_cutout()
@@ -178,7 +189,49 @@ func add_floor(title: String) -> GridContainer:
 	return grid
 
 
+## Shows the builder. Whatever was being played is over: the builder shows its own room.
+func _open_builder() -> void:
+	_stop_playing()
+	builder.open()
+
+
+## Plays a room from the builder, as the rogue would any room, but with nothing before or after it.
+func play_built(room: RoomState, title: String) -> void:
+	_room_number = 0
+	_testing = true
+	view.gates_shown = false
+	view.start = null
+	_screen.show()
+	_mark_room()
+	_title.text = title
+	_title.visible = true
+	%BossIcon.visible = false
+	%Floor.text = "Your room"
+	_begin(room)
+
+
+## Back to the builder, from a room that is tried out.
+func _leave_test() -> void:
+	_stop_playing()
+	builder.resume()
+
+
+## Ends the room that is played and takes the buttons of the game away.
+func _stop_playing() -> void:
+	_testing = false
+	_shown += 1
+	_next = null
+	_tutorial = null
+	session = null
+	_aiming = HeroAction.Kind.MOVE
+	cues.show_cue(Tutorial.Cue.new())
+	for part: Control in [_screen, menu, floor_map, fallen, learned, heroes, play_again_button]:
+		part.hide()
+
+
 func load_room(number: int) -> void:
+	view.gates_shown = false
+	view.start = null
 	var path := "res://rooms/%02d.txt" % number
 	var room := RoomParser.parse(FileAccess.get_file_as_string(path))
 	if room == null:
@@ -186,6 +239,9 @@ func load_room(number: int) -> void:
 		_show_message("Room %d is broken" % number)
 		return
 	_room_number = number
+	_testing = false
+	builder.hide()
+	_screen.show()
 	Heroes.equip(room, _hero_id)
 	if number in Floors.of_hero(_hero_id):
 		Progress.set_room(_hero_id, number)
@@ -281,6 +337,11 @@ func perform(action: HeroAction) -> void:
 		RoomState.Status.WON:
 			undo_button.disabled = true
 			retry_button.disabled = true
+			if _testing:
+				await get_tree().create_timer(0.6).timeout
+				if _shown == showing:
+					_leave_test()
+				return
 			# A room without a number has nothing after it.
 			if Floors.next(_room_number) == 0:
 				_show_message("All rooms done")
@@ -412,6 +473,9 @@ func retry() -> void:
 
 
 func _open_heroes() -> void:
+	if _testing:
+		_stop_playing()
+	builder.hide()
 	menu.hide()
 	heroes.open(_hero_id)
 
@@ -481,7 +545,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		# A mouse hovers. A finger does too, for as long as it is down.
 		_hover(event.position)
 	elif event is InputEventKey and event.pressed and not event.echo and not menu.visible \
-			and not floor_map.visible:
+			and not floor_map.visible and not _building():
 		if learned.visible:
 			if event.keycode in [KEY_SPACE, KEY_ENTER]:
 				_next_card()
@@ -504,6 +568,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			undo()
 		elif event.keycode == KEY_R and not retry_button.disabled:
 			retry()
+
+
+## True while a room is being made, not while it is tried out.
+func _building() -> bool:
+	return builder.visible and not builder.is_testing()
 
 
 func _release(at: Vector2) -> void:
@@ -567,6 +636,6 @@ func _avoid_cutout() -> void:
 		var scale_y := get_viewport().get_visible_rect().size.y / window.y
 		top = safe.position.y * scale_y
 		bottom = maxf(0.0, window.y - safe.end.y) * scale_y
-	for screen: MarginContainer in [_screen, %HeroScreen, floor_map.screen]:
+	for screen: MarginContainer in [_screen, %HeroScreen, floor_map.screen, builder.screen]:
 		screen.add_theme_constant_override("margin_top", int(top) + 50)
 		screen.add_theme_constant_override("margin_bottom", int(bottom) + 60)

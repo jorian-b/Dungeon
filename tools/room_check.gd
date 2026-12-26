@@ -92,7 +92,7 @@ static func hides_behind_an_enemy(room: RoomState) -> bool:
 			continue
 		var hidden := false
 		var tile := enemy.pos + enemy.facing
-		while tile != room.hero and not Rules._is_wall(room, tile):
+		while tile != room.hero and not Rules._is_wall(room, tile, tile - enemy.facing):
 			hidden = hidden or Rules._enemy_at(room, tile) != null
 			tile += enemy.facing
 		if hidden and tile == room.hero:

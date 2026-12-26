@@ -3,6 +3,9 @@ extends RefCounted
 ## Tries every possible way to play a room. Used to check rooms, not during play.
 
 const DIRECTIONS: Array[Vector2i] = [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]
+## What fewest_turns says about a room that can't be won, and about one it gave up on.
+const NO_WAY := -1
+const TOO_BIG := -2
 
 
 ## The shortest solution, or an empty array if there is none.
@@ -14,6 +17,23 @@ static func solve(start: RoomState) -> Array[HeroAction]:
 		solution.push_front(graph.came_from[key][1])
 		key = graph.came_from[key][0]
 	return solution
+
+
+## In how few turns the room can be won. With a limit it gives up on a room with more states than
+## that, so it can be asked while someone waits. It also gives up as soon as `stop` holds true,
+## which another thread can put there.
+static func fewest_turns(start: RoomState, most_states: int, stop: Array = []) -> int:
+	var graph := _explore(start, true, most_states, stop)
+	if graph.is_empty():
+		return TOO_BIG
+	if graph.won == "":
+		return NO_WAY
+	var turns := 0
+	var key: String = graph.won
+	while graph.came_from[key] != null:
+		turns += 1
+		key = graph.came_from[key][0]
+	return turns
 
 
 ## True if the player can reach a point where they are not caught yet, but can no longer win.
@@ -54,7 +74,7 @@ static func _actions(state: RoomState) -> Array[HeroAction]:
 	return actions
 
 
-static func _explore(start: RoomState, stop_at_win: bool, most_states := 0) -> Dictionary:
+static func _explore(start: RoomState, stop_at_win: bool, most_states := 0, stop: Array = []) -> Dictionary:
 	var came_from := {start.key(): null}
 	var parents := {}
 	var playing: Array[String] = []
@@ -63,7 +83,7 @@ static func _explore(start: RoomState, stop_at_win: bool, most_states := 0) -> D
 	var keys: Array[String] = [start.key()]
 	var index := 0
 	while index < queue.size():
-		if most_states > 0 and queue.size() > most_states:
+		if (most_states > 0 and queue.size() > most_states) or (not stop.is_empty() and stop[0]):
 			return {}
 		var state := queue[index]
 		var key := keys[index]
