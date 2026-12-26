@@ -511,13 +511,17 @@ func test_shadow_step_by_tapping(t) -> void:
 	t.check(view._targets.keys() == [0], "only the guard with room behind it")
 	var at := view.enemy_screen_position(0)
 	mouse(t, at, true)
-	t.check(view.hovered_target() == 0 and view._targets[0].landing.visible, "shows where you would land")
-	var camera := view._camera
-	var before_camera := -camera.to_local(view._targets[0].ring.position).z
-	t.check(before_camera > camera.near and before_camera < -camera.to_local(Vector3(0, 2, 3)).z, "arrows in front of everything")
+	var frame: MeshInstance3D = view._targets[0].frame
+	var landing: MeshInstance3D = view._targets[0].landing
+	t.check(frame.material_override == RoomView._mark_material(RoomView.Mark.TARGET)
+		and is_equal_approx(frame.position.x, view._to_world(Vector2i(2, 0)).x), "a frame on the guard's tile")
+	t.check(view.hovered_target() == 0 and is_equal_approx(landing.get_instance_shader_parameter("strength"), 1.0),
+		"hovered, it shows in full where you would land")
 	mouse(t, at + Vector2(0, 400))
 	mouse(t, at + Vector2(0, 400), false)
 	t.check(game.session.state.shadow_steps == 1 and not view._targets.is_empty(), "lifted elsewhere: still aiming")
+	t.check(landing.visible and is_equal_approx(landing.get_instance_shader_parameter("strength"), RoomView.LANDING_REST),
+		"and the square is faint again")
 	tap(t, at)
 	t.check(game.session.state.hero == Vector2i(3, 0) and view._targets.is_empty(), "behind the guard")
 	await settle(t, game)
