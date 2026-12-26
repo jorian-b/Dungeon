@@ -853,6 +853,7 @@ func _build_fences(state: RoomState) -> void:
 	for run in DungeonArt.fence_runs(state):
 		var length := run.edges.size()
 		var wall := DungeonArt.make_fence_wall(length, run.start, run.end)
+		(wall as MeshInstance3D).material_override = DungeonArt.stone_material(DungeonArt.look(state))
 		# Turned so that its left end is still the start of the run.
 		wall.rotation.y = -PI / 2 if run.down else 0.0
 		wall.position = corner + Vector3(run.from.x, 0, run.from.y) + wall.basis.x * length / 2.0
