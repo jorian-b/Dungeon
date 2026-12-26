@@ -1,13 +1,24 @@
 extends SceneTree
-## Runs every test_* method in tests/test_*.gd. Exits 1 if anything failed.
-## Several processes share the work. Each is started with the "file:method"s it has to do.
+## Runs the test_* methods in tests/test_*.gd. Exits 1 if anything failed.
+##
+## - No arguments: all but the SLOW ones. This is the run for while you work.
+## - `-- all`: every test. This is the run before a merge into main.
+## - `-- file.gd` or `-- file.gd:test_name`, as many as you like: just those, slow or not.
+##
+## With TEST_TIMES set in the environment it prints how long each test took, to see which
+## belong in SLOW. Several processes share the work.
 
 const Workers := preload("res://tools/workers.gd")
-## These take the longest, so they are dealt out first, each to another process.
-const SLOWEST: Array[String] = [
-	"test_rooms.gd:test_floor_2_first_half", "test_rooms.gd:test_floor_2_second_half",
-	"test_rooms.gd:test_floor_3", "test_rooms.gd:test_the_bell_ringer",
-	"test_rooms.gd:test_what_the_last_room_needs", "test_rooms.gd:test_what_the_rooms_of_floor_2_need",
+## Each of these takes seconds, mostly because it plays through every room. Together they are
+## two thirds of the work, so they only run when asked for. They are dealt out first, each to
+## another process.
+const SLOW: Array[String] = [
+	"test_rooms.gd:test_what_the_last_room_needs", "test_rooms.gd:test_floor_3",
+	"test_room_writer.gd:test_fewest_turns_counts_as_the_game_does", "test_rooms.gd:test_the_bell_ringer",
+	"test_room_writer.gd:test_the_quick_search_finds_what_the_rules_find", "test_rooms.gd:test_floor_2_first_half",
+	"test_rules.gd:test_the_turn_without_the_hero_is_the_turn_wherever_nobody_asked",
+	"test_art.gd:test_rooms_are_cheap_to_draw", "test_rooms.gd:test_what_the_rooms_of_floor_2_need",
+	"test_room_writer.gd:test_fewest_turns", "test_rooms.gd:test_floor_2_second_half",
 ]
 
 ## Notices script errors, so a test that crashes halfway counts as failed.
@@ -28,8 +39,8 @@ var _current := ""
 
 func _initialize() -> void:
 	var asked := OS.get_cmdline_user_args()
-	if asked.is_empty():
-		_share_out()
+	if asked.is_empty() or asked == PackedStringArray(["all"]):
+		_share_out(not asked.is_empty())
 	else:
 		OS.add_logger(_crashes)
 		# Each process has its own, or they would change each other's.
@@ -45,15 +56,19 @@ func _initialize() -> void:
 	quit(1 if _failed > 0 or _passed == 0 else 0)
 
 
-func _share_out() -> void:
+func _share_out(slow_too: bool) -> void:
 	var work: Array[String] = []
 	for file in DirAccess.get_files_at("res://tests"):
 		if file.begins_with("test_") and file.ends_with(".gd"):
 			var methods := _tests_in(load("res://tests/" + file))
 			# Without any, the file itself: whoever gets it reports what is wrong with it.
 			work.append_array([file] if methods.is_empty() else methods.map(func(method: String) -> String: return file + ":" + method))
-	check(SLOWEST.all(func(one: String) -> bool: return one in work), "a test in SLOWEST no longer exists")
-	work = SLOWEST + work.filter(func(one: String) -> bool: return not one in SLOWEST)
+	check(SLOW.all(func(one: String) -> bool: return one in work), "a test in SLOW no longer exists")
+	work = work.filter(func(one: String) -> bool: return not one in SLOW)
+	if slow_too:
+		work = SLOW + work
+	else:
+		print("%d slow tests left out. Before a merge into main, run them too: -- all" % SLOW.size())
 	var jobs: Array[PackedStringArray] = []
 	for i in mini(Workers.how_many(), work.size()):
 		jobs.append(PackedStringArray())
@@ -98,7 +113,10 @@ func _run(file: String, only: String) -> void:
 		_current = "%s:%s" % [file, method]
 		var before := _passed + _failed
 		var crashes_before := _crashes.count
+		var from := Time.get_ticks_msec()
 		await suite.call(method, self)
+		if OS.has_environment("TEST_TIMES"):
+			print("TIME %6d ms  %s" % [Time.get_ticks_msec() - from, _current])
 		check(_crashes.count == crashes_before, "script error, see above")
 		if _passed + _failed == before + 1:
 			check(false, "made no checks")
