@@ -294,20 +294,23 @@ func test_scenery_in_pieces_is_what_a_fresh_build_makes(t) -> void:
 
 
 func test_a_wall_tile_at_the_edge_runs_into_the_outer_wall(t) -> void:
-	var wide := func(map: String) -> Vector3:
-		var built := DungeonArt.build(RoomParser.parse(map), false, null, {})
-		var size := Vector3.ZERO
-		for node: MeshInstance3D in built.find_children("*", "MeshInstance3D", false, false):
-			if node.mesh.get_aabb().size.y > 0.5 and node.mesh.get_aabb().size.x < 2.0:
-				size = node.mesh.get_aabb().size
-		built.free()
-		return size
-	var inside: Vector3 = wide.call("S...E\n.....\n..#..\n.....\n.....\n")
-	var at_side: Vector3 = wide.call("S...E\n.....\n#....\n.....\n.....\n")
-	var in_front: Vector3 = wide.call("S...E\n.....\n.....\n.....\n..#..\n")
-	t.check(inside.x < 1.05 and inside.z < 1.05, "a wall tile inside the room keeps to its tile: %s" % inside)
-	t.check(at_side.x > inside.x + 0.2 and is_equal_approx(at_side.z, inside.z), "at the side it reaches out over the kerb: %s" % at_side)
-	t.check(in_front.z > inside.z + 0.2 and is_equal_approx(in_front.x, inside.x), "and in the last row too: %s" % in_front)
+	var reach := func(map: String, tile: Vector2i) -> Rect2:
+		var art := DungeonArt.new()
+		art._room = RoomParser.parse(map)
+		return art._wall_reach(tile, Vector2(0.99, 0.98))
+	var inside: Rect2 = reach.call("S...E\n.....\n..#..\n.....\n.....\n", Vector2i(2, 2))
+	var at_side: Rect2 = reach.call("S...E\n.....\n#....\n.....\n.....\n", Vector2i(0, 2))
+	var in_front: Rect2 = reach.call("S...E\n.....\n.....\n.....\n..#..\n", Vector2i(2, 4))
+	t.check(inside.end.x < 0.5 and inside.position.x > -0.5, "the capstone of a wall tile inside the room keeps to its tile")
+	t.check(at_side.position.x < -0.5 - DungeonArt.RIM_IN and is_equal_approx(at_side.end.x, inside.end.x),
+		"at the side it reaches into the outer wall")
+	t.check(in_front.end.y > 0.5 + DungeonArt.RIM_IN and is_equal_approx(in_front.position.y, inside.position.y),
+		"and in the last row too")
+	var room := RoomParser.parse(".....\n....E\nS....\n.....\n.....\n")
+	var built := DungeonArt.build(room)
+	var stone: MeshInstance3D = built.find_children("*", "MeshInstance3D", false, false)[0]
+	t.check(stone.mesh.get_aabb().size.x > room.size.x + 0.4, "the outer wall stands round the room")
+	built.free()
 
 
 func test_low_walls_between_tiles_join_up(t) -> void:
