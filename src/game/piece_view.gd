@@ -20,16 +20,14 @@ const STEALTH_EYES := Color("7dffd2")
 const STEALTH_SQUINT := Vector3(1.3, 0.55, 1)
 ## How high the ghost floats.
 const FLOAT := 0.15
-## A stab, as where the fist is and how the blade is turned. Raised: high over the head, the
-## point down. Struck: low in front, the point still down and a little forward.
 ## Where the fist is when the dagger is drawn back, and when it is thrust out in front.
 const DRAWN := Vector3(0.2, 0.5, -0.05)
 const THRUST := Vector3(0.06, 0.5, 0.5)
 ## A stab is a lunge: a small step back while the dagger is drawn, then a dash with it out in front.
-const LUNGE_BACK := 0.11
-const LUNGE_DASH := 0.08
+const LUNGE_BACK_TIME := 0.11
+const LUNGE_DASH_TIME := 0.08
 ## How long after a stab starts the dagger is in. Whoever is struck reacts then, not before.
-const STAB_LANDS := LUNGE_BACK + LUNGE_DASH
+const STAB_LANDS := LUNGE_BACK_TIME + LUNGE_DASH_TIME
 const REAR_TIME := 0.45
 const STREAK_COLOR := Color(1, 1, 1, 0.95)
 ## The blade points straight ahead.
@@ -297,12 +295,12 @@ func stab(delay: float) -> void:
 		return
 	var tween := create_tween()
 	tween.tween_interval(delay)
-	tween.tween_property(_weapon, "position", DRAWN, LUNGE_BACK).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tween.parallel().tween_property(_weapon, "rotation", STAB_TURN, LUNGE_BACK * 0.6)
-	tween.parallel().tween_property(_body, "rotation:x", -0.18, LUNGE_BACK).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_property(_weapon, "position", DRAWN, LUNGE_BACK_TIME).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.parallel().tween_property(_weapon, "rotation", STAB_TURN, LUNGE_BACK_TIME * 0.6)
+	tween.parallel().tween_property(_body, "rotation:x", -0.18, LUNGE_BACK_TIME).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tween.tween_callback(_show_streak)
-	tween.tween_property(_weapon, "position", THRUST, LUNGE_DASH).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tween.parallel().tween_property(_body, "rotation:x", 0.3, LUNGE_DASH).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.tween_property(_weapon, "position", THRUST, LUNGE_DASH_TIME).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.parallel().tween_property(_body, "rotation:x", 0.3, LUNGE_DASH_TIME).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	# Held for a moment, so you see where it went in.
 	tween.tween_interval(0.22)
 	tween.tween_property(_weapon, "position", _art.weapon_at, 0.25).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
@@ -310,7 +308,7 @@ func stab(delay: float) -> void:
 	tween.parallel().tween_property(_body, "rotation:x", 0.0, 0.25).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
 
 
-## The streak flashes up along the way down and fades as it thins.
+## The streak flashes up along the thrust and fades as it thins.
 func _show_streak() -> void:
 	_streak.show()
 	_streak.scale = Vector3.ONE
@@ -411,12 +409,16 @@ func _init(art: CharacterArt) -> void:
 		streak.height = 0.9
 		streak.radial_segments = 6
 		streak.rings = 1
-		_streak = _add_flat(_body, streak, STREAK_COLOR, THRUST + Vector3(0, 0, 0.45 - streak.height / 2))
-		_streak.rotation = STAB_TURN
 		# It goes in where the enemy stands, so it is drawn over that enemy and not hidden in it.
-		_streak.material_override = MeshKit.flat_material(STREAK_COLOR)
-		_streak.material_override.render_priority = MeshKit.DRAWN_LAST
-		_streak.material_override.no_depth_test = true
+		# Not through `_add_flat`: it is no part of the body, so it doesn't stay in front of sounds.
+		_streak = MeshInstance3D.new()
+		_streak.mesh = streak
+		_streak.material_override = MeshKit.drawn_over_everything(MeshKit.flat_material(STREAK_COLOR))
+		_streak.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# Its middle is at the fist, so its point is a blade's length ahead.
+		_streak.position = THRUST
+		_streak.rotation = STAB_TURN
+		_body.add_child(_streak)
 		_streak.hide()
 	var head := _head
 	head.position.y = art.neck

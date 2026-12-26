@@ -186,8 +186,7 @@ static func flash() -> MeshInstance3D:
 		outline.append(Vector2.from_angle(TAU * i / 8) * (1.0 if i % 2 == 0 else 0.2))
 	var node := _flat_shape(outline, Color.WHITE)
 	node.name = "Flash"
-	node.material_override.no_depth_test = true
-	node.material_override.render_priority = MeshKit.DRAWN_LAST
+	MeshKit.drawn_over_everything(node.material_override)
 	node.material_override.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	return node
 

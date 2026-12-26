@@ -141,17 +141,6 @@ func show_room(state: RoomState, facing := Vector2i.DOWN) -> void:
 	_fit_camera()
 
 
-## Whether this move beats an enemy by stepping onto it.
-func _backstabs(state: RoomState) -> bool:
-	var there := {}
-	for enemy in state.enemies:
-		there[enemy.id] = true
-	for id: int in _enemies.keys():
-		if not there.has(id) and state.beaten.get(id) == state.hero:
-			return true
-	return false
-
-
 ## The hero moves first, then the enemies and spikes, the same order as the rules.
 ## `thrown` is the way a pebble was thrown this turn, if one was.
 func animate_to(state: RoomState, thrown := Vector2i.ZERO) -> void:
@@ -179,19 +168,20 @@ func animate_to(state: RoomState, thrown := Vector2i.ZERO) -> void:
 		var step := target - _hero.position
 		hero_facing = Vector2i(roundi(step.x), roundi(step.z)).sign()
 		_hero.turn(hero_facing, _tween)
-		if _backstabs(state):
+		var arrives := STEP_TIME
+		# `beaten` only holds this turn's enemies: one on the hero's tile was stabbed.
+		if state.beaten.values().has(state.hero):
 			# A small step back, then a dash onto the enemy.
+			arrives = PieceView.STAB_LANDS
 			var back := _hero.position - step.normalized() * LUNGE_STEP
-			_tween.tween_property(_hero, "position", back, PieceView.LUNGE_BACK) \
+			_tween.tween_property(_hero, "position", back, PieceView.LUNGE_BACK_TIME) \
 				.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-			_tween.tween_property(_hero, "position", target, PieceView.LUNGE_DASH).set_delay(PieceView.LUNGE_BACK) \
-				.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-			if state.status == RoomState.Status.PLAYING:
-				_touch_down(_hero, target, PieceView.STAB_LANDS)
+			_tween.tween_property(_hero, "position", target, PieceView.LUNGE_DASH_TIME) \
+				.set_delay(PieceView.LUNGE_BACK_TIME).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		else:
 			_tween.tween_property(_hero, "position", target, STEP_TIME)
-			if state.status == RoomState.Status.PLAYING:
-				_touch_down(_hero, target, STEP_TIME)
+		if state.status == RoomState.Status.PLAYING:
+			_touch_down(_hero, target, arrives)
 	var middle := (_hero.position + target) / 2.0
 	var left := {}
 	for enemy in state.enemies:
