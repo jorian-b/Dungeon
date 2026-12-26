@@ -1039,16 +1039,13 @@ static func _marks(state: RoomState) -> Dictionary[Vector3i, bool]:
 
 func _make_marker(tile: Vector2i, mark: Mark, height: float) -> MeshInstance3D:
 	var mesh := PlaneMesh.new()
-	# On a plate it leaves the rim free and lets more of the stone through, so you still see the plate.
-	var on_plate := _plates.has(tile) and mark != Mark.TARGET
-	mesh.size = Vector2.ONE * (0.72 if on_plate else 0.92)
+	mesh.size = Vector2(0.92, 0.92)
 	var marker := MeshInstance3D.new()
 	marker.mesh = mesh
 	marker.material_override = _mark_material(mark)
 	marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	marker.set_instance_shader_parameter("see_through", 0.15 if on_plate else 0.0)
 	# On top of a plate, not hidden under it.
-	marker.position = _to_world(tile) + Vector3(0, height + (PLATE_UP if on_plate else 0.0), 0)
+	marker.position = _to_world(tile) + Vector3(0, height + (PLATE_UP if _plates.has(tile) else 0.0), 0)
 	return marker
 
 
@@ -1062,7 +1059,7 @@ static func _mark_material(mark: Mark) -> ShaderMaterial:
 		# Always before the see-through hero, or the marking would be missing behind it.
 		material.render_priority = MeshKit.DRAWN_FIRST
 		var colors: Array = {
-			Mark.CAUGHT: [Color("e8433f", 0.7), Color("ffd3c6")],
+			Mark.CAUGHT: [Color("e8433f", 0.55), Color("ffd3c6")],
 			Mark.WARNING: [Color("f0a13a", 0.35), Color("ffd08a")],
 			Mark.SEEN: [Color("f0a13a", 0.35), Color("ffd08a")],
 			Mark.LANDING: [Color("48d19a", 0.6), Color("c4ffe4")],
