@@ -8,7 +8,6 @@ const IDLE_FPS := 30
 ## How long after the last touch or move the full speed stays on, in ms. Covers the smoke, sparks
 ## and falling pieces that go on after a move.
 const LIVELY_TIME := 1200
-const ROOM_COUNT := 21
 const CHOSEN := preload("res://scenes/chosen_button.tres")
 const TAP_RADIUS := 110.0
 ## How long after a hit on the Bell Ringer the abilities start coming back: when the dagger lands.
@@ -138,7 +137,7 @@ func wanted_fps() -> int:
 func _add_floor_buttons() -> void:
 	var group := ButtonGroup.new()
 	var grid := add_floor("Floor")
-	for number in range(1, Floors.LAST_ROOMS.size() + 1):
+	for number in range(1, Floors.ROOMS.size() + 1):
 		var button := Button.new()
 		button.text = str(number)
 		button.custom_minimum_size = Vector2(132, 104)

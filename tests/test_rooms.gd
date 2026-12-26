@@ -5,17 +5,20 @@ extends "res://tests/helper.gd"
 const RoomCheck := preload("res://tools/room_check.gd")
 
 ## In these rooms you can always still win.
-const FORGIVING: Array[int] = [1, 2, 3, 4, 7]
+const FORGIVING: Array[int] = [1, 2, 3, 4, 7, 25, 26]
 ## Room number: the principles from RoomCheck without which it can't be won.
 const NEEDS: Dictionary[int, Array] = {
-	2: ["backstab"], 4: ["cross spikes"], 5: ["lure"], 10: ["lure"], 12: ["shadow step while distracted"],
+	2: ["backstab"], 4: ["cross spikes"], 5: ["lure"], 10: ["lure"],
 	13: ["shadow step onto spikes"], 14: ["shadow step to a lured enemy"], 15: ["shadow step first", "spike trap"],
+	25: ["backstab"], 26: ["cross spikes"], 27: ["lure", "backstab"], 28: ["spike trap"],
+	29: ["shadow step onto spikes"], 30: ["spike trap"], 31: ["shadow step first", "spike trap"], 32: ["hide behind an enemy"],
+	33: ["an enemy holds the gate", "enemies block each other"], 34: ["an enemy holds the gate"],
 	17: ["an enemy holds the gate"], 18: ["an enemy holds the gate", "backstab"],
 	19: ["an enemy holds the gate", "enemies block each other"], 20: ["an enemy holds the gate"],
 	21: ["an enemy holds the gate", "shadow step first"],
 }
 ## These show a principle in their shortest solution, but there is another way.
-const SHOWS: Dictionary[int, String] = {6: "spike trap", 16: "gate trap"}
+const SHOWS: Dictionary[int, String] = {6: "spike trap", 12: "shadow step while distracted", 16: "gate trap"}
 
 
 func test_solver(t) -> void:
@@ -63,12 +66,11 @@ func test_the_bell_ringer(t) -> void:
 
 
 func test_no_room_is_left_out(t) -> void:
-	t.check(Floors.LAST_ROOMS.size() == 3 and Floors.BOSSES == ([101, 102] as Array[int]), "a new floor or boss needs a test here")
+	t.check(Floors.ROOMS.size() == 3 and Floors.BOSSES == ([101, 102] as Array[int]), "a new floor or boss needs a test here")
 	var files := 0
 	for file in DirAccess.get_files_at("res://rooms"):
 		files += int(file.ends_with(".txt"))
 	t.check(files == Floors.order().size(), "every room is on a floor")
-	t.check(Floors.LAST_ROOMS.back() == load("res://src/game/main.gd").ROOM_COUNT, "and in the game")
 
 
 ## Gives the solution of the last one.

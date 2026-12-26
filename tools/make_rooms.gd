@@ -50,7 +50,7 @@ const LEAST_DISTANCE := 2
 const PATIENCE := 200
 const ENEMIES := "URDLurdl^>v<"
 
-var place := 22
+var place := 35
 var wanted: Array[String] = []
 var seconds := 60.0
 var count := 5
@@ -337,9 +337,9 @@ func _kit() -> String:
 	if hard or bare:
 		return kit + "\n" if hero != "rogue" else kit
 	var own: Array = Heroes.ALL[hero].abilities
-	if place >= RoomCheck.TAUGHT_IN["shadow step"] and "shadow_step" in own:
+	if not Floors.is_before(place, RoomCheck.TAUGHT_IN["shadow step"]) and "shadow_step" in own:
 		kit += "\nshadow_step 1"
-	if place >= RoomCheck.TAUGHT_IN["noise"] and "noise" in own:
+	if not Floors.is_before(place, RoomCheck.TAUGHT_IN["noise"]) and "noise" in own:
 		kit += "\nnoise 1"
 	return kit + "\n"
 
@@ -400,7 +400,7 @@ func _judge(grid: String, least := -INF) -> Dictionary:
 	if faults > 0.0:
 		return {"score": -faults, "good": false}
 	var needed := RoomCheck.needs(room, whole, RoomCheck.PRINCIPLES.keys(), known)
-	var fresh := needed.filter(func(name: String) -> bool: return RoomCheck.TAUGHT_IN[name] >= place)
+	var fresh := needed.filter(func(name: String) -> bool: return RoomCheck.TAUGHT_IN[name] == place or Floors.is_before(place, RoomCheck.TAUGHT_IN[name]))
 	# One new thing at a time, and always at least something to use.
 	faults = 6.0 * maxi(0, needed.size() - MOST_NEEDS) + 6.0 * maxi(0, fresh.size() - 1) + (6.0 if needed.is_empty() else 0.0)
 	if faults > 0.0:

@@ -53,7 +53,7 @@ static func report(number: int) -> String:
 	if trick != "":
 		text += "\n    Trick: " + trick
 	for name in needed:
-		if RoomCheck.TAUGHT_IN[name] > number:
+		if Floors.is_before(number, RoomCheck.TAUGHT_IN[name]):
 			text += "\n    ! needs %s, which only room %d teaches" % [name, RoomCheck.TAUGHT_IN[name]]
 	for problem in RoomCheck.quick_problems(room) + RoomCheck.idle_enemies(room, whole, needed) + RoomCheck.odd_guards(room):
 		text += "\n    ! " + problem
