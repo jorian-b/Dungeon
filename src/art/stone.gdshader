@@ -1,7 +1,9 @@
 shader_type spatial;
-render_mode vertex_lighting, specular_disabled, diffuse_lambert_wrap;
+render_mode specular_disabled, diffuse_lambert_wrap;
 // The stone of a room. It looks like everything else that is built in code: the colours are in
-// the mesh, lit at the corners and matt. On top of that the walls are a little lighter in one
+// the mesh, and it is matt. It is lit at every pixel, not at the corners: pieces of one wall lie
+// in each other with their corners in different places, and a torch would show where. On top
+// of that the walls are a little lighter in one
 // place and darker in the next, a little warmer here and cooler there, by where they stand.
 // So a long wall is not one flat colour, and still has no seams. The floor stays as it is.
 

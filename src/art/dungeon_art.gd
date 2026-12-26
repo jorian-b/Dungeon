@@ -135,6 +135,8 @@ const FENCE_HALF := 0.08
 const FENCE_CAP_HALF := 0.13
 ## How far a low wall reaches into a wall tile or the edge of the room that it ends against.
 const FENCE_BUTT := 0.03
+## How far the slab of a low wall reaches into a wall it ends at, to meet the slab there.
+const FENCE_INTO := 0.14
 ## How far a low wall moves aside to line up with a wall tile it ends against: until the edges
 ## of their capstones are one line.
 const FENCE_SHIFT := FENCE_CAP_HALF - 0.005
@@ -232,7 +234,8 @@ static func _is_open(room: RoomState, tile: Vector2i) -> bool:
 ## A low wall between tiles, `length` tiles long from left to right around the middle. Built like
 ## the walls of the room and as high: bricks on both faces, under a capstone. Where two meet they
 ## run through each other, so every layer has one colour and a corner closes by itself.
-static func make_fence_wall(length := 1, start := FenceEnd.FREE, end := FenceEnd.FREE) -> Node3D:
+## `lined` says that the run is moved aside to line up with the wall tile at its corner.
+static func make_fence_wall(length := 1, start := FenceEnd.FREE, end := FenceEnd.FREE, lined := false) -> Node3D:
 	var art := DungeonArt.new()
 	art._random.seed = hash(["fence", length])
 	# Where a layer lies along the wall, as its width and its middle: `half` as thick, and `short`
@@ -248,8 +251,22 @@ static func make_fence_wall(length := 1, start := FenceEnd.FREE, end := FenceEnd
 	var color := CAP.darkened(0.03)
 	var cap: Vector2 = span.call(FENCE_CAP_HALF, -0.01)
 	art._kit.box(Vector3(cap.x, 0.12, FENCE_CAP_HALF * 2), 0.03, color, Vector3(cap.y, WALL_TOP, 0), Vector3.ZERO, 0.3)
-	var slab: Vector2 = span.call(FENCE_HALF, 0.05)
-	art._kit.box(Vector3(slab.x, 0.04, FENCE_HALF * 2), 0.012, color.lightened(0.1), Vector3(slab.y, WALL_TOP + 0.06, 0), Vector3.ZERO, 0.2)
+	# The slab runs on into that of the wall it ends at: the two are as high, and one stone.
+	var into := func(finish: FenceEnd) -> float:
+		if finish == FenceEnd.BUTTED or (lined and finish in [FenceEnd.CORNER_FRONT, FenceEnd.CORNER_BACK]):
+			return FENCE_INTO
+		return _fence_reach(finish, FENCE_HALF, 0.05)
+	var left: float = length / 2.0 + into.call(start)
+	var right: float = length / 2.0 + into.call(end)
+	art._kit.box(Vector3(left + right, 0.04, FENCE_HALF * 2), 0.018, SLAB, Vector3((right - left) / 2, WALL_TOP + 0.06, 0), Vector3.ZERO, 0.2)
+	if not lined:
+		# Half past the corner of a wall tile, it turns in over that tile's rim.
+		var ends: Array[FenceEnd] = [start, end]
+		for i in 2:
+			if ends[i] in [FenceEnd.CORNER_FRONT, FenceEnd.CORNER_BACK]:
+				var x := (i * 2 - 1) * (length / 2.0 + FENCE_INTO / 2)
+				var z := 0.065 if ends[i] == FenceEnd.CORNER_FRONT else -0.065
+				art._kit.box(Vector3(FENCE_INTO + 0.04, 0.04, 0.13), 0.018, SLAB, Vector3(x, WALL_TOP + 0.06, z), Vector3.ZERO, 0.2)
 	return art._kit.build_node()
 
 
@@ -553,14 +570,15 @@ func _add_outer_wall(from: Vector2, to: Vector2) -> void:
 		Vector3(middle.x, (WALL_TOP - 0.2) / 2, middle.y), Vector3.ZERO, 0.95 if front else 0.4)
 	_kit.box(Vector3(long.x + 0.02, 0.12, long.y + 0.02), 0.05, CAP.darkened(0.03), Vector3(middle.x, WALL_TOP, middle.y), Vector3.ZERO, 0.3)
 	# The lighter slab on top, as on the wall tiles, whose own slab runs on into it.
+	# It lies out over the outer edge, with a dark rim only towards the room, and runs the whole
+	# length: so the slabs of the walls round the room are one frame, closed at the corners.
+	var out := RIM_EDGE / 2 + 0.015
 	if front:
-		_kit.box(Vector3(long.x - RIM_EDGE * 2, 0.04, long.y - RIM_EDGE * 2), 0.018, SLAB,
-			Vector3(middle.x, WALL_TOP + 0.06, middle.y), Vector3.ZERO, 0.2)
+		_kit.box(Vector3(long.x + 0.06, 0.04, long.y - RIM_EDGE + 0.03), 0.018, SLAB,
+			Vector3(middle.x, WALL_TOP + 0.06, middle.y + out), Vector3.ZERO, 0.2)
 	else:
-		# At the sides it lies out to the edge: a dark rim only towards the room.
-		var out := signf(middle.x) * RIM_EDGE / 2
-		_kit.box(Vector3(long.x - RIM_EDGE + 0.03, 0.04, long.y - RIM_EDGE * 2), 0.018, SLAB,
-			Vector3(middle.x + out + signf(middle.x) * 0.015, WALL_TOP + 0.06, middle.y), Vector3.ZERO, 0.2)
+		_kit.box(Vector3(long.x - RIM_EDGE + 0.03, 0.04, long.y), 0.018, SLAB,
+			Vector3(middle.x + signf(middle.x) * out, WALL_TOP + 0.06, middle.y), Vector3.ZERO, 0.2)
 
 
 ## One stretch of the back wall. The bricks stop at the arch.
@@ -927,12 +945,6 @@ func _add_entrance() -> void:
 		for flank in [-1, 1]:
 			_kit.box(Vector3(0.12, top + 0.4, deep + 0.01), 0.02, WALL.lightened(0.1).lerp(VOID, fade),
 				place * (middle + Vector3(flank * (STAIR_HALF + 0.06), (top - 0.2) / 2, 0)), turn, 0.0)
-	for flank in [-1, 1]:
-		var post := Vector3(flank * (STAIR_HALF + 0.09), 0, 0.56)
-		# The ends of the outer wall, as posts as high as it and under the same capstone.
-		_kit.box(Vector3(0.2, WALL_TOP + 0.1, 0.2), 0.03, WALL, place * (post + Vector3(0, (WALL_TOP - 0.1) / 2, 0)), turn, 0.4)
-		_kit.box(Vector3(0.26, 0.12, 0.26), 0.05, CAP.darkened(0.03), place * (post + Vector3(0, WALL_TOP, 0)), turn, 0.3)
-		_kit.box(Vector3(0.16, 0.04, 0.16), 0.018, SLAB, place * (post + Vector3(0, WALL_TOP + 0.06, 0)), turn, 0.2)
 
 
 ## A stone arch over the stairs, open to the dark behind it.
@@ -989,6 +1001,9 @@ func _add_torches(root: Node3D) -> void:
 	for side in [-1, 1]:
 		var x: float = _room.exit.x - half + side
 		if absf(x) > half:
+			continue
+		# Not inside a wall tile that stands against the back wall and is as high as the torch.
+		if WALL_TOP > 0.7 and _room.walls.has(Vector2i(_room.exit.x + side, 0)):
 			continue
 		var torch := Torch.new()
 		torch.position = Vector3(x, 0.85, -_room.size.y / 2.0 + 0.02)
