@@ -10,6 +10,8 @@ const PEBBLE_SOUND := Color("fff5de")
 const LEAVE_TIME := 0.55
 ## How long an enemy takes to strike and stand up straight again.
 const STRIKE_TIME := 0.42
+## From the middle of the star of a stab to a tip, in tiles.
+const FLASH_SIZE := 0.5
 ## How much faster the rest of a move plays when the next one is already waiting.
 const HURRY := 2.5
 const ENTER_TIME := 0.5
@@ -600,6 +602,23 @@ func _burst(at: Vector3, delay: float) -> void:
 	tween.chain().tween_callback(burst.queue_free)
 
 
+## One clean star where the dagger goes in: it snaps open, turns a little and thins away.
+func _flash(at: Vector3, delay: float) -> void:
+	var flash := AirArt.flash()
+	flash.position = at + Vector3(0, 0.6, 0.15)
+	flash.basis = _camera.global_basis * Basis(Vector3.RIGHT, PI / 2)
+	flash.scale = Vector3.ONE * 0.15
+	flash.hide()
+	_pieces.add_child(flash)
+	var tween := flash.create_tween()
+	tween.tween_interval(delay)
+	tween.tween_callback(flash.show)
+	tween.tween_property(flash, "scale", Vector3.ONE * FLASH_SIZE, 0.06).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_property(flash, "scale", Vector3(FLASH_SIZE * 1.25, 1, 0.02), 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.parallel().tween_property(flash.material_override, "albedo_color:a", 0.0, 0.16).set_ease(Tween.EASE_IN)
+	tween.tween_callback(flash.queue_free)
+
+
 func _shake(delay: float, strength := 1.0) -> void:
 	for i in 4:
 		var side := 0.0 if i == 3 else 0.07 * strength * (1 - i % 2 * 2) / (i + 1)
@@ -610,11 +629,12 @@ func _shake(delay: float, strength := 1.0) -> void:
 ## it is doing for `extra` seconds before it falls.
 func _beat_enemy(piece: PieceView, tile: Vector2i, stabbed: bool, extra := 0.0) -> void:
 	if stabbed:
-		# The dagger comes down as the hero gets there.
+		# The dagger goes up as the hero steps in, and the enemy is thrown when it comes down.
 		_hero.stab(0.0)
-		piece.fly_back(piece.basis.z * 0.45, STEP_TIME / 2)
-		_burst(_to_world(tile), STEP_TIME / 2)
-		_vanish(piece, STEP_TIME / 2 + 0.5)
+		piece.fly_back(piece.basis.z * 0.45, PieceView.STAB_LANDS)
+		# On the enemy, just ahead of the hero.
+		_flash(_to_world(tile) + piece.basis.z * 0.3, PieceView.STAB_LANDS)
+		_vanish(piece, PieceView.STAB_LANDS + 0.5)
 		return
 	_tween.tween_property(piece, "position", _to_world(tile), STEP_TIME).set_delay(STEP_TIME)
 	var impact := STEP_TIME * 1.6 + extra

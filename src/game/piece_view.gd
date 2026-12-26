@@ -24,6 +24,10 @@ const FLOAT := 0.15
 ## point down. Struck: low in front, the point still down and a little forward.
 const RAISED := Vector3(0.14, 1.06, 0.1)
 const STRUCK := Vector3(0.06, 0.32, 0.44)
+const STAB_RISE := 0.09
+const STAB_FALL := 0.06
+## How long after a stab starts the dagger is in. Whoever is struck reacts then, not before.
+const STAB_LANDS := STAB_RISE + STAB_FALL
 const REAR_TIME := 0.45
 const STREAK_COLOR := Color(1, 1, 1, 0.95)
 const STAB_TURN := Vector3(-0.3, 0, 0)
@@ -289,11 +293,12 @@ func stab(delay: float) -> void:
 		return
 	var tween := create_tween()
 	tween.tween_interval(delay)
-	tween.tween_property(_weapon, "position", RAISED, 0.11).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tween.parallel().tween_property(_weapon, "rotation", STAB_TURN, 0.11)
+	tween.tween_property(_weapon, "position", RAISED, STAB_RISE).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.parallel().tween_property(_weapon, "rotation", STAB_TURN, STAB_RISE)
 	tween.tween_callback(_show_streak)
-	tween.tween_property(_weapon, "position", STRUCK, 0.07).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tween.tween_interval(0.14)
+	tween.tween_property(_weapon, "position", STRUCK, STAB_FALL).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	# Held for a moment, so you see where it went in.
+	tween.tween_interval(0.22)
 	tween.tween_property(_weapon, "position", _art.weapon_at, 0.25).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
 	tween.parallel().tween_property(_weapon, "rotation", _art.weapon_turn, 0.25)
 
@@ -304,8 +309,8 @@ func _show_streak() -> void:
 	_streak.scale = Vector3.ONE
 	_streak.material_override.albedo_color = STREAK_COLOR
 	var tween := create_tween().set_parallel()
-	tween.tween_property(_streak, "scale", Vector3(0.3, 1.0, 0.3), 0.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tween.tween_property(_streak.material_override, "albedo_color", Color(1, 1, 1, 0), 0.26).set_delay(0.1)
+	tween.tween_property(_streak, "scale", Vector3(0.2, 1.0, 0.2), 0.24).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_property(_streak.material_override, "albedo_color", Color(1, 1, 1, 0), 0.16).set_delay(0.08)
 	tween.chain().tween_callback(_streak.hide)
 
 
@@ -392,16 +397,14 @@ func _init(art: CharacterArt) -> void:
 		_weapon = _meshes.back()
 		_weapon.position = art.weapon_at
 		_weapon.rotation = art.weapon_turn
-		# A spike of white from where the dagger is raised down to where it lands.
-		var from := RAISED + Vector3(0, -0.1, 0)
-		var to := STRUCK + Vector3(0, -0.3, 0)
-		var streak := SphereMesh.new()
-		streak.radius = 0.075
-		streak.height = from.distance_to(to)
-		streak.radial_segments = 8
-		streak.rings = 4
-		_streak = _add_flat(_body, streak, STREAK_COLOR, (from + to) / 2)
-		_streak.basis = Basis(Quaternion(Vector3.UP, (from - to).normalized()))
+		# A thin spike of white, straight down onto where the dagger goes in, with its point there.
+		var streak := CylinderMesh.new()
+		streak.top_radius = 0.055
+		streak.bottom_radius = 0.0
+		streak.height = 0.9
+		streak.radial_segments = 6
+		streak.rings = 1
+		_streak = _add_flat(_body, streak, STREAK_COLOR, Vector3(STRUCK.x, STRUCK.y - 0.2 + streak.height / 2, STRUCK.z))
 		# It comes down where the enemy stands, so it is drawn over that enemy and not hidden in it.
 		_streak.material_override = MeshKit.flat_material(STREAK_COLOR)
 		_streak.material_override.render_priority = MeshKit.DRAWN_LAST

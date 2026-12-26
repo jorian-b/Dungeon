@@ -178,6 +178,20 @@ static func arrow(color: Color) -> MeshInstance3D:
 	return node
 
 
+## A white star with four points, one unit from its middle to a tip: where a dagger goes in.
+## It lies flat, so turn it to the camera. Drawn over everything.
+static func flash() -> MeshInstance3D:
+	var outline := PackedVector2Array()
+	for i in 8:
+		outline.append(Vector2.from_angle(TAU * i / 8) * (1.0 if i % 2 == 0 else 0.2))
+	var node := _flat_shape(outline, Color.WHITE)
+	node.name = "Flash"
+	node.material_override.no_depth_test = true
+	node.material_override.render_priority = MeshKit.DRAWN_LAST
+	node.material_override.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	return node
+
+
 static func _flat_shape(outline: PackedVector2Array, color: Color) -> MeshInstance3D:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)

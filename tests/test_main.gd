@@ -922,3 +922,16 @@ func test_you_see_the_plate_and_the_gate_move(t) -> void:
 	await settle(t, game)
 	t.check(is_zero_approx(game.view._hero.position.y), "and undo puts you down again")
 	game.free()
+
+
+## The enemy is thrown when the dagger comes down, not before, with one star where it goes in.
+func test_a_backstab_lands_with_a_flash(t) -> void:
+	var game: Node = await open(t, "..E..\n.....\nSR...\n.....\n.....")
+	var flashes := [0]
+	game.view._pieces.child_entered_tree.connect(func(node: Node) -> void:
+		if node.name.begins_with("Flash"):
+			flashes[0] += 1)
+	await game.act(Vector2i.RIGHT)
+	t.check(game.session.state.enemies.is_empty() and flashes[0] == 1, "one flash for the stab: %d" % flashes[0])
+	t.check(PieceView.STAB_LANDS > RoomView.STEP_TIME, "the dagger lands after the hero is there")
+	game.free()
