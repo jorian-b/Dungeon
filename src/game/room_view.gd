@@ -10,6 +10,8 @@ const PEBBLE_SOUND := Color("fff5de")
 const LEAVE_TIME := 0.55
 ## How long an enemy takes to strike and stand up straight again.
 const STRIKE_TIME := 0.42
+## How long a gate that only stabs stays up before it sinks back.
+const GATE_STAB := 0.4
 ## From the middle of the star of a stab to a tip, in tiles.
 const FLASH_SIZE := 0.5
 ## How far the hero steps back before it lunges, in tiles.
@@ -199,6 +201,10 @@ func animate_to(state: RoomState, thrown := Vector2i.ZERO) -> void:
 		_tween.tween_property(piece, "position", _to_world(enemy.pos), STEP_TIME).set_delay(STEP_TIME)
 		piece.turn(enemy.facing, _tween, STEP_TIME)
 		_tween.tween_callback(piece.set_mark.bind(enemy, state.distracted)).set_delay(STEP_TIME * 2)
+	# Two that are in each other's way squabble about it, once they have turned to each other.
+	for pair: Array in Rules.blocking_each_other(state):
+		for i in 2:
+			_enemies[(pair[i] as EnemyState).id].quibble(STEP_TIME * 2, i == 0)
 	# It may fall on spikes in the same turn that it strikes, so it is not always in the new state.
 	var striker: PieceView = _enemies.get(state.caught_by)
 	for id: int in _enemies.keys():
@@ -215,13 +221,26 @@ func animate_to(state: RoomState, thrown := Vector2i.ZERO) -> void:
 		var move := _tween.tween_property(spike, "position:y", height, STEP_TIME).set_delay(STEP_TIME)
 		if state.spikes_up():
 			move.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	_move_lids(state)
+	# Nothing else knocks the hero out on a gate without anyone catching it. The gate may be open
+	# again by now: one enemy stepped off the plate and another onto it in the same turn.
+	var crushed := (state.status == RoomState.Status.DEAD and state.gates.has(state.hero)
+		and state.caught_by < 0)
+	var struck := {}
+	if crushed:
+		struck[state.hero] = true
+	for tile: Vector2i in state.beaten.values():
+		if state.gates.has(tile) and tile != state.hero:
+			struck[tile] = true
+	_move_lids(state, struck)
 	# After a shadow step, the hero first has to appear again.
-	var crushed := state.gates.has(state.hero) and Rules.is_closed(state, state.hero)
 	var arrival := STEP_TIME * 3.5 if state.shadow_steps < _shadow_steps else STEP_TIME
 	if crushed:
 		arrival = maxf(arrival, STEP_TIME * 2)
 		_lift(_hero, arrival)
+		if not Rules.is_closed(state, state.hero):
+			# The spikes are gone again, so it drops back onto the floor.
+			_tween.tween_property(_hero, "position:y", 0.0, STEP_TIME).set_delay(arrival + GATE_STAB) \
+				.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	_shadow_steps = state.shadow_steps
 	match state.status:
 		RoomState.Status.PLAYING:
@@ -794,11 +813,19 @@ static func _lid_height(state: RoomState, tile: Vector2i) -> float:
 
 
 ## A gate opens as soon as someone reaches the plate, and closes when everybody has moved.
-func _move_lids(state: RoomState) -> void:
+## A gate that knocked someone out on a `struck` tile and is open again by the end of the turn
+## still shows it: it stabs up and sinks back.
+func _move_lids(state: RoomState, struck := {}) -> void:
 	var by_hero := state.plates.has(state.hero)
 	for tile in _lids:
 		var height := _lid_height(state, tile)
 		var lid := _lids[tile]
+		if struck.has(tile) and height < 0.0:
+			_tween.tween_property(lid, "position:y", 0.0, STEP_TIME).set_delay(STEP_TIME * 2) \
+				.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			_tween.tween_property(lid, "position:y", height, STEP_TIME).set_delay(STEP_TIME * 2 + GATE_STAB) \
+				.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			continue
 		if is_equal_approx(lid.position.y, height):
 			continue
 		var delay := STEP_TIME * 2

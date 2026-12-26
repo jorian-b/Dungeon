@@ -224,6 +224,20 @@ static func _patrol_danger(room: RoomState, patrol: EnemyState) -> Variant:
 	return null
 
 
+## Pairs of enemies that stand face to face, each on its way back to its post and each in the
+## other's way: neither gets past. A patrol turns around instead, so it never takes part.
+static func blocking_each_other(room: RoomState) -> Array[Array]:
+	var pairs: Array[Array] = []
+	for one in room.enemies:
+		for other in room.enemies:
+			if (one.id < other.id and one.pos + one.facing == other.pos and other.pos + other.facing == one.pos
+					and one.pos != one.post and other.pos != other.post
+					and one.kind != EnemyState.Kind.PATROL and other.kind != EnemyState.Kind.PATROL
+					and one.mode == EnemyState.Mode.CALM and other.mode == EnemyState.Mode.CALM):
+				pairs.append([one, other])
+	return pairs
+
+
 ## The gates that knock you out if you are in them at the end of this turn, because an enemy is
 ## about to step off the plate.
 static func deadly_gates(room: RoomState) -> Array[Vector2i]:
