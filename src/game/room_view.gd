@@ -33,13 +33,11 @@ const INTRO_OUT := 0.5
 const INTRO_GROUP := "boss_intro"
 ## How long after arriving a piece squashes.
 const LAND_DELAY := 0.08
-const TARGET_COLOR := Color("c4ffe4")
-## How far the points of the target arrows are from the middle of the enemy.
-const ARROWS_IN := 0.4
-const ARROWS_OUT := 0.5
-## How far the target arrows are moved towards the camera, so no wall or enemy hides them. The camera
-## has no perspective, so they stay at the same place on the screen.
-const IN_FRONT := 4.0
+## How big the frame round a shadow step's target is, against its tile: at rest, and hovered.
+const FRAME_REST := 1.0
+const FRAME_HOVERED := 1.14
+## How strongly the square you would land on shows until its target is hovered.
+const LANDING_REST := 0.45
 const SPIKE_HEIGHTS := {
 	RoomState.Spikes.FLAT: -0.42, RoomState.Spikes.TIPS: -0.2, RoomState.Spikes.UP: 0.06,
 }
@@ -52,7 +50,7 @@ const PRESSED_COLOR := Color(0.74, 0.74, 0.8)
 const BACK_WALL := 0.7
 const MARKER := preload("res://src/art/marker.gdshader")
 
-enum Mark {CAUGHT, WARNING, SEEN, LANDING}
+enum Mark {CAUGHT, WARNING, SEEN, LANDING, TARGET}
 
 static var _mark_materials: Dictionary[Mark, ShaderMaterial] = {}
 
@@ -84,7 +82,7 @@ var start: Variant = null
 var _watched: Node3D
 var _markers: Dictionary[Vector3i, MeshInstance3D] = {}
 var _landings: Node3D
-## What a shadow step can reach: for each enemy id, the arrows around it and where you would land.
+## What a shadow step can reach: for each enemy id, the frame round it and where you would land.
 var _targets: Dictionary[int, Dictionary] = {}
 var _hovered := -1
 var _time := 0.0
@@ -531,9 +529,9 @@ func enemy_screen_position(id: int) -> Vector2:
 	return _camera.unproject_position(_enemies[id].position + Vector3(0, 0.35, 0))
 
 
-## Marks the enemies a shadow step can reach: four arrows pointing in at each, drawn over
-## everything else. Give the tile you would land on for each enemy id. Nothing shows where you
-## would land until one of them is hovered. Landing on one of the deadly tiles shows the skull.
+## Marks the enemies a shadow step can reach, in the way the floor marks everything else: the four
+## corners of a frame on the tile of each, and faintly the square you would land on behind it.
+## Give that tile for each enemy id. Landing on one of the deadly tiles shows the skull.
 func show_targets(landings: Dictionary[int, Vector2i], deadly: Dictionary = {}) -> void:
 	if not landings.is_empty():
 		_finish_rewind()
@@ -542,30 +540,23 @@ func show_targets(landings: Dictionary[int, Vector2i], deadly: Dictionary = {}) 
 	_targets.clear()
 	_hovered = -1
 	for id in landings:
-		var ring := Node3D.new()
-		# Upright, facing the camera, around the middle of the body.
-		ring.basis = _camera.basis * Basis(Vector3.RIGHT, PI / 2)
-		ring.position = _enemies[id].position + Vector3(0, 0.45, 0) + _camera.basis.z * IN_FRONT
-		for corner in 4:
-			var arrow := AirArt.arrow(TARGET_COLOR)
-			# Tail outwards, point towards the enemy.
-			arrow.rotation.y = PI / 4 + corner * PI / 2 + PI
-			ring.add_child(arrow)
-		_landings.add_child(ring)
+		var frame := _make_marker(Vector2i.ZERO, Mark.TARGET, 0.05)
+		frame.position = Vector3(_enemies[id].position.x, frame.position.y, _enemies[id].position.z)
+		_landings.add_child(frame)
 		var landing := _make_marker(landings[id],
 			Mark.CAUGHT if deadly.has(landings[id]) else Mark.LANDING, 0.045)
-		landing.hide()
+		landing.set_instance_shader_parameter("strength", LANDING_REST)
 		_landings.add_child(landing)
-		_targets[id] = {ring = ring, landing = landing, reach = ARROWS_IN}
-	_place_arrows(0.0)
+		_targets[id] = {frame = frame, landing = landing, reach = FRAME_REST}
+	_move_frames(0.0)
 
 
-## The target under the finger or the mouse, or -1 for none. Its arrows open up and the square
-## you would land on lights up: green, or red if it is deadly.
+## The target under the finger or the mouse, or -1 for none. Its frame opens up and the square
+## you would land on lights up in full: green, or red if it is deadly.
 func hover_target(id: int) -> void:
 	_hovered = id if _targets.has(id) else -1
 	for target: int in _targets:
-		_targets[target].landing.visible = target == _hovered
+		_targets[target].landing.set_instance_shader_parameter("strength", 1.0 if target == _hovered else LANDING_REST)
 
 
 func hovered_target() -> int:
@@ -575,20 +566,16 @@ func hovered_target() -> int:
 func _process(delta: float) -> void:
 	_time += delta
 	if not _targets.is_empty():
-		_place_arrows(delta)
+		_move_frames(delta)
 
 
-## The arrows breathe in and out a little, and slide out when their target is hovered.
-func _place_arrows(delta: float) -> void:
+## The frames breathe in and out a little, and open up when their target is hovered.
+func _move_frames(delta: float) -> void:
 	for id: int in _targets:
 		var target := _targets[id]
-		var goal := ARROWS_OUT if id == _hovered else ARROWS_IN + 0.02 * sin(_time * 5.0)
-		target.reach = goal if delta == 0.0 else move_toward(target.reach, goal, delta * 0.9)
-		var ring: Node3D = target.ring
-		for corner in 4:
-			var arrow: Node3D = ring.get_child(corner)
-			arrow.position = Vector3.BACK.rotated(Vector3.UP, PI / 4 + corner * PI / 2) \
-				* (target.reach + AirArt.ARROW_LENGTH)
+		var goal := FRAME_HOVERED if id == _hovered else FRAME_REST + 0.04 * sin(_time * 5.0)
+		target.reach = goal if delta == 0.0 else move_toward(target.reach, goal, delta * 1.2)
+		target.frame.scale = Vector3.ONE * target.reach
 
 
 ## The mice want to know who is standing in front of their hole.
@@ -859,25 +846,34 @@ func _things_that_rise() -> Array[Node3D]:
 	return _spikes + _lids.values() + _fence_gates
 
 
-## A divider lies on the line between its two tiles.
+## A divider lies on the line between its two tiles. The low walls are built as whole runs, so
+## they go round corners and end against the walls; every edge of a run names the same node.
 func _build_fences(state: RoomState) -> void:
-	for edge: Vector3i in state.fences.keys() + state.fence_gates.keys():
-		var gate := state.fence_gates.has(edge)
-		var fence := DungeonArt.make_fence(gate)
+	var corner := _to_world(Vector2i.ZERO) - Vector3(0.5, 0, 0.5)
+	for run in DungeonArt.fence_runs(state):
+		var length := run.edges.size()
+		var wall := DungeonArt.make_fence_wall(length, run.start, run.end)
+		# Turned so that its left end is still the start of the run.
+		wall.rotation.y = -PI / 2 if run.down else 0.0
+		wall.position = corner + Vector3(run.from.x, 0, run.from.y) + wall.basis.x * length / 2.0
+		_pieces.add_child(wall)
+		for edge: Vector3i in run.edges:
+			_fences[edge] = wall
+	for edge: Vector3i in state.fence_gates:
+		var fence := DungeonArt.make_fence_gate()
 		var tile := Vector2i(edge.x, edge.y)
 		var other := tile + (Vector2i.RIGHT if edge.z == 0 else Vector2i.DOWN)
 		fence.position = (_to_world(tile) + _to_world(other)) / 2
 		fence.rotation.y = PI / 2 if edge.z == 0 else 0.0
 		_pieces.add_child(fence)
 		_fences[edge] = fence
-		if gate:
-			# The slot it sinks into stays, so an open gate still shows where it is.
-			var slot := DungeonArt.make_fence_slot()
-			slot.position = fence.position
-			slot.rotation = fence.rotation
-			_pieces.add_child(slot)
-			fence.position.y = _fence_height(state)
-			_fence_gates.append(fence)
+		# The slot it sinks into stays, so an open gate still shows where it is.
+		var slot := DungeonArt.make_fence_slot()
+		slot.position = fence.position
+		slot.rotation = fence.rotation
+		_pieces.add_child(slot)
+		fence.position.y = _fence_height(state)
+		_fence_gates.append(fence)
 
 
 func _fence_height(state: RoomState) -> float:
@@ -1020,7 +1016,10 @@ static func _mark_material(mark: Mark) -> ShaderMaterial:
 			Mark.WARNING: [Color("f0a13a", 0.35), Color("ffd08a")],
 			Mark.SEEN: [Color("f0a13a", 0.35), Color("ffd08a")],
 			Mark.LANDING: [Color("48d19a", 0.6), Color("c4ffe4")],
+			Mark.TARGET: [Color("48d19a", 0.0), Color("c4ffe4")],
 		}[mark]
+		material.set_shader_parameter("corners", mark == Mark.TARGET)
+		material.set_shader_parameter("width", 0.075 if mark == Mark.TARGET else 0.045)
 		material.set_shader_parameter("fill", colors[0])
 		material.set_shader_parameter("edge", colors[1])
 		material.set_shader_parameter("skull", mark in [Mark.CAUGHT, Mark.WARNING])

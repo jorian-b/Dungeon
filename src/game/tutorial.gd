@@ -32,12 +32,12 @@ const LEARNED := {
 	7: {
 		"kind": HeroAction.Kind.NOISE,
 		"name": "Noise",
-		"text": "Throw a pebble the way you swipe. Every enemy looks where it lands. Those close by walk over to check.",
+		"text": "Throw a pebble. Grabs all enemies' attention, and those nearby might walk over to check.",
 	},
 	11: {
 		"kind": HeroAction.Kind.SHADOW_STEP,
 		"name": "Shadow step",
-		"text": "Appear right behind an enemy. It takes no turn, so you can backstab at once.",
+		"text": "Instantly appear right behind an enemy, ready to strike.",
 	},
 }
 

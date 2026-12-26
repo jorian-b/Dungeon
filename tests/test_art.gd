@@ -288,3 +288,31 @@ func test_scenery_in_pieces_is_what_a_fresh_build_makes(t) -> void:
 		var wrong := fresh.keys().filter(func(tile: Variant) -> bool:
 			return kept[tile].mesh.surface_get_arrays(0) != fresh[tile].mesh.surface_get_arrays(0))
 		t.check(wrong.is_empty() and kept.size() == fresh.size(), "after change %d nothing old is left: %s" % [i, wrong])
+
+
+func test_low_walls_between_tiles_join_up(t) -> void:
+	var room := RoomParser.parse("S....\n.....\n..#..\n....E\n\n" \
+		+ "divider 0 0 down wall\ndivider 1 0 down wall\ndivider 1 0 right wall\n" \
+		+ "divider 2 1 down wall\ndivider 3 2 down wall\ndivider 4 2 down wall\n")
+	var runs := DungeonArt.fence_runs(room)
+	var run_with := func(edge: Vector3i) -> DungeonArt.FenceRun:
+		return runs.filter(func(run: DungeonArt.FenceRun) -> bool: return run.edges.has(edge))[0]
+	var across: DungeonArt.FenceRun = run_with.call(Vector3i(0, 0, 1))
+	t.check(across.edges.size() == 2 and not across.down and across.from == Vector2i(0, 1), "two in a row are one wall")
+	t.check(across.start == DungeonArt.FenceEnd.BUTTED, "that runs into the edge of the room")
+	t.check(across.end == DungeonArt.FenceEnd.JOINED, "and closes the corner with the one it meets")
+	var down: DungeonArt.FenceRun = run_with.call(Vector3i(1, 0, 0))
+	t.check(down.down and down.edges.size() == 1 and down.end == DungeonArt.FenceEnd.JOINED and down.start == DungeonArt.FenceEnd.BUTTED,
+		"which closes it too")
+	t.check(runs.size() == 3, "one along a wall tile is not drawn")
+	var beside: DungeonArt.FenceRun = run_with.call(Vector3i(3, 2, 1))
+	t.check(beside.edges.size() == 2 and beside.start == DungeonArt.FenceEnd.BUTTED,
+		"one that ends at its corner runs into it")
+	t.check(DungeonArt.fence_runs(RoomParser.parse("S...E\n.....\n.....\n\ndivider 2 1 right wall\n"))[0].start == DungeonArt.FenceEnd.FREE,
+		"one in the open stands free")
+	var wide := func(node: Node3D) -> float:
+		var size := (node as MeshInstance3D).get_aabb().size.x
+		node.free()
+		return size
+	t.check(wide.call(DungeonArt.make_fence_wall(1, DungeonArt.FenceEnd.JOINED)) > wide.call(DungeonArt.make_fence_wall()) + 0.1,
+		"a wall reaches on into the corner it shares")

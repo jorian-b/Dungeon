@@ -438,7 +438,7 @@ text = "Stealth"
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 38
-text = "You are in stealth while no enemy sees you or chases you. Abilities only work in stealth."
+text = "You are hidden while no enemy sees or chases you. Abilities only work while you are hidden."
 autowrap_mode = 3
 
 [node name="AbilitiesHeading" type="Label" parent="UI/Heroes/HeroScreen/Rows/Columns/Info"]

@@ -6,6 +6,10 @@ uniform vec4 fill : source_color;
 uniform vec4 edge : source_color;
 uniform bool dashed;
 uniform bool skull;
+// Only the four corners of the edge: a frame round whoever stands there.
+uniform bool corners;
+// Half the thickness of the edge.
+uniform float width = 0.045;
 // How much the brightness goes up and down. The pattern and the colour stay as they are.
 uniform float throb = 0.0;
 instance uniform float strength = 1.0;
@@ -35,7 +39,10 @@ void fragment() {
 	vec2 at = UV * 2.0 - 1.0;
 	vec2 corner = abs(at) - vec2(0.7);
 	float outside = length(max(corner, 0.0)) + min(max(corner.x, corner.y), 0.0) - 0.27;
-	float line = cover(abs(outside + 0.05) - 0.045);
+	float line = cover(abs(outside + width + 0.005) - width);
+	if (corners) {
+		line *= cover(0.5 - min(abs(at.x), abs(at.y)));
+	}
 	if (dashed) {
 		float along = abs(at.x) > abs(at.y) ? at.y : at.x;
 		line *= cover(abs(fract(along * 2.2) - 0.5) - 0.28);
