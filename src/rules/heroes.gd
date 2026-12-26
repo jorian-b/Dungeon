@@ -9,7 +9,7 @@ extends RefCounted
 const ALL: Dictionary[String, Dictionary] = {
 	"rogue": {
 		"name": "Rogue", "badge": "", "traits": {}, "abilities": ["noise", "shadow_step"], "playable": true,
-		"text": "Moves one tile at a time. Knocks out enemies from behind.",
+		"text": "Stays out of sight and strikes from behind.",
 	},
 	# Set aside for now: it has no name or look yet. Its rooms are in rooms/two_tiles.
 	"two_tiles": {
