@@ -770,14 +770,15 @@ func _wall_reach(tile: Vector2i, size: Vector2, slab := false) -> Rect2:
 	var from := -size / 2
 	var to := size / 2
 	# The slab on top goes as far as the middle of the outer wall, where that wall's own slab
-	# lies. It stays out of the back wall, which is higher.
+	# lies.
 	var into := RIM_WIDE / 2 if slab else WALL_INTO
 	if tile.x == 0:
 		from.x = -0.5 - RIM_IN - into
 	if tile.x == _room.size.x - 1:
 		to.x = 0.5 + RIM_IN + into
-	if tile.y == 0 and not slab:
-		from.y = -0.5 - WALL_INTO
+	# The slab only runs on into the back wall's when that wall is no higher.
+	if tile.y == 0 and (not slab or WALL_TOP >= BACK_TOP):
+		from.y = -0.5 - (0.14 if slab else WALL_INTO)
 	if tile.y == _room.size.y - 1:
 		to.y = 0.5 + RIM_IN + into
 	return Rect2(from, to - from)
