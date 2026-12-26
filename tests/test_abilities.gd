@@ -16,6 +16,17 @@ func test_shadow_step_lands_behind(t) -> void:
 	t.check(Rules.step(s, Vector2i.LEFT).enemies.is_empty(), "can backstab straight away")
 
 
+func test_shadow_step_onto_a_red_square_is_deadly(t) -> void:
+	# Behind the second enemy is the square in front of the first.
+	for first: String in ["R", "r", ">"]:
+		var s := Rules.perform(room("%s.R.E\n....S" % first), HeroAction.shadow_step(1))
+		t.check(s != null and s.status == RoomState.Status.DEAD and s.caught_by == 0, first + " knocks you out")
+	var further := Rules.perform(room(">..RE\n....S"), HeroAction.shadow_step(1))
+	t.check(further.status == RoomState.Status.PLAYING, "an orange square is not deadly yet")
+	var dazed := Rules.perform(room("R.R.E\n....S"), HeroAction.distract(Vector2i.RIGHT))
+	t.check(Rules.perform(dazed, HeroAction.shadow_step(1)).status == RoomState.Status.PLAYING, "nor is one while they are distracted")
+
+
 func test_shadow_step_refused(t) -> void:
 	for case: Array in [["S.L#E", "wall"], ["S.LE.", "exit"], ["S..EL", "edge"], ["S.LUE", "another enemy"],
 			[".SR.E", "already there"]]:

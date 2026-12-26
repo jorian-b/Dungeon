@@ -120,7 +120,7 @@ Each level gives you one hero. Later levels add shrine tiles where you swap to a
 
 | Ability | What it does | Details (Proposed) |
 |---|---|---|
-| Shadow step | Puts the rogue right behind an enemy | Works on any enemy in the room if the tile behind it is free. Raised spikes there are allowed, but they knock you out. (Decided) Does not use a turn, so the rogue can backstab straight away. |
+| Shadow step | Puts the rogue right behind an enemy | Works on any enemy in the room if the tile behind it is free. Raised spikes there are allowed, but they knock you out, and so does a red square: red always means dead. (Decided) Does not use a turn, so the rogue can backstab straight away. |
 | Distract | Makes every enemy look in one direction | **Set aside: noise took its place (decided).** The code still works, but no room has it. You choose the direction. Uses a turn. The rogue throws a pebble that way: it arcs through the room and clatters against the first wall, where two pale rings spread over the floor. That is what everyone turns to. (Decided) **Decided:** enemies stand still and count down: "!!!", "!", "...", one turn each. Then they look back the way they did before, and a hunter has forgotten you. While the mark shows they can't knock you out, and their square is orange. If you stand where one looks back to, it strikes at once, so one turn ahead that square turns dashed orange with a skull. Stepping on the orange square doesn't catch you, but it spots you and starts chasing. It is too slow to follow at first, but it keeps watching which way you go. On the red square of an enemy that isn't distracted, you lose at once. |
 | Noise | Makes every enemy look at one place, and draws those close to it | **Decided.** You choose the direction. Uses a turn, and only works from stealth. A pebble lands against the first wall that way. Everyone looks straight at that tile, even through a wall, and the rest works like distract: the same countdown, and then they look back. If the pebble lands on an enemy's own tile, it turns to the wall that was hit. But an enemy one or two steps from the pebble gets a "?". It stands still during your next move, then walks there, looks around and goes back to its post. The nearby ones show a "?" at once, so you can tell who will come. |
 | Fireball | Explodes over 3 by 3 tiles | Aimed at a tile in a clear straight line. Uses a turn. Kills everything in the blast, including the mage if too close. |
@@ -308,9 +308,9 @@ Checked on 2026-12-22, rooms 12, 21 and 25 to 34 on 2026-12-26 ("moves" is the s
 | 30 | 13 | Hunter (4, 2) | A noise brings it onto the spikes | As long, 34 solutions instead of 8 |
 | 30 | 13 | Guard (3, 3) | Watches the way right | As long, with many more solutions |
 | 30 | 13 | Hunter (5, 4) | Chases you over the same spikes | As long, 90 solutions instead of 8 |
-| 31 | 14 | Guard (3, 1) | Watches the way to the exit, until a noise brings it onto the spikes | 10 moves |
-| 31 | 14 | Hunter (1, 6) | Stands in the way up from the start | 10 moves |
-| 31 | 14 | Guard (3, 6) | The way out of the start: shadow step behind it | Can't be solved |
+| 31 | 12 | Guard (2, 2) | Watches the way to the exit, until a noise brings it onto the spikes | 8 moves |
+| 31 | 12 | Hunter (2, 5) | Watches the way up from the start: shadow step behind it | 9 moves |
+| 31 | 12 | Guard (2, 7) | Watches the way down from the start | 9 moves |
 | 32 | 10 | Hunter (3, 4) | Watches the corridor from the other end | 9 moves |
 | 32 | 10 | Guard (3, 6) | Hides you from the hunter | Can't be solved |
 | 33 | 15 | Hunter (1, 6) | One of the two that block each other | Can't be solved |
@@ -449,7 +449,7 @@ Proposed:
 - The exit is a level passage through the arch into the dark. Only a boss room has stairs going down there.
 - The rogue holds its dagger in a reverse grip: the fist in front of the body, the blade lying along the arm with its point out to the side. On a backstab, and on a hit on a boss, the fist goes up over its head and drives the blade down in front, point first, leaving a white streak that fades. A small stab was too hard to see, and a swipe across the front was the wrong move for a dagger held this way. (Decided)
 - See-through things are drawn in a fixed order: floor markings first, then the shape of each see-through piece, then its colours, then dust. That keeps the parts of a piece from showing through each other. Dithering was tried for the rogue in stealth and looked worse.
-- Shadow step: while aiming, every enemy you can step behind has four small arrows with a thin dark edge pointing in at it. The arrows are drawn over everything else, so no wall or enemy hides them; the square lies on the floor. Hovering one (a mouse over it, or a finger held on it) slides the arrows out and lights the square you would land on in green, or in red with a skull if raised spikes are there. Lifting the finger there takes the step. The rogue vanishes in a puff of dark smoke and grows out of a second puff behind the enemy.
+- Shadow step: while aiming, every enemy you can step behind has four small arrows with a thin dark edge pointing in at it. The arrows are drawn over everything else, so no wall or enemy hides them; the square lies on the floor. Hovering one (a mouse over it, or a finger held on it) slides the arrows out and lights the square you would land on in green, or in red with a skull if raised spikes or an enemy would knock you out there. Lifting the finger there takes the step. The rogue vanishes in a puff of dark smoke and grows out of a second puff behind the enemy.
 - Where the exit has stairs, the tile in front of it is shut and only one side is open, the exit stairs start at that side and turn a quarter to go down through the arch: three wedge-shaped steps round the corner, then straight on.
 - Cracks, moss, litter and the shades of the stones are scattered from the room's layout: every room is dressed differently, and a room looks the same each time you come back to it.
 

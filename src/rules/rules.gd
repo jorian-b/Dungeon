@@ -42,7 +42,7 @@ static func is_in_stealth(state: RoomState) -> bool:
 
 
 ## Where a shadow step to this enemy lands, or null if it is not possible. Raised spikes are
-## possible too, and deadly.
+## possible too, and deadly, and so is the tile right in front of another enemy.
 static func shadow_step_target(state: RoomState, enemy: EnemyState) -> Variant:
 	var to := enemy.pos - enemy.facing
 	if _is_wall(state, to) or to == state.exit or to == state.hero or _enemy_at(state, to) != null:
@@ -89,6 +89,10 @@ static func _shadow_step(state: RoomState, enemy_id: int) -> RoomState:
 			if next.spikes_up() and next.spikes.has(to):
 				next.status = RoomState.Status.DEAD
 			_close_gates(next)
+			# It takes no turn, but whoever stands in front of an enemy is caught.
+			for other in next.enemies:
+				if other.pos + other.facing == to and not is_dazed(next, other):
+					_catch_hero(next, other)
 			return next
 	return null
 
