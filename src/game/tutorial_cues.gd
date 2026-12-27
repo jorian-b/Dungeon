@@ -17,7 +17,7 @@ const WALL_HEIGHT := 0.56
 
 var view: RoomView
 ## The button of each ability.
-var buttons: Dictionary[HeroAction.Kind, Control] = {}
+var buttons: Dictionary[HeroAction.Kind, AbilityButton] = {}
 ## 0 is hidden, 1 is fully shown. A hand in the room makes way while pieces move.
 var shown := 0.0
 

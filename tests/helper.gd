@@ -7,7 +7,7 @@ const MOVES: Dictionary[String, Vector2i] = {
 
 
 func load_room(number: int) -> RoomState:
-	return RoomParser.parse(FileAccess.get_file_as_string("res://rooms/%02d.txt" % number))
+	return RoomParser.parse(FileAccess.get_file_as_string(Floors.path_of(number)))
 
 
 ## Null as soon as a move is refused.

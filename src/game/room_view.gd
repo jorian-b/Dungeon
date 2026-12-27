@@ -45,6 +45,8 @@ const SPIKE_HEIGHTS := {
 const PLATE_UP := 0.14
 ## Pressed, it lies just above the dark slot under it.
 const PLATE_DOWN := 0.012
+## Where a gate is when it is open: under the floor.
+const GATE_DOWN := -0.05 - DungeonArt.GATE_TOP
 const PRESSED_COLOR := Color(0.74, 0.74, 0.8)
 ## How much more of the screen the room takes at the back than at the front, in tiles.
 const BACK_WALL := 0.7
@@ -219,7 +221,7 @@ func animate_to(state: RoomState, thrown := Vector2i.ZERO) -> void:
 		else:
 			_tween.tween_property(_hero, "position", target, STEP_TIME)
 		if state.status == RoomState.Status.PLAYING:
-			_touch_down(_hero, target, arrives)
+			_touch_down(_hero, arrives)
 	var middle := (_hero.position + target) / 2.0
 	var left := {}
 	for enemy in state.enemies:
@@ -233,7 +235,7 @@ func animate_to(state: RoomState, thrown := Vector2i.ZERO) -> void:
 		if enemy.kind == EnemyState.Kind.RINGER and enemy.mode == EnemyState.Mode.CHASING:
 			_ring(piece, STEP_TIME)
 		if not piece.position.is_equal_approx(to_world(enemy.pos)):
-			_touch_down(piece, to_world(enemy.pos), STEP_TIME * 2)
+			_touch_down(piece, STEP_TIME * 2)
 		_tween.tween_property(piece, "position", to_world(enemy.pos), STEP_TIME).set_delay(STEP_TIME)
 		piece.turn(enemy.facing, _tween, STEP_TIME)
 		_tween.tween_callback(piece.set_mark.bind(enemy, state.distracted)).set_delay(STEP_TIME * 2)
@@ -609,7 +611,7 @@ func _tell_critters(state: RoomState) -> void:
 ## A step: a faint ring of dust on the tile it leaves, as it sets off, and a small squash once it
 ## has arrived and the hop of a turn is over. The dust is left behind where nothing covers it.
 ## The rogue in stealth floats over the floor and leaves none.
-func _touch_down(piece: PieceView, _to: Vector3, delay: float) -> void:
+func _touch_down(piece: PieceView, delay: float) -> void:
 	var from := piece.position
 	piece.land(_tween, delay + LAND_DELAY)
 	if piece.faded:
@@ -915,7 +917,7 @@ func _build_fences(state: RoomState) -> void:
 	for run in DungeonArt.fence_runs(state):
 		var length := run.edges.size()
 		var wall := DungeonArt.make_fence_wall(length, run.start, run.end, run.shift != 0.0, run.start_more, run.end_more)
-		(wall as MeshInstance3D).material_override = DungeonArt.stone_material(DungeonArt.look(state), state.size)
+		(wall as MeshInstance3D).material_override = DungeonArt.stone_material(DungeonArt.look(state) if look == null else look, state.size)
 		# Turned so that its left end is still the start of the run.
 		wall.rotation.y = -PI / 2 if run.down else 0.0
 		wall.position = corner + Vector3(run.from.x, 0, run.from.y) + wall.basis.x * length / 2.0 \
@@ -941,17 +943,17 @@ func _build_fences(state: RoomState) -> void:
 
 
 func _fence_height(state: RoomState) -> float:
-	return 0.0 if gates_shown or Rules.gates_closed(state) else -0.05 - DungeonArt.GATE_TOP
+	return 0.0 if gates_shown or Rules.gates_closed(state) else GATE_DOWN
 
 
 ## A plate goes down under whoever stands on it. A gate sinks away into the floor.
 static func _lid_height(state: RoomState, tile: Vector2i) -> float:
 	if tile == state.exit:
-		return 0.0 if Rules.is_exit_shut(state) else -0.05 - DungeonArt.GATE_TOP
+		return 0.0 if Rules.is_exit_shut(state) else GATE_DOWN
 	if state.broken.has(tile):
 		return 0.0
 	if state.gates.has(tile):
-		return 0.0 if Rules.is_closed(state, tile) else -0.05 - DungeonArt.GATE_TOP
+		return 0.0 if Rules.is_closed(state, tile) else GATE_DOWN
 	var pressed := state.hero == tile or state.enemies.any(
 		func(enemy: EnemyState) -> bool: return enemy.pos == tile)
 	return PLATE_DOWN if pressed else PLATE_UP
@@ -963,11 +965,7 @@ static func _lid_height(state: RoomState, tile: Vector2i) -> float:
 func _move_lids(state: RoomState, struck := {}) -> void:
 	var by_hero := state.plates.has(state.hero)
 	for gate in _fence_gates:
-		var level := _fence_height(state)
-		if not is_equal_approx(gate.position.y, level):
-			var wait := STEP_TIME * 2 if level > gate.position.y else STEP_TIME * (0.7 if by_hero else 1.6)
-			_tween.tween_property(gate, "position:y", level, STEP_TIME).set_delay(wait) \
-				.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		_slide(gate, _fence_height(state), by_hero)
 	for tile in _lids:
 		var height := _lid_height(state, tile)
 		var lid := _lids[tile]
@@ -987,15 +985,19 @@ func _move_lids(state: RoomState, struck := {}) -> void:
 			_tween.tween_property(lid, "position:y", height, STEP_TIME).set_delay(STEP_TIME * 2 + GATE_STAB) \
 				.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 			continue
-		if is_equal_approx(lid.position.y, height):
-			continue
-		var delay := STEP_TIME * 2
-		if height < lid.position.y:
-			delay = STEP_TIME * (0.7 if by_hero else 1.6)
-		if _plates.has(tile):
-			_tween.tween_property(lid, "material_override:albedo_color", _plate_color(height), STEP_TIME).set_delay(delay)
-		_tween.tween_property(lid, "position:y", height, STEP_TIME).set_delay(delay) \
-			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		_slide(lid, height, by_hero, _plates.has(tile))
+
+
+## Moves a gate or a plate up or down to this height, once whoever makes it move has got there.
+func _slide(thing: Node3D, height: float, by_hero: bool, is_plate := false) -> void:
+	if is_equal_approx(thing.position.y, height):
+		return
+	var delay := STEP_TIME * (2.0 if height > thing.position.y else 0.7 if by_hero else 1.6)
+	if is_plate:
+		_tween.tween_property(thing, "material_override:albedo_color", _plate_color(height), STEP_TIME).set_delay(delay)
+	_tween.tween_property(thing, "position:y", height, STEP_TIME).set_delay(delay) \
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
 
 
 ## The hero walks through the doorway, down the stairs if there are any, and the dark closes

@@ -64,6 +64,18 @@ func spikes_up() -> bool:
 	return spike_phase() == Spikes.UP
 
 
+## How often an ability can still be used.
+func uses(kind: HeroAction.Kind) -> int:
+	match kind:
+		HeroAction.Kind.SHADOW_STEP:
+			return shadow_steps
+		HeroAction.Kind.DISTRACT:
+			return distracts
+		HeroAction.Kind.NOISE:
+			return noises
+	return 0
+
+
 ## Leaves out `beaten` and `hurt`, which only describe the turn that led here.
 func copy() -> RoomState:
 	var other := with_hero(hero)

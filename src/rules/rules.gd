@@ -37,6 +37,15 @@ static func perform(state: RoomState, action: HeroAction) -> RoomState:
 
 
 ## Nobody chases the hero or looks at it. A hunter that lost the hero may still be on its way.
+## Whether this ability can be used now, on anyone or in any direction.
+static func can_use(state: RoomState, kind: HeroAction.Kind) -> bool:
+	if state.uses(kind) < 1 or not is_in_stealth(state):
+		return false
+	if kind == HeroAction.Kind.SHADOW_STEP:
+		return state.enemies.any(func(enemy: EnemyState) -> bool: return shadow_step_target(state, enemy) != null)
+	return not state.enemies.is_empty()
+
+
 ## Shadow step, distract and noise only work from stealth.
 static func is_in_stealth(state: RoomState) -> bool:
 	return state.status == RoomState.Status.PLAYING and state.enemies.all(
@@ -58,7 +67,7 @@ static func shadow_step_target(state: RoomState, enemy: EnemyState) -> Variant:
 static func step(state: RoomState, action: Vector2i) -> RoomState:
 	if state.status != RoomState.Status.PLAYING:
 		return null
-	# What _move_hero says no to, asked before the whole room is copied for nothing.
+	# Asked before the whole room is copied for nothing.
 	if action != WAIT:
 		var to := state.hero + action
 		var enemy := _enemy_at(state, to)
@@ -66,8 +75,7 @@ static func step(state: RoomState, action: Vector2i) -> RoomState:
 			return null
 	var next := state.copy()
 	if action != WAIT:
-		if not _move_hero(next, action):
-			return null
+		_move_hero(next, action)
 		_close_gates(next)
 		if next.status == RoomState.Status.PLAYING:
 			_run_on(next, action)
@@ -164,7 +172,7 @@ static func _shadow_step(state: RoomState, enemy_id: int) -> RoomState:
 
 ## Every enemy looks one way and stands still, until it wears off and they look back.
 static func _distract(state: RoomState, direction: Vector2i) -> RoomState:
-	if state.distracts < 1 or state.enemies.is_empty() or not is_in_stealth(state):
+	if not can_use(state, HeroAction.Kind.DISTRACT):
 		return null
 	var next := state.copy()
 	next.distracts -= 1
@@ -189,7 +197,7 @@ static func _turn_heads(room: RoomState, look: Callable) -> void:
 ## still for a moment and then walk there, the way they come to the bell. The bull and the Bell Ringer
 ## only look.
 static func _make_noise(state: RoomState, direction: Vector2i) -> RoomState:
-	if state.noises < 1 or state.enemies.is_empty() or not is_in_stealth(state):
+	if not can_use(state, HeroAction.Kind.NOISE):
 		return null
 	var next := state.copy()
 	next.noises -= 1
@@ -359,26 +367,21 @@ static func _tiles_of_bull(room: RoomState, bull: EnemyState) -> Array[Vector2i]
 	return tiles
 
 
-static func _move_hero(room: RoomState, direction: Vector2i) -> bool:
+## Whoever calls this has made sure that the way is free, or that the enemy there has its back to the hero.
+static func _move_hero(room: RoomState, direction: Vector2i) -> void:
 	var to := room.hero + direction
-	if _is_wall(room, to, room.hero):
-		return false
 	var enemy := _enemy_at(room, to)
 	if enemy != null:
-		if enemy.facing != direction:
-			return false
-	if enemy != null and enemy.is_armoured():
-		_turn_on_hero(room, enemy)
-		return true
-	if enemy != null:
+		if enemy.is_armoured():
+			_turn_on_hero(room, enemy)
+			return
 		_hit(room, enemy)
 		# An enemy that is still up is in the way.
 		if enemy.hits > 0:
 			if enemy.kind == EnemyState.Kind.RINGER:
 				_stumble(room, enemy)
-			return true
+			return
 	room.hero = to
-	return true
 
 
 ## The rest of a dash. Every tile on the way counts, and it ends early at the exit, a wall, or the

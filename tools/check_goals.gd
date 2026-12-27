@@ -30,20 +30,11 @@ func _initialize() -> void:
 		print(report(numbers[0].to_int()))
 		quit()
 		return
-	if numbers.is_empty():
-		for number in Floors.order():
-			if not Floors.is_boss(number):
-				numbers.append(str(number))
-	var jobs: Array[PackedStringArray] = []
-	for number in numbers:
-		jobs.append(PackedStringArray([number]))
-	while not jobs.is_empty():
-		var batch := jobs.slice(0, Workers.how_many())
-		jobs = jobs.slice(batch.size())
-		var texts := Workers.run("res://tools/check_goals.gd", batch)
-		for i in texts.size():
-			var from := texts[i].find("Floor ")
-			print(texts[i].substr(from).strip_edges() if from >= 0 else "! File %s did not run. Try it again." % batch[i][0])
+	var jobs := Workers.rooms(numbers)
+	var texts := Workers.run("res://tools/check_goals.gd", jobs)
+	for i in texts.size():
+		var from := texts[i].find("Floor ")
+		print(texts[i].substr(from).strip_edges() if from >= 0 else "! File %s did not run. Try it again." % jobs[i][0])
 	quit()
 
 

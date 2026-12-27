@@ -33,7 +33,7 @@ The tools, each run with `& $godot --headless --path . -s tools/<name>.gd`:
 | `check_rooms.gd` | Tells what every numbered room asks of the player, and which level rules it breaks. Room numbers after `--` check only those. |
 | `check_goals.gd` | Tells for every goal whether it is worth a star, or whether you get it without trying. Run it after changing a goal, or a room that has one. |
 | `make_rooms.gd` | Looks for new rooms that keep to the level rules in the design. Its arguments are at the top of the file. |
-| `play_room.gd` | Plays the game with the rooms that `make_rooms.gd` found. Not headless. |
+| `play_room.gd` | Plays a room that `make_rooms.gd` found: add its file after `--`. Not headless. |
 | `make_piece_pictures.gd` | Makes the pictures in `src/art/pieces/` that the builder shows. Run it after changing how a piece looks. Not headless. |
 
 ## Phone build
