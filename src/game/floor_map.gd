@@ -32,10 +32,14 @@ var tiles: Dictionary[int, Button] = {}
 var number := 1
 var screen := MarginContainer.new()
 var close_button := Button.new()
+## A tap on stairs goes to the floor they lead to: [up, down] for each floor, null where there is none.
+var stairs: Dictionary[int, Array] = {}
 var previous_button := Button.new()
 var next_button := Button.new()
 var _title := Label.new()
 var _total := Label.new()
+## How many stars this floor still has for you.
+var _left := Label.new()
 ## Under each room: its stars, or what it takes to open it.
 var _under: Dictionary[int, HBoxContainer] = {}
 var _plans: Dictionary[int, Control] = {}
@@ -141,13 +145,16 @@ func _init() -> void:
 	rows.add_child(top)
 	var titles := VBoxContainer.new()
 	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_total.add_theme_font_size_override("font_size", 38)
+	_total.add_theme_font_size_override("font_size", 42)
 	_total.add_theme_color_override("font_color", StarBanner.GOLD)
 	titles.add_child(_title)
 	var sum := HBoxContainer.new()
 	sum.alignment = BoxContainer.ALIGNMENT_CENTER
 	sum.add_child(_total)
 	sum.add_child(StarBanner.icon(true, 44))
+	_left.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_left.add_theme_font_size_override("font_size", 32)
+	titles.add_child(_left)
 	titles.add_child(sum)
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_title.add_theme_font_size_override("font_size", 64)
@@ -192,13 +199,14 @@ func _show_floor(floor_number: int) -> void:
 	next_button.disabled = number == _plans.size()
 	for other in _plans:
 		_plans[other].visible = other == number
+	_count_floor()
 
 
 ## Shows the stars of every room, and which rooms are shut. With `all_open` none is.
 func show_stars(stars: Dictionary[int, int], all_open: bool) -> void:
 	_stars = stars
 	_all_open = all_open
-	_total.text = str(Floors.total(stars))
+	_count_floor()
 	for room in tiles:
 		var shut := room in _held or not all_open and not Floors.is_open(room, stars)
 		tiles[room].disabled = shut
@@ -312,6 +320,15 @@ func _stop_moving() -> void:
 		show_stars(_stars, _all_open)
 
 
+## All your stars, and how many there are left to get on this floor.
+func _count_floor() -> void:
+	_total.text = str(Floors.total(_stars))
+	var left := 0
+	for room in stops(number, Floors.is_boss(100 + number)):
+		left += Stars.how_many(room) - Stars.count(_stars.get(room, 0))
+	_left.text = "%d left on this floor" % left if left > 0 else "All skulls earned"
+
+
 static func _small(text: String) -> Label:
 	var label := Label.new()
 	label.text = text
@@ -365,6 +382,10 @@ func _make_plan(floor_number: int) -> Control:
 				taken.append(to)
 				var from := _middle(place)
 				plan.dead_ends.append([from, from + Vector2(way) * PLACE * random.randf_range(0.6, 1.0)])
+	# Before the rooms, so a room always gets the tap where they touch.
+	stairs[floor_number] = [
+		_make_stairs(plan, plan.path[0], Vector2.UP, floor_number - 1) if floor_number > 1 else null,
+		_make_stairs(plan, plan.path[-1], plan.onward, floor_number + 1) if plan.stairs and floor_number < Floors.ROOMS.size() else null]
 	for i in all.size():
 		var tile := Button.new()
 		var side := sides.has(all[i])
@@ -406,6 +427,20 @@ func _make_plan(floor_number: int) -> Control:
 		plan.add_child(under)
 		_under[all[i]] = under
 	return plan
+
+
+## An unseen button, no larger than the stairs that are drawn there.
+func _make_stairs(plan: Plan, chamber: Vector2, way: Vector2, to: int) -> Button:
+	var button := Button.new()
+	button.flat = true
+	button.focus_mode = Control.FOCUS_NONE
+	for look: String in ["normal", "hover", "pressed"]:
+		button.add_theme_stylebox_override(look, StyleBoxEmpty.new())
+	button.size = Vector2(110, 74) if way.x == 0 else Vector2(74, 110)
+	button.position = chamber + way * 116 - button.size / 2
+	button.pressed.connect(func() -> void: open(to))
+	plan.add_child(button)
+	return button
 
 
 ## The middle of a place, in the plan.

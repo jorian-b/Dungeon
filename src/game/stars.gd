@@ -34,12 +34,12 @@ static func of(room: int) -> Array[Array]:
 	return all
 
 
-## In how few turns it can be done, just getting out and with the goal. `fewest` is the first, as text.
+## In how few turns it can be done. `fewest` is the number for just getting out, as text. If the goal takes longer it
+## tells both.
 static func tell(room: int, fewest: String) -> String:
-	var text := "Fastest: %s turns" % fewest
-	if GOALS.has(room):
-		text += "\n%s: %s turns" % [NAMES[GOALS[room]], str(GOAL_TURNS[room]) if GOAL_TURNS.has(room) else fewest]
-	return text
+	if not GOAL_TURNS.has(room):
+		return "%s turns" % fewest
+	return "Fastest: %s turns\n%s: %d turns" % [fewest, NAMES[GOALS[room]], GOAL_TURNS[room]]
 
 
 static func how_many(room: int) -> int:

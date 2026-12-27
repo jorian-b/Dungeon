@@ -370,6 +370,23 @@ func rolled(t, game: Node) -> void:
 		await t.process_frame
 
 
+func test_stairs_on_the_map_lead_to_the_other_floor(t) -> void:
+	var game := await open(t)
+	var map: FloorMap = game.floor_map
+	game._open_map(1)
+	await t.process_frame
+	t.check(map.stairs[1][0] == null and map.stairs[3][1] == null, "nothing above the first floor or below the last")
+	for step: Array in [[1, 1, 2], [2, 1, 3], [3, 0, 2], [2, 0, 1]]:
+		tap(t, center_of(map.stairs[step[0]][step[1]]))
+		await t.process_frame
+		t.check(map.visible and map.number == step[2], "from floor %d to floor %d" % [step[0], step[2]])
+	for number in map.stairs:
+		for button: Button in map.stairs[number].filter(func(one: Variant) -> bool: return one != null):
+			for room: int in FloorMap.stops(number, true):
+				t.check(not button.get_rect().intersects(map.tiles[room].get_rect()), "floor %d: the stairs keep clear of room %d" % [number, room])
+	game.free()
+
+
 func test_a_ball_opens_the_next_rooms(t) -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
 	for number: int in [1, 2, 3, 25]:
@@ -384,6 +401,11 @@ func test_a_ball_opens_the_next_rooms(t) -> void:
 			fresh.append(number)
 	t.check(map.visible and map.number == 1 and fresh == [26, 5], "after a room comes the map, with two rooms to open")
 	t.check(map.tiles[26].disabled and map.tiles[5].disabled, "still shut")
+	var have := Floors.total(Progress.stars("rogue"))
+	t.check(map._total.text == str(have) and map._left.text == "%d left on this floor" % (24 - have), "all your stars at the top, and what this floor has left")
+	map._show_floor(2)
+	t.check(map._total.text == str(have) and map._left.text == "39 left on this floor", "which is another number on another floor")
+	map._show_floor(1)
 	await rolled(t, game)
 	t.check(not map.tiles[26].disabled and not map.tiles[5].disabled, "until the ball gets there")
 	t.check(map._under[5].get_child_count() == 2 and map._balls.is_empty(), "with what you can earn under it")
@@ -1329,7 +1351,7 @@ func test_stars_on_screen(t) -> void:
 	t.check(game.menu_stars._texts[1].text == "Fastest", "with what they are for")
 	tap(t, center_of(game.menu_stars.taps[2]))
 	await t.process_frame
-	t.check(game.tip.is_visible_in_tree() and game._tip_text.text == "Fastest: 14 turns\nKill all: 14 turns", "a tap on a skull tells in how few turns")
+	t.check(game.tip.is_visible_in_tree() and game._tip_text.text == "14 turns", "a tap on a skull tells in how few turns")
 	t.check(game.menu.visible, "and the menu stays")
 	game.menu.hide()
 	var way := Solver.solve(game.session.state)
