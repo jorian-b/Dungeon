@@ -36,7 +36,7 @@ Four heroes deal with enemies differently, so the same room reads differently de
 | 2 | 7 to 12, 29, 13, 14, 30, 35, 31, 15, 32 | Noise and shadow step |
 | 3 | 16, 17, 18, 33, 36, 19, 37, 34, 20, 38, 40, 39, 41, 21 | The pressure plate and its gate, later with the abilities |
 
-The floor stands above the room title. The settings only have a button for each floor; a floor opens its map, a screen of its own where you choose the room. The map is a plan of the floor: a corridor that winds across the screen, differently on every floor, with the rooms along it as numbered chambers in the order you play them, a few dead ends, stairs coming in at the first room and stairs down after a boss. Stairs up get wider away from the room, stairs down narrower. (Decided) The boss is a skull instead of a number. Arrows turn to the other floors. All rooms of a floor lie next to each other, so only the boss has stairs: down, at its exit. No other room has stairs, in or out (decided). On screen, every floor starts again at room 1 (Decided). This document, the room files and the code use the number of the file instead: room 16 here is room 1 of floor 3 on screen. That number says nothing about the order, so a new room can go in between without renaming the others. The order is in `src/game/floors.gd`.
+The floor stands above the room title. Back to map in the menu opens the map of the floor you are on, a screen of its own where you choose the room. The map is a plan of the floor: a corridor that winds across the screen, differently on every floor, with the rooms along it as numbered chambers in the order you play them, a few dead ends, stairs coming in at the first room and stairs down after a boss. Stairs up get wider away from the room, stairs down narrower. (Decided) The boss is a skull instead of a number. Arrows turn to the other floors. All rooms of a floor lie next to each other, so only the boss has stairs: down, at its exit. No other room has stairs, in or out (decided). On screen, every floor starts again at room 1 (Decided). This document, the room files and the code use the number of the file instead: room 16 here is room 1 of floor 3 on screen. That number says nothing about the order, so a new room can go in between without renaming the others. The order is in `src/game/floors.gd`.
 
 **Difficulty climbs in small steps (Decided):** the user played all floors and found that they got hard too fast. Practise a mechanic in an easy room before a hard room needs it, and before a boss needs it. Rooms 25 to 41 were added for that. Rooms with several solutions are fine.
 
@@ -130,7 +130,7 @@ Each level gives you one hero. Later levels add shrine tiles where you swap to a
 | Ability | What it does | Details (Proposed) |
 |---|---|---|
 | Shadow step | Puts the rogue right behind an enemy | Works on any enemy in the room if the tile behind it is free. Raised spikes there are allowed, but they knock you out, and so does a red square: red always means dead. (Decided) Does not use a turn, so the rogue can backstab straight away. |
-| Distract | Makes every enemy look in one direction | **Set aside: noise took its place (decided).** The code still works, but no room has it. You choose the direction. Uses a turn. The rogue throws a pebble that way: it arcs through the room and clatters against the first wall, where two pale rings spread over the floor. That is what everyone turns to. (Decided) **Decided:** a distraction does not shorten anyone's sight: a hunter still sees the whole row it is turned to, and starts a chase if it spots you there. **Decided:** enemies stand still and count down: "!!!", "!", "...", one turn each. Then they look back the way they did before, and a hunter has forgotten you. While the mark shows they can't knock you out, and their square is orange. If you stand where one looks back to, it strikes at once, so one turn ahead that square turns dashed orange with a skull. Stepping on the orange square doesn't catch you, but it spots you and starts chasing. It is too slow to follow at first, but it keeps watching which way you go. On the red square of an enemy that isn't distracted, you lose at once. |
+| Distract | Makes every enemy look in one direction | **Set aside: noise took its place (decided).** The code still works, but no room has it. You choose the direction. Uses a turn. The rogue turns that way and throws a pebble: it arcs through the room and clatters against the first wall, where two pale rings spread over the floor. That is what everyone turns to. (Decided) **Decided:** a distraction does not shorten anyone's sight: a hunter still sees the whole row it is turned to, and starts a chase if it spots you there. **Decided:** enemies stand still and count down: "!!!", "!", "...", one turn each. Then they look back the way they did before, and a hunter has forgotten you. While the mark shows they can't knock you out, and their square is orange. If you stand where one looks back to, it strikes at once, so one turn ahead that square turns dashed orange with a skull. Stepping on the orange square doesn't catch you, but it spots you and starts chasing. It is too slow to follow at first, but it keeps watching which way you go. On the red square of an enemy that isn't distracted, you lose at once. |
 | Noise | Makes every enemy look at one place, and draws those close to it | **Decided.** You choose the direction. Uses a turn, and only works from stealth. A pebble lands against the first wall that way. Everyone looks straight at that tile, even through a wall, and the rest works like distract: the same countdown, and then they look back. If the pebble lands on an enemy's own tile, it turns to the wall that was hit. But an enemy one or two steps from the pebble gets a "?". It stands still during your next move, then walks there, looks around and goes back to its post. The nearby ones show a "?" at once, so you can tell who will come. |
 | Fireball | Explodes over 3 by 3 tiles | Aimed at a tile in a clear straight line. Uses a turn. Kills everything in the blast, including the mage if too close. |
 
@@ -395,25 +395,66 @@ The generator finds rooms that are fair and need the right principles. It can't 
 
 **Later:** an enemy that charges in a straight line and pushable blocks.
 
-## Progress between rooms (later, not in the first version)
+## Stars and paths
 
-- Every room is rated with stars.
-- Collecting enough stars unlocks a new hero, with different abilities.
-- You then play a couple of rooms with that hero.
+Decided on 2026-12-27, except what is marked Proposed.
 
-Every room has 3 stars:
+**Why:** a room you finish should give you something, a perfect run should be worth going back for, and nobody should be stuck for good behind one room.
 
-- **Early rooms:** 2 stars for finishing, and the third for finishing in few enough moves.
-- **Later rooms:** 1 star for finishing, 1 for finishing in few moves, and 1 for an optional treasure that comes with its own challenge.
+Every room has two or three stars, but the first two have one:
 
-How it works:
+1. **Finished:** you got out.
+2. **Fastest:** you did it in the fewest turns there are, without any margin. `BestTurns` knows them. If you meet the goal of the room, the fewest turns with that goal count too: `Stars.GOAL_TURNS` has them where they are more. (Decided)
+3. **The goal of the room**, only where there is a good one. A room without one has two stars.
 
-- Movement abilities make the fewest moves hard to judge by hand. So the automatic room check, which finds the shortest solution with abilities included, sets the target. (Proposed: the target is a little above the shortest solution, and using an ability counts as a move.)
-- The number of moves is only shown after you finish, so there is still no move counter during play.
-- Using undo never costs a star.
-- Finishing rooms gives enough stars to unlock every hero, so nobody gets stuck on the optional ones.
+- All stars of a room can be had in one run. That is why a goal that takes longer, such as killing everyone, has its own fastest number. A goal is only worth a star if you can also finish without meeting it. No treasure off to the side: it was turned down.
+- The first two rooms of floor 1, where you learn to play, only have the star for finishing. (Decided)
+- Using undo never costs a star. The best of all your runs counts, and stars can come from different runs.
+- The turns are shown only after you finish, next to the fewest: "24 turns, shortest is 21". With the stars, over the room while the rogue walks out. It goes away by itself, and sooner if you tap.
+- A tap next to the menu in a room closes it, like Resume. (Decided)
+- The menu in a room shows its stars on a curved ribbon that the menu panel hangs from, in the colours of the UI, with what each is for in small text above it. The stars are drawn as skulls, leaning with the ribbon. Those you have are golden, the others only cut out of the ribbon. A tap on a skull shows at the top of the screen in how few turns it can be done, for a few seconds: "Fastest: 12 turns", and under it "Kill all: 18 turns". If the goal takes no longer, it only says "21 turns". The same ribbon shows at the end of a room, where new skulls fall onto it one by one: the ribbon dips and dust flies up. That screen stays until you choose: **Reset** to play the room again, or **Continue**. A tap anywhere else continues too. You keep the skulls either way. (Decided)
+- Bosses have the first two stars. (Proposed)
 
-Still open: which rooms get a treasure, and whether each hero gets a separate path. Heroes are not mixed for now.
+Goals that fit now, checked with the solver. Rooms as on screen, with the number of the file in brackets:
+
+| Goal | Rooms |
+|---|---|
+| Kill all | F1-9 (27, 18 turns instead of 12), F2-3 (9), F2-5 (11, 17 instead of 15), F3-1 (16) |
+| No kills | F1-8 (6, 20 instead of 14), F2-1 (7), F2-2 (8), F2-6 (12), F3-9 (20, 20 instead of 18) |
+| Undetected | F2-8 (13), F2-12 (31) |
+| No dagger | F2-13 (15), F3-14 (21, 18 instead of 16) |
+| Dagger only | F3-13 (41) |
+
+"Never wait" fits most other rooms, but you get it by walking back and forth, so it is no goal.
+
+**Paths:** each floor has a main path to its boss, and side rooms that you can leave out.
+
+- Finishing a room on the main path opens the next one, and the side rooms that branch off there. The rooms that teach something are always on it. Someone who can't beat a main room is stuck there: it is what it is.
+- Most side rooms need nothing else. A few need a number of stars in all. You never spend stars, so you can't choose wrong.
+- A boss also wants one side room of its floor done, whichever you like.
+- Side rooms look different on the map. They keep their number, and you enter them from there. After every room the map opens. A golden ball rolls along the corridor from that room to each room it opened, which pops up in its own colour with its empty skulls under it, in a small burst of dust and golden sparks. After a boss the ball goes down the stairs and the map turns to the next floor. Then the next room moves a little, and you tap where you want to go. A room you finished always stays open. **Back** is only there when a room is still being played. (Decided)
+- At the top the map shows on one line all your skulls, golden, and how many this floor still has for you, grey: or "All skulls earned". (Decided)
+- A tap on the stairs turns to the floor they lead to, if there is one. The rooms come first: the stairs only take a tap where they are drawn. (Decided)
+- For testing, the frames per second are tiny at the bottom right of every screen. While nothing happens the game itself goes down to 30, to save the battery. Not in the released game.
+- For testing, the start screen has two buttons under the hero: Unlock all opens every room, Wipe progress takes all stars and shuts them again. They are not in the released game. (Decided)
+
+| Side room (Proposed) | Why | Stars needed |
+|---|---|---|
+| F1-6 (26), F1-9 (27) | combine what came before | |
+| F2-3 (9), F2-4 (10) | long, 21 and 20 turns, and nothing later needs them | |
+| F2-13 (15) | the hardest of the floor | 30 |
+| F3-6 (19) | long, 21 turns, and a steep step | |
+| F3-9 (20) | the obvious way is one turn short | |
+| F3-14 (21) | the hardest of the floor | 50 |
+
+You get to the map after every room, and with Back to map in the menu. (Decided)
+
+### Approaches
+
+- **A main path with side branches (chosen):** rooms that teach something can't be missed, hard ones can.
+- **Any room can be skipped, with the next two or three always open:** less work, but then you can miss the room that teaches an ability, and the paths don't really differ.
+
+Later: stars may also open a new hero with abilities and floors of its own.
 
 ## Look
 
@@ -466,11 +507,12 @@ Proposed:
 **Decided:** the torchlit crypt (mood B in `docs/art/concept.png`): soft, rounded shapes, cool stone and warm torches. The exit is a stone arch with a black doorway that the hero walks into.
 
 - Enemies are skeletons, told apart by shape as well as colour: guard with helmet, shield and spear; hunter in a red hood with an axe, and under the hood the skull of a hound: a snout with fangs, and ears that stand up in the cloth where it had horns (the user's pick, as the one that runs you down). The patrol is a night watchman: a wide hat, a short sword, a bell on its belt, and a lantern on a pole held out the way it walks. (A shield-bearer for the guard and a bone hound on four legs for the hunter were tried and turned down by the user.)
-- Under the room title, a counter for whoever makes the game: the turns used and the fewest this character needs here, "∞" if it can't be won. Not in the released game. The numbers come from `tools/count_turns.gd`: run it again after changing a room, a character or a rule.
+- Under the room title, a counter for whoever makes the game: the turns used, "Turn 0". Not in the released game. The fewest turns are behind the skulls in the menu. (Decided) Those numbers come from `tools/count_turns.gd`: run it again after changing a room, a character or a rule.
 - Floor markings differ in pattern as well as colour: red with a skull is caught, dashed orange is spotted, dashed orange with a skull is caught at the end of this turn (an enemy looks back there, or a patrol turns around or walks up to it, or it is right in front of an enemy that chases you or walks back to its post: move away and you are fine), plain green is where shadow step lands (red with a skull if that is deadly).
-- Undo is a return arrow at the top left, as in Snakebird. Reset is behind the settings cog at the top right. That menu has no title: Resume, Reset room, Quit to main menu, and under those a button for each floor, which is only there for testing for now. (Decided)
+- Undo is a return arrow at the top left, as in Snakebird. Reset is behind the settings cog at the top right. That menu has no title: Resume and Reset room, then under a line what leaves the room: Back to map and Quit to main menu, which is quieter than the others: only an outline. (Decided)
 - The room is alive while you think: everyone breathes and blinks, the patrol's lantern swings, dust drifts and the torches flicker. Standing still never turns a body, because facing is part of the puzzle. Only a hunter that lost you looks around, and only with its head.
 - Small creatures live in the walls: mice peek out of crevices and hide when someone stands in front, beetles walk the walls, a spider hangs from the back wall. They never come onto the floor, so nothing there can be taken for a piece.
+- The rogue keeps facing the way it came in. It does not turn to the camera. (Decided)
 - Where the hero starts at the bottom or a side edge, a way in leads to that tile from outside the room and fades away. Between the rooms of a floor it is a level, plain path with nothing that looks like a step. Only the first room of a floor has stairs there, which come down to the hero's tile: you came from outside, or from the floor above. They stay low near the room, so they never hide the hero. The way in is the floor of the room running on, in its colour and under its light. It has no walls of its own: the outer wall ends right beside it. Either way in fades to nothing well before halfway along, so it does not reach far out of the room: it becomes see-through, not dark, so whatever lies around the room shows through it. (Decided)
 - The exit is a level passage through the arch into the dark. The exit tile itself is a plain tile of floor up to the arch; only behind the arch does the floor darken, evenly, with nothing that looks like a step or a ramp. Only a boss room has stairs going down there.
 - The rogue holds its dagger in a reverse grip: the fist in front of the body, the blade lying along the arm with its point out to the side. A backstab is a lunge: the rogue takes a small step back while it draws the dagger, then dashes onto the enemy with the blade held out in front, point first, leaving a thin white streak. The enemy is thrown only when the blade is in, far enough to land clear of the rogue, with one white star where it went in and no sparks. The streak and the star are drawn over everything. Tried and dropped: a small stab (too hard to see), a swipe across the front (wrong for this grip), and a stab down from over the head, which from above was hidden under the enemy standing on the same tile. A hit on a boss uses the same thrust. (Decided)

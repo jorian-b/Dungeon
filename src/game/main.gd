@@ -1,6 +1,7 @@
 extends Node3D
 ## Turns input into actions and moves from room to room.
 
+const QUIET := preload("res://scenes/quiet_button.tres")
 const UNDO_TAPS_TIME := 400
 ## Frames per second while nothing happens, to spare the battery. Only breathing, torches and
 ## dust move then. 0 is as many as the screen can show.
@@ -26,10 +27,29 @@ var session: RoomSession
 ## Which way the hero looked before each move, for undo.
 var _facings: Array[Vector2i] = []
 ## One for each floor, in the settings. They open the map of that floor.
-var floor_buttons: Array[Button] = []
 ## The screen to choose a room, floor by floor.
 var floor_map := FloorMap.new()
 var boss_intro := BossIntro.new()
+## The stars of this room, above the menu.
+var menu_stars := StarBanner.new()
+var _under_ribbon := Control.new()
+## What comes up at the top of the screen when you tap a skull in the menu.
+var tip := MarginContainer.new()
+## Only for testing: how many frames per second, tiny at the bottom right of every screen.
+var fps_screen := MarginContainer.new()
+var fps_counter := Label.new()
+var _tip_text := Label.new()
+var _tip_fade: Tween
+## What you see when you are out: the turns, and the stars it gave.
+var result := ColorRect.new()
+var result_stars := StarBanner.new()
+var _result_turns := Label.new()
+var again_button := Button.new()
+var continue_button := Button.new()
+var _go_on := false
+## The stars from before this room, and which room that was. Kept over a reset, so the map still shows what opened.
+var _stars_before: Dictionary[int, int] = {}
+var _stars_before_room := 0
 ## The screen to make rooms of your own.
 var builder := Builder.new()
 var _fewest_turns := "?"
@@ -59,6 +79,7 @@ var _testing := false
 @onready var menu: Control = %Menu
 @onready var retry_button: Button = %Retry
 @onready var hero_button: Button = %Hero
+@onready var map_button: Button = %ToMap
 ## Covers the game after you are caught, with undo and reset in the middle.
 @onready var fallen: Control = %Fallen
 @onready var big_undo_button: Button = %BigUndo
@@ -88,9 +109,11 @@ func _ready() -> void:
 	hero_button.pressed.connect(_open_heroes)
 	heroes.picked.connect(choose_hero)
 	heroes.asked.connect(_explain)
+	heroes.wiped.connect(_start_over)
 	big_undo_button.pressed.connect(undo)
 	big_retry_button.pressed.connect(retry)
-	fallen.gui_input.connect(_tap_outside)
+	fallen.gui_input.connect(_tap_outside.bind(undo))
+	menu.gui_input.connect(_tap_outside.bind(menu.hide))
 	shadow_button.pressed.connect(toggle_aim.bind(HeroAction.Kind.SHADOW_STEP))
 	distract_button.pressed.connect(toggle_aim.bind(HeroAction.Kind.DISTRACT))
 	noise_button.pressed.connect(toggle_aim.bind(HeroAction.Kind.NOISE))
@@ -101,13 +124,30 @@ func _ready() -> void:
 		HeroAction.Kind.SHADOW_STEP: shadow_button, HeroAction.Kind.DISTRACT: distract_button,
 		HeroAction.Kind.NOISE: noise_button,
 	}
-	_add_floor_buttons()
+	map_button.pressed.connect(func() -> void: _open_map(Floors.of(_room_number)))
+	# The way out is the least of the four.
+	_make_quiet(hero_button)
 	boss_intro.theme = menu.theme
 	_screen.add_sibling(boss_intro)
 	view.introduced.connect(boss_intro.stop)
 	floor_map.theme = menu.theme
 	menu.add_sibling(floor_map)
 	floor_map.picked.connect(load_room)
+	floor_map.closed.connect(_stay_in_room)
+	menu_stars.can_ask = true
+	# Just missing a skull does not close the menu.
+	menu_stars.mouse_filter = Control.MOUSE_FILTER_STOP
+	menu_stars.asked.connect(_show_tip)
+	_make_tip()
+	%Column.add_child(menu_stars)
+	%Column.move_child(menu_stars, 0)
+	# The menu hangs from the ribbon, so its first button starts lower.
+	_under_ribbon.custom_minimum_size.y = StarBanner.BELOW - 60
+	_under_ribbon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	%CloseMenu.get_parent().add_child(_under_ribbon)
+	%CloseMenu.get_parent().move_child(_under_ribbon, 0)
+	menu.visibility_changed.connect(_show_menu_stars)
+	_make_result()
 	builder.theme = menu.theme
 	builder.view = view
 	floor_map.add_sibling(builder)
@@ -116,13 +156,20 @@ func _ready() -> void:
 	builder.test_asked.connect(play_built)
 	builder.edit_button.pressed.connect(_leave_test)
 	turn_counter.visible = OS.is_debug_build()
+	_make_fps_counter()
+	# Every screen lies wholly over the ones before it, also over a ribbon, which has two layers of its own.
+	var screens := menu.get_parent().get_children()
+	for i in screens.size():
+		if screens[i] is CanvasItem:
+			screens[i].z_index = i * 3
 	get_viewport().size_changed.connect(_avoid_cutout)
 	_avoid_cutout()
 	_open_heroes()
 
 
 func _process(_delta: float) -> void:
-	if view.busy or view.is_rewinding() or view.is_entering() or _pressing:
+	if view.busy or view.is_rewinding() or view.is_entering() or _pressing or floor_map.is_rolling() \
+			or result.visible and result_stars.is_processing():
 		_stay_lively()
 	# Computers are plugged in, and the tests want to run as fast as they can.
 	if OS.has_feature("mobile"):
@@ -130,8 +177,11 @@ func _process(_delta: float) -> void:
 
 
 ## Everything that is touched wakes the game up, also buttons.
-func _input(_event: InputEvent) -> void:
+func _input(event: InputEvent) -> void:
 	_stay_lively()
+	if result.visible and event is InputEventKey and event.pressed:
+		_go_on = true
+		get_viewport().set_input_as_handled()
 
 
 func _stay_lively() -> void:
@@ -142,49 +192,182 @@ func wanted_fps() -> int:
 	return 0 if Time.get_ticks_msec() < _lively_until else IDLE_FPS
 
 
-## The settings only choose the floor. Its rooms are on the map. Only for testing, for now.
-func _add_floor_buttons() -> void:
-	var group := ButtonGroup.new()
-	var grid := add_floor("Floor")
-	for number in range(1, Floors.ROOMS.size() + 1):
-		var button := Button.new()
-		button.text = str(number)
-		button.custom_minimum_size = Vector2(132, 104)
-		button.focus_mode = Control.FOCUS_NONE
-		button.toggle_mode = true
-		button.add_theme_stylebox_override("pressed", CHOSEN)
-		button.add_theme_stylebox_override("hover_pressed", CHOSEN)
-		button.button_group = group
-		button.pressed.connect(_open_map.bind(number))
-		grid.add_child(button)
-		floor_buttons.append(button)
-
-
 func _open_map(number: int) -> void:
 	menu.hide()
+	floor_map.close_button.show()
+	_show_progress()
 	floor_map.open(number)
 	_mark_room()
 
 
-## Marks the room that is being played and its floor, in the settings and on the map.
+## Marks the room that is being played on the map.
 func _mark_room() -> void:
 	floor_map.mark(_room_number)
-	for i in floor_buttons.size():
-		floor_buttons[i].set_pressed_no_signal(_room_number > 0 and i == Floors.of(_room_number) - 1)
 
 
-## A heading in the settings with an empty grid for buttons under it.
-func add_floor(title: String) -> GridContainer:
-	var heading := Label.new()
-	heading.text = title
-	heading.add_theme_font_size_override("font_size", 42)
-	%Rooms.add_child(heading)
-	var grid := GridContainer.new()
-	grid.columns = 6
-	grid.add_theme_constant_override("h_separation", 16)
-	grid.add_theme_constant_override("v_separation", 16)
-	%Rooms.add_child(grid)
-	return grid
+## The stars on the map, and the rooms they open.
+func _show_progress() -> void:
+	floor_map.show_stars(Progress.stars(_hero_id), Progress.all_open())
+
+
+## The map after a room, where what it opened lights up. `before` are the stars from before it.
+func _open_map_after(before: Dictionary[int, int]) -> void:
+	var stars := Progress.stars(_hero_id)
+	var here := Floors.of(_room_number)
+	var next := Floors.onward(_room_number, stars)
+	var fresh: Array[int] = []
+	for room in Floors.of_hero(_hero_id):
+		if room == _room_number:
+			continue
+		if (Floors.of(room) == here or room == next) and Floors.is_open(room, stars) and not Floors.is_open(room, before):
+			fresh.append(room)
+	# When the boss is still shut, a side room is the way on.
+	if not Progress.all_open() and not Floors.is_open(next, stars):
+		for room: int in Floors.rooms(here):
+			if Floors.SIDE.has(room) and Floors.is_open(room, stars) and not stars.has(room):
+				next = room
+				break
+	# Closing the game here goes on in the next room.
+	if Progress.all_open() or Floors.is_open(next, stars):
+		Progress.set_room(_hero_id, next)
+	_open_map(here)
+	# There is no room to go back to.
+	floor_map.close_button.hide()
+	floor_map.reveal(_room_number, fresh, next)
+
+
+## Closing the map when the last room is done: that room starts again.
+func _stay_in_room() -> void:
+	if session != null and session.state.status == RoomState.Status.WON:
+		load_room(_room_number)
+
+
+## Only an outline, for what you rarely want.
+static func _make_quiet(button: Button) -> void:
+	for look: String in ["normal", "hover", "pressed"]:
+		button.add_theme_stylebox_override(look, QUIET)
+	button.add_theme_font_size_override("font_size", 38)
+	button.add_theme_color_override("font_color", Color(1, 0.945, 0.81, 0.65))
+
+
+func _make_fps_counter() -> void:
+	fps_screen.set_anchors_preset(Control.PRESET_FULL_RECT)
+	fps_screen.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fps_screen.theme = menu.theme
+	fps_screen.add_theme_constant_override("margin_right", 24)
+	fps_counter.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fps_counter.size_flags_horizontal = Control.SIZE_SHRINK_END
+	fps_counter.size_flags_vertical = Control.SIZE_SHRINK_END
+	fps_counter.add_theme_font_size_override("font_size", 20)
+	fps_counter.modulate.a = 0.6
+	fps_screen.add_child(fps_counter)
+	fps_screen.visible = OS.is_debug_build()
+	menu.get_parent().add_child(fps_screen)
+	var timer := Timer.new()
+	timer.wait_time = 0.5
+	timer.autostart = true
+	timer.timeout.connect(func() -> void: fps_counter.text = "%d FPS" % Engine.get_frames_per_second())
+	add_child(timer)
+
+
+func _make_tip() -> void:
+	tip.set_anchors_preset(Control.PRESET_FULL_RECT)
+	tip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var panel := PanelContainer.new()
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_tip_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_tip_text.add_theme_font_size_override("font_size", 46)
+	panel.add_child(_tip_text)
+	tip.add_child(panel)
+	tip.hide()
+	menu.add_child(tip)
+
+
+## In how few turns this room can be done, for a few seconds.
+func _show_tip() -> void:
+	if _room_number in Stars.ONLY_FINISH:
+		return
+	_tip_text.text = Stars.tell(_room_number, _fewest_turns)
+	tip.show()
+	tip.modulate.a = 0.0
+	if _tip_fade != null:
+		_tip_fade.kill()
+	_tip_fade = create_tween()
+	_tip_fade.tween_property(tip, "modulate:a", 1.0, 0.12)
+	_tip_fade.tween_property(tip, "modulate:a", 0.0, 0.4).set_delay(3.5)
+	_tip_fade.tween_callback(tip.hide)
+
+
+func _show_menu_stars() -> void:
+	tip.hide()
+	menu_stars.visible = _has_stars()
+	_under_ribbon.visible = _has_stars()
+	map_button.visible = _has_stars()
+	if menu.visible and _has_stars():
+		menu_stars.fill(Stars.of(_room_number), Progress.stars(_hero_id).get(_room_number, 0))
+
+
+## Not in a room from the builder.
+func _has_stars() -> bool:
+	return _room_number in Floors.of_hero(_hero_id)
+
+
+func _make_result() -> void:
+	result.color = Color(0.04, 0.04, 0.1, 0.6)
+	result.theme = menu.theme
+	# A tap next to the buttons goes on too.
+	result.gui_input.connect(func(event: InputEvent) -> void:
+		if event is InputEventMouseButton and event.pressed:
+			_go_on = true)
+	result.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var middle := CenterContainer.new()
+	middle.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	middle.set_anchors_preset(Control.PRESET_FULL_RECT)
+	result.add_child(middle)
+	var column := VBoxContainer.new()
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_result_turns.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_result_turns.add_theme_font_size_override("font_size", 72)
+	column.add_child(_result_turns)
+	column.add_child(result_stars)
+	var gap := Control.new()
+	gap.custom_minimum_size.y = StarBanner.BELOW + 40
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(gap)
+	var buttons := HBoxContainer.new()
+	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
+	buttons.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	buttons.add_theme_constant_override("separation", 40)
+	column.add_child(buttons)
+	again_button.text = "Reset"
+	continue_button.text = "Continue"
+	for button: Button in [again_button, continue_button]:
+		button.custom_minimum_size = Vector2(380, 140)
+		button.focus_mode = Control.FOCUS_NONE
+		buttons.add_child(button)
+	again_button.pressed.connect(retry)
+	continue_button.pressed.connect(func() -> void: _go_on = true)
+	middle.add_child(column)
+	result.hide()
+	_screen.add_sibling(result)
+
+
+## Keeps the stars this run earned and shows them, until you go on or start the room again.
+func _show_result() -> void:
+	var had: int = Progress.stars(_hero_id).get(_room_number, 0)
+	var got := Stars.earned(_room_number, session)
+	Progress.add_stars(_hero_id, _room_number, got)
+	var turns := session.turns()
+	_result_turns.text = "1 turn" if turns == 1 else "%d turns" % turns
+	result.show()
+	result_stars.fill(Stars.of(_room_number), had | got, got & ~had)
+	_go_on = false
+	var showing := _shown
+	while not _go_on and _shown == showing:
+		await get_tree().process_frame
+	result.hide()
 
 
 ## Shows the builder. Whatever was being played is over: the builder shows its own room.
@@ -225,11 +408,12 @@ func _stop_playing() -> void:
 	session = null
 	_aiming = HeroAction.Kind.MOVE
 	cues.show_cue(Tutorial.Cue.new())
-	for part: Control in [_screen, menu, floor_map, fallen, learned, heroes, play_again_button]:
+	for part: Control in [_screen, menu, floor_map, fallen, learned, heroes, play_again_button, result]:
 		part.hide()
 
 
 func load_room(number: int) -> void:
+	_stars_before_room = 0
 	view.gates_shown = false
 	view.start = null
 	view.look = null
@@ -253,7 +437,7 @@ func load_room(number: int) -> void:
 	%BossIcon.visible = Floors.is_boss(number)
 	%Floor.text = "Floor %d" % Floors.of(number)
 	_begin(room)
-	var next := Floors.next(number)
+	var next := Floors.onward(number, Progress.stars(_hero_id))
 	if next != 0:
 		view.prepare(RoomParser.parse(FileAccess.get_file_as_string("res://rooms/%02d.txt" % next)),
 			Floors.is_boss(next), _starts_floor(next), _engravings_of(next))
@@ -307,6 +491,9 @@ func perform(action: HeroAction) -> void:
 	if view.is_introducing():
 		view.skip_intro()
 		return
+	if result.visible:
+		_go_on = true
+		return
 	if session != null and view.busy:
 		_next = action
 		if session.state.status == RoomState.Status.PLAYING:
@@ -330,6 +517,8 @@ func perform(action: HeroAction) -> void:
 	_give_back(before, session.state)
 	var throws := action.kind in [HeroAction.Kind.DISTRACT, HeroAction.Kind.NOISE]
 	view.animate_to(session.state, action.direction if throws else Vector2i.ZERO)
+	# Out: what comes next opens by itself.
+	settings_button.disabled = session.state.status == RoomState.Status.WON
 	if session.state.status == RoomState.Status.PLAYING:
 		_update_abilities()
 	while view.busy:
@@ -353,15 +542,26 @@ func perform(action: HeroAction) -> void:
 				if _shown == showing:
 					_leave_test()
 				return
+			if _stars_before_room != _room_number:
+				_stars_before_room = _room_number
+				_stars_before = Progress.stars(_hero_id)
+			if _has_stars():
+				await _show_result()
+			else:
+				await get_tree().create_timer(0.6).timeout
+			if _shown != showing:
+				return
+			var onward := Floors.onward(_room_number, Progress.stars(_hero_id))
 			# A room without a number has nothing after it.
-			if Floors.next(_room_number) == 0:
+			if onward == 0:
+				settings_button.disabled = false
 				_show_message("All rooms done")
 				play_again_button.show()
 				return
-			await get_tree().create_timer(0.6).timeout
-			if _shown != showing:
+			if _has_stars():
+				_open_map_after(_stars_before)
 				return
-			load_room(Floors.next(_room_number))
+			load_room(onward)
 
 
 ## Picks an ability to aim, or cancels it when it was already picked.
@@ -470,6 +670,13 @@ func _open_heroes() -> void:
 	heroes.open(_hero_id)
 
 
+## Nothing is left of what this character did, so it is back in its first room.
+func _start_over(hero_id: String) -> void:
+	_hero_id = hero_id
+	load_room(Progress.room(hero_id))
+	_open_heroes()
+
+
 ## Goes on in the room where this character was. A room you had not finished is still as you left it.
 func choose_hero(hero_id: String) -> void:
 	if hero_id == _hero_id and session != null and session.state.status == RoomState.Status.PLAYING:
@@ -483,6 +690,7 @@ func _refresh(undone := false) -> void:
 	_next = null
 	menu.hide()
 	floor_map.hide()
+	result.hide()
 	fallen.hide()
 	learned.hide()
 	heroes.hide()
@@ -490,10 +698,13 @@ func _refresh(undone := false) -> void:
 	_show_message("")
 	undo_button.disabled = false
 	retry_button.disabled = false
+	settings_button.disabled = false
 	if undone:
 		view.rewind(session.state, _facings.pop_back())
 	else:
-		view.show_room(session.state)
+		# As it came in.
+		var side := DungeonArt.entrance_side(session.state)
+		view.show_room(session.state, -side if side != Vector2i.ZERO else Vector2i.DOWN)
 	_set_aim(HeroAction.Kind.MOVE)
 	shadow_button.settle()
 	distract_button.settle()
@@ -503,21 +714,22 @@ func _refresh(undone := false) -> void:
 
 
 func _count_turns() -> void:
-	turn_counter.text = "Turn %d / %s" % [session.turns(), _fewest_turns]
+	turn_counter.text = "Turn %d" % session.turns()
 
 
 func _show_message(text: String) -> void:
 	_message.text = text
 
 
-## A tap next to the options takes back the last move. A swipe does not, because that is a move that came too late.
-func _tap_outside(event: InputEvent) -> void:
+## A tap next to the options takes back the last move, or closes the menu. A swipe does not, because that is a move
+## that came too late.
+func _tap_outside(event: InputEvent, then: Callable) -> void:
 	if not event is InputEventMouseButton or event.button_index != MOUSE_BUTTON_LEFT:
 		return
 	if event.pressed:
 		_press_start = event.position
 	elif not event.canceled and SwipeInput.classify(_press_start, event.position) == Vector2i.ZERO:
-		undo()
+		then.call()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -622,6 +834,7 @@ func _avoid_cutout() -> void:
 		var scale_y := get_viewport().get_visible_rect().size.y / window.y
 		top = safe.position.y * scale_y
 		bottom = maxf(0.0, window.y - safe.end.y) * scale_y
-	for screen: MarginContainer in [_screen, %HeroScreen, floor_map.screen, builder.screen]:
-		screen.add_theme_constant_override("margin_top", int(top) + 50)
+	for screen: MarginContainer in [_screen, %HeroScreen, floor_map.screen, builder.screen, tip]:
+		screen.add_theme_constant_override("margin_top", int(top) + 20)
 		screen.add_theme_constant_override("margin_bottom", int(bottom) + 60)
+	fps_screen.add_theme_constant_override("margin_bottom", int(bottom) + 8)

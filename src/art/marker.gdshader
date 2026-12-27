@@ -6,6 +6,8 @@ uniform vec4 fill : source_color;
 uniform vec4 edge : source_color;
 uniform bool dashed;
 uniform bool skull;
+// The same skull as everywhere else in the game.
+uniform sampler2D skull_picture : filter_linear_mipmap, repeat_disable;
 // Only the four corners of the edge: a frame round whoever stands there.
 uniform bool corners;
 // Half the thickness of the edge.
@@ -24,17 +26,6 @@ float box(vec2 at, vec2 half_size) {
 	return length(max(away, 0.0)) + min(max(away.x, away.y), 0.0);
 }
 
-// A round head with a jaw, minus the eyes, the nose and the gaps between the teeth.
-float skull_shape(vec2 at) {
-	vec2 side = vec2(abs(at.x), at.y);
-	float bone = min(length((at - vec2(0.0, -0.08)) * vec2(0.92, 1.0)) - 0.3,
-		box(at - vec2(0.0, 0.24), vec2(0.13, 0.1)) - 0.04);
-	float eye = length(side - vec2(0.125, -0.04)) - 0.088;
-	float nose = length(at - vec2(0.0, 0.11)) - 0.035;
-	float gap = box(side - vec2(0.055, 0.33), vec2(0.014, 0.07));
-	return max(bone, -min(min(eye, nose), gap));
-}
-
 void fragment() {
 	vec2 at = UV * 2.0 - 1.0;
 	vec2 corner = abs(at) - vec2(0.7);
@@ -48,7 +39,7 @@ void fragment() {
 		line *= cover(abs(fract(along * 2.2) - 0.5) - 0.28);
 	}
 	if (skull) {
-		line = max(line, cover(skull_shape(at)));
+		line = max(line, texture(skull_picture, clamp(at + 0.5, 0.0, 1.0)).a);
 	}
 	vec4 color = mix(fill, edge, line);
 	ALBEDO = color.rgb * (1.0 + throb * sin(TIME * 3.0));

@@ -231,6 +231,10 @@ InlineButton/styles/hover = SubResource("inline_hover")
 InlineButton/styles/pressed = SubResource("inline_pressed")
 InlineButton/styles/disabled = SubResource("inline_disabled")
 
+[sub_resource type="StyleBoxLine" id="divider"]
+color = Color(1, 0.945, 0.81, 0.35)
+thickness = 4
+
 [node name="Main" type="Node3D"]
 script = ExtResource("1")
 
@@ -262,8 +266,8 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 theme = SubResource("theme")
-theme_override_constants/margin_left = 50
-theme_override_constants/margin_right = 50
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_right = 20
 
 [node name="Rows" type="VBoxContainer" parent="UI/Screen"]
 layout_mode = 2
@@ -471,38 +475,53 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 
-[node name="Panel" type="PanelContainer" parent="UI/Menu/Center"]
+[node name="Column" type="VBoxContainer" parent="UI/Menu/Center"]
+unique_name_in_owner = true
 layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 0
 
-[node name="Options" type="VBoxContainer" parent="UI/Menu/Center/Panel"]
+[node name="Panel" type="PanelContainer" parent="UI/Menu/Center/Column"]
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="Options" type="VBoxContainer" parent="UI/Menu/Center/Column/Panel"]
 layout_mode = 2
 theme_override_constants/separation = 34
 
-[node name="CloseMenu" type="Button" parent="UI/Menu/Center/Panel/Options"]
+[node name="CloseMenu" type="Button" parent="UI/Menu/Center/Column/Panel/Options"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(560, 140)
 layout_mode = 2
 focus_mode = 0
 text = "Resume"
 
-[node name="Retry" type="Button" parent="UI/Menu/Center/Panel/Options"]
+[node name="Retry" type="Button" parent="UI/Menu/Center/Column/Panel/Options"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(560, 140)
 layout_mode = 2
 focus_mode = 0
 text = "Reset room"
 
-[node name="Hero" type="Button" parent="UI/Menu/Center/Panel/Options"]
+[node name="Divider" type="HSeparator" parent="UI/Menu/Center/Column/Panel/Options"]
+custom_minimum_size = Vector2(0, 24)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/separator = SubResource("divider")
+
+[node name="ToMap" type="Button" parent="UI/Menu/Center/Column/Panel/Options"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(560, 140)
 layout_mode = 2
 focus_mode = 0
-text = "Quit to main menu"
+text = "Back to map"
 
-[node name="Rooms" type="VBoxContainer" parent="UI/Menu/Center/Panel/Options"]
+[node name="Hero" type="Button" parent="UI/Menu/Center/Column/Panel/Options"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(560, 110)
 layout_mode = 2
-theme_override_constants/separation = 12
+focus_mode = 0
+text = "Quit to main menu"
 
 [node name="Heroes" type="ColorRect" parent="UI"]
 unique_name_in_owner = true

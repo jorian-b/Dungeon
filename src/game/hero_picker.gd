@@ -8,6 +8,8 @@ signal picked(hero_id: String)
 signal asked(ability: String)
 ## Someone wants to make rooms instead of playing them.
 signal build
+## All progress of this character is gone.
+signal wiped(hero_id: String)
 
 ## How the hammer is held between blows: leaning towards the stone, with its head up.
 const HAMMER_LEAN := -0.55
@@ -41,6 +43,10 @@ const RUN_UP := -0.4
 var squares: Array[Button] = []
 ## The last square: no character, but the way to the builder.
 var build_square: Button
+## Only for testing, under the character.
+var unlock_button := Button.new()
+var wipe_button := Button.new()
+var _testing := HBoxContainer.new()
 var _building := false
 var _index := 0
 var _portrait := SubViewport.new()
@@ -92,6 +98,7 @@ func _ready() -> void:
 		squares.append(square)
 	%HeroPortrait.texture = _portrait.get_texture()
 	play_button.pressed.connect(pick)
+	_make_testing()
 	visibility_changed.connect(_rest)
 	_rest()
 
@@ -101,6 +108,36 @@ static func _make_choosable(square: Button, group: ButtonGroup) -> void:
 	square.button_group = group
 	square.add_theme_stylebox_override("pressed", CHOSEN)
 	square.add_theme_stylebox_override("hover_pressed", CHOSEN)
+
+
+## Two buttons at the bottom, to open every room or to start all over. Not in the released game.
+func _make_testing() -> void:
+	_testing.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
+	_testing.add_theme_constant_override("separation", 24)
+	%HeroAbilities.add_sibling(_testing)
+	for button: Button in [unlock_button, wipe_button]:
+		button.custom_minimum_size = Vector2(0, 110)
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.focus_mode = Control.FOCUS_NONE
+		button.add_theme_font_size_override("font_size", 36)
+		_testing.add_child(button)
+	unlock_button.text = "Unlock all"
+	wipe_button.text = "Wipe progress"
+	unlock_button.pressed.connect(func() -> void:
+		Progress.set_all_open(true)
+		_show_testing())
+	wipe_button.pressed.connect(func() -> void:
+		var hero_id: String = Heroes.playable()[_index]
+		Progress.wipe(hero_id)
+		_show_testing()
+		wiped.emit(hero_id))
+
+
+## Each button is grey when it would change nothing.
+func _show_testing() -> void:
+	_testing.visible = OS.is_debug_build() and not _building
+	unlock_button.disabled = Progress.all_open()
+	wipe_button.disabled = not Progress.all_open() and Progress.stars(Heroes.playable()[_index]).is_empty()
 
 
 ## Shows the screen, with the character that is playing now chosen.
@@ -153,6 +190,7 @@ func _set_building(on: bool) -> void:
 	play_button.text = "Build" if on else "Play"
 	%HeroPortrait.texture = (_workshop if on else _portrait).get_texture()
 	_rest()
+	_show_testing()
 	for part: Control in [%StealthHeading, %StealthText, %AbilitiesHeading, %HeroAbilities]:
 		part.visible = not on
 

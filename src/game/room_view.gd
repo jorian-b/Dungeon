@@ -49,6 +49,7 @@ const PRESSED_COLOR := Color(0.74, 0.74, 0.8)
 ## How much more of the screen the room takes at the back than at the front, in tiles.
 const BACK_WALL := 0.7
 const MARKER := preload("res://src/art/marker.gdshader")
+const SKULL := preload("res://src/art/icons/boss.svg")
 
 enum Mark {CAUGHT, WARNING, SEEN, LANDING, TARGET}
 
@@ -367,13 +368,12 @@ func enter(state: RoomState) -> void:
 	_entry_end = _hero.position
 	_hero.position += Vector3(side.x, 0, side.y) * (0.5 + 0.17 * DungeonArt.ENTRANCE_STEPS)
 	_hero.position.y += DungeonArt.SILL + (DungeonArt.ENTRANCE_RISE * DungeonArt.ENTRANCE_STEPS if stairs_in else 0.0)
-	_hero.face(-side)
+	hero_facing = -side
+	_hero.face(hero_facing)
 	_entry = create_tween().set_parallel()
 	_entry.tween_property(_hero, "position", _entry_end, ENTER_TIME)
 	_hero.emerge(_entry, ENTER_TIME * 0.6)
 	_hero.land(_entry, ENTER_TIME)
-	# Then turns to show its face, as it stands at the start of every room.
-	_hero.turn(Vector2i.DOWN, _entry, ENTER_TIME)
 
 
 ## Shows off the boss of the room, if it has one. The camera goes to its tile as the hero comes
@@ -487,7 +487,7 @@ func _stop_entering() -> void:
 		return
 	_entry.kill()
 	_hero.position = _entry_end
-	_hero.face(Vector2i.DOWN)
+	_hero.face(hero_facing)
 	_hero.stop_emerging()
 	_hero.land(create_tween().set_parallel(), 0.0)
 
@@ -771,7 +771,8 @@ func _throw(state: RoomState, thrown: Vector2i) -> void:
 	var pebble := AirArt.pebble()
 	pebble.position = from
 	_pieces.add_child(pebble)
-	_hero.toss(way)
+	hero_facing = thrown
+	_hero.toss(thrown)
 	_tween.tween_method(func(along: float) -> void:
 		pebble.position = from.lerp(to, along) + Vector3(0, PEBBLE_ARC * 4.0 * along * (1.0 - along), 0)
 		pebble.rotation.x = along * 9.0, 0.0, 1.0, PEBBLE_TIME)
@@ -1100,6 +1101,7 @@ static func _mark_material(mark: Mark) -> ShaderMaterial:
 		material.set_shader_parameter("fill", colors[0])
 		material.set_shader_parameter("edge", colors[1])
 		material.set_shader_parameter("skull", mark in [Mark.CAUGHT, Mark.WARNING])
+		material.set_shader_parameter("skull_picture", SKULL)
 		material.set_shader_parameter("dashed", mark in [Mark.SEEN, Mark.WARNING])
 		material.set_shader_parameter("throb", 0.12 if mark == Mark.CAUGHT else 0.0)
 		_mark_materials[mark] = material

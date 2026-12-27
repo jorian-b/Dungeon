@@ -293,10 +293,12 @@ func rear() -> void:
 	_hop(tween, 0.0, 0.3, 0.0, REAR_TIME)
 
 
-## Throws something: a quick lean that way and back.
-func toss(way: Vector3) -> void:
+## Throws something: whips round that way with a quick lean, and straightens up again.
+func toss(direction: Vector2i) -> void:
 	var tween := create_tween()
-	tween.tween_property(_body, "position", basis.inverse() * way * 0.14 + Vector3(0, 0.05, 0), 0.07).set_ease(Tween.EASE_OUT)
+	var angle := angle_difference(rotation.y, atan2(direction.x, direction.y))
+	tween.tween_property(self, "rotation:y", rotation.y + angle, 0.09).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	tween.parallel().tween_property(_body, "position", Vector3(0, 0.05, 0.14), 0.09).set_ease(Tween.EASE_OUT)
 	tween.tween_property(_body, "position", Vector3.ZERO, 0.16).set_ease(Tween.EASE_IN_OUT)
 
 
