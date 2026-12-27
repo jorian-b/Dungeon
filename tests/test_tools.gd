@@ -11,13 +11,13 @@ func test_every_principle_is_taught(t) -> void:
 
 
 func test_it_finds_the_same_solution_as_the_solver(t) -> void:
-	for number: int in [2, 6, 13]:
-		var room := load_room(number)
+	for name: String in ["guard", "patrol_without_a_purpose", "spikes"]:
+		var room := example(name)
 		var whole := RoomCheck.best(room)
-		t.check(whole.length == Solver.solve(room).size(), "room %d" % number)
+		t.check(whole.length == Solver.solve(room).size(), "as short, with a " + name)
 		for action: HeroAction in whole.actions:
 			room = Rules.perform(room, action)
-		t.check(room.status == RoomState.Status.WON, "room %d is won" % number)
+		t.check(room.status == RoomState.Status.WON, "and it wins, with a " + name)
 
 
 func test_it_sees_what_is_wrong(t) -> void:
@@ -39,8 +39,7 @@ func test_it_sees_what_is_wrong(t) -> void:
 
 
 func test_it_sees_an_enemy_without_a_purpose(t) -> void:
-	# On purpose, see the table in docs/design.md.
-	var room := load_room(6)
+	var room := example("patrol_without_a_purpose")
 	var whole := RoomCheck.best(room)
 	var idle := RoomCheck.idle_enemies(room, whole, RoomCheck.needs(room, whole))
 	t.check(idle == (["patrol (2, 2) makes no difference"] as Array[String]), "only the patrol: %s" % [idle])
@@ -56,14 +55,14 @@ func test_it_sees_a_guard_that_watches_nothing_useful(t) -> void:
 func test_it_sees_an_enemy_that_blocks_the_start(t) -> void:
 	var blocked := RoomParser.parse("E....\n.....\n.....\n.....\n#....\nS#...\nr....")
 	var free := RoomParser.parse("E....\n.....\n.....\n.....\n#....\nS#...\n.r...")
-	var skill := load_room(12)
+	var skill := example("both_abilities")
 	t.check(RoomCheck.has_to_wait_first(blocked, RoomCheck.best(blocked)), "the patrol stands in the only way out")
 	t.check(not RoomCheck.has_to_wait_first(free, RoomCheck.best(free)), "the way out is free")
-	t.check(not RoomCheck.has_to_wait_first(skill, RoomCheck.best(skill)), "no step in room 12, but you can make noise")
+	t.check(not RoomCheck.has_to_wait_first(skill, RoomCheck.best(skill)), "no step to take there, but you can make noise")
 
 
 func test_searches_in_one_room_can_share_their_work(t) -> void:
-	var room := load_room(12)
+	var room := example("both_abilities")
 	var known := {}
 	for principle: Callable in [Callable(), RoomCheck.PRINCIPLES["noise"], RoomCheck.PRINCIPLES["shadow step"]]:
 		var alone := RoomCheck.best(room, principle)
@@ -75,18 +74,18 @@ func test_searches_in_one_room_can_share_their_work(t) -> void:
 func test_luck_tells_easy_rooms_from_hard_ones(t) -> void:
 	t.check(is_equal_approx(RoomCheck.luck(RoomParser.parse("SE")), 1.0), "nothing else to do than to win")
 	t.check(RoomCheck.luck(RoomParser.parse("S#E")) == 0.0, "no way out")
-	t.check(RoomCheck.luck(load_room(6)) > 0.01, "room 6 is easy")
-	t.check(RoomCheck.luck(load_room(20)) < 0.0001, "room 20 is hard")
+	t.check(RoomCheck.luck(example("patrol_without_a_purpose")) > 0.01, "many ways through: easy")
+	t.check(RoomCheck.luck(example("hard")) < 0.0001, "one narrow way through: hard")
 
 
 func test_it_sees_the_same_trick_in_another_room(t) -> void:
 	var tricks: Array[String] = []
-	for number: int in [12, 13, 14]:
-		var room := load_room(number)
+	for name: String in ["both_abilities", "spikes", "spikes_and_a_lure"]:
+		var room := example(name)
 		tricks.append(RoomCheck.trick(room, RoomCheck.best(room).actions))
-	t.check(tricks[0] != tricks[1], "room 13 adds the spikes: %s" % [tricks])
-	t.check(tricks[1] == tricks[2], "room 14 is room 13 with a lure: %s" % [tricks])
-	t.check(RoomCheck.trick(load_room(10), []) == "", "only for rooms with both abilities")
+	t.check(tricks[0] != tricks[1], "spikes make it another trick: %s" % [tricks])
+	t.check(tricks[1] == tricks[2], "a lure on top of it does not: %s" % [tricks])
+	t.check(RoomCheck.trick(RoomParser.parse("S.E\n\nnoise 1"), []) == "", "only for rooms with both abilities")
 
 
 func test_a_mirrored_room_is_the_same_room(t) -> void:
@@ -107,5 +106,5 @@ func test_it_sees_that_an_enemy_has_to_hold_the_gate(t) -> void:
 
 
 func test_the_search_for_ways_to_get_stuck_can_give_up(t) -> void:
-	var room := load_room(5)
+	var room := example("hunter")
 	t.check(Solver.can_get_stuck(room) and not Solver.can_get_stuck(room, 5), "too many states to tell")

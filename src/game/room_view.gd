@@ -78,6 +78,7 @@ var _plates: Dictionary = {}
 ## The cracked tiles, and which of them are shown fallen.
 var _cracked: Dictionary[Vector2i, Node3D] = {}
 var _fallen: Dictionary = {}
+var _worn: Dictionary = {}
 ## The gates that are shown broken.
 var _broken: Dictionary = {}
 ## What stands between two tiles, by edge. The gates among them sink away when they open.
@@ -163,6 +164,7 @@ func show_room(state: RoomState, facing := Vector2i.DOWN) -> void:
 	_fence_gates.clear()
 	_cracked.clear()
 	_fallen = state.fallen
+	_worn = state.worn
 	_plates = state.plates
 	_broken = state.broken
 	_build_dungeon(state)
@@ -921,7 +923,7 @@ func _build_dungeon(state: RoomState) -> void:
 		_pieces.add_child(spike)
 		_spikes.append(spike)
 	for tile: Vector2i in state.cracks:
-		var cracked := DungeonArt.make_cracked(tile)
+		var cracked := DungeonArt.make_cracked(tile, state.cracks[tile] == 1 or state.worn.has(tile))
 		cracked.position = to_world(tile) + Vector3(0, FALLEN if state.fallen.has(tile) else 0.0, 0)
 		_pieces.add_child(cracked)
 		_cracked[tile] = cracked
@@ -957,11 +959,19 @@ func _build_dungeon(state: RoomState) -> void:
 
 ## A cracked tile falls as soon as whoever stood on it is off it, piece by piece.
 func _let_fall(state: RoomState) -> void:
+	for tile: Vector2i in state.worn:
+		if _worn.has(tile):
+			continue
+		var pieces := _cracked[tile].get_children()
+		for i in pieces.size():
+			var pose := DungeonArt.shard_pose(i, true)
+			for change: Array in [["position", pose[0]], ["rotation", pose[1]], ["scale", pose[2]]]:
+				_tween.tween_property(pieces[i], NodePath(change[0]), change[1], 0.16).set_delay(_steps_off(tile) + 0.02 * i) \
+					.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	for tile: Vector2i in state.fallen:
 		if _fallen.has(tile):
 			continue
-		var by_hero := to_world(tile).is_equal_approx(Vector3(_hero.position.x, 0, _hero.position.z))
-		var delay := STEP_TIME * (0.8 if by_hero else 1.8)
+		var delay := _steps_off(tile)
 		var shards := _cracked[tile].get_children()
 		for i in shards.size():
 			var shard := shards[i] as Node3D
@@ -971,6 +981,13 @@ func _let_fall(state: RoomState) -> void:
 			var lean := Vector3(0.5, 0, 0.4) if i % 2 else Vector3(-0.4, 0, 0.5)
 			_tween.tween_property(shard, "rotation", lean, 0.3).set_delay(wait)
 	_fallen = state.fallen
+	_worn = state.worn
+
+
+## When whoever stands on this tile is off it: the hero moves first.
+func _steps_off(tile: Vector2i) -> float:
+	var by_hero := to_world(tile).is_equal_approx(Vector3(_hero.position.x, 0, _hero.position.z))
+	return STEP_TIME * (0.8 if by_hero else 1.8)
 
 
 static func _plate_color(height: float) -> Color:

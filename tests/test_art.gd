@@ -4,9 +4,9 @@ extends RefCounted
 
 func numbered_rooms() -> Array[RoomState]:
 	var rooms: Array[RoomState] = []
-	for file in DirAccess.get_files_at("res://rooms"):
+	for file in DirAccess.get_files_at(Floors.FOLDER):
 		if file.ends_with(".txt"):
-			rooms.append(RoomParser.parse(FileAccess.get_file_as_string("res://rooms/" + file)))
+			rooms.append(RoomParser.parse(FileAccess.get_file_as_string(Floors.FOLDER + "/" + file)))
 	return rooms
 
 
@@ -17,12 +17,15 @@ func triangles(model: Node) -> int:
 	return count
 
 
-## A phone has to draw all of this 60 times a second.
+## A phone has to draw all of this 60 times a second. A room check: it looks at every room of the game.
 func test_rooms_are_cheap_to_draw(t) -> void:
 	for room in numbered_rooms():
 		var art := DungeonArt.build(room)
 		t.check(triangles(art) < 50000, "%d triangles" % triangles(art))
 		art.free()
+
+
+func test_enemies_are_cheap_to_draw(t) -> void:
 	for enemy in EnemyState.Kind.values():
 		var piece := PieceView.new(CharacterArt.enemy(enemy))
 		t.check(triangles(piece) < 15000, "%d triangles in an enemy" % triangles(piece))

@@ -14,6 +14,9 @@ func _initialize() -> void:
 		quit()
 		return
 	var jobs := Workers.rooms(numbers)
+	if numbers.is_empty():
+		for boss in Floors.BOSSES:
+			jobs.append(PackedStringArray([str(boss)]))
 	# The slowest room comes last, so start there.
 	jobs.reverse()
 	var reports := Workers.run("res://tools/check_rooms.gd", jobs)
@@ -46,6 +49,14 @@ static func report(number: int) -> String:
 			text += "\n    ! needs %s, which only room %d teaches" % [name, RoomCheck.TAUGHT_IN[name]]
 	for problem in RoomCheck.quick_problems(room) + RoomCheck.idle_enemies(room, whole, needed) + RoomCheck.odd_guards(room):
 		text += "\n    ! " + problem
+	for skill: String in ["noises", "shadow_steps"]:
+		if room.get(skill) > 0:
+			var without := room.copy()
+			without.set(skill, 0)
+			if not Solver.solve(without).is_empty():
+				text += "\n    ! can be won without its " + skill.trim_suffix("s").replace("_", " ")
+	if not RoomCheck.can_be_doomed(room, known):
+		text += "\n    Forgiving: whatever you do, you can still win"
 	for spike in RoomCheck.idle_spikes(room, whole):
 		text += "\n    ! spikes (%d, %d) make no difference" % [spike.x + 1, spike.y + 1]
 	return text

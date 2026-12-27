@@ -418,8 +418,19 @@ static var _shards: Array[PackedVector2Array] = [
 ]
 
 
+## How a piece of a cracked tile lies: [where, turned how, how large]. One that holds once more is
+## nearly whole, with fine cracks. After that the pieces hang loose, some lower than others.
+static func shard_pose(shard: int, loose: bool) -> Array[Vector3]:
+	var middle := _shard_middles[shard]
+	if not loose:
+		return [middle, Vector3.ZERO, Vector3(1.055, 1.0, 1.055)]
+	var low: float = [0.03, 0.0, 0.045, 0.02, 0.055][shard]
+	var lean: Vector3 = [Vector3(0.06, 0, -0.05), Vector3(-0.03, 0, 0.03), Vector3(0.05, 0, 0.09), Vector3(-0.08, 0, 0.02), Vector3(0.04, 0, -0.08)][shard]
+	return [middle - Vector3(0, low, 0), lean, Vector3.ONE]
+
+
 ## A cracked tile, a node for each piece, so that they can fall one by one.
-static func make_cracked(tile: Vector2i) -> Node3D:
+static func make_cracked(tile: Vector2i, loose: bool) -> Node3D:
 	var root := Node3D.new()
 	# A quarter turn further on every next tile, so that two side by side don't look alike.
 	root.rotation.y = posmod(tile.x + tile.y * 3, 4) * PI / 2
@@ -432,11 +443,14 @@ static func make_cracked(tile: Vector2i) -> Node3D:
 			var outline := PackedVector2Array()
 			for corner in Geometry2D.offset_polygon(_shards[i], -0.02)[0]:
 				outline.append(corner - middle)
-			kit.prism(outline, 0.0, -0.12, FLOOR.darkened([0.2, 0.12, 0.24, 0.16, 0.1][i]), Vector3.ZERO, 0.3)
+			kit.prism(outline, 0.0, -0.12, FLOOR.darkened([0.12, 0.08, 0.15, 0.1, 0.06][i]), Vector3.ZERO, 0.3)
 			_made_once(["shard", i], kit)
 			_shard_middles[i] = Vector3(middle.x, 0, middle.y)
 		var shard := MeshKit.node_of(_made[["shard", i]])
-		shard.position = _shard_middles[i]
+		var pose := shard_pose(i, loose)
+		shard.position = pose[0]
+		shard.rotation = pose[1]
+		shard.scale = pose[2]
 		root.add_child(shard)
 	return root
 
@@ -676,7 +690,7 @@ func _tile_key(tile: Vector2i) -> Array:
 			_room.walls.has(tile + Vector2i.RIGHT), _room.walls.has(tile + Vector2i.ONE),
 			wall_top(_room, tile), wall_top(_room, tile + Vector2i.RIGHT),
 			_shows_face(tile + Vector2i.LEFT), _shows_face(tile + Vector2i.RIGHT)]
-	key += [_room.spikes.has(tile), _room.plates.has(tile), _room.gates.has(tile), _room.cracks.has(tile)]
+	key += [_room.spikes.has(tile), _room.plates.has(tile), _room.gates.has(tile), _room.cracks.has(tile), _room.cracks.is_empty()]
 	if _room.gates.has(tile):
 		key += [_room.plates.is_empty(), gate_side(_room, tile)]
 	return key
@@ -953,7 +967,8 @@ func _add_floor(tile: Vector2i, at: Vector3) -> void:
 		return
 	if _engraved.has(tile):
 		return
-	if _random.randf() < 0.25:
+	# Where some of the floor falls, a crack is never only for show.
+	if _random.randf() < 0.25 and _room.cracks.is_empty():
 		_add_crack(at, color.darkened(0.25))
 	if _random.randf() < 0.18:
 		# In a corner or along an edge, where feet do not wear it away.

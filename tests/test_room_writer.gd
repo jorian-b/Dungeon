@@ -2,8 +2,9 @@ extends "res://tests/helper.gd"
 ## Rooms as text again, and the search that stops when a room is too big for it.
 
 
+## A room check: it looks at every room of the game.
 func test_every_room_survives(t) -> void:
-	for folder: String in ["res://rooms", "res://rooms/two_tiles"]:
+	for folder: String in [Floors.FOLDER, Floors.FOLDER + "/two_tiles"]:
 		for file in DirAccess.get_files_at(folder):
 			var room := RoomParser.parse(FileAccess.get_file_as_string(folder + "/" + file))
 			var text := RoomWriter.write(room)
@@ -30,23 +31,23 @@ func test_text(t) -> void:
 func test_fewest_turns(t) -> void:
 	t.check(Solver.fewest_turns(RoomParser.parse("S..E"), 1000) == 3, "three steps")
 	t.check(Solver.fewest_turns(RoomParser.parse("S#E"), 1000) == Solver.NO_WAY, "no way")
-	t.check(Solver.fewest_turns(load_room(9), 50) == Solver.TOO_BIG, "too big to tell")
-	t.check(Solver.fewest_turns(load_room(9), 0) == Solver.solve(load_room(9)).size(), "no limit")
+	t.check(Solver.fewest_turns(example("many_states"), 50) == Solver.TOO_BIG, "too big to tell")
+	t.check(Solver.fewest_turns(example("many_states"), 0) == Solver.solve(example("many_states")).size(), "no limit")
 
 
 func test_a_search_can_be_called_off(t) -> void:
 	var from := Time.get_ticks_msec()
-	t.check(Solver.fewest_turns(load_room(9), 0, [true]) == Solver.TOO_BIG, "it gives up when told to")
+	t.check(Solver.fewest_turns(example("many_states"), 0, [true]) == Solver.TOO_BIG, "it gives up when told to")
 	t.check(Time.get_ticks_msec() - from < 200, "at once")
 	t.check(Solver.fewest_turns(RoomParser.parse("S..E"), 0, [false]) == 3, "and goes on otherwise")
 
 
 func test_fewest_turns_counts_as_the_game_does(t) -> void:
 	var with_shadow_steps := 0
-	for file in DirAccess.get_files_at("res://rooms"):
+	for file in DirAccess.get_files_at(Floors.FOLDER):
 		if not file.ends_with(".txt"):
 			continue
-		var room := RoomParser.parse(FileAccess.get_file_as_string("res://rooms/" + file))
+		var room := RoomParser.parse(FileAccess.get_file_as_string(Floors.FOLDER + "/" + file))
 		Heroes.enter(room, "rogue")
 		Heroes.equip(room, "rogue")
 		with_shadow_steps += int(room.shadow_steps > 0)
@@ -66,10 +67,10 @@ func test_fewest_turns_in_a_big_room(t) -> void:
 
 
 func test_a_state_as_numbers_tells_the_same_states_apart(t) -> void:
-	for number: int in [9, 12, 14, 102]:
+	for name: String in ["many_states", "both_abilities", "spikes_and_a_lure", "bell_ringer", "warden"]:
 		var keys := {}
 		var codes := {}
-		var queue: Array[RoomState] = [load_room(number)]
+		var queue: Array[RoomState] = [example(name)]
 		var index := 0
 		while index < queue.size() and keys.size() < 1500:
 			var state := queue[index]
@@ -79,14 +80,14 @@ func test_a_state_as_numbers_tells_the_same_states_apart(t) -> void:
 				if not keys.has(way[2]):
 					keys[way[2]] = true
 					queue.append(way[1])
-		t.check(keys.size() > 100 and codes.size() == keys.size(), "room %d: %d states by name, %d by numbers" % [number, keys.size(), codes.size()])
+		t.check(keys.size() > 100 and codes.size() == keys.size(), "%s: %d states by name, %d by numbers" % [name, keys.size(), codes.size()])
 
 
 func test_the_quick_search_finds_what_the_rules_find(t) -> void:
 	var rooms: Array[RoomState] = []
-	for file in DirAccess.get_files_at("res://rooms"):
+	for file in DirAccess.get_files_at(Floors.FOLDER):
 		if file.ends_with(".txt"):
-			rooms.append(RoomParser.parse(FileAccess.get_file_as_string("res://rooms/" + file)))
+			rooms.append(RoomParser.parse(FileAccess.get_file_as_string(Floors.FOLDER + "/" + file)))
 	for text: String in [
 		"....E.....\nDDDDDDDDDD\n.r......#.\n..........\n....#.....\n...S..d...\n",
 		"..E...\n.v..x.\n.r....\n...d..\nx...<.\n..S...\n",
@@ -101,7 +102,7 @@ func test_the_quick_search_finds_what_the_rules_find(t) -> void:
 		var slow := TurnSearch.fewest(room, 3000, [], false)
 		same += int(quick == slow and quick != Solver.TOO_BIG)
 		t.check(quick == slow, "a room of %s: %d, and step by step %d" % [room.size, quick, slow])
-	t.check(same > 25, "in %d rooms" % same)
+	t.check(same > 15, "in %d rooms" % same)
 	var wall := RoomParser.parse("....E.....\nDDDDDDDDDD\n.r......#.\n..........\n....#.....\n......d...\n..........\n.#........\n......l...\n..........\n..........\n...#......\n..........\n....S.....\n")
 	var from := Time.get_ticks_msec()
 	t.check(Solver.fewest_turns(wall, 60000) == Solver.NO_WAY and Time.get_ticks_msec() - from < 4000,

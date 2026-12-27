@@ -158,7 +158,7 @@ func test_an_answer_is_remembered(t) -> void:
 	builder.undo()
 	t.check(builder.verdict.text == "Can be won in 2 turns" and not builder.is_checking(), "known at once after undo: " + builder.verdict.text)
 	builder._copy_floor_room(21)
-	var room := RoomParser.parse(FileAccess.get_file_as_string("res://rooms/21.txt"))
+	var room := RoomParser.parse(FileAccess.get_file_as_string(Floors.path_of(21)))
 	t.check(builder.verdict.text == "Can be won in %s turns" % BestTurns.tell(room) and not builder.is_checking(),
 		"a room of the game is known at once: " + builder.verdict.text)
 	game.free()
@@ -475,7 +475,7 @@ func test_a_room_from_a_floor(t) -> void:
 	m.tap(t, m.center_of(builder.floor_buttons[2]))
 	await t.process_frame
 	var made: Dictionary = BuiltRooms.all()[-1]
-	var theirs := RoomParser.parse(FileAccess.get_file_as_string("res://rooms/02.txt"))
+	var theirs := RoomParser.parse(FileAccess.get_file_as_string(Floors.path_of(2)))
 	t.check(BuiltRooms.all().size() == before + 1 and builder.room_id == made.id and not builder.list.visible, "a touch makes a room of your own of it")
 	t.check(made.name == "F1-2 copy" and builder.title.text == made.name, "named after where it came from: " + made.name)
 	var mine := builder.draft.to_room()
@@ -488,11 +488,14 @@ func test_a_room_from_a_floor(t) -> void:
 	m.tap(t, m.center_of(builder.floors_button))
 	await t.process_frame
 	t.check(builder.floor_buttons.size() == Floors.order().size(), "all of them once you have been everywhere")
-	for number in Floors.order():
-		var text := FileAccess.get_file_as_string("res://rooms/%02d.txt" % number)
-		var draft := RoomDraft.from_text(text)
-		t.check(draft != null and draft.to_room() != null, "room %d can be built on" % number)
 	game.free()
+
+
+## A room check: it looks at every room of the game.
+func test_every_room_of_the_game_can_be_built_on(t) -> void:
+	for number in Floors.order():
+		var draft := RoomDraft.from_text(FileAccess.get_file_as_string(Floors.path_of(number)))
+		t.check(draft != null and draft.to_room() != null, "%s can be built on" % Floors.path_of(number).get_file())
 
 
 func test_long_names_can_be_read(t) -> void:

@@ -3,23 +3,28 @@ extends RefCounted
 ## The rogue's rooms in groups. Each floor brings something new: the basics, abilities, the pressure
 ## plate. Another character will get floors of its own.
 
+## The four below are what the game goes by. They are variables only so that the tests can bring floors and rooms of
+## their own (tests/campaign.gd): nothing in the game changes them.
+##
 ## The rooms of each floor, in the order you play them. A room keeps the number of its file, so that
 ## a new one can go anywhere without renaming the others.
-const ROOMS: Array[Array] = [
+static var ROOMS: Array[Array] = [
 	[1, 2, 3, 25, 4, 26, 5, 6, 27, 28, 42, 45],
 	[7, 8, 9, 10, 11, 12, 43, 29, 13, 14, 44, 35, 31, 15, 32],
 	[16, 17, 18, 46, 33, 36, 47, 19, 37, 34, 20, 38, 48, 40, 49, 39, 41, 21],
 	# A trial of the cracked floor.
-	[50, 51, 52, 53, 54],
+	[52, 51, 54],
 ]
 ## The boss after the last room of a floor. Bosses have numbers of their own, which only the code uses:
 ## the one on floor 1 is room 101, the one on floor 2 room 102, and so on.
-const BOSSES: Array[int] = [101, 102, 103]
+static var BOSSES: Array[int] = [101, 102, 103]
+## Where the room files are.
+static var FOLDER := "res://rooms"
 
 
 ## The rooms you can leave out, with how many stars it takes to open them. The others are the main
 ## path. Rooms that teach something are never in here.
-const SIDE: Dictionary[int, int] = {26: 0, 27: 0, 42: 0, 45: 0, 9: 0, 10: 0, 43: 0, 44: 0, 15: 30, 19: 0, 20: 0, 48: 0, 49: 0, 21: 50}
+static var SIDE: Dictionary[int, int] = {26: 0, 27: 0, 42: 0, 45: 0, 9: 0, 10: 0, 43: 0, 44: 0, 15: 30, 19: 0, 20: 0, 48: 0, 49: 0, 21: 50}
 
 
 ## The rooms of a floor. The first floor is 1.
@@ -63,7 +68,7 @@ static func order() -> Array[int]:
 
 ## The file of a room.
 static func path_of(room: int) -> String:
-	return "res://rooms/%02d.txt" % room
+	return "%s/%02d.txt" % [FOLDER, room]
 
 
 ## The rooms made for this character. Only the rogue has any yet.

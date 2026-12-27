@@ -57,6 +57,11 @@ const LEARNED := {
 	},
 }
 
+## The rooms that teach what every character can do: to move, to strike from behind and to wait.
+const MOVE_ROOM := 1
+const BACKSTAB_ROOM := 2
+const WAIT_ROOM := 3
+
 var room: int
 var _waited := false
 var _used: Dictionary[HeroAction.Kind, bool] = {}
@@ -75,7 +80,7 @@ static func about(ability: String) -> Dictionary:
 
 
 static func teaches(number: int) -> bool:
-	return number in [1, 2, 3, 7, 11]
+	return number in [MOVE_ROOM, BACKSTAB_ROOM, WAIT_ROOM] or LEARNED.has(number)
 
 
 ## Tell it everything the player does. Undo does not take a lesson back.
@@ -101,16 +106,18 @@ func cue(state: RoomState, aiming: HeroAction.Kind) -> Cue:
 	if state.status != RoomState.Status.PLAYING:
 		return now
 	match room:
-		1:
+		MOVE_ROOM:
 			_move(now)
-		2:
+		BACKSTAB_ROOM:
 			_backstab(now, state)
-		3:
+		WAIT_ROOM:
 			_wait(now, state)
-		7:
-			_noise(now, state, aiming)
-		11:
-			_shadow_step(now, state, aiming)
+		_:
+			match LEARNED.get(room, {}).get("kind"):
+				HeroAction.Kind.NOISE:
+					_noise(now, state, aiming)
+				HeroAction.Kind.SHADOW_STEP:
+					_shadow_step(now, state, aiming)
 	return now
 
 

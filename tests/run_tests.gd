@@ -10,15 +10,16 @@ extends SceneTree
 ## belong in SLOW. Several processes share the work.
 
 const Workers := preload("res://tools/workers.gd")
-## These look at the rooms that are in the game, not at the code, and solve them one by one. They can only start to
-## fail when a room or a rule changes, so they are part of the release check.
+const Campaign := preload("res://tests/campaign.gd")
+## These ask of every room that is in the game whether it is valid, and solve them one by one. They know no room by
+## its number, its place or what is in it. They can only start to fail when a room or a rule changes, so they are part
+## of the release check.
 const ROOM_CHECKS: Array[String] = [
-	"test_stars.gd:test_goals", "test_rooms.gd:test_what_the_last_room_needs", "test_rooms.gd:test_floor_3", "test_rooms.gd:test_floor_4",
-	"test_rooms.gd:test_the_bell_ringer", "test_room_writer.gd:test_fewest_turns_counts_as_the_game_does",
-	"test_rooms.gd:test_floor_2_first_half", "test_rooms.gd:test_what_the_rooms_of_floor_2_need",
-	"test_rooms.gd:test_floor_2_second_half", "test_rooms.gd:test_what_the_rooms_of_floor_3_need",
-	"test_rooms.gd:test_the_warden", "test_rooms.gd:test_floor_1", "test_rooms.gd:test_what_the_rooms_of_floor_1_need",
-	"test_rooms.gd:test_the_bone_bull", "test_tutorial.gd:test_the_moments_to_point_out_an_ability_are_up_to_date",
+	"test_rooms.gd:test_every_room_is_valid_1", "test_rooms.gd:test_every_room_is_valid_2",
+	"test_rooms.gd:test_every_room_is_valid_3", "test_rooms.gd:test_every_room_is_valid_4",
+	"test_room_writer.gd:test_fewest_turns_counts_as_the_game_does", "test_tutorial.gd:test_the_lessons_fit_their_rooms",
+	"test_rooms.gd:test_the_game_gets_to_every_room", "test_room_writer.gd:test_every_room_survives",
+	"test_art.gd:test_rooms_are_cheap_to_draw", "test_builder.gd:test_every_room_of_the_game_can_be_built_on",
 ]
 ## Each of these takes seconds, so they are part of the release check too. Run one by name after a change to what it
 ## covers. They are dealt out first, each to another process.
@@ -28,8 +29,6 @@ const SLOW: Array[String] = [
 	"test_rules.gd:test_the_turn_without_the_hero_is_the_turn_wherever_nobody_asked", "test_room_writer.gd:test_fewest_turns",
 	# The goals and the skulls they give.
 	"test_stars.gd:test_two_goals",
-	# How the rooms are drawn.
-	"test_art.gd:test_rooms_are_cheap_to_draw",
 	# Going from room to room, and the stairs.
 	"test_main.gd:test_stairs_only_after_a_boss",
 	# The boss of floor 3 and gates.
@@ -128,6 +127,11 @@ func _run(file: String, only: String) -> void:
 		if only != "" and method != only:
 			continue
 		_current = "%s:%s" % [file, method]
+		# Every test plays in the floors and rooms of the tests. Only the room checks look at the game's.
+		if _current in ROOM_CHECKS:
+			Campaign.leave()
+		else:
+			Campaign.use()
 		var before := _passed + _failed
 		var crashes_before := _crashes.count
 		var from := Time.get_ticks_msec()
