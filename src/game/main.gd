@@ -34,6 +34,7 @@ var tip := MarginContainer.new()
 var _tip_text := Label.new()
 var _tip_fade: Tween
 var _under_ribbon := Control.new()
+var licences := Licences.new()
 ## Only for testing: how many frames per second, tiny at the bottom right of every screen.
 var fps_screen := MarginContainer.new()
 var fps_counter := Label.new()
@@ -106,6 +107,9 @@ func _ready() -> void:
 	heroes.picked.connect(choose_hero)
 	heroes.asked.connect(_explain)
 	heroes.wiped.connect(_start_over)
+	licences.theme = menu.theme
+	heroes.add_sibling(licences)
+	heroes.licences_button.pressed.connect(licences.open)
 	big_undo_button.pressed.connect(undo)
 	big_retry_button.pressed.connect(retry)
 	fallen.gui_input.connect(_tap_outside.bind(undo))
@@ -754,7 +758,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		# A mouse hovers. A finger does too, for as long as it is down.
 		_hover(event.position)
 	elif event is InputEventKey and event.pressed and not event.echo and not menu.visible \
-			and not floor_map.visible and not _building():
+			and not floor_map.visible and not licences.visible and not _building():
 		if learned.visible:
 			if event.keycode in [KEY_SPACE, KEY_ENTER]:
 				learned.hide()
@@ -841,7 +845,7 @@ func _avoid_cutout() -> void:
 		var scale_y := get_viewport().get_visible_rect().size.y / window.y
 		top = safe.position.y * scale_y
 		bottom = maxf(0.0, window.y - safe.end.y) * scale_y
-	for screen: MarginContainer in [_screen, %HeroScreen, floor_map.screen, builder.screen, tip]:
+	for screen: MarginContainer in [_screen, %HeroScreen, floor_map.screen, builder.screen, licences.screen, tip]:
 		screen.add_theme_constant_override("margin_top", int(top) + 20)
 		screen.add_theme_constant_override("margin_bottom", int(bottom) + 60)
 	fps_screen.add_theme_constant_override("margin_bottom", int(bottom) + 8)

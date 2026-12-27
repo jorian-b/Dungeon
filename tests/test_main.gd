@@ -1554,3 +1554,27 @@ func test_an_enemy_faces_the_spikes_it_walks_onto(t) -> void:
 		t.check(Vector2(piece.basis.z.x, piece.basis.z.z).dot(way) > 0.8, "and faces that way as it lands")
 		break
 	game.free()
+
+
+## Without these texts the game may not be passed on.
+func test_the_licences(t) -> void:
+	var game := await start(t)
+	await t.process_frame
+	tap(t, center_of(game.heroes.licences_button))
+	await t.process_frame
+	var licences: Licences = game.licences
+	t.check(licences.is_visible_in_tree(), "the start screen leads to them")
+	while licences.is_processing():
+		await t.process_frame
+	var all := "\n".join(licences._texts.get_children().map(func(label: Label) -> String: return label.text))
+	for needed: String in [Engine.get_license_text().strip_edges(), "Copyright 2020 The Cinzel Project Authors", "SIL OPEN FONT LICENSE", "FreeType", "Apache License"]:
+		t.check(needed in all, "with: " + needed.left(40))
+	var preset := ConfigFile.new()
+	preset.load("res://export_presets.cfg")
+	t.check(Licences.FONT.trim_prefix("res://") in preset.get_value("preset.0", "include_filter"), "that of the font is also in the game on a phone")
+	press_key(t, KEY_SPACE)
+	t.check(game.session == null, "no key starts a room behind them")
+	tap(t, center_of(licences.close_button))
+	await t.process_frame
+	t.check(not licences.visible and game.heroes.visible, "and back")
+	game.free()
