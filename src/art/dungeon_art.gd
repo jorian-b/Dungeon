@@ -1163,12 +1163,15 @@ func _add_bricks(at: Vector3, width: float, top: float) -> void:
 			# Mortar only at a real joint: where the stretch ends, the brick goes on in the next.
 			var left_gap := MORTAR / 2 if left == x else 0.0
 			var right_gap := MORTAR / 2 if right == x + long else 0.0
+			# Its colour goes by the brick too, or the two halves of one that lies in two stretches
+			# would differ and show the seam.
+			var pale := 0.07 + 0.08 * _brick_chance(row + 1000, count)
 			x += long
 			count += 1
 			if right - left - left_gap - right_gap < 0.02:
 				continue
 			_kit.box(Vector3(right - left - left_gap - right_gap, high - MORTAR, 0.05), 0.0,
-				WALL.lightened(_random.randf_range(0.07, 0.15)),
+				WALL.lightened(pale),
 				Vector3((left + left_gap + right - right_gap) / 2, at.y + (row + 0.5) * high, at.z))
 
 
