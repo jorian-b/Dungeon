@@ -51,7 +51,7 @@ The floor stands above the room title. Back to map in the menu opens the map of 
 - Then it is stuck for three of your moves, with stars circling over its hanging head: three, two, one. Not the marks of a distracted enemy, because it is stunned and not alarmed. (Decided) It sees nothing. After that it looks around again from where it is.
 - It takes three hits. After each hit but the last it loses a shoulder plate, stays where it is, turns to you and lowers its head at once. You stay where you are too, so the next turn you have to step out of its way. It never leaps to another tile: that felt odd. (Decided)
 - Spikes that rise under it also take a hit, but the room of floor 1 has none: they added nothing there. (Decided)
-- The gate to the exit opens with the last hit. It is a row of three heavy spikes with gold bands and bone tips, across the edge of its tile that you come from: not the block of nine that a plate opens, so nobody looks for a plate. (Decided)
+- The gate to the exit opens with the last hit. It is a row of three iron spears with wide steel blades (the user's pick; gold bands and bone tips looked like flames next to the lights of the exit), across the edge of its tile that you come from: not the block of nine that a plate opens, so nobody looks for a plate. (Decided)
 - In a room file, `B` is the bull. A gate in a room without a plate opens when it is beaten.
 - You steer it with where you stand. The room asks for three hits from three different sides, each on another tile, and one of them takes two charges to line up.
 - After the boss you walk down the stairs into room 7, without a screen in between. (Decided)
