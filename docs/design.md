@@ -69,7 +69,7 @@ The floor stands above the room title. The settings only have a button for each 
 **The Warden, floor 3 (the idea Decided, details and layout Proposed):** a huge jailer in iron plates, with a helmet like a cell window, a mace and a ring of keys. The bull is beaten with walls and the Bell Ringer from cover; this one is beaten with the gates of floor 3.
 
 - He sees and chases like a hunter: a whole line, at once, and back to his post when he loses you. He walks to a noise that lands close, like a guard.
-- He takes three hits. The first two must come from a gate that shuts on him. Each takes a piece of armour off him, first the shoulders, then the chest, and breaks that gate: it stays open for good. He stays where he is, looks round for you and loses his turn.
+- He takes three hits. The first two must come from a gate that shuts on him. Each takes a piece of armour off him, first the iron skirt round his legs, because the spikes come from below, then the plates on his chest and shoulders, and breaks that gate: it stays open for good. He stays where he is, looks round for you and loses his turn.
 - As long as he wears armour, a stab in his back does nothing but turn him round, and he is after you. That takes him his turn, so you have one turn to get away. Spikes do nothing to him either.
 - Without armour he falls to one normal backstab, or to a gate or spikes.
 - Bars shut the way out until he falls. They stand at the edge of the exit tile and need no gate in the room file, because the gates there belong to the plates. In a room file, `W` is the Warden.

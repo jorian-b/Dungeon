@@ -332,8 +332,8 @@ func _make_ringer() -> void:
 	blinks = false
 
 
-## Huge and square, in plates of iron that two gates knock off him: first the shoulders, then the
-## chest and back. Under them he is only ribs. His keys hang from his belt.
+## Huge and square, in plates of iron that two gates knock off him. They come from below, so first
+## the skirt goes, then all round his chest and shoulders. Under them he is only ribs. His keys hang from his belt.
 func _make_warden() -> void:
 	const CLOTH := Color("3d4a63")
 	const PLATE := Color("717d94")
@@ -356,7 +356,7 @@ func _make_warden() -> void:
 		kit.cone(0.035, 0.0, 0.09, STEEL, Vector3(0.37, 0.66, 0.4) + out, Vector3(0, 0, TAU * i / 5), 0.0)
 	body = kit.build()
 
-	# The last to go: the plates round his chest and back.
+	# The last to go: the plates round his chest and back, and those on his shoulders.
 	kit = MeshKit.new()
 	kit.cone(0.31, 0.3, 0.32, PLATE, Vector3(0, 0.6, 0), Vector3.ZERO, 0.35)
 	kit.box(Vector3(0.1, 0.28, 0.04), 0.015, GOLD.darkened(0.1), Vector3(0, 0.6, 0.3))
@@ -364,13 +364,17 @@ func _make_warden() -> void:
 	for side: float in [-1.0, 1.0]:
 		for high: float in [0.5, 0.7]:
 			kit.ball(Vector3.ONE * 0.026, STEEL, Vector3(side * 0.17, high, 0.26), Vector3.ZERO, 0.0)
-	armour.append(kit.build())
-
-	kit = MeshKit.new()
 	for side: float in [-1.0, 1.0]:
 		kit.ball(Vector3(0.2, 0.15, 0.22), PLATE.lightened(0.1), Vector3(side * 0.35, 0.76, 0), Vector3(0, 0, -side * 0.4))
 		kit.ball(Vector3(0.21, 0.04, 0.23), GOLD.darkened(0.1), Vector3(side * 0.36, 0.69, 0), Vector3(0, 0, -side * 0.4))
 		kit.cone(0.05, 0.0, 0.15, STEEL, Vector3(side * 0.42, 0.93, 0), Vector3(0, 0, -side * 0.4), 0.1)
+	armour.append(kit.build())
+
+	# The first to go: a skirt of iron hoops, one over the other.
+	kit = MeshKit.new()
+	kit.cone(0.42, 0.36, 0.15, PLATE.darkened(0.08), Vector3(0, 0.13, 0), Vector3.ZERO, 0.3)
+	kit.cone(0.425, 0.42, 0.035, GOLD.darkened(0.1), Vector3(0, 0.05, 0), Vector3.ZERO, 0.0)
+	kit.cone(0.375, 0.3, 0.17, PLATE.lightened(0.06), Vector3(0, 0.27, 0), Vector3.ZERO, 0.3)
 	armour.append(kit.build())
 
 	# A helmet like a bucket, with the bars of a cell before his face.
@@ -399,7 +403,7 @@ func _make_warden() -> void:
 		kit.box(Vector3(0.028, 0.15, 0.02), 0.006, GOLD.lightened(0.1 * (i + 1)), Vector3(0, -0.13, 0) + way * 0.11, Vector3(0, 0, i * 0.45))
 		kit.box(Vector3(0.06, 0.03, 0.02), 0.006, GOLD.lightened(0.1 * (i + 1)), Vector3(0.02, -0.13, 0) + way * 0.17, Vector3(0, 0, i * 0.45))
 	dangle = kit.build()
-	dangle_at = Vector3(-0.2, 0.42, 0.29)
+	dangle_at = Vector3(-0.2, 0.42, 0.32)
 	dangle_lean = -0.12
 	neck = 0.76
 	eye_color = Color("8fe3ff")

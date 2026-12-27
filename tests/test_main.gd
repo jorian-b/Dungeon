@@ -420,7 +420,7 @@ func test_a_gate_breaks_on_the_warden(t) -> void:
 		if game.session.state.enemies[0].hits == Rules.WARDEN_HITS - 1 and view._lids[gate].mesh != whole and not game.has_meta("seen"):
 			game.set_meta("seen", true)
 			t.check(is_zero_approx(view._lids[gate].position.y), "stumps where the gate was")
-			t.check(view._enemies[0]._armour[0].visible and not view._enemies[0]._armour[1].visible, "and his shoulders are bare")
+			t.check(view._enemies[0]._armour[0].visible and not view._enemies[0]._armour[1].visible, "and the skirt is off him")
 			t.check(is_zero_approx(view._enemies[0].position.y), "back on his feet")
 			game.undo()
 			await settle(t, game)
