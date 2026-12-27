@@ -34,6 +34,7 @@ var floor_map := FloorMap.new()
 var boss_intro := BossIntro.new()
 ## The stars of this room, above the menu.
 var menu_stars := StarBanner.new()
+var _under_ribbon := Control.new()
 ## What you see when you are out: the turns, and the stars it gave.
 var result := ColorRect.new()
 var result_stars := StarBanner.new()
@@ -123,6 +124,11 @@ func _ready() -> void:
 		_show_progress())
 	%Column.add_child(menu_stars)
 	%Column.move_child(menu_stars, 0)
+	# The menu hangs from the ribbon, so its first button starts lower.
+	_under_ribbon.custom_minimum_size.y = StarBanner.BELOW - 60
+	_under_ribbon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	%CloseMenu.get_parent().add_child(_under_ribbon)
+	%CloseMenu.get_parent().move_child(_under_ribbon, 0)
 	menu.visibility_changed.connect(_show_menu_stars)
 	_make_result()
 	builder.theme = menu.theme
@@ -207,6 +213,7 @@ func _stay_in_room() -> void:
 
 func _show_menu_stars() -> void:
 	menu_stars.visible = _has_stars()
+	_under_ribbon.visible = _has_stars()
 	if menu.visible and _has_stars():
 		menu_stars.fill(Stars.of(_room_number, _fewest_turns), Progress.stars(_hero_id).get(_room_number, 0))
 

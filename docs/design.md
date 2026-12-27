@@ -411,7 +411,7 @@ Every room has two or three stars:
 - The first few rooms give all their stars for finishing. (Proposed: floor 1 rooms 1 to 3.)
 - Using undo never costs a star. The best of all your runs counts, and stars can come from different runs.
 - The turns are shown only after you finish, next to the fewest: "24 turns, shortest is 21". With the stars, over the room while the rogue walks out. It goes away by itself, and sooner if you tap.
-- The menu in a room shows its stars above the panel, on a curved ribbon in the colours of the UI, with what each is for in small text under it. Those you have are golden, the others only cut out of the ribbon. You cannot click it. The same ribbon shows at the end of a room. (Decided)
+- The menu in a room shows its stars on a curved ribbon that the menu panel hangs from, in the colours of the UI, with what each is for in small text above it. Those you have are golden, the others only cut out of the ribbon. You cannot click it. The same ribbon shows at the end of a room. (Decided)
 - Bosses have the first two stars. (Proposed)
 
 Goals that fit now, checked with the solver. Rooms as on screen, with the number of the file in brackets:

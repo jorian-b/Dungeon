@@ -1,35 +1,47 @@
 class_name StarBanner
 extends Control
-## The stars of a room side by side on a curved ribbon, with what each is for in small text under
+## The stars of a room side by side on a curved ribbon, with what each is for in small text above
 ## it. Those you have are golden, the others are only cut out. Nothing on it can be clicked.
+## What stands right under it hangs from the ribbon: its top is behind the front.
 
 const STAR := preload("res://src/art/icons/star.svg")
 const GOLD := Color(0.96, 0.72, 0.3)
+## The golden button.
+const FILL := Color(0.88, 0.62, 0.24)
 const MISSING := Color(0.91, 0.863, 0.753, 0.28)
-const SIZE := Vector2(900, 350)
+const SIZE := Vector2(960, 214)
 const BONE := Color("fff1cf")
 const RIBBON := Color("6b1423")
 const RIBBON_BACK := Color("420b17")
 const SHADOW := Color(0.04, 0.03, 0.07, 0.8)
 ## Half as wide as the front of the ribbon, how high it is, and how much it curves.
-const HALF := 330.0
+const HALF := 368.0
 const HEIGHT := 104.0
 const CURVE := 0.00042
-const TOP := 78.0
+const TOP := 144.0
 ## Between two stars.
-const APART := 222.0
-const RADIUS := 80.0
+const APART := 236.0
+const RADIUS := 84.0
+## How far the stars and the sides of the ribbon come below its own height.
+const BELOW := 118.0
 
 ## How large each star that you have is drawn, for when it pops up.
 var _grown: Array[float] = []
 var _have: Array[bool] = []
 var _texts: Array[Label] = []
+var _tails := Control.new()
 
 
 func _init() -> void:
 	custom_minimum_size = SIZE
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	# The front lies over what hangs from it, the ends go behind that.
+	z_index = 1
+	_tails.z_index = -1
+	_tails.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tails.draw.connect(_draw_tails)
+	add_child(_tails)
 
 
 ## One small star, for the map.
@@ -66,7 +78,8 @@ func fill(stars: Array[Array], have: int, fresh := 0) -> void:
 		text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		text.autowrap_mode = TextServer.AUTOWRAP_WORD
 		text.size = Vector2(APART - 14, 90)
-		text.position = Vector2(_across(i, stars.size()) + SIZE.x / 2 - text.size.x / 2, 242 + _drop(_across(i, stars.size())))
+		text.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+		text.position = Vector2(_across(i, stars.size()) + SIZE.x / 2 - text.size.x / 2, TOP - 42 - text.size.y + _drop(_across(i, stars.size())))
 		text.modulate.a = 1.0 if _have[i] else 0.75
 		text.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(text)
@@ -93,17 +106,20 @@ static func _drop(across: float) -> float:
 	return across * across * CURVE
 
 
-func _draw() -> void:
+func _draw_tails() -> void:
 	for side: float in [-1.0, 1.0]:
 		_draw_tail(side)
+
+
+func _draw() -> void:
 	var front := _band(-HALF, HALF, 0.0)
 	draw_set_transform(Vector2(0, 9))
 	draw_colored_polygon(front, SHADOW)
 	draw_set_transform(Vector2.ZERO)
-	_draw_cloth(front, RIBBON)
+	_draw_cloth(self, front, RIBBON)
 	for i in _have.size():
 		var across := _across(i, _have.size())
-		var at := Vector2(SIZE.x / 2 + across, TOP + HEIGHT / 2 + _drop(across) - 6)
+		var at := Vector2(SIZE.x / 2 + across, TOP + HEIGHT / 2 + _drop(across) - 4)
 		var lean := atan(2 * across * CURVE)
 		# The place of the star, cut out of the ribbon.
 		var hole := _star(at, RADIUS, lean)
@@ -126,9 +142,9 @@ func _band(from: float, to: float, lower: float) -> PackedVector2Array:
 	return top + bottom
 
 
-func _draw_cloth(shape: PackedVector2Array, color: Color) -> void:
-	draw_colored_polygon(shape, color)
-	draw_polyline(shape + PackedVector2Array([shape[0]]), BONE, 5.0, true)
+static func _draw_cloth(on: CanvasItem, shape: PackedVector2Array, color: Color) -> void:
+	on.draw_colored_polygon(shape, color)
+	on.draw_polyline(shape + PackedVector2Array([shape[0]]), BONE, 5.0, true)
 
 
 ## The end of the ribbon, folded back behind it, with a notch cut out.
@@ -141,29 +157,33 @@ func _draw_tail(side: float) -> void:
 		Vector2(middle + side * inner, low + _drop(inner)), Vector2(middle + side * outer, low + _drop(outer)),
 		Vector2(middle + side * (outer - 44), low + _drop(outer - 44) + HEIGHT / 2),
 		Vector2(middle + side * outer, low + _drop(outer) + HEIGHT), Vector2(middle + side * inner, low + _drop(inner) + HEIGHT)])
-	_draw_cloth(tail, RIBBON.darkened(0.28))
+	_draw_cloth(_tails, tail, RIBBON.darkened(0.28))
 	# The fold, in the shade of the front.
-	draw_colored_polygon(PackedVector2Array([
+	_tails.draw_colored_polygon(PackedVector2Array([
 		Vector2(middle + side * inner, TOP + HEIGHT + _drop(inner)), Vector2(middle + side * HALF, TOP + HEIGHT + _drop(HALF)),
 		Vector2(middle + side * inner, low + HEIGHT + _drop(inner))]), RIBBON_BACK)
 
 
+## A stout star with its points cut off, as the corners of the buttons are.
 static func _star(at: Vector2, radius: float, lean: float) -> PackedVector2Array:
 	var points := PackedVector2Array()
-	for i in 10:
-		points.append(at + Vector2.UP.rotated(lean + i * PI / 5) * radius * (1.0 if i % 2 == 0 else 0.5))
+	for i in 5:
+		var tip := Vector2.UP.rotated(lean + i * TAU / 5) * radius
+		var before := Vector2.UP.rotated(lean + (i - 0.5) * TAU / 5) * radius * 0.6
+		var after := Vector2.UP.rotated(lean + (i + 0.5) * TAU / 5) * radius * 0.6
+		points.append(at + tip.lerp(before, 0.2))
+		points.append(at + tip.lerp(after, 0.2))
+		points.append(at + after)
 	return points
 
 
-## Cut like a gem: every point has a light and a dark side.
+## Flat, with a light edge and a hard shadow, like the buttons.
 func _draw_star(at: Vector2, radius: float, lean: float) -> void:
 	var points := _star(at, radius, lean)
-	draw_colored_polygon(_star(at + Vector2(0, 7), radius * 1.06, lean), SHADOW)
-	draw_colored_polygon(_star(at, radius * 1.09, lean), BONE)
-	for i in 10:
-		var way := (points[i] + points[(i + 1) % 10]) / 2 - at
-		var light := way.normalized().dot(Vector2(-0.5, -0.87))
-		# The two sides of a point face apart, more than the way they lie.
-		light = light * 0.55 + (0.45 if i % 2 == 1 else -0.45) * (1.0 if way.x < 0.0 or i % 2 == 1 else 0.6)
-		draw_colored_polygon(PackedVector2Array([at, points[i], points[(i + 1) % 10]]),
-			GOLD.lightened(light * 0.55) if light > 0.0 else GOLD.darkened(-light * 0.4))
+	var edge := points + PackedVector2Array([points[0], points[1]])
+	draw_set_transform(Vector2(0, 9))
+	draw_colored_polygon(points, SHADOW)
+	draw_polyline(edge, SHADOW, 6.0, true)
+	draw_set_transform(Vector2.ZERO)
+	draw_colored_polygon(points, FILL)
+	draw_polyline(edge, BONE, 6.0, true)
