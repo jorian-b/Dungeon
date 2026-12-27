@@ -327,40 +327,55 @@ func _make_bull() -> void:
 	blinks = false
 
 
-## A hooded hunchback that carries a great bell on two posts on its back, after a picture the
-## user brought: the bell leans back and is bigger than he is, a lantern hangs from an iron hook
-## on one post, and he wears a cape with a gold hem and straps with buckles. The bell hangs clear
-## of him. A piece breaks out of it with each of the first hits.
+## A small hooded hunchback, bent far forward under a great bell on its back, after a picture
+## the user brought: the bell is bigger than he is and lies back between two posts, held where
+## their gold bands are, not hung from their tops. A lantern hangs from an iron hook on one post,
+## and he wears a cape with a gold hem and straps with buckles. A piece breaks out of the bell
+## with each of the first hits.
 func _make_ringer() -> void:
 	const ROBE := Color("6d3b52")
 	const IRON := Color("4a4658")
 	const BRONZE := Color("c79a45")
-	const SIZE := 0.8
-	const POST := 0.38
-	const TOP := Vector3(0, 1.3, -0.4)
+	const SIZE := 0.74
+	const POST := 0.31
+	## Where the posts hold the bell, and how far below its top that is, in bells.
+	const HOLD := Vector3(0, 0.8, -0.56)
+	const HELD := 0.38
+	## Which way the posts lean: this far back for every step up.
+	const LEAN := 0.5
 	## How far his head hangs out in front of him.
-	const FORWARD := 0.12
+	const FORWARD := 0.27
 	var kit := MeshKit.new()
-	kit.ball(Vector3(0.36, 0.3, 0.34), ROBE, Vector3(0, 0.3, 0), Vector3.ZERO, 0.4)
-	# The hump, under a short cape with a gold hem, and a gold seam down his front.
-	kit.ball(Vector3(0.29, 0.24, 0.26), ROBE.lightened(0.06), Vector3(0, 0.5, -0.06), Vector3.ZERO, 0.4)
-	kit.cone(0.385, 0.25, 0.16, ROBE.lightened(0.08), Vector3(0, 0.47, 0), Vector3.ZERO, 0.3)
-	kit.cone(0.392, 0.385, 0.028, GOLD.darkened(0.05), Vector3(0, 0.395, 0), Vector3.ZERO, 0.1)
-	kit.box(Vector3(0.035, 0.3, 0.03), 0.01, GOLD.darkened(0.05), Vector3(0, 0.22, 0.325), Vector3(0.3, 0, 0))
+	# An egg that leans forward, under a short cape with a gold hem, with a gold seam down
+	# his front. No hump on top of it: that was a lump that added nothing.
+	kit.ball(Vector3(0.33, 0.31, 0.32), ROBE, Vector3(0, 0.3, 0.03), Vector3(0.3, 0, 0), 0.4)
+	kit.cone(0.355, 0.24, 0.14, ROBE.lightened(0.08), Vector3(0, 0.41, 0.02), Vector3.ZERO, 0.3)
+	kit.cone(0.362, 0.355, 0.026, GOLD.darkened(0.05), Vector3(0, 0.345, 0.02), Vector3.ZERO, 0.1)
+	kit.box(Vector3(0.035, 0.26, 0.03), 0.01, GOLD.darkened(0.05), Vector3(0, 0.19, 0.325), Vector3(0.3, 0, 0))
 	for side: float in [-1.0, 1.0]:
 		# The straps that carry the posts, with a buckle each.
-		kit.box(Vector3(0.07, 0.36, 0.03), 0.01, LEATHER, Vector3(side * 0.2, 0.4, 0.29), Vector3(-0.42, 0, -side * 0.3))
-		kit.box(Vector3(0.11, 0.09, 0.035), 0.01, GOLD, Vector3(side * 0.215, 0.37, 0.315), Vector3(-0.42, 0, -side * 0.3))
-		kit.tube(PackedVector3Array([Vector3(side * POST, 0.2, -0.08), Vector3(side * POST, 0.8, -0.24), Vector3(side * POST, TOP.y, TOP.z)]),
+		kit.box(Vector3(0.065, 0.32, 0.03), 0.01, LEATHER, Vector3(side * 0.19, 0.35, 0.29), Vector3(-0.42, 0, -side * 0.3))
+		kit.box(Vector3(0.1, 0.085, 0.035), 0.01, GOLD, Vector3(side * 0.205, 0.32, 0.315), Vector3(-0.42, 0, -side * 0.3))
+		var foot := HOLD + Vector3(side * POST, -0.62, 0.62 * LEAN)
+		var top := HOLD + Vector3(side * POST, 0.5, -0.5 * LEAN)
+		kit.tube(PackedVector3Array([foot, HOLD + Vector3(side * POST, 0, 0), top]),
 			PackedFloat32Array([0.045, 0.045, 0.045]), WOOD.darkened(0.1), WOOD, 6)
-		kit.cone(0.06, 0.055, 0.07, GOLD.darkened(0.05), Vector3(side * POST, 0.62, -0.19), Vector3(-0.28, 0, 0))
-		kit.cone(0.07, 0.0, 0.14, GOLD, Vector3(side * POST, TOP.y + 0.09, TOP.z - 0.03), Vector3(-0.3, 0, 0))
-	kit.box(Vector3(POST * 2, 0.07, 0.07), 0.02, WOOD.darkened(0.05), TOP)
-	# The lantern hangs from a curled iron hook on one post.
-	var hook := Vector3(POST, TOP.y - 0.12, TOP.z + 0.03)
-	kit.tube(PackedVector3Array([hook, hook + Vector3(0.04, 0.12, 0.14), hook + Vector3(0.1, 0.12, 0.3), hook + Vector3(0.12, 0.02, 0.36), hook + Vector3(0.1, -0.02, 0.3)]),
+		kit.cone(0.065, 0.06, 0.09, GOLD.darkened(0.05), HOLD + Vector3(side * POST, 0, 0), Vector3(-atan(LEAN), 0, 0))
+		# What holds the post to him: a strut from under the bell to his shoulder, so that
+		# the posts don't float behind him.
+		var grip := HOLD + Vector3(side * POST, -0.2, 0.2 * LEAN)
+		kit.tube(PackedVector3Array([grip, Vector3(side * 0.24, 0.5, -0.02)]), PackedFloat32Array([0.035, 0.035]), WOOD.darkened(0.15), WOOD.darkened(0.05), 6)
+		kit.cone(0.055, 0.05, 0.06, GOLD.darkened(0.05), grip, Vector3(-atan(LEAN), 0, 0))
+		kit.cone(0.07, 0.0, 0.14, GOLD, top + Vector3(0, 0.09, -0.045), Vector3(-atan(LEAN), 0, 0))
+	# The rack on his back that the posts stand in: a bar across their feet, strapped to him.
+	var feet := HOLD + Vector3(0, -0.58, 0.58 * LEAN)
+	kit.box(Vector3(POST * 2 + 0.14, 0.09, 0.09), 0.02, WOOD.darkened(0.12), feet)
+	kit.box(Vector3(0.5, 0.07, 0.05), 0.02, LEATHER, Vector3(0, feet.y + 0.02, feet.z + 0.03))
+	# The lantern hangs from a curled iron hook on one post, beside his head.
+	var hook := HOLD + Vector3(POST, 0.42, -0.42 * LEAN)
+	kit.tube(PackedVector3Array([hook, hook + Vector3(0.05, 0.14, 0.16), hook + Vector3(0.12, 0.13, 0.4), hook + Vector3(0.14, 0.03, 0.48), hook + Vector3(0.12, -0.02, 0.42)]),
 		PackedFloat32Array([0.024, 0.022, 0.02, 0.016, 0.01]), IRON, IRON.lightened(0.2), 6)
-	var lamp := hook + Vector3(0.12, -0.16, 0.36)
+	var lamp := hook + Vector3(0.14, -0.15, 0.48)
 	kit.cone(0.02, 0.02, 0.06, IRON, lamp + Vector3(0, 0.15, 0))
 	kit.cone(0.03, 0.085, 0.06, GOLD.darkened(0.1), lamp + Vector3(0, 0.1, 0))
 	kit.box(Vector3(0.13, 0.15, 0.13), 0.02, GLOW.lightened(0.25), lamp, Vector3.ZERO, 0.0)
@@ -368,59 +383,80 @@ func _make_ringer() -> void:
 	body = kit.build()
 
 	kit = MeshKit.new()
-	# A round skull with wide sockets and its jaw open, deep in a pointed hood.
+	# A round skull with wide sockets, like the others have, deep in a pointed hood.
 	var front := Vector3(0, 0, FORWARD)
-	kit.box(Vector3(0.24, 0.1, 0.2), 0.05, BONE.darkened(0.1), front + Vector3(0, 0.0, 0.07))
-	kit.box(Vector3(0.17, 0.05, 0.06), 0.02, SOCKET, front + Vector3(0, 0.065, 0.17), Vector3.ZERO, 0.0)
-	kit.ball(Vector3(0.27, 0.22, 0.25), BONE, front + Vector3(0, 0.25, 0))
+	kit.box(Vector3(0.26, 0.14, 0.22), 0.06, BONE.darkened(0.08), front + Vector3(0, 0.05, 0.08))
+	kit.ball(Vector3(0.27, 0.24, 0.25), BONE, front + Vector3(0, 0.23, 0))
 	for side: float in [-1.0, 1.0]:
-		kit.ball(Vector3(0.085, 0.09, 0.05), SOCKET, front + Vector3(side * 0.115, 0.25, 0.2), Vector3(0, side * 0.2, 0), 0.0)
-	kit.ball(Vector3(0.025, 0.032, 0.02), SOCKET, front + Vector3(0, 0.14, 0.22), Vector3.ZERO, 0.0)
-	kit.ball(Vector3(0.32, 0.29, 0.28), ROBE.darkened(0.12), front + Vector3(0, 0.26, -0.08))
-	kit.cone(0.17, 0.0, 0.3, ROBE.darkened(0.12), front + Vector3(0, 0.53, -0.16), Vector3(-0.75, 0, 0))
-	kit.cone(0.3, 0.295, 0.03, ROBE.lightened(0.1), front + Vector3(0, 0.27, 0.035), Vector3(PI / 2, 0, 0), 0.1)
+		kit.ball(Vector3(0.085, 0.09, 0.05), SOCKET, front + Vector3(side * 0.115, 0.23, 0.2), Vector3(0, side * 0.2, 0), 0.0)
+	kit.ball(Vector3(0.025, 0.032, 0.02), SOCKET, front + Vector3(0, 0.11, 0.215), Vector3.ZERO, 0.0)
+	kit.ball(Vector3(0.31, 0.28, 0.27), ROBE.darkened(0.12), front + Vector3(0, 0.25, -0.07))
+	kit.cone(0.17, 0.0, 0.3, ROBE.darkened(0.12), front + Vector3(0, 0.5, -0.16), Vector3(-0.75, 0, 0))
+	# The hood's edge stands out round his face, furthest over his brow.
+	var edge := PackedVector3Array()
+	var thick := PackedFloat32Array()
+	for step in 13:
+		var way := TAU * step / 12.0
+		edge.append(front + Vector3(sin(way) * 0.285, 0.25 + cos(way) * 0.27, 0.07 + 0.11 * maxf(cos(way), -0.2)))
+		thick.append(0.05)
+	kit.tube(edge, thick, ROBE.darkened(0.02), ROBE.lightened(0.12), 6)
+	kit.ball(Vector3(0.27, 0.12, 0.2), ROBE.darkened(0.08), front + Vector3(0, 0.45, 0.05))
 	head = kit.build()
 
-	# The bell hangs from the posts, leans back and swings when it rings. Where a piece breaks
-	# out, the dark inside shows.
+	# The bell lies back between the posts and swings on them when it rings. Where a piece
+	# breaks out, the dark inside shows.
 	kit = MeshKit.new()
+	var up := Vector3(0, HELD * SIZE, 0)
 	var loop := PackedVector3Array()
 	var widths := PackedFloat32Array()
 	for step in 9:
 		var way := TAU * step / 8.0
-		loop.append(Vector3(0, 0.06 + cos(way) * 0.07, sin(way) * 0.07) * SIZE)
+		loop.append(up + Vector3(0, 0.06 + cos(way) * 0.07, sin(way) * 0.07) * SIZE)
 		widths.append(0.028 * SIZE)
 	kit.tube(loop, widths, BRONZE.darkened(0.1), BRONZE.lightened(0.15), 6)
-	kit.ball(Vector3(0.3, 0.2, 0.3) * SIZE, BRONZE.darkened(0.06), Vector3(0, -0.2, 0) * SIZE)
-	kit.cone(0.46 * SIZE, 0.29 * SIZE, 0.5 * SIZE, BRONZE, Vector3(0, -0.45, 0) * SIZE)
-	kit.cone(0.335 * SIZE, 0.315 * SIZE, 0.06 * SIZE, BRONZE.lightened(0.14), Vector3(0, -0.3, 0) * SIZE, Vector3.ZERO, 0.2)
+	kit.ball(Vector3(0.3, 0.2, 0.3) * SIZE, BRONZE.darkened(0.06), up + Vector3(0, -0.2, 0) * SIZE)
+	kit.cone(0.46 * SIZE, 0.29 * SIZE, 0.5 * SIZE, BRONZE, up + Vector3(0, -0.45, 0) * SIZE)
+	kit.cone(0.335 * SIZE, 0.315 * SIZE, 0.06 * SIZE, BRONZE.lightened(0.14), up + Vector3(0, -0.3, 0) * SIZE, Vector3.ZERO, 0.2)
 	for stud in 10:
 		var way := TAU * stud / 10.0
-		kit.ball(Vector3.ONE * 0.026 * SIZE, BRONZE.lightened(0.3), Vector3(sin(way) * 0.335, -0.3, cos(way) * 0.335) * SIZE)
-	kit.cone(0.52 * SIZE, 0.46 * SIZE, 0.1 * SIZE, BRONZE.lightened(0.07), Vector3(0, -0.72, 0) * SIZE)
-	kit.cone(0.58 * SIZE, 0.52 * SIZE, 0.1 * SIZE, BRONZE.lightened(0.14), Vector3(0, -0.82, 0) * SIZE)
-	kit.ball(Vector3.ONE * 0.13 * SIZE, BRONZE.darkened(0.25), Vector3(0, -0.95, 0) * SIZE)
-	for side: float in [-1.0, 1.0]:
-		kit.ball(Vector3(0.1, 0.15, 0.17) * SIZE, SOCKET, _chip(side, SIZE, 0.0), Vector3.ZERO, 0.0)
+		kit.ball(Vector3.ONE * 0.026 * SIZE, BRONZE.lightened(0.3), up + Vector3(sin(way) * 0.335, -0.3, cos(way) * 0.335) * SIZE, Vector3.ZERO, 0.25, 8)
+	kit.cone(0.52 * SIZE, 0.46 * SIZE, 0.1 * SIZE, BRONZE.lightened(0.07), up + Vector3(0, -0.72, 0) * SIZE)
+	kit.cone(0.55 * SIZE, 0.52 * SIZE, 0.1 * SIZE, BRONZE.lightened(0.04), up + Vector3(0, -0.82, 0) * SIZE)
+	kit.ball(Vector3.ONE * 0.13 * SIZE, BRONZE.darkened(0.25), up + Vector3(0, -0.95, 0) * SIZE)
+	# The pin through it that rests on the posts.
+	kit.box(Vector3(POST * 2, 0.05, 0.05), 0.02, IRON, Vector3.ZERO)
+	# Its lip, in four pieces: the two at its sides break off.
+	for quarter: int in [0, 2]:
+		_add_lip(kit, up, SIZE, quarter, BRONZE)
 	dangle = kit.build()
-	dangle_at = TOP + Vector3(0, -0.06, 0)
-	dangle_lean = 0.55
-	for side: float in [-1.0, 1.0]:
+	dangle_at = HOLD
+	dangle_lean = 0.6
+	for quarter: int in [1, 3]:
 		kit = MeshKit.new()
-		kit.ball(Vector3(0.11, 0.17, 0.19) * SIZE, BRONZE.lightened(0.04), _chip(side, SIZE, 0.012))
+		_add_lip(kit, up, SIZE, quarter, BRONZE)
 		armour.append(kit.build())
 	armour_on_dangle = true
-	neck = 0.48
-	eye = Vector3(0.115, 0.25, 0.23 + FORWARD)
+	neck = 0.42
+	eye = Vector3(0.115, 0.23, 0.23 + FORWARD)
 	eye_color = GLOW
 	eye_size = Vector3(0.045, 0.05, 0.03)
 	sway = 0.6
 	blinks = false
 
 
-## Where a piece breaks out of the Bell Ringer's bell: in its side, on the half that shows.
-func _chip(side: float, size: float, out: float) -> Vector3:
-	return Vector3(side * (0.36 * size + out), -0.54 * size, -0.12 * size)
+## A quarter of the thick lip round the mouth of the Bell Ringer's bell: 0 is the one in front,
+## 1 and 3 are at its sides. Each ends in a knob, so a missing quarter leaves a clean break and
+## the plain bell behind it.
+func _add_lip(kit: MeshKit, up: Vector3, size: float, quarter: int, color: Color) -> void:
+	var path := PackedVector3Array()
+	var widths := PackedFloat32Array()
+	for step in 7:
+		var way := TAU * (quarter / 4.0 + (step - 3) / 24.0)
+		path.append(up + Vector3(sin(way) * 0.57, -0.87, cos(way) * 0.57) * size)
+		widths.append(0.06 * size)
+	kit.tube(path, widths, color.lightened(0.1), color.lightened(0.22), 6)
+	for end: Vector3 in [path[0], path[6]]:
+		kit.ball(Vector3.ONE * 0.06 * size, color.lightened(0.16), end, Vector3.ZERO, 0.25, 8)
 
 
 ## Huge and square, in plates of iron that two gates knock off him. They come from below, so first
