@@ -72,15 +72,16 @@ The floor stands above the room title. Back to map in the menu opens the map of 
 - His room has him in the middle between four pillars and one guard at the start, and gives you one noise and one shadow step, the ability this floor taught. It needs both. A room with only him in it and a noise was too easy for the second floor. A fourth hit was tried and dropped: with three guards after you, no pillared room could be won. (Decided)
 - Dropped before this: a first version where you hid behind a guard to get close and a stab sent him stumbling to the next wall (hiding behind a guard that ignores you made no sense), and a second where his bell tolled by itself every few turns and everyone looked round (too many rules, and guards you could ignore). (Decided)
 
-**The Warden, floor 3 (the idea Decided, details and layout Proposed):** a huge jailer in iron plates, with a helmet like a cell window, a mace and a ring of keys. The bull is beaten with walls and the Bell Ringer while his guards are away; this one is beaten with the gates of floor 3.
+**The Warden, floor 3 (second version, Proposed; the user asked for simpler rules and a plainer look, not played yet):** a lump of iron coated in plates of steel. The bull is beaten with walls and the Bell Ringer while his guards are away; this one is beaten with the gates of floor 3. He is no jailer: there is no prison near, so he has no keys, no cell-window helmet and no mace, and like everyone else no arms. (Decided)
 
 - He sees and chases like a hunter: a whole line, at once, and back to his post when he loses you. He walks to a noise that lands close, like a guard.
-- He takes three hits. The first two must come from a gate that shuts on him. Each takes a piece of armour off him, first the iron skirt round his legs, because the spikes come from below, then the plates on his chest and shoulders, and breaks that gate: it stays open for good. He stays where he is, looks round for you and loses his turn.
-- As long as he wears armour, a stab in his back does nothing but turn him round, and he is after you. That takes him his turn, so you have one turn to get away. Spikes do nothing to him either.
-- Without armour he falls to one normal backstab, or to a gate or spikes.
+- He takes three hits, and every one of them is a gate that shuts on him. Each breaks that gate, which stays open for good, so the room needs three. He stays where he is, looks round for you and loses his turn.
+- Nothing else touches him. A stab in his back only turns him round, and he is after you; that takes him his turn, so you have one turn to get away. Spikes do nothing to him. The first version let a stab or spikes finish him once his armour was off: that was a second and a third rule to find out by failing. (Decided)
+- The first two hits each take plating off him: first the band of steel round his foot, because the gate comes from below, then the shell over his chest and shoulders. Under it he is dark, lumpy iron with the glow of a forge in its cracks and in his eyes.
 - Bars shut the way out until he falls. They stand at the edge of the exit tile and need no gate in the room file, because the gates there belong to the plates. In a room file, `W` is the Warden.
-- His room (103) has one shadow step and one noise, and a hit gives neither back. You need both, and the guard: he chases you over the plate and shuts the first gate, and holds the second one open while you lead the Warden through it to the plate behind. Then you step off that plate. The fewest turns are 23.
-- The room takes 27 moves. It can't be won without noise or without shadow step. The shortest way beats both guards and hits him in two places. **Proposed:** a new arena, made for noise, with less waiting.
+- His room (103) has him alone in it, one plate in the middle and three gates round it. You are the bait: you stand on the plate, he comes for you through a gate, and you step off. It gives one shadow step and one noise and needs both. The shortest way is 39 moves.
+- No plate lies next to a gate. Plates work for anyone, so he would shut a gate on himself by walking off a plate into it, and beat himself on his way home while you watch. A room like that was tried and dropped.
+- The first room had two guards to work the plates for you, and a lot of waiting for them.
 
 **Decisions:** wait or go now, short way or safe way, avoid an enemy or get into position to kill it, lure it into a trap.
 

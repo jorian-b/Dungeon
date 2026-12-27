@@ -84,12 +84,11 @@ func test_the_warden(t) -> void:
 		if room.broken.size() > before.broken.size():
 			gates.merge(room.broken)
 			by_hero.append(before.plates.has(before.hero))
-	t.check(gates.size() == 2 and by_hero == [false, true], "a guard shuts the one gate, you the other")
-	for enemy in load_room(103).enemies:
-		if not enemy.is_boss():
-			var without := load_room(103)
-			without.enemies = without.enemies.filter(func(other: EnemyState) -> bool: return other.id != enemy.id)
-			t.check(Solver.solve(without).is_empty(), "the guard is needed")
+	t.check(gates.size() == 3 and by_hero == [true, true, true], "three gates, and you shut each of them yourself by stepping off a plate")
+	for plate: Vector2i in load_room(103).plates:
+		for gate: Vector2i in load_room(103).gates:
+			t.check(absi(plate.x - gate.x) + absi(plate.y - gate.y) > 1,
+				"no plate lies next to a gate, or he would shut it on himself by walking off the plate")
 
 
 func test_no_room_is_left_out(t) -> void:
