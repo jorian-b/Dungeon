@@ -1414,3 +1414,18 @@ func test_unlock_all_and_wipe_progress(t) -> void:
 	t.check(game.heroes.wipe_button.disabled, "there is nothing left to wipe")
 	game.free()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
+
+
+func test_the_rogue_keeps_facing_the_way_it_came_in(t) -> void:
+	var game := await open_room(t, 1)
+	var view: RoomView = game.view
+	var way := -DungeonArt.entrance_side(game.session.state)
+	t.check(way != Vector2i.ZERO and view.hero_facing == way, "into the room")
+	for i in 90:
+		await t.process_frame
+	t.check(absf(angle_difference(view._hero.rotation.y, atan2(way.x, way.y))) < 0.01, "also when it stands still")
+	await game.act(Vector2i.UP)
+	game.retry_button.pressed.emit()
+	await t.process_frame
+	t.check(view.hero_facing == way, "and after a reset")
+	game.free()

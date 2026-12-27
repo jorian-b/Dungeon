@@ -631,7 +631,9 @@ func _refresh(undone := false) -> void:
 	if undone:
 		view.rewind(session.state, _facings.pop_back())
 	else:
-		view.show_room(session.state)
+		# As it came in.
+		var side := DungeonArt.entrance_side(session.state)
+		view.show_room(session.state, -side if side != Vector2i.ZERO else Vector2i.DOWN)
 	_set_aim(HeroAction.Kind.MOVE)
 	shadow_button.settle()
 	distract_button.settle()

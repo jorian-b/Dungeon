@@ -367,13 +367,12 @@ func enter(state: RoomState) -> void:
 	_entry_end = _hero.position
 	_hero.position += Vector3(side.x, 0, side.y) * (0.5 + 0.17 * DungeonArt.ENTRANCE_STEPS)
 	_hero.position.y += DungeonArt.SILL + (DungeonArt.ENTRANCE_RISE * DungeonArt.ENTRANCE_STEPS if stairs_in else 0.0)
-	_hero.face(-side)
+	hero_facing = -side
+	_hero.face(hero_facing)
 	_entry = create_tween().set_parallel()
 	_entry.tween_property(_hero, "position", _entry_end, ENTER_TIME)
 	_hero.emerge(_entry, ENTER_TIME * 0.6)
 	_hero.land(_entry, ENTER_TIME)
-	# Then turns to show its face, as it stands at the start of every room.
-	_hero.turn(Vector2i.DOWN, _entry, ENTER_TIME)
 
 
 ## Shows off the boss of the room, if it has one. The camera goes to its tile as the hero comes
@@ -487,7 +486,7 @@ func _stop_entering() -> void:
 		return
 	_entry.kill()
 	_hero.position = _entry_end
-	_hero.face(Vector2i.DOWN)
+	_hero.face(hero_facing)
 	_hero.stop_emerging()
 	_hero.land(create_tween().set_parallel(), 0.0)
 
