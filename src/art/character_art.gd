@@ -242,52 +242,87 @@ func _make_hunter() -> void:
 	blinks = false
 
 
-## Wide and low, with a long skull and horns that point forward.
+const HORN_RINGS := 9
+
+
+## Wide and low: a cage of ribs in straps and a studded belt, under a big round skull with grey
+## horns tipped with gold. After a picture the user brought.
 func _make_bull() -> void:
-	const HORN_RINGS := 9
-	const HIDE := Color("4b3b63")
+	const DARK := Color("3a2d4c")
+	const STRAP := Color("9c3f45")
+	const HORN := Color("8b8b93")
+	const BELT_AT := 0.17
 	var kit := MeshKit.new()
-	kit.ball(Vector3(0.4, 0.1, 0.38), HIDE.darkened(0.4), Vector3(0, 0.1, 0))
-	kit.cone(0.4, 0.27, 0.44, HIDE, Vector3(0, 0.33, 0), Vector3.ZERO, 0.4)
-	kit.ball(Vector3(0.33, 0.2, 0.3), HIDE.lightened(0.08), Vector3(0, 0.55, -0.05))
-	for i in 3:
-		kit.box(Vector3(0.34 - 0.05 * i, 0.035, 0.05), 0.015, BONE, Vector3(0, 0.44 - 0.11 * i, 0.27 + 0.035 * i), Vector3(-0.3, 0, 0))
+	# A round cage of ribs with the dark showing between them.
+	kit.ball(Vector3(0.38, 0.1, 0.36), DARK.darkened(0.3), Vector3(0, 0.1, 0))
+	kit.cone(0.38, 0.26, 0.44, DARK, Vector3(0, 0.33, 0), Vector3.ZERO, 0.4)
+	kit.ball(Vector3(0.31, 0.18, 0.29), DARK.lightened(0.05), Vector3(0, 0.55, -0.04))
+	for rib in 3:
+		var high := 0.285 + rib * 0.1
+		var wide := lerpf(0.38, 0.26, (high - 0.11) / 0.44) + 0.014
+		kit.cone(wide, wide - 0.016, 0.07, BONE.darkened(0.04 * (rib % 2)), Vector3(0, high, 0), Vector3.ZERO, 0.15)
+	kit.box(Vector3(0.09, 0.34, 0.05), 0.02, BONE, Vector3(0, 0.39, 0.325), Vector3(-0.27, 0, 0))
+	# Two straps cross over its chest, and a studded belt goes round its middle.
+	for side: float in [-1.0, 1.0]:
+		# Each goes all the way round, from a shoulder to the other hip.
+		kit.cone(0.345, 0.335, 0.065, STRAP, Vector3(0, 0.39, 0), Vector3(0, 0, side * 0.5), 0.1)
+		kit.ball(Vector3.ONE * 0.026, GOLD, Vector3(side * 0.17, 0.3, 0.3))
+	kit.cone(0.405, 0.39, 0.075, GOLD, Vector3(0, BELT_AT, 0), Vector3.ZERO, 0.15)
+	kit.box(Vector3(0.15, 0.11, 0.05), 0.02, GOLD.lightened(0.15), Vector3(0, BELT_AT, 0.39))
+	for stud in 10:
+		var way := TAU * (stud + 0.5) / 10.0
+		kit.ball(Vector3.ONE * 0.024, GOLD.lightened(0.25), Vector3(sin(way) * 0.4, BELT_AT, cos(way) * 0.4))
+		# Spikes stick out under the belt.
+		kit.cone(0.035, 0.0, 0.12, STEEL.darkened(0.25), Vector3(sin(way) * 0.39, 0.06, cos(way) * 0.39), Vector3(PI / 2 + 0.5, way, 0), 0.0)
 	body = kit.build()
 
+	# The plates on its shoulders: grey iron with a gold rim and a spike.
 	for side: float in [-1.0, 1.0]:
 		kit = MeshKit.new()
-		kit.ball(Vector3(0.2, 0.13, 0.22), ARMOR, Vector3(side * 0.33, 0.57, -0.02), Vector3(0, 0, -side * 0.5))
-		kit.cone(0.06, 0.0, 0.2, BONE, Vector3(side * 0.42, 0.7, -0.02), Vector3(0, 0, -side * 0.6), 0.1)
+		var tilt := Vector3(0, 0, -side * 0.5)
+		kit.ball(Vector3(0.215, 0.07, 0.235), GOLD, Vector3(side * 0.345, 0.535, -0.02), tilt)
+		kit.ball(Vector3(0.2, 0.13, 0.22), ARMOR, Vector3(side * 0.33, 0.57, -0.02), tilt)
+		kit.cone(0.06, 0.0, 0.2, STEEL.darkened(0.2), Vector3(side * 0.42, 0.7, -0.02), Vector3(0, 0, -side * 0.6), 0.1)
 		armour.append(kit.build())
 
 	kit = MeshKit.new()
-	_add_skull(kit)
-	kit.box(Vector3(0.26, 0.2, 0.3), 0.07, BONE.darkened(0.05), Vector3(0, 0.08, 0.2))
-	kit.ball(Vector3(0.3, 0.23, 0.26), BONE, Vector3(0, 0.23, -0.02))
+	# A big round skull with wide open sockets, a short muzzle with teeth, and ears.
+	kit.ball(Vector3(0.31, 0.25, 0.27), BONE, Vector3(0, 0.25, -0.02))
+	kit.box(Vector3(0.27, 0.19, 0.28), 0.07, BONE.darkened(0.05), Vector3(0, 0.09, 0.2))
+	kit.box(Vector3(0.21, 0.05, 0.2), 0.02, BONE.darkened(0.14), Vector3(0, -0.03, 0.17))
+	for tooth in 4:
+		kit.box(Vector3(0.04, 0.045, 0.03), 0.008, Color("f6f1e4"), Vector3(-0.075 + tooth * 0.05, -0.005, 0.325), Vector3.ZERO, 0.0)
 	for side: float in [-1.0, 1.0]:
-		kit.ball(Vector3(0.03, 0.035, 0.02), SOCKET, Vector3(side * 0.06, 0.1, 0.35), Vector3.ZERO, 0.0)
-		# Each horn is one bent rod that sweeps out, up and forward to a point.
+		kit.ball(Vector3(0.095, 0.1, 0.05), SOCKET, Vector3(side * 0.135, 0.27, 0.2), Vector3(0, side * 0.2, 0), 0.0)
+		kit.ball(Vector3(0.03, 0.035, 0.02), SOCKET, Vector3(side * 0.06, 0.13, 0.335), Vector3.ZERO, 0.0)
+		# Ears, pink inside.
+		kit.ball(Vector3(0.13, 0.06, 0.035), BONE, Vector3(side * 0.37, 0.22, 0.0), Vector3(0, side * 0.25, side * 0.3))
+		kit.ball(Vector3(0.085, 0.035, 0.02), Color("e8b0a8"), Vector3(side * 0.375, 0.22, 0.025), Vector3(0, side * 0.25, side * 0.3), 0.0)
+		# Each horn is one bent rod of grey that sweeps out and up, with a point of gold.
 		var path := PackedVector3Array()
 		var radii := PackedFloat32Array()
 		for i in HORN_RINGS:
 			var along := i / (HORN_RINGS - 1.0)
-			path.append(Vector3(side * (0.2 + 0.26 * sin(along * 2.6)), 0.3 + 0.22 * along, -0.02 + 0.3 * along * along))
-			radii.append(lerpf(0.085, 0.012, along * along * 0.4 + along * 0.6))
-		kit.tube(path, radii, WOOD.darkened(0.3), BONE, 10)
+			path.append(Vector3(side * (0.2 + 0.24 * sin(along * 2.0)), 0.36 + 0.36 * pow(along, 1.5), -0.04 + 0.04 * along))
+			radii.append(lerpf(0.09, 0.03, along))
+		kit.tube(path.slice(0, HORN_RINGS - 2), radii.slice(0, HORN_RINGS - 2), HORN.darkened(0.2), HORN.lightened(0.1), 10)
+		var tip := path[-1] + (path[-1] - path[-2]) * 0.6
+		kit.tube(PackedVector3Array([path[-3], path[-2], path[-1], tip]),
+			PackedFloat32Array([radii[-3] + 0.004, radii[-2] + 0.003, radii[-1] * 0.8, 0.004]), GOLD, GOLD.lightened(0.2), 10)
 	head = kit.build()
 
 	# A ring through its nose.
 	kit = MeshKit.new()
-	kit.cone(0.07, 0.07, 0.03, GOLD, Vector3(0, -0.06, 0), Vector3(PI / 2, 0, 0), 0.0)
-	kit.cone(0.04, 0.04, 0.034, SOCKET, Vector3(0, -0.06, 0), Vector3(PI / 2, 0, 0), 0.0)
+	kit.cone(0.075, 0.075, 0.03, GOLD, Vector3(0, -0.06, 0), Vector3(PI / 2, 0, 0), 0.0)
+	kit.cone(0.048, 0.048, 0.034, SOCKET, Vector3(0, -0.06, 0), Vector3(PI / 2, 0, 0), 0.0)
 	dangle = kit.build()
 	# It hangs from the end of the muzzle and goes where the head goes.
 	dangle_on_head = true
-	dangle_at = Vector3(0, 0.04, 0.355)
+	dangle_at = Vector3(0, 0.1, 0.345)
 	neck = 0.58
-	eye_color = Color("ff7a3c")
-	eye = Vector3(0.11, 0.24, 0.23)
-	eye_size = Vector3(0.045, 0.05, 0.025)
+	eye_color = GLOW
+	eye = Vector3(0.135, 0.27, 0.23)
+	eye_size = Vector3(0.07, 0.075, 0.03)
 	sway = 0.7
 	blinks = false
 
