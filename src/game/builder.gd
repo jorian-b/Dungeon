@@ -209,7 +209,7 @@ func _make_panel() -> void:
 	times.add_theme_font_size_override("font_size", 44)
 	size_row.add_child(times)
 	_add_stepper(size_row, "high")
-	_plain(divider_button, "", Vector2(110, 96))
+	_inline(divider_button, "", Vector2(96, 84))
 	# Its picture says which of the two you are in.
 	divider_button.pressed.connect(func() -> void: _set_between(not between))
 	size_row.add_child(divider_button)
@@ -274,8 +274,8 @@ func _add_stepper(to: Container, what: String) -> void:
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		icon.custom_minimum_size = Vector2(110, 80)
 		box.add_child(icon)
-	_plain(stepper.less, "-", Vector2(96, 96))
-	_plain(stepper.more, "+", Vector2(96, 96))
+	_inline(stepper.less, "-", Vector2(84, 84))
+	_inline(stepper.more, "+", Vector2(84, 84))
 	stepper.less.pressed.connect(_step.bind(what, -1))
 	stepper.more.pressed.connect(_step.bind(what, 1))
 	stepper.value.custom_minimum_size = Vector2(50, 0)
@@ -442,6 +442,12 @@ static func _plain(button: Button, text: String, least: Vector2) -> void:
 	button.text = text
 	button.custom_minimum_size = least
 	button.focus_mode = Control.FOCUS_NONE
+
+
+## A light button for what stands in a row of text: an outline, and no face that sinks.
+static func _inline(button: Button, text: String, least: Vector2) -> void:
+	_plain(button, text, least)
+	button.theme_type_variation = &"InlineButton"
 
 
 ## Shows the room that was open last. The first time that is a new one.
