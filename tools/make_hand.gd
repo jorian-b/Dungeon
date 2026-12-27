@@ -17,7 +17,7 @@ const TILL := Vector3(0.175, 0.1, 0.33)
 const BLOCK := 4
 ## The most triangles the hand may have. The fine skin is thinned out by halves until it has no
 ## more, so with a smaller cell it can suddenly have half as many.
-const MOST := 5200
+const MOST := 2600
 ## What lies behind this is never seen.
 const WRIST_END := 0.31
 ## How far the hand is tilted when it presses.
