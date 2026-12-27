@@ -380,6 +380,7 @@ Floor 1 is the tutorial and may be easier than the generator allows.
 `tools/` has three scripts for this. They are not part of the game.
 
 - `check_rooms.gd` tells for every room what it needs, and which rules it breaks.
+- `check_goals.gd` tells for every goal whether it is worth a star, or whether you get it without trying. It is no test, because it is slow: run it after changing a goal, or a room that has one.
 - `make_rooms.gd` looks for new rooms that keep to all the rules, for a place in the order and with the principles you ask for.
 - `play_room.gd` starts the game with the rooms it found added to the room list.
 
