@@ -579,6 +579,7 @@ func perform(action: HeroAction) -> void:
 			if Floors.onward(_room_number, Progress.stars(_hero_id)) == 0:
 				settings_button.disabled = false
 				_show_message("Room done" if _is_one_off() else "All rooms done")
+				play_again_button.text = "Restart" if _is_one_off() else "Play again"
 				play_again_button.show()
 				return
 			_open_map_after(_stars_before)
@@ -697,9 +698,6 @@ func _refresh(undone := false) -> void:
 	_shown += 1
 	_next = null
 	_close_screens()
-	# There is no next room to go to, so starting over is always at hand.
-	play_again_button.text = "Restart" if _is_one_off() else "Play again"
-	play_again_button.visible = _is_one_off()
 	undo_button.disabled = false
 	retry_button.disabled = false
 	settings_button.disabled = false
