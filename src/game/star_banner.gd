@@ -60,6 +60,7 @@ func _init() -> void:
 	_tails.draw.connect(_draw_tails)
 	add_child(_tails)
 	set_process(false)
+	set_notify_transform(true)
 
 
 ## One small star, for the map.
@@ -110,14 +111,27 @@ func fill(stars: Array[Array], have: int, fresh := 0) -> void:
 		if can_ask:
 			var tap := Buttons.unseen()
 			tap.size = Vector2(_apart(stars.size()) - 10, 200)
-			tap.position = Vector2(_across(i, stars.size()) + SIZE.x / 2 - tap.size.x / 2, TOP - 80 + _drop(_across(i, stars.size())))
+			# What hangs from the ribbon lies over the lower half of the skulls and would catch the tap.
+			tap.top_level = true
 			tap.pressed.connect(asked.emit.bind(stars[i][2]))
 			add_child(tap)
 			taps.append(tap)
 		_texts.append(text)
+	_place_taps()
 	_tails.position.y = 0.0
 	set_process(fresh != 0)
 	queue_redraw()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSFORM_CHANGED:
+		_place_taps()
+
+
+## They do not move along by themselves.
+func _place_taps() -> void:
+	for i in taps.size():
+		taps[i].global_position = global_position + middle_of(i) - Vector2(taps[i].size.x / 2, 128)
 
 
 func _process(delta: float) -> void:
@@ -161,6 +175,11 @@ static func _drop(across: float) -> float:
 	return across * across * CURVE
 
 
+func middle_of(i: int) -> Vector2:
+	var across := _across(i, _have.size())
+	return Vector2(SIZE.x / 2 + across, TOP + HEIGHT / 2 + _drop(across) - 4)
+
+
 func _draw_tails() -> void:
 	for side: float in [-1.0, 1.0]:
 		_draw_tail(side)
@@ -175,7 +194,7 @@ func _draw() -> void:
 	_draw_cloth(self, front, RIBBON)
 	for i in _have.size():
 		var across := _across(i, _have.size())
-		var at := Vector2(SIZE.x / 2 + across, TOP + HEIGHT / 2 + _drop(across) - 4) + dip
+		var at := middle_of(i) + dip
 		# It leans with the ribbon.
 		var lean := atan(2 * across * CURVE)
 		_draw_skull(at, lean, Vector2.ONE, EMPTY)

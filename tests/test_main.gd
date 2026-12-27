@@ -1414,6 +1414,23 @@ func test_the_next_room_is_built_ahead(t) -> void:
 	game.free()
 
 
+func test_every_part_of_a_skull_feels_a_tap(t) -> void:
+	var game := await open_room(t, 45)
+	tap(t, center_of(game.settings_button))
+	await t.process_frame
+	await t.process_frame
+	var stars := Stars.of(45)
+	var ribbon: StarBanner = game.menu_stars
+	for i in 4:
+		var middle := ribbon.global_position + ribbon.middle_of(i)
+		for off: Vector2 in [Vector2.ZERO, Vector2(0, 55), Vector2(0, -55), Vector2(-45, 0), Vector2(45, 0)]:
+			game._tip_text.text = ""
+			tap(t, middle + off)
+			await t.process_frame
+			t.check(game._tip_text.text == stars[i][2], "skull %d feels a tap %s from its middle" % [i, off])
+	game.free()
+
+
 func test_stars_on_screen(t) -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
 	var game := await open_room(t, 16)
