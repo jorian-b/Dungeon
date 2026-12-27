@@ -36,6 +36,29 @@ func test_a_called_guard_finds_its_way_and_goes_home_again(t) -> void:
 	t.check(state.enemies[0].pos == Vector2i(4, 2) and state.enemies[0].facing == Vector2i.DOWN, "and back at its post")
 
 
+func test_where_a_called_guard_will_face_is_marked(t) -> void:
+	var state := RoomParser.parse("S#...\n.#.#.\n...#D\n#####\n....E")
+	var guard := state.enemies[0]
+	t.check(Rules.next_front(state, guard) == null, "not for one that stands at its post")
+	guard.mode = EnemyState.Mode.CALLED
+	guard.target = Vector2i(2, 2)
+	for i in 10:
+		var front: Variant = Rules.next_front(state, state.enemies[0])
+		var next := Rules.step(state, Rules.WAIT)
+		var called := next.enemies[0]
+		if state.enemies[0].mode == EnemyState.Mode.CALLED:
+			t.check(front == called.pos + called.facing or (front == null and Rules._is_wall(next, called.pos + called.facing, called.pos)),
+				"turn %d: it tells where the guard faces a turn later" % i)
+			if front != null:
+				t.check(RoomView._marks(state).has(Vector3i(front.x, front.y, RoomView.Mark.SEEN))
+					or RoomView._marks(state).has(Vector3i(front.x, front.y, RoomView.Mark.WARNING))
+					or RoomView._marks(state).has(Vector3i(front.x, front.y, RoomView.Mark.CAUGHT)), "turn %d: and the tile is marked" % i)
+		state = next
+	var before := state.key()
+	Rules.next_front(state, state.enemies[0])
+	t.check(state.key() == before, "asking changes nothing")
+
+
 func test_he_catches_who_stands_before_him(t) -> void:
 	var state := play("#T#.E\n....S", "l")
 	t.check(state.status == RoomState.Status.PLAYING, "not from the side")

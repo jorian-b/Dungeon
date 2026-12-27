@@ -276,6 +276,28 @@ static func next_danger(room: RoomState, enemy: EnemyState) -> Variant:
 	return tile
 
 
+## The tile that an enemy that is looking for something (the "?") faces after this coming turn, if
+## the hero keeps out of everyone's sight: it may walk on or turn first. Null if it faces a wall.
+## Nobody is caught there for sure, so this is a tile to watch out for and not a skull.
+static func next_front(room: RoomState, searcher: EnemyState) -> Variant:
+	if not searcher.mode in [EnemyState.Mode.LOST, EnemyState.Mode.CALLED]:
+		return null
+	var next := room.copy()
+	if room.plates.has(room.hero):
+		next.gates = {}
+		next.fence_gates = {}
+	next.hero = NOWHERE
+	for enemy: EnemyState in next.enemies.duplicate():
+		if not enemy in next.enemies:
+			continue
+		_act(next, enemy)
+		_close_gates(next)
+		if enemy.id == searcher.id:
+			var tile := enemy.pos + enemy.facing
+			return null if tile == next.exit or _is_wall(next, tile, enemy.pos) else tile
+	return null
+
+
 ## In front of a patrol once it has walked on, or turned around because it can't. The enemies before
 ## it have their turn first.
 static func _patrol_danger(room: RoomState, patrol: EnemyState) -> Variant:

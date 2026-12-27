@@ -1083,6 +1083,10 @@ static func _marks(state: RoomState) -> Dictionary[Vector3i, bool]:
 					tiles[tile] = Mark.WARNING
 			else:
 				tiles.get_or_add(tile, Mark.SEEN)
+		# Where one that is looking round will face next: yellow, without a skull.
+		var front: Variant = Rules.next_front(state, enemy)
+		if front != null:
+			tiles.get_or_add(front, Mark.SEEN)
 		var danger: Variant = Rules.next_danger(state, enemy)
 		if danger != null and tiles.get(danger) != Mark.CAUGHT:
 			tiles[danger] = Mark.WARNING
