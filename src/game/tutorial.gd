@@ -19,8 +19,6 @@ class Cue:
 	var enemies: Array[int] = []
 	## For BUTTON: the ability whose button it is. Nothing else is allowed until it is used.
 	var button := HeroAction.Kind.MOVE
-	## Nothing but waiting a turn is allowed until this step is done.
-	var must_wait := false
 
 
 ## What is cut into the stone of a room, for good. Each lies with its middle `at` a place counted in
@@ -88,9 +86,7 @@ func saw(action: HeroAction) -> void:
 ## Whether the current step lets the player do this.
 func allows(state: RoomState, action: HeroAction) -> bool:
 	var now := cue(state, HeroAction.Kind.MOVE)
-	if now.point == Point.BUTTON:
-		return action.kind == now.button
-	return not now.must_wait or (action.kind == HeroAction.Kind.MOVE and action.direction == Rules.WAIT)
+	return now.point != Point.BUTTON or action.kind == now.button
 
 
 ## While a button is pointed out, nothing else works.
@@ -108,7 +104,7 @@ func cue(state: RoomState, aiming: HeroAction.Kind) -> Cue:
 		2:
 			_backstab(now, state)
 		3:
-			_wait(now)
+			_wait(now, state)
 		7:
 			_noise(now, state, aiming)
 		11:
@@ -129,11 +125,11 @@ func _backstab(now: Cue, state: RoomState) -> void:
 			now.over_walls = true
 
 
-func _wait(now: Cue) -> void:
-	if not _waited:
+## Only where the room starts: the hand is made to stand clear of the hero there. The words stay.
+func _wait(now: Cue, state: RoomState) -> void:
+	if not _waited and state.hero == Vector2i(2, 6):
 		now.point = Point.TAP
 		now.from = Vector2(3.35, 5.62)
-		now.must_wait = true
 
 
 func _noise(now: Cue, state: RoomState, aiming: HeroAction.Kind) -> void:
