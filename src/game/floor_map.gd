@@ -33,6 +33,7 @@ var tiles: Dictionary[int, Button] = {}
 var number := 1
 var screen := MarginContainer.new()
 var close_button := Button.new()
+var quit_button := Button.new()
 ## A tap on stairs goes to the floor they lead to: [up, down] for each floor, null where there is none.
 var stairs: Dictionary[int, Array] = {}
 var previous_button := Button.new()
@@ -177,6 +178,10 @@ func _init() -> void:
 	place.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	place.add_child(close_button)
 	rows.add_child(place)
+	Buttons.plain(quit_button, "Quit to main menu", Vector2(560, 110))
+	quit_button.theme_type_variation = &"QuietButton"
+	quit_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	rows.add_child(quit_button)
 
 
 ## Shows a floor.

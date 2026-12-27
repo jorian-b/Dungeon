@@ -137,6 +137,7 @@ func _ready() -> void:
 	menu.add_sibling(floor_map)
 	floor_map.picked.connect(load_room)
 	floor_map.closed.connect(_stay_in_room)
+	floor_map.quit_button.pressed.connect(_open_heroes)
 	# A tap on the ribbon does not close the menu.
 	menu_stars.mouse_filter = Control.MOUSE_FILTER_STOP
 	%Column.add_child(menu_stars)
@@ -631,6 +632,7 @@ func _open_heroes() -> void:
 		_stop_playing()
 	builder.hide()
 	menu.hide()
+	floor_map.hide()
 	heroes.open(_hero_id)
 
 

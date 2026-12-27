@@ -1464,6 +1464,12 @@ func test_a_shut_boss_opens_the_map(t) -> void:
 	t.check(not map.tiles[26].disabled and not map.tiles[27].disabled, "with the side rooms open")
 	await t.process_frame
 	t.check(not map.close_button.is_visible_in_tree(), "without a way back, for the room is over")
+	tap(t, center_of(map.quit_button))
+	await t.process_frame
+	t.check(game.heroes.is_visible_in_tree() and not map.visible, "but you can quit to the main menu")
+	game.heroes.hide()
+	game._open_map(1)
+	await t.process_frame
 	tap(t, center_of(map.tiles[28]))
 	await t.process_frame
 	t.check(game._title.text == "Room 10" and game.session.state.status == RoomState.Status.PLAYING, "but you can play it again")
@@ -1572,6 +1578,7 @@ func test_no_ribbon_over_another_screen(t) -> void:
 		tap(t, NOWHERE)
 		await t.process_frame
 	t.check(game.floor_map.visible and not game.result.visible and not game.menu.visible, "the map comes alone")
+	await t.process_frame
 	tap(t, center_of(game.floor_map.tiles[16]))
 	await t.process_frame
 	t.check(not game.settings_button.disabled, "in a room the menu is there again")
