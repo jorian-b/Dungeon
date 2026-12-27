@@ -1425,6 +1425,10 @@ func test_stars_on_screen(t) -> void:
 	tap(t, center_of(game.menu_stars._texts[1]) + Vector2(0, 90))
 	await t.process_frame
 	t.check(game.menu.visible, "a tap on a skull leaves the menu open")
+	t.check(game.tip.visible and game._tip_text.text == "Solve the room to reveal the fastest solve counter.", "and tells how to get to know the turns")
+	tap(t, center_of(game.menu_stars.taps[2]))
+	await t.process_frame
+	t.check(game._tip_text.text == "Solve the room without any enemies dying.", "each skull tells how to get it")
 	game.menu.hide()
 	var way := Solver.solve(game.session.state)
 	for action in way:
@@ -1447,6 +1451,9 @@ func test_stars_on_screen(t) -> void:
 	tap(t, center_of(game.settings_button))
 	await t.process_frame
 	t.check(game.menu_stars._texts[1].text == "14 turns", "the menu tells it too from then on")
+	tap(t, center_of(game.menu_stars.taps[1]))
+	await t.process_frame
+	t.check(game._tip_text.text == "Solve the room in 14 turns.", "and so does a tap on that skull")
 	game.free()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
 

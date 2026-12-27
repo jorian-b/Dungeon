@@ -415,8 +415,8 @@ Decided on 2026-12-27, except what is marked Proposed.
 
 Every room has two to four stars, but the first two have one:
 
-1. **Complete:** you got out. (Decided)
-2. **Fastest:** you did it in the fewest turns there are, without any margin. `BestTurns` knows them. Only the shortest way of all earns it: a goal that takes longer does not count as fastest. The ribbon does not say "Fastest" but the number itself: "12 turns". The menu says "? turns" until you completed the room once. (Decided)
+1. **Solved:** you got out. (Decided)
+2. **Fastest:** you did it in the fewest turns there are, without any margin. `BestTurns` knows them. Only the shortest way of all earns it: a goal that takes longer does not count as fastest. The ribbon does not say "Fastest" but the number itself: "12 turns". The menu says "? turns" until you solved the room once. (Decided)
 3. **The goal of the room**, only where there is a good one. A room without one has two stars. Some side rooms have a second goal, and so a fourth star: an easy goal and a harder one next to it. Never a room on the main path, because four stars mean a harder room. (Decided)
 
 - You may need several runs to get all stars of a room: a goal can take longer than the shortest way, and two goals can shut each other out. (Decided, after it was one run at first) A goal is only worth a star if you can also finish without meeting it. No treasure off to the side: it was turned down.
@@ -425,6 +425,7 @@ Every room has two to four stars, but the first two have one:
 - The turns are shown only after you finish, next to the fewest: "24 turns, shortest is 21". With the stars, over the room while the rogue walks out. It goes away by itself, and sooner if you tap.
 - A tap next to the menu in a room closes it, like Resume. (Decided)
 - The menu in a room shows its stars on a curved ribbon that the menu panel hangs from, in the colours of the UI, with what each is for in small text above it. The stars are drawn as skulls, leaning with the ribbon. Those you have are golden, the others only cut out of the ribbon. The same ribbon shows at the end of a room, where new skulls fall onto it one by one: the ribbon dips and dust flies up. That screen stays until you choose: **Reset** to play the room again, or **Continue**. A tap anywhere else continues too. You keep the skulls either way. (Decided)
+- A tap on a skull in the menu tells how to get it, at the top of the screen for a few seconds: "Solve the room in 12 turns." or "Kill all the enemies by backstabbing them." Before you solved the room, the one for the turns says "Solve the room to reveal the fastest solve counter." (Decided)
 - Bosses have the first two stars. (Proposed)
 
 Goals that fit now, checked with the solver. Rooms as on screen, with the number of the file in brackets, and the turns where the goal takes longer than the shortest way:
