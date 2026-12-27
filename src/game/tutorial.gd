@@ -23,8 +23,9 @@ class Cue:
 
 ## What is cut into the stone of a room, for good. Each lies with its middle `at` a place counted in
 ## tiles, and is so many tiles in `size`: on top of the wall tiles there, or on the floor. A line
-## that is true has gold laid in. `letters` and `spacing` are in tiles too. Without lines it is a dagger
-## that points to the right. Engraving draws them.
+## that is true has gold laid in. `letters` and `spacing` are in tiles too. `icon` is the ability that the
+## room hands out: its icon stands before the first line. Without lines it is a dagger that points
+## to the right. Engraving draws them.
 const ENGRAVINGS := {
 	1: [{"at": Vector2(0.5, 4), "size": Vector2(2, 1),
 		"lines": [["Swipe", true], ["to move", false]], "letters": 0.38, "spacing": 0.42}],
@@ -34,8 +35,10 @@ const ENGRAVINGS := {
 	3: [{"at": Vector2(1.5, 3), "size": Vector2(2, 1),
 		"lines": [["Tap", true], ["to wait", false]], "letters": 0.38, "spacing": 0.42}],
 	7: [{"at": Vector2(2.5, 5), "size": Vector2(2, 1),
+		"icon": "noise",
 		"lines": [["Noise", true], ["distracts", false]], "letters": 0.38, "spacing": 0.42}],
 	11: [{"at": Vector2(1.5, 3.5), "size": Vector2(4, 2),
+		"icon": "shadow_step",
 		"lines": [["Shadow step", true], ["behind an enemy", false]], "letters": 0.52, "spacing": 0.62}],
 }
 

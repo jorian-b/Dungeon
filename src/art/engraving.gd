@@ -24,8 +24,14 @@ const DAGGER: Array[Array] = [
 	[8, 130, 20, 114, 31, 130, 20, 146],
 ]
 
+## How large the icon before the first line is, and how far from the words, in letters.
+const ICON_SIZE := 1.55
+const ICON_GAP := 0.15
+
 ## Lines of text, each with whether gold is laid in. None for the dagger.
 var lines: Array = []
+## The icon of an ability, cut in before the first line, or null.
+var icon: Texture2D
 var _letters: float
 var _spacing: float
 ## How many tiles the picture is.
@@ -39,6 +45,8 @@ func _init(engraving: Dictionary) -> void:
 	_letters = engraving.get("letters", 0.0)
 	_spacing = engraving.get("spacing", 0.0)
 	_tiles = Vector2.ONE if lines.is_empty() else engraving.size
+	if engraving.has("icon"):
+		icon = load("res://src/art/icons/%s.svg" % engraving.icon)
 	mesh = PlaneMesh.new()
 	mesh.size = engraving.size
 	var material := ShaderMaterial.new()
@@ -107,14 +115,19 @@ func _draw_lines(on: Control) -> void:
 	var size := int(_letters * unit)
 	var written := words()
 	for i in lines.size():
-		var wide := font.get_string_size(written[i], HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+		var before := size * (ICON_SIZE + ICON_GAP) if i == 0 and icon != null else 0.0
+		var wide := before + font.get_string_size(written[i], HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 		# Never wider than the stone.
 		var fits := minf(1.0, (_tiles.x - 0.14) * unit / wide)
 		# The middle of a capital, which is about 0.7 of the size of the letters.
 		var middle := _tiles.y / 2 + (i - (lines.size() - 1) / 2.0) * _spacing
 		on.draw_set_transform(Vector2(_tiles.x * unit / 2 - wide * fits / 2, middle * unit + size * 0.35 * TALL * fits),
 			0.0, Vector2(fits, fits * TALL))
-		on.draw_string(font, Vector2.ZERO, written[i], HORIZONTAL_ALIGNMENT_LEFT, -1, size, GOLD if lines[i][1] else STONE)
+		var color := GOLD if lines[i][1] else STONE
+		if before > 0:
+			# Its middle at the middle of the capitals.
+			on.draw_texture_rect(icon, Rect2(0, -size * (0.35 + ICON_SIZE / 2), size * ICON_SIZE, size * ICON_SIZE), false, color)
+		on.draw_string(font, Vector2(before, 0), written[i], HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
 
 
 func _draw_dagger(on: Control) -> void:
