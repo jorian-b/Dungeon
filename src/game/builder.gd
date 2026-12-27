@@ -23,13 +23,14 @@ const BUTTON_HEIGHT := 104
 const DRAG_START := 24.0
 const DARK := Color(0.1, 0.095, 0.18, 1)
 
-## What the tiles under the room hold at first.
-const FIRST_PIECES: Array[String] = ["#", ".", "D", "x"]
+## What the tiles under the room hold at first. The first is the eraser, which makes a tile floor again
+## and always stays what it is.
+const FIRST_PIECES: Array[String] = [".", "#", "D", "x"]
 ## What can stand between two tiles, as the tiles for in between hold it: nothing takes it away.
 const DIVIDERS: Array[String] = ["", "wall", "gate"]
 ## Everything that can be put in a room, by kind, as the screen to choose from shows it.
 const CATEGORIES: Array[Array] = [
-	["Floor", [".", "#", "x", "o", "="]],
+	["Floor", ["#", "x", "o", "="]],
 	["Doors", ["S", "E"]],
 	["Enemies", ["D", "d", "v"]],
 	["Bosses", ["B", "T", "W"]],
@@ -40,6 +41,8 @@ const ARROW := preload("res://src/art/icons/arrow_up.svg")
 ## The two pictures of the switch: you put things on the tiles, or on the lines between them.
 const TILES := preload("res://src/art/icons/tiles.svg")
 const BETWEEN := preload("res://src/art/icons/between.svg")
+## Takes away what is on a tile, or between two.
+const ERASER := preload("res://src/art/icons/eraser.svg")
 ## How wide and high one of the tiles you paint with is.
 const TILE := 170
 
@@ -65,7 +68,7 @@ var room_id := -1
 ## The tiles under the room. The one that is your painter is yellow.
 var slots: Array[Slot] = []
 ## Which of them you paint with.
-var painter := 0
+var painter := 1
 ## What a touch puts down: the piece on your painter.
 var piece: String:
 	get:
@@ -219,6 +222,8 @@ func _make_panel() -> void:
 	var group := ButtonGroup.new()
 	for symbol in FIRST_PIECES:
 		var slot := _add_slot(_tile_row, group, symbol)
+		if slots.is_empty():
+			_fix(slot)
 		slot.arrow.pressed.connect(_open_picker.bind(slots.size()))
 		slot.tile.pressed.connect(_paint_with.bind(slots.size()))
 		slots.append(slot)
@@ -229,16 +234,19 @@ func _make_panel() -> void:
 	var kinds := ButtonGroup.new()
 	for kind in DIVIDERS:
 		var slot := _add_slot(_divider_row, kinds, kind)
-		# There is nothing else to fill them with yet, but they stand as high as the others.
-		slot.arrow.disabled = true
-		slot.arrow.self_modulate.a = 0.0
+		_fix(slot)
 		slot.tile.pressed.connect(_divide_with.bind(divider_slots.size()))
 		if kind == "":
-			slot.tile.text = "None"
-			slot.tile.add_theme_font_size_override("font_size", 40)
+			_show_picture(slot.tile, ERASER, TILE - 70)
 		else:
 			_show_picture(slot.tile, pictures.texture(kind + "_between"), TILE - 30)
 		divider_slots.append(slot)
+
+
+## A tile that cannot be filled with anything else: its arrow is not shown, but it stands as high as the others.
+static func _fix(slot: Slot) -> void:
+	slot.arrow.disabled = true
+	slot.arrow.self_modulate.a = 0.0
 
 
 ## One of the tiles you paint with, in its row, with its arrow above it.
@@ -586,7 +594,10 @@ func _show_panel() -> void:
 		divider_slots[i].tile.set_pressed_no_signal(i == divider_painter)
 	for i in slots.size():
 		slots[i].tile.set_pressed_no_signal(i == painter)
-		_show_picture(slots[i].tile, pictures.texture(slots[i].piece), TILE - 30)
+		if i == 0:
+			_show_picture(slots[i].tile, ERASER, TILE - 70)
+		else:
+			_show_picture(slots[i].tile, pictures.texture(slots[i].piece), TILE - 30)
 	var values := {"wide": draft.size.x, "high": draft.size.y, "shadow": draft.shadow_steps, "noise": draft.noises}
 	for what in steppers:
 		steppers[what].value.text = str(values[what])
