@@ -8,6 +8,8 @@ signal test_asked(room: RoomState, title: String)
 signal closed
 
 const CHOSEN := preload("res://scenes/chosen_button.tres")
+## What stands on a panel is written in dark ink.
+const ON_PARCHMENT := preload("res://scenes/on_parchment.tres")
 const ICONS := {
 	"shadow": preload("res://src/art/icons/shadow_step.svg"),
 	"noise": preload("res://src/art/icons/noise.svg"),
@@ -192,6 +194,7 @@ func _make_top() -> void:
 
 
 func _make_panel() -> void:
+	panel.theme = ON_PARCHMENT
 	_rows.add_child(panel)
 	var rows := VBoxContainer.new()
 	rows.add_theme_constant_override("separation", 14)
@@ -363,6 +366,7 @@ func _make_overlay(overlay: ColorRect, heading: Label, title: String, separation
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	overlay.add_child(center)
 	var box := PanelContainer.new()
+	box.theme = ON_PARCHMENT
 	center.add_child(box)
 	var rows := VBoxContainer.new()
 	rows.add_theme_constant_override("separation", separation)

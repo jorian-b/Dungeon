@@ -12,6 +12,8 @@
 [ext_resource type="Script" path="res://src/game/roomy_button.gd" id="10"]
 [ext_resource type="Script" path="res://src/game/ability_button.gd" id="11"]
 [ext_resource type="Texture2D" path="res://src/art/icons/noise.svg" id="12"]
+[ext_resource type="FontFile" path="res://src/art/fonts/Cinzel-wght.ttf" id="13"]
+[ext_resource type="Theme" path="res://scenes/on_parchment.tres" id="14"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
@@ -21,65 +23,105 @@ ambient_light_color = Color(0.86, 0.86, 1, 1)
 ambient_light_energy = 0.62
 
 [sub_resource type="StyleBoxFlat" id="normal"]
-bg_color = Color(0.32, 0.36, 0.6, 1)
-border_width_bottom = 12
-border_color = Color(0.2, 0.23, 0.42, 1)
-corner_radius_top_left = 28
-corner_radius_top_right = 28
-corner_radius_bottom_right = 28
-corner_radius_bottom_left = 28
+bg_color = Color(0.416, 0.075, 0.133, 1)
+border_width_left = 6
+border_width_top = 6
+border_width_right = 6
+border_width_bottom = 6
+border_color = Color(0.91, 0.863, 0.753, 1)
+corner_radius_top_left = 22
+corner_radius_top_right = 22
+corner_radius_bottom_right = 22
+corner_radius_bottom_left = 22
+corner_detail = 1
+shadow_color = Color(0.04, 0.03, 0.07, 1)
+shadow_size = 1
+shadow_offset = Vector2(0, 9)
 
 [sub_resource type="StyleBoxFlat" id="hover"]
-bg_color = Color(0.38, 0.43, 0.69, 1)
-border_width_bottom = 12
-border_color = Color(0.2, 0.23, 0.42, 1)
-corner_radius_top_left = 28
-corner_radius_top_right = 28
-corner_radius_bottom_right = 28
-corner_radius_bottom_left = 28
+bg_color = Color(0.51, 0.102, 0.173, 1)
+border_width_left = 6
+border_width_top = 6
+border_width_right = 6
+border_width_bottom = 6
+border_color = Color(0.91, 0.863, 0.753, 1)
+corner_radius_top_left = 22
+corner_radius_top_right = 22
+corner_radius_bottom_right = 22
+corner_radius_bottom_left = 22
+corner_detail = 1
+shadow_color = Color(0.04, 0.03, 0.07, 1)
+shadow_size = 1
+shadow_offset = Vector2(0, 9)
 
 [sub_resource type="StyleBoxFlat" id="pressed"]
 content_margin_top = 8.0
 content_margin_bottom = 4.0
-bg_color = Color(0.24, 0.27, 0.47, 1)
-border_width_bottom = 4
-expand_margin_top = -8.0
-border_color = Color(0.16, 0.18, 0.34, 1)
-corner_radius_top_left = 28
-corner_radius_top_right = 28
-corner_radius_bottom_right = 28
-corner_radius_bottom_left = 28
+expand_margin_top = -6.0
+expand_margin_bottom = 6.0
+bg_color = Color(0.31, 0.051, 0.098, 1)
+border_width_left = 6
+border_width_top = 6
+border_width_right = 6
+border_width_bottom = 6
+border_color = Color(0.91, 0.863, 0.753, 1)
+corner_radius_top_left = 22
+corner_radius_top_right = 22
+corner_radius_bottom_right = 22
+corner_radius_bottom_left = 22
+corner_detail = 1
+shadow_color = Color(0.04, 0.03, 0.07, 1)
+shadow_size = 1
+shadow_offset = Vector2(0, 3)
 
 [sub_resource type="StyleBoxFlat" id="disabled"]
-bg_color = Color(0.17, 0.18, 0.3, 1)
-border_width_bottom = 12
-border_color = Color(0.13, 0.14, 0.24, 1)
-corner_radius_top_left = 28
-corner_radius_top_right = 28
-corner_radius_bottom_right = 28
-corner_radius_bottom_left = 28
+bg_color = Color(0.18, 0.133, 0.157, 1)
+border_width_left = 6
+border_width_top = 6
+border_width_right = 6
+border_width_bottom = 6
+border_color = Color(0.478, 0.447, 0.4, 1)
+corner_radius_top_left = 22
+corner_radius_top_right = 22
+corner_radius_bottom_right = 22
+corner_radius_bottom_left = 22
+corner_detail = 1
+shadow_color = Color(0.04, 0.03, 0.07, 1)
+shadow_size = 1
+shadow_offset = Vector2(0, 9)
 
 [sub_resource type="StyleBoxFlat" id="panel"]
 content_margin_left = 60.0
 content_margin_top = 50.0
 content_margin_right = 60.0
 content_margin_bottom = 60.0
-bg_color = Color(0.17, 0.18, 0.32, 1)
-corner_radius_top_left = 44
-corner_radius_top_right = 44
-corner_radius_bottom_right = 44
-corner_radius_bottom_left = 44
+bg_color = Color(0.91, 0.863, 0.753, 1)
+border_width_left = 7
+border_width_top = 7
+border_width_right = 7
+border_width_bottom = 7
+border_color = Color(0.416, 0.075, 0.133, 1)
+corner_radius_top_left = 34
+corner_radius_top_right = 34
+corner_radius_bottom_right = 34
+corner_radius_bottom_left = 34
+corner_detail = 1
 
 [sub_resource type="FontVariation" id="font"]
-variation_embolden = 0.7
+base_font = ExtResource("13")
+variation_opentype = {
+2003265652: 800
+}
 
 [sub_resource type="Theme" id="theme"]
 default_font = SubResource("font")
-default_font_size = 52
-Button/colors/font_color = Color(1, 0.96, 0.87, 1)
-Button/colors/font_hover_color = Color(1, 0.96, 0.87, 1)
+default_font_size = 44
+Button/colors/font_color = Color(0.953, 0.914, 0.816, 1)
+Button/colors/font_hover_color = Color(0.953, 0.914, 0.816, 1)
+Button/colors/font_pressed_color = Color(0.953, 0.914, 0.816, 1)
+Button/colors/font_focus_color = Color(0.953, 0.914, 0.816, 1)
 PanelContainer/styles/panel = SubResource("panel")
-Label/colors/font_color = Color(1, 0.95, 0.85, 1)
+Label/colors/font_color = Color(0.953, 0.914, 0.816, 1)
 Button/styles/normal = SubResource("normal")
 Button/styles/hover = SubResource("hover")
 Button/styles/pressed = SubResource("pressed")
@@ -147,7 +189,7 @@ theme_override_constants/separation = -4
 [node name="Floor" type="Label" parent="UI/Screen/Rows/Top/Titles"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.72, 0.74, 0.95, 1)
+theme_override_colors/font_color = Color(0.74, 0.69, 0.6, 1)
 theme_override_font_sizes/font_size = 38
 horizontal_alignment = 1
 
@@ -169,7 +211,7 @@ stretch_mode = 5
 [node name="TurnCounter" type="Label" parent="UI/Screen/Rows/Top/Titles"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.72, 0.74, 0.95, 1)
+theme_override_colors/font_color = Color(0.74, 0.69, 0.6, 1)
 theme_override_font_sizes/font_size = 38
 horizontal_alignment = 1
 
@@ -279,6 +321,7 @@ anchor_bottom = 1.0
 mouse_filter = 2
 
 [node name="Panel" type="PanelContainer" parent="UI/Fallen/Center"]
+theme = ExtResource("14")
 layout_mode = 2
 
 [node name="Options" type="VBoxContainer" parent="UI/Fallen/Center/Panel"]
@@ -326,6 +369,7 @@ anchor_bottom = 1.0
 mouse_filter = 2
 
 [node name="Panel" type="PanelContainer" parent="UI/Menu/Center"]
+theme = ExtResource("14")
 layout_mode = 2
 
 [node name="Options" type="VBoxContainer" parent="UI/Menu/Center/Panel"]
@@ -479,6 +523,7 @@ anchor_bottom = 1.0
 mouse_filter = 2
 
 [node name="Panel" type="PanelContainer" parent="UI/Learned/Center"]
+theme = ExtResource("14")
 layout_mode = 2
 
 [node name="Options" type="VBoxContainer" parent="UI/Learned/Center/Panel"]
@@ -488,7 +533,7 @@ theme_override_constants/separation = 30
 [node name="LearnedHeading" type="Label" parent="UI/Learned/Center/Panel/Options"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.72, 0.74, 0.95, 1)
+theme_override_colors/font_color = Color(0.416, 0.075, 0.133, 1)
 theme_override_font_sizes/font_size = 44
 text = "New ability"
 horizontal_alignment = 1
