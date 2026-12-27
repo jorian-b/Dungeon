@@ -142,11 +142,14 @@ func _make_guard() -> void:
 	kit.ball(Vector3(0.06, 0.06, 0.05), GOLD, Vector3(-0.195, 0.33, 0.26))
 	body = kit.build()
 
-	# The spear and the hand that holds it, which weighs it while standing still.
+	# The sword and the hand that holds it, which weighs it while standing still. The blade ends
+	# in a slight point.
 	kit = MeshKit.new()
 	kit.ball(Vector3.ONE * 0.06, BONE, Vector3(0, -0.02, 0))
-	kit.cone(0.024, 0.024, 0.74, WOOD, Vector3(0, 0, -0.08), Vector3(PI / 2, 0, 0), 0.0)
-	kit.cone(0.075, 0.0, 0.18, STEEL, Vector3(0, 0, 0.38), Vector3(PI / 2, 0, 0), 0.0)
+	kit.cone(0.024, 0.024, 0.14, WOOD, Vector3.ZERO, Vector3(PI / 2, 0, 0), 0.0)
+	kit.box(Vector3(0.16, 0.04, 0.04), 0.015, GOLD, Vector3(0, 0, 0.08))
+	kit.box(Vector3(0.07, 0.025, 0.34), 0.008, STEEL, Vector3(0, 0, 0.27), Vector3.ZERO, 0.0)
+	kit.box(Vector3(0.0495, 0.025, 0.0495), 0.0, STEEL, Vector3(0, 0, 0.44), Vector3(0, PI / 4, 0), 0.0)
 	dangle = kit.build()
 	dangle_at = GUARD_HAND + Vector3(0, 0.02, 0)
 
