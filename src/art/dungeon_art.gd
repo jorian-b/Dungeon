@@ -1110,17 +1110,19 @@ func _add_bricks(at: Vector3, width: float, top: float) -> void:
 func _add_stairs(at: Vector3) -> void:
 	var stone := FLOOR.darkened(0.04)
 	var top := 0.3
+	if not _stairs_down:
+		# A tile of floor like any other, up to the arch. Only behind the arch does it darken, in
+		# thin strips without a gap, so nothing in it looks like a step or a ramp.
+		_kit.box(Vector3(0.95, 0.24, 0.475 - DOOR_FRONT), 0.04, stone, at + Vector3(0, -0.12, (0.475 + DOOR_FRONT) / 2))
+		var deep := (DOOR_FRONT - DOOR_BACK) / PASSAGE_FLAGS
+		for i in PASSAGE_FLAGS:
+			_kit.box(Vector3(STAIR_HALF * 2, 0.24, deep + 0.002), 0.0, stone.darkened(0.1 + 0.5 * i / (PASSAGE_FLAGS - 1.0)),
+				at + Vector3(0, -0.12, DOOR_FRONT - deep * (i + 0.5)), Vector3.ZERO, 0.0)
+		return
 	_kit.box(Vector3(0.95, 0.24, 0.475 - top + 0.03), 0.04, stone, at + Vector3(0, -0.12, (0.475 + top) / 2))
 	for side in [-1, 1]:
 		_kit.box(Vector3(0.475 - STAIR_HALF, 0.24, 0.78), 0.03, stone,
 			at + Vector3(side * (0.475 + STAIR_HALF) / 2, -0.12, -0.08))
-	if not _stairs_down:
-		# In thin strips without a gap, so it darkens evenly and nothing in it looks like a step.
-		var deep := (top - DOOR_BACK) / PASSAGE_FLAGS
-		for i in PASSAGE_FLAGS:
-			_kit.box(Vector3(STAIR_HALF * 2, 0.24, deep + 0.002), 0.0, stone.darkened(0.06 + 0.3 * i / (PASSAGE_FLAGS - 1.0)),
-				at + Vector3(0, -0.12, top - deep * (i + 0.5)), Vector3.ZERO, 0.0)
-		return
 	for side in [-1, 1]:
 		# The sides of the stairwell, below the floor.
 		_kit.box(Vector3(0.06, 1.3, top - DOOR_BACK), 0.005, WALL.darkened(0.55),
