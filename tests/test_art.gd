@@ -64,6 +64,32 @@ func test_idling_never_turns_a_body_or_a_head(t) -> void:
 		piece.free()
 
 
+## The exit tile has to look like no other tile, without anything in the way on its open sides.
+func test_the_exit_has_a_light_in_each_front_corner(t) -> void:
+	for room in numbered_rooms():
+		for down: bool in [false, true]:
+			var built := DungeonArt.build(room, down)
+			var lights := built.get_node("DoorLights")
+			t.check(lights.get_child_count() == 2, "two flames")
+			for light: Node3D in lights.get_children():
+				var from := light.position - CritterPlan.tile_center(room.exit, room.size)
+				t.check(absf(from.x) > 0.3 and absf(from.x) < 0.5 and from.z > 0.2 and from.z < 0.5, "in a front corner: %s" % from)
+			built.free()
+
+
+func test_the_lights_of_the_exit_stand_clear_of_the_bars(t) -> void:
+	for text: String in ["#E#\n.W.\nS..", "E..\n#W.\nS..", "..E\n.W#\nS.."]:
+		var room := RoomParser.parse(text)
+		t.check(room != null, RoomParser.last_error)
+		var side := DungeonArt.gate_side(room, room.exit)
+		for post in DungeonArt.exit_posts(room):
+			for bar in DungeonArt.bar_offsets(side):
+				# As RoomView stands them: on the line between the two tiles.
+				var at := bar + Vector3(side.x, 0, side.y) * (0.5 - DungeonArt.BARS_OUT)
+				var apart := (at - post).abs()
+				t.check(maxf(apart.x, apart.z) > 0.125 + 0.085, "clear of the bars: %s %s" % [side, post])
+
+
 ## On the floor they could be taken for something in the puzzle.
 func test_beetles_never_walk_on_the_floor(t) -> void:
 	for room in numbered_rooms():
