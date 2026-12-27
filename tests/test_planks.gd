@@ -1,12 +1,12 @@
 extends "res://tests/helper.gd"
-## Cracked tiles, which fall once someone steps off them: "c" in a room. "C" is one that holds once more.
+## Planks over a hole: "C" gets loose once someone steps off it, and loose ones, "c", fall then.
 
 const PLAYING := RoomState.Status.PLAYING
 const CALM := EnemyState.Mode.CALM
 const CHASING := EnemyState.Mode.CHASING
 
 
-func test_a_cracked_tile_falls_behind_you(t) -> void:
+func test_loose_planks_fall_behind_you(t) -> void:
 	t.check(play("Sc.E", "rww").fallen.is_empty(), "it holds for as long as you stand on it")
 	var s := play("Sc.E", "rr")
 	t.check(s.fallen.has(Vector2i(1, 0)), "it falls when you step off")
@@ -21,7 +21,7 @@ func test_enemies_break_it_too(t) -> void:
 	t.check(s.enemies[0].pos == Vector2i(2, 0), "and it can't go back")
 
 
-func test_a_slightly_broken_tile_holds_twice(t) -> void:
+func test_a_new_planks_hold_twice(t) -> void:
 	var once := play("SC.E", "rr")
 	t.check(once.fallen.is_empty() and once.worn.has(Vector2i(1, 0)), "the first step off it only breaks it further")
 	var back := play("SC.E", "rrll")
@@ -72,7 +72,7 @@ func test_shadow_step_goes_over_a_hole(t) -> void:
 	t.check(Rules.shadow_step_target(by_hole, by_hole.enemies[0]) == null, "not into a hole")
 
 
-func test_a_stab_onto_a_cracked_tile(t) -> void:
+func test_a_stab_onto_loose_planks(t) -> void:
 	var room := RoomParser.parse("Sc.E")
 	var guard := RoomParser.parse("SR.E").enemies[0]
 	room.enemies.append(guard)

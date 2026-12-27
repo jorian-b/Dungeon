@@ -49,7 +49,7 @@ const PLATE_UP := 0.14
 const PLATE_DOWN := 0.012
 ## Where a gate is when it is open: under the floor.
 const GATE_DOWN := -0.05 - DungeonArt.GATE_TOP
-## How far the pieces of a cracked tile fall: out of sight under the dark of the hole.
+## How far planks fall: out of sight under the dark of the hole.
 const FALLEN := -0.5
 const PRESSED_COLOR := Color(0.74, 0.74, 0.8)
 ## How much more of the screen the room takes at the back than at the front, in tiles.
@@ -75,8 +75,8 @@ var _spikes: Array[Node3D] = []
 ## The plates and gates, by tile. They go up and down.
 var _lids: Dictionary[Vector2i, Node3D] = {}
 var _plates: Dictionary = {}
-## The cracked tiles, and which of them are shown fallen.
-var _cracked: Dictionary[Vector2i, Node3D] = {}
+## The planks over holes, by tile, and which are shown loose or fallen.
+var _planks: Dictionary[Vector2i, Node3D] = {}
 var _fallen: Dictionary = {}
 var _worn: Dictionary = {}
 ## The gates that are shown broken.
@@ -162,7 +162,7 @@ func show_room(state: RoomState, facing := Vector2i.DOWN) -> void:
 	_lids.clear()
 	_fences.clear()
 	_fence_gates.clear()
-	_cracked.clear()
+	_planks.clear()
 	_fallen = state.fallen
 	_worn = state.worn
 	_plates = state.plates
@@ -331,7 +331,7 @@ func rewind(state: RoomState, facing: Vector2i) -> void:
 		before[id] = Transform3D(Basis(Vector3.UP, _enemies[id].rotation.y), _enemies[id].position)
 	# Its pieces fell, not the tile, but it comes back up as one.
 	for tile: Vector2i in _fallen:
-		_cracked[tile].position.y = FALLEN
+		_planks[tile].position.y = FALLEN
 	var heights: Array[float] = []
 	for thing in _things_that_rise():
 		heights.append(thing.position.y)
@@ -893,7 +893,7 @@ func _vanish(piece: PieceView, delay: float) -> void:
 ## Everything the look of a dungeon depends on.
 static func _plan_of(state: RoomState, down: bool, up: bool, from: Variant, own_look: Variant, cut: Array) -> Array:
 	return [state.size, state.walls.duplicate(), state.spikes.duplicate(), state.plates.duplicate(),
-		state.gates.duplicate(), state.cracks.duplicate(), state.exit, down, up, from, own_look, cut]
+		state.gates.duplicate(), state.planks.duplicate(), state.exit, down, up, from, own_look, cut]
 
 
 ## Tells which room comes after this one. It is built bit by bit while nothing moves, so that it is
@@ -922,11 +922,11 @@ func _build_dungeon(state: RoomState) -> void:
 		spike.position = to_world(tile) + Vector3(0, SPIKE_HEIGHTS[state.spike_phase()], 0)
 		_pieces.add_child(spike)
 		_spikes.append(spike)
-	for tile: Vector2i in state.cracks:
-		var cracked := DungeonArt.make_cracked(tile, state.cracks[tile] == 1 or state.worn.has(tile))
-		cracked.position = to_world(tile) + Vector3(0, FALLEN if state.fallen.has(tile) else 0.0, 0)
-		_pieces.add_child(cracked)
-		_cracked[tile] = cracked
+	for tile: Vector2i in state.planks:
+		var planks := DungeonArt.make_planks(tile, state.planks[tile] == 1 or state.worn.has(tile))
+		planks.position = to_world(tile) + Vector3(0, FALLEN if state.fallen.has(tile) else 0.0, 0)
+		_pieces.add_child(planks)
+		_planks[tile] = planks
 	for tile: Vector2i in state.plates.keys() + state.gates.keys():
 		var lid: Node3D
 		if state.plates.has(tile):
@@ -957,29 +957,31 @@ func _build_dungeon(state: RoomState) -> void:
 		_lids[state.exit] = bars
 
 
-## A cracked tile falls as soon as whoever stood on it is off it, piece by piece.
+## Planks get loose or fall as soon as whoever stood on them is off them, piece by piece.
 func _let_fall(state: RoomState) -> void:
 	for tile: Vector2i in state.worn:
 		if _worn.has(tile):
 			continue
-		var pieces := _cracked[tile].get_children()
+		var pieces := _planks[tile].get_children()
+		var delay := _steps_off(tile)
 		for i in pieces.size():
-			var pose := DungeonArt.shard_pose(i, true)
-			for change: Array in [["position", pose[0]], ["rotation", pose[1]], ["scale", pose[2]]]:
-				_tween.tween_property(pieces[i], NodePath(change[0]), change[1], 0.16).set_delay(_steps_off(tile) + 0.02 * i) \
-					.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			var pose := DungeonArt.plank_pose(i, true)
+			_tween.tween_property(pieces[i], "position", pose[0], 0.2).set_delay(delay).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			_tween.tween_property(pieces[i], "rotation", pose[1], 0.2).set_delay(delay)
+			for crack in pieces[i].get_children():
+				_tween.tween_property(crack, "visible", true, 0.0).set_delay(delay)
 	for tile: Vector2i in state.fallen:
 		if _fallen.has(tile):
 			continue
 		var delay := _steps_off(tile)
-		var shards := _cracked[tile].get_children()
-		for i in shards.size():
-			var shard := shards[i] as Node3D
+		var planks := _planks[tile].get_children()
+		for i in planks.size():
+			var plank := planks[i] as Node3D
 			var wait := delay + 0.03 * i
-			_tween.tween_property(shard, "position:y", FALLEN, 0.3).set_delay(wait) \
+			_tween.tween_property(plank, "position:y", FALLEN, 0.3).set_delay(wait) \
 				.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 			var lean := Vector3(0.5, 0, 0.4) if i % 2 else Vector3(-0.4, 0, 0.5)
-			_tween.tween_property(shard, "rotation", lean, 0.3).set_delay(wait)
+			_tween.tween_property(plank, "rotation", lean, 0.3).set_delay(wait)
 	_fallen = state.fallen
 	_worn = state.worn
 
@@ -995,7 +997,7 @@ static func _plate_color(height: float) -> Color:
 
 
 func _things_that_rise() -> Array[Node3D]:
-	return _spikes + _lids.values() + _fence_gates + _cracked.values()
+	return _spikes + _lids.values() + _fence_gates + _planks.values()
 
 
 ## A divider lies on the line between its two tiles. The low walls are built as whole runs, so

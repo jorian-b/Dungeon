@@ -12,7 +12,7 @@ static var ROOMS: Array[Array] = [
 	[1, 2, 3, 25, 4, 26, 5, 6, 27, 28, 42, 45],
 	[7, 8, 9, 10, 11, 12, 43, 29, 13, 14, 44, 35, 31, 15, 32],
 	[16, 17, 18, 46, 33, 36, 47, 19, 37, 34, 20, 38, 48, 40, 49, 39, 41, 21],
-	# A trial of the cracked floor.
+	# A trial of planks over holes.
 	[52, 51, 54],
 ]
 ## The boss after the last room of a floor. Bosses have numbers of their own, which only the code uses:

@@ -94,7 +94,7 @@ static func step(state: RoomState, action: Vector2i) -> RoomState:
 ## The enemies' turn as it goes when the hero has nothing to do with it, played with the hero out
 ## of the room. `asked` of what it returns tells where that holds: a hero who takes a single step
 ## onto a tile that is not marked there, or waits on one, gets this very turn. Null if no turn is
-## the same for that many tiles. A hero who steps off a cracked tile changes the room, so for
+## the same for that many tiles. A hero who steps off planks changes the room, so for
 ## them it does not hold. The search for the fewest turns plays a turn once this way,
 ## where it would play it for every tile.
 static func turn_without_hero(state: RoomState) -> RoomState:
@@ -885,12 +885,12 @@ static func _is_shut(room: RoomState, pos: Vector2i, from: Vector2i) -> bool:
 	return room.fallen.has(pos) or _is_wall(room, pos, from)
 
 
-## Someone steps off this tile. If it is cracked, it falls, or breaks further if it still holds once.
+## Someone steps off this tile. If it is planks, they get loose, or fall if they were loose already.
 static func _crumble(room: RoomState, tile: Vector2i) -> void:
-	if not room.cracks.has(tile):
+	if not room.planks.has(tile):
 		return
 	# Earlier states share the sets, so they are never changed themselves.
-	if room.cracks[tile] == 2 and not room.worn.has(tile):
+	if room.planks[tile] == 2 and not room.worn.has(tile):
 		room.worn = room.worn.merged({tile: true})
 	else:
 		room.fallen = room.fallen.merged({tile: true})

@@ -408,54 +408,70 @@ static func make_plate() -> Node3D:
 	return node
 
 
-## The pieces a cracked tile falls apart in: they fill the tile, with the cracks between them.
-static var _shards: Array[PackedVector2Array] = [
-	PackedVector2Array([Vector2(-0.47, -0.47), Vector2(-0.08, -0.47), Vector2(-0.12, -0.1), Vector2(-0.47, -0.16)]),
-	PackedVector2Array([Vector2(-0.08, -0.47), Vector2(0.47, -0.47), Vector2(0.47, -0.08), Vector2(0.14, 0.1), Vector2(-0.12, -0.1)]),
-	PackedVector2Array([Vector2(0.47, -0.08), Vector2(0.47, 0.47), Vector2(0.2, 0.47), Vector2(0.14, 0.1)]),
-	PackedVector2Array([Vector2(0.2, 0.47), Vector2(-0.2, 0.47), Vector2(-0.12, -0.1), Vector2(0.14, 0.1)]),
-	PackedVector2Array([Vector2(-0.47, -0.16), Vector2(-0.12, -0.1), Vector2(-0.2, 0.47), Vector2(-0.47, 0.47)]),
+const PLANK_WOOD := Color("a5744c")
+## Half the width of a plank: four of them cover the hole, with a slit between them.
+const PLANK := 0.108
+## The planks over a hole, in pieces: [outline, how much darker, where the middle of the plank is,
+## how it lies once it is loose, how far it leans then]. The second plank is the weak one: it is three
+## pieces that fit together, and the one in the middle drops out when someone steps off the tile.
+static var _planks: Array[Array] = [
+	[_plank(-0.485, 0.485), 0.0, -0.348, Vector3(0, -0.02, 0), Vector3(0, 0, 0.07)],
+	[_plank(-0.47, -0.2, [0.05, -0.03, 0.06, 0.0]), 0.12, -0.116, Vector3(0, -0.035, 0), Vector3(0.16, 0, 0)],
+	[PackedVector2Array([Vector2(-PLANK, -0.15), Vector2(-0.036, -0.23), Vector2(0.036, -0.14), Vector2(PLANK, -0.2),
+		Vector2(PLANK, 0.17), Vector2(0.036, 0.25), Vector2(-0.036, 0.14), Vector2(-PLANK, 0.21)]), 0.12, -0.116, Vector3(0, -0.5, 0), Vector3(0.5, 0, 0.3)],
+	[PackedVector2Array([Vector2(-PLANK, 0.21), Vector2(-0.036, 0.14), Vector2(0.036, 0.25), Vector2(PLANK, 0.17),
+		Vector2(PLANK, 0.47), Vector2(-PLANK, 0.47)]), 0.12, -0.116, Vector3(0, -0.035, 0), Vector3(-0.16, 0, 0)],
+	[_plank(-0.475, 0.485), 0.05, 0.116, Vector3(0.012, -0.01, 0), Vector3(0, 0.05, -0.05)],
+	[_plank(-0.485, 0.47), 0.16, 0.348, Vector3(0, -0.02, 0), Vector3(0, -0.02, -0.08)],
 ]
 
 
-## How a piece of a cracked tile lies: [where, turned how, how large]. One that holds once more is
-## nearly whole, with fine cracks. After that the pieces hang loose, some lower than others.
-static func shard_pose(shard: int, loose: bool) -> Array[Vector3]:
-	var middle := _shard_middles[shard]
+## A plank from one end to the other. It breaks off at the far end if there are steps for a ragged edge.
+static func _plank(from: float, to: float, ragged: Array[float] = []) -> PackedVector2Array:
+	var outline := PackedVector2Array([Vector2(-PLANK, from), Vector2(PLANK, from)])
+	if ragged.is_empty():
+		outline.append_array([Vector2(PLANK, to), Vector2(-PLANK, to)])
+	for i in ragged.size():
+		outline.append(Vector2(PLANK - i * PLANK * 2 / (ragged.size() - 1), to + ragged[ragged.size() - 1 - i]))
+	return outline
+
+
+## How a piece of the planks lies: [where, turned how].
+static func plank_pose(piece: int, loose: bool) -> Array[Vector3]:
+	var at := Vector3(_planks[piece][2], 0.012, 0)
 	if not loose:
-		return [middle, Vector3.ZERO, Vector3(1.055, 1.0, 1.055)]
-	var low: float = [0.03, 0.0, 0.045, 0.02, 0.055][shard]
-	var lean: Vector3 = [Vector3(0.06, 0, -0.05), Vector3(-0.03, 0, 0.03), Vector3(0.05, 0, 0.09), Vector3(-0.08, 0, 0.02), Vector3(0.04, 0, -0.08)][shard]
-	return [middle - Vector3(0, low, 0), lean, Vector3.ONE]
+		return [at, Vector3.ZERO]
+	return [at + _planks[piece][3], _planks[piece][4]]
 
 
-## A cracked tile, a node for each piece, so that they can fall one by one.
-static func make_cracked(tile: Vector2i, loose: bool) -> Node3D:
+## Planks over a hole, a node for each piece, so that they can fall one by one. The crack in a piece
+## is its child, and only shows once the planks are loose.
+static func make_planks(tile: Vector2i, loose: bool) -> Node3D:
 	var root := Node3D.new()
-	# A quarter turn further on every next tile, so that two side by side don't look alike.
-	root.rotation.y = posmod(tile.x + tile.y * 3, 4) * PI / 2
-	for i in _shards.size():
-		if not _made.has(["shard", i]):
+	# Every other tile is turned, so that two side by side don't look alike.
+	root.rotation.y = PI * posmod(tile.x + tile.y, 2)
+	for i in _planks.size():
+		var whole := not i in [1, 2, 3]
+		if not _made.has(["plank", i]):
 			var kit := MeshKit.new()
-			var middle := Vector2.ZERO
-			for corner in _shards[i]:
-				middle += corner / _shards[i].size()
-			var outline := PackedVector2Array()
-			for corner in Geometry2D.offset_polygon(_shards[i], -0.02)[0]:
-				outline.append(corner - middle)
-			kit.prism(outline, 0.0, -0.12, FLOOR.darkened([0.12, 0.08, 0.15, 0.1, 0.06][i]), Vector3.ZERO, 0.3)
-			_made_once(["shard", i], kit)
-			_shard_middles[i] = Vector3(middle.x, 0, middle.y)
-		var shard := MeshKit.node_of(_made[["shard", i]])
-		var pose := shard_pose(i, loose)
-		shard.position = pose[0]
-		shard.rotation = pose[1]
-		shard.scale = pose[2]
-		root.add_child(shard)
+			kit.prism(_planks[i][0], 0.0, -0.07, PLANK_WOOD.darkened(_planks[i][1]), Vector3.ZERO, 0.4)
+			for end: float in ([-0.42, 0.42] if whole else [-0.42] if i == 1 else [0.42] if i == 3 else []):
+				kit.cone(0.022, 0.018, 0.012, PIT, Vector3(0, 0.005, end))
+			_made_once(["plank", i], kit)
+			var crack := MeshKit.new()
+			var z: float = [-0.1, 0, 0, 0, 0.2, -0.02][i]
+			crack.prism(PackedVector2Array([Vector2(-PLANK, z), Vector2(-0.03, z + 0.06), Vector2(0.03, z), Vector2(PLANK, z + 0.05),
+				Vector2(0.03, z + 0.045), Vector2(-0.03, z + 0.1), Vector2(-PLANK, z + 0.035)]), 0.004, 0.0, PIT.darkened(0.5), Vector3.ZERO, 0.0)
+			_made_once(["plank crack", i], crack)
+		var plank := MeshKit.node_of(_made[["plank", i]])
+		if whole:
+			plank.add_child(MeshKit.node_of(_made[["plank crack", i]]))
+			plank.get_child(0).visible = loose
+		var pose := plank_pose(i, loose)
+		plank.position = pose[0]
+		plank.rotation = pose[1]
+		root.add_child(plank)
 	return root
-
-
-static var _shard_middles: Dictionary[int, Vector3] = {}
 
 
 ## Tall spikes, close together, that shut the tile until they sink into the floor.
@@ -690,7 +706,7 @@ func _tile_key(tile: Vector2i) -> Array:
 			_room.walls.has(tile + Vector2i.RIGHT), _room.walls.has(tile + Vector2i.ONE),
 			wall_top(_room, tile), wall_top(_room, tile + Vector2i.RIGHT),
 			_shows_face(tile + Vector2i.LEFT), _shows_face(tile + Vector2i.RIGHT)]
-	key += [_room.spikes.has(tile), _room.plates.has(tile), _room.gates.has(tile), _room.cracks.has(tile), _room.cracks.is_empty()]
+	key += [_room.spikes.has(tile), _room.plates.has(tile), _room.gates.has(tile), _room.planks.has(tile)]
 	if _room.gates.has(tile):
 		key += [_room.plates.is_empty(), gate_side(_room, tile)]
 	return key
@@ -941,8 +957,8 @@ func _add_slab(from: Vector2, to: Vector2) -> void:
 
 
 func _add_floor(tile: Vector2i, at: Vector3) -> void:
-	if _room.cracks.has(tile):
-		# What lies on it falls, so this is only the hole under it: dark, with nothing to stand on.
+	if _room.planks.has(tile):
+		# The planks fall, so this is only the hole under them: dark, with nothing to stand on.
 		_kit.box(Vector3(1.0, 0.02, 1.0), 0.0, PIT.darkened(0.75), at + Vector3(0, -0.145, 0), Vector3.ZERO, 0.0)
 		return
 	var color := FLOOR.lerp(FLOOR_DARK, 0.75 if (tile.x + tile.y) % 2 else 0.1)
@@ -967,8 +983,7 @@ func _add_floor(tile: Vector2i, at: Vector3) -> void:
 		return
 	if _engraved.has(tile):
 		return
-	# Where some of the floor falls, a crack is never only for show.
-	if _random.randf() < 0.25 and _room.cracks.is_empty():
+	if _random.randf() < 0.25:
 		_add_crack(at, color.darkened(0.25))
 	if _random.randf() < 0.18:
 		# In a corner or along an edge, where feet do not wear it away.
