@@ -251,24 +251,20 @@ const RING := 0.1
 const RING_RINGS := 15
 
 
-## A round red bag with a studded belt and a collar of spikes, under a big round skull with grey
+## A round red bag with a studded belt, under a big round skull with grey
 ## horns tipped with gold. After pictures the user brought.
 func _make_bull() -> void:
 	const HIDE := Color("9c3f45")
 	const HORN := Color("8b8b93")
 	const BELT_AT := 0.3
 	var kit := MeshKit.new()
-	# A round red bag, with a studded belt round its middle and a collar of spikes.
+	# A round red bag, with a studded belt round its middle.
 	kit.ball(Vector3(0.39, 0.31, 0.37), HIDE, Vector3(0, 0.31, 0), Vector3.ZERO, 0.4)
 	kit.cone(0.4, 0.4, 0.075, GOLD, Vector3(0, BELT_AT, 0), Vector3.ZERO, 0.15)
 	kit.box(Vector3(0.15, 0.11, 0.05), 0.02, GOLD.lightened(0.15), Vector3(0, BELT_AT, 0.385))
 	for stud in 10:
 		var way := TAU * (stud + 0.5) / 10.0
 		kit.ball(Vector3.ONE * 0.024, GOLD.lightened(0.25), Vector3(sin(way) * 0.4, BELT_AT, cos(way) * 0.4))
-	kit.cone(0.27, 0.24, 0.06, HIDE.darkened(0.3), Vector3(0, 0.555, 0), Vector3.ZERO, 0.1)
-	for spike in 9:
-		var way := TAU * (spike + 0.5) / 9.0
-		kit.cone(0.035, 0.0, 0.11, Color("f6f1e4"), Vector3(sin(way) * 0.29, 0.56, cos(way) * 0.29), Vector3(PI / 2 - 0.15, way, 0), 0.0)
 	body = kit.build()
 
 	# The plates on its shoulders: grey iron with a gold rim and a spike.
@@ -324,7 +320,7 @@ func _make_bull() -> void:
 	neck = 0.58
 	eye_color = GLOW
 	eye = Vector3(0.135, 0.27, 0.23)
-	eye_size = Vector3(0.07, 0.075, 0.03)
+	eye_size = Vector3(0.048, 0.052, 0.03)
 	sway = 0.7
 	blinks = false
 
