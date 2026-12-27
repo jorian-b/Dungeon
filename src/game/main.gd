@@ -2,7 +2,7 @@ extends Node3D
 ## Turns input into actions and moves from room to room.
 
 ## How long the stars stay after a room.
-const RESULT_TIME := 1.8
+const RESULT_TIME := 2.4
 const UNDO_TAPS_TIME := 400
 ## Frames per second while nothing happens, to spare the battery. Only breathing, torches and
 ## dust move then. 0 is as many as the screen can show.

@@ -24,9 +24,17 @@ const APART := 236.0
 const SKULL := 150.0
 ## How far the stars and the sides of the ribbon come below its own height.
 const BELOW := 118.0
+## A new one falls this long, from this much larger and higher, and shakes and throws up dust when it lands.
+const FALL := 0.2
+const FROM_SIZE := 2.7
+const FROM_HEIGHT := 230.0
+const BETWEEN := 0.32
+const DUST_TIME := 0.6
+const PUFFS := 16
+const DUST := Color("d9c7a6")
 
-## How large each star that you have is drawn, for when it pops up.
-var _grown: Array[float] = []
+## For how long each has been falling and lying. Below 0 it is still to come.
+var _age: Array[float] = []
 var _have: Array[bool] = []
 var _texts: Array[Label] = []
 var _tails := Control.new()
@@ -42,6 +50,7 @@ func _init() -> void:
 	_tails.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_tails.draw.connect(_draw_tails)
 	add_child(_tails)
+	set_process(false)
 
 
 ## One small star, for the map.
@@ -56,19 +65,21 @@ static func icon(have: bool, size: float) -> TextureRect:
 	return star
 
 
-## `stars` as Stars.of gives them, and the bits of those you have. The `fresh` ones pop up.
+## `stars` as Stars.of gives them, and the bits of those you have. The `fresh` ones fall onto it one by one.
 func fill(stars: Array[Array], have: int, fresh := 0) -> void:
 	for text in _texts:
 		remove_child(text)
 		text.queue_free()
 	_texts.clear()
 	_have.clear()
-	_grown.clear()
-	var wait := 0.1
+	_age.clear()
+	var wait := 0.2
 	for i in stars.size():
 		var bit: int = stars[i][0]
 		_have.append(have & bit != 0)
-		_grown.append(0.0 if fresh & bit != 0 else 1.0)
+		_age.append(-wait if fresh & bit != 0 else INF)
+		if fresh & bit != 0:
+			wait += BETWEEN
 		var text := Label.new()
 		text.text = stars[i][1]
 		text.add_theme_font_size_override("font_size", 32)
@@ -84,17 +95,33 @@ func fill(stars: Array[Array], have: int, fresh := 0) -> void:
 		text.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(text)
 		_texts.append(text)
-		if fresh & bit != 0:
-			var pop := create_tween()
-			pop.tween_method(_grow.bind(i), 0.0, 1.0, 0.35).set_delay(wait).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-			wait += 0.22
+	_tails.position.y = 0.0
+	set_process(fresh != 0)
 	queue_redraw()
 
 
-func _grow(size_now: float, i: int) -> void:
-	if i < _grown.size():
-		_grown[i] = size_now
-		queue_redraw()
+func _process(delta: float) -> void:
+	var moving := false
+	for i in _age.size():
+		_age[i] += delta
+		moving = moving or _age[i] < FALL + DUST_TIME
+	_tails.position.y = _dip()
+	set_process(moving)
+	queue_redraw()
+
+
+## How far the ribbon is pushed down by what fell on it.
+func _dip() -> float:
+	var dip := 0.0
+	for age in _age:
+		dip += 20.0 * _shake(age)
+	return dip
+
+
+## Swings out after the landing: 1 at once, then up and down to 0.
+static func _shake(age: float) -> float:
+	var since := age - FALL
+	return exp(-since * 9.0) * cos(since * 26.0) if since >= 0.0 and since < DUST_TIME else 0.0
 
 
 static func _across(i: int, count: int) -> float:
@@ -113,18 +140,49 @@ func _draw_tails() -> void:
 
 func _draw() -> void:
 	var front := _band(-HALF, HALF, 0.0)
-	draw_set_transform(Vector2(0, 9))
+	var dip := Vector2(0, _dip())
+	draw_set_transform(dip + Vector2(0, 9))
 	draw_colored_polygon(front, SHADOW)
-	draw_set_transform(Vector2.ZERO)
+	draw_set_transform(dip)
 	_draw_cloth(self, front, RIBBON)
 	for i in _have.size():
 		var across := _across(i, _have.size())
-		var at := Vector2(SIZE.x / 2 + across, TOP + HEIGHT / 2 + _drop(across) - 4)
+		var at := Vector2(SIZE.x / 2 + across, TOP + HEIGHT / 2 + _drop(across) - 4) + dip
 		# It leans with the ribbon.
 		var lean := atan(2 * across * CURVE)
-		_draw_skull(at, lean, 1.0, EMPTY)
-		if _have[i] and _grown[i] > 0.01:
-			_draw_skull(at, lean, _grown[i], GOLD)
+		_draw_skull(at, lean, Vector2.ONE, EMPTY)
+		if not _have[i] or _age[i] < 0.0:
+			continue
+		if _age[i] < FALL:
+			# Faster and faster.
+			var left := 1.0 - pow(_age[i] / FALL, 2.5)
+			var color := Color(GOLD, minf(1.0, _age[i] / FALL * 2.5))
+			_draw_skull(at - Vector2(0, FROM_HEIGHT * left), lean, Vector2.ONE * lerpf(1.0, FROM_SIZE, left), color)
+		else:
+			_draw_dust(at, lean, _age[i] - FALL, i)
+			var squash := 0.28 * _shake(_age[i])
+			_draw_skull(at + Vector2(0, SKULL * squash / 2), lean, Vector2(1.0 + squash, 1.0 - squash), GOLD)
+
+
+## Puffs that shoot out to all sides from where it landed, mostly sideways, and drift up as they fade.
+func _draw_dust(at: Vector2, lean: float, since: float, seed_of: int) -> void:
+	if since >= DUST_TIME:
+		return
+	var random := RandomNumberGenerator.new()
+	random.seed = seed_of + 1
+	var gone := since / DUST_TIME
+	var out := 1.0 - pow(1.0 - gone, 3.0)
+	for k in PUFFS:
+		var way := Vector2.RIGHT.rotated(TAU * k / PUFFS + random.randf_range(-0.2, 0.2))
+		var far := random.randf_range(65.0, 135.0)
+		var size := random.randf_range(13.0, 27.0) * (0.6 + 0.4 * out) * (1.0 - gone * gone)
+		var puff := PackedVector2Array()
+		for corner in 6:
+			puff.append(Vector2.RIGHT.rotated(corner * TAU / 6 + far + gone * 2.0) * size)
+		draw_set_transform(at + (way * Vector2(1.0, 0.62) * (35.0 + far * out)).rotated(lean) - Vector2(0, 26.0 * gone * gone))
+		if size > 1.0:
+			draw_colored_polygon(puff, Color(DUST, 0.85 * (1.0 - gone)))
+	draw_set_transform(Vector2.ZERO)
 
 
 ## A piece of the ribbon, along its top and back along its bottom.
@@ -163,10 +221,10 @@ func _draw_tail(side: float) -> void:
 
 
 ## Flat, with a hard shadow, like the buttons.
-func _draw_skull(at: Vector2, lean: float, grown: float, color: Color) -> void:
-	var size := Vector2.ONE * SKULL * grown
+func _draw_skull(at: Vector2, lean: float, grown: Vector2, color: Color) -> void:
+	var size := SKULL * grown
 	draw_set_transform(at + Vector2(0, 9), lean)
-	draw_texture_rect(PICTURE, Rect2(-size / 2, size), false, SHADOW)
+	draw_texture_rect(PICTURE, Rect2(-size / 2, size), false, Color(SHADOW, SHADOW.a * color.a))
 	draw_set_transform(at, lean)
 	draw_texture_rect(PICTURE, Rect2(-size / 2, size), false, color)
 	draw_set_transform(Vector2.ZERO)
