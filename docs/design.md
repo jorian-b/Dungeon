@@ -422,9 +422,9 @@ Goals that fit now, checked with the solver. Rooms as on screen, with the number
 | Goal | Rooms |
 |---|---|
 | Massacre | F1-9 (27, 18 turns instead of 12), F2-1 (7, 15 instead of 13), F2-3 (9), F2-5 (11, 17 instead of 15), F2-13 (15, 18 instead of 15) |
-| No kills | F1-8 (6, 20 instead of 14), F3-1 (16, 15 instead of 14), F3-9 (20, 20 instead of 18), F3-13 (41, 12 instead of 11) |
+| Pacifist (no kills) | F1-8 (6, 20 instead of 14), F3-1 (16, 15 instead of 14), F3-9 (20, 20 instead of 18), F3-13 (41, 12 instead of 11) |
 | Undetected | F2-2 (8, 21 instead of 19) |
-| Pacifist | F2-3 (9), F2-13 (15), F3-14 (21, 18 instead of 16) |
+| Clean hands (no kill with the dagger) | F2-3 (9), F2-13 (15), F3-14 (21, 18 instead of 16) |
 | Backstabber (every kill with the dagger) | F3-13 (41) |
 
 "Never wait" fits most other rooms, but you get it by walking back and forth, so it is no goal.
