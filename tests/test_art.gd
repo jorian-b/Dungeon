@@ -156,16 +156,15 @@ func test_the_rogue_thrusts_its_dagger_out_in_front(t) -> void:
 	t.root.add_child(hero)
 	var rest := hero._weapon.transform
 	hero.stab(0.0)
+	# Stepped by hand: the first frame can take longer than the drawing back does.
+	var tween: Tween = t.get_processed_tweens().back()
 	var back := rest.origin.z
 	var landed := false
-	for i in 180:
-		await t.process_frame
+	while tween.custom_step(1.0 / 60):
 		back = minf(back, hero._weapon.position.z)
 		# Where it lands, the point is ahead.
 		if hero._weapon.position.is_equal_approx(PieceView.THRUST):
 			landed = landed or (hero._weapon.transform.basis * Vector3.DOWN).z > 0.9
-		if landed and hero._weapon.transform.is_equal_approx(rest):
-			break
 	t.check(back < rest.origin.z - 0.2, "it is drawn back first")
 	t.check(landed, "then thrust out in front, point first")
 	t.check(hero._weapon.transform.is_equal_approx(rest), "and goes back to rest")
