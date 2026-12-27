@@ -276,7 +276,7 @@ static func next_danger(room: RoomState, enemy: EnemyState) -> Variant:
 	return tile
 
 
-## The tiles an enemy watches after this coming turn, if the hero keeps out of everyone's sight:
+## The tiles an enemy walks onto and watches after this coming turn, if the hero keeps out of everyone's sight:
 ## it may walk on, turn round, look back from a noise or arrive somewhere first. Nobody is caught
 ## there for sure, so these are tiles to watch out for and not skulls. Empty for one that chases
 ## the hero, since where that goes depends on the hero, and for the bull.
@@ -296,7 +296,13 @@ static func next_watch(room: RoomState, watcher: EnemyState) -> Array[Vector2i]:
 		if enemy.id == watcher.id:
 			# By then a noise has worn off one turn further.
 			next.distracted = maxi(room.distracted - 1, 0)
-			return watched_tiles(next, enemy) if enemy in next.enemies else []
+			if not enemy in next.enemies:
+				return []
+			var tiles := watched_tiles(next, enemy)
+			# The tile it walks onto: whoever stands there is in its way and is seen.
+			if enemy.pos != watcher.pos:
+				tiles.push_front(enemy.pos)
+			return tiles
 	return []
 
 

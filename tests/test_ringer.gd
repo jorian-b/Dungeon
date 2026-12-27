@@ -47,6 +47,8 @@ func test_what_an_enemy_will_watch_next_is_marked(t) -> void:
 		var next := Rules.step(state, Rules.WAIT)
 		walked_home = walked_home or (Rules.is_away(state.enemies[0]) and state.enemies[0].mode == EnemyState.Mode.CALM)
 		var watched := Rules.watched_tiles(next, next.enemies[0])
+		if next.enemies[0].pos != state.enemies[0].pos:
+			watched.push_front(next.enemies[0].pos)
 		t.check(Rules.next_watch(state, state.enemies[0]) == watched, "turn %d: it tells what the guard watches a turn later" % i)
 		for tile in watched:
 			t.check(marks.has(Vector3i(tile.x, tile.y, RoomView.Mark.SEEN)) or marks.has(Vector3i(tile.x, tile.y, RoomView.Mark.WARNING))
@@ -64,8 +66,9 @@ func test_what_an_enemy_will_watch_next_is_marked(t) -> void:
 		noisy = Rules.step(noisy, Rules.WAIT)
 	t.check(RoomView._marks(noisy).has(Vector3i(2, 2, RoomView.Mark.SEEN)), "the line he looks back down is yellow a turn before")
 	var patrol := RoomParser.parse("S....\n.....\n...r.\n....E")
-	t.check(Rules.next_watch(patrol, patrol.enemies[0]) == Rules.watched_tiles(Rules.step(patrol, Rules.WAIT), Rules.step(patrol, Rules.WAIT).enemies[0]),
-		"a patrol that turns round too")
+	t.check(Rules.next_watch(patrol, patrol.enemies[0]) == [Vector2i(4, 2)], "a patrol: the tile it walks onto, with a wall beyond")
+	patrol = Rules.step(patrol, Rules.WAIT)
+	t.check(Rules.next_watch(patrol, patrol.enemies[0]) == [Vector2i(3, 2)], "and where it looks once it has turned round")
 	patrol.enemies[0].mode = EnemyState.Mode.CHASING
 	t.check(Rules.next_watch(patrol, patrol.enemies[0]).is_empty(), "not for one that chases you")
 
