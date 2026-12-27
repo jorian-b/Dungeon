@@ -457,7 +457,7 @@ func _init(art: CharacterArt) -> void:
 		_add_mesh(_body, part)
 		_armour.append(_meshes.back())
 	if art.dangle != null:
-		_add_mesh(_body, art.dangle)
+		_add_mesh(_head if art.dangle_on_head else _body, art.dangle)
 		_dangle = _meshes.back()
 		_dangle.position = art.dangle_at
 		if art.glow.a > 0.0:
@@ -465,7 +465,7 @@ func _init(art: CharacterArt) -> void:
 			light.light_color = art.glow
 			light.light_energy = 0.6
 			light.omni_range = 1.6
-			light.position = Vector3(0, -0.1, 0.05)
+			light.position = art.glow_at
 			light.add_to_group(StoneLight.GROUP)
 			_dangle.add_child(light)
 	if art.weapon != null:
