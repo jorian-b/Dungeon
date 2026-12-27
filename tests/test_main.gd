@@ -544,7 +544,10 @@ func test_the_bell_ringer_rings_and_a_guard_comes_in(t) -> void:
 	t.check(view._enemies[101]._mark.text == "!", "and comes for you")
 	var marks := RoomView._marks(game.session.state)
 	t.check(marks.has(Vector3i(0, 0, RoomView.Mark.WARNING)) and not marks.has(Vector3i(0, 0, RoomView.Mark.CAUGHT)),
-		"the tile you stand on, right in front of him, warns and is not red")
+		"he has only just turned: the tile in front of him warns and is not red yet")
+	var later: RoomState = game.session.state.copy()
+	later.hurt = {}
+	t.check(RoomView._marks(later).has(Vector3i(0, 0, RoomView.Mark.CAUGHT)), "once he has found his feet it is")
 	t.check(game.session.state.noises == 0 and game.noise_button.spent, "and you get nothing back")
 	game.undo()
 	await settle(t, game)

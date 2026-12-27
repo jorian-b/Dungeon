@@ -1072,7 +1072,12 @@ static func _marks(state: RoomState) -> Dictionary[Vector3i, bool]:
 				if tiles.get(tile) != Mark.CAUGHT:
 					tiles[tile] = Mark.WARNING if enemy.mode == EnemyState.Mode.CHASING else Mark.SEEN
 			elif tile == enemy.pos + enemy.facing and not Rules.is_dazed(state, enemy):
-				if not Rules.is_away(enemy):
+				# A boss that was hit this turn has only just spun round and can't strike yet:
+				# like everyone who turns, it warns a turn before its tile is deadly.
+				if state.hurt.has(enemy.id):
+					if tiles.get(tile) != Mark.CAUGHT:
+						tiles[tile] = Mark.WARNING
+				elif not Rules.is_away(enemy):
 					tiles[tile] = Mark.CAUGHT
 				elif tiles.get(tile) != Mark.CAUGHT:
 					tiles[tile] = Mark.WARNING
@@ -1084,10 +1089,6 @@ static func _marks(state: RoomState) -> Dictionary[Vector3i, bool]:
 	for gate in Rules.deadly_gates(state):
 		if tiles.get(gate) != Mark.CAUGHT:
 			tiles[gate] = Mark.WARNING
-	# You are never caught where you still stand: the tile under you only becomes deadly if you
-	# stay, like right in front of the Bell Ringer after a stab.
-	if tiles.get(state.hero) == Mark.CAUGHT:
-		tiles[state.hero] = Mark.WARNING
 	for tile in tiles:
 		marks[Vector3i(tile.x, tile.y, tiles[tile])] = true
 	return marks
