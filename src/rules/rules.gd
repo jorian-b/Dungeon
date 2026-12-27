@@ -699,16 +699,21 @@ static func _lose_sight(room: RoomState, enemy: EnemyState) -> void:
 static func _return_to_post(room: RoomState, enemy: EnemyState) -> void:
 	if enemy.pos == enemy.post:
 		return
-	_walk_to(room, enemy, enemy.post)
+	_walk_to(room, enemy, enemy.post, true)
 	if enemy.pos == enemy.post:
 		enemy.facing = enemy.post_facing
 	_notice(room, enemy)
 
 
 ## One step along a shortest path. Prefers to keep going the way it faces. The way goes around the
-## Bell Ringer, who never moves aside, or up to him if there is no other.
-static func _walk_to(room: RoomState, enemy: EnemyState, goal: Vector2i) -> void:
-	var steps := _steps_to(room, goal, enemy.pos, true)
+## Bell Ringer, who never moves aside, or up to him if there is no other. With `around_posted` the same
+## goes for whoever stands at its post. Two that are both on their way still block each other.
+static func _walk_to(room: RoomState, enemy: EnemyState, goal: Vector2i, around_posted := false) -> void:
+	var steps := {}
+	if around_posted:
+		steps = _steps_to(room, goal, enemy.pos, true, -1, true)
+	if not steps.has(enemy.pos):
+		steps = _steps_to(room, goal, enemy.pos, true)
 	if not steps.has(enemy.pos):
 		steps = _steps_to(room, goal, enemy.pos, false)
 	var options: Array[Vector2i] = [enemy.facing]
@@ -725,7 +730,8 @@ static func _walk_to(room: RoomState, enemy: EnemyState, goal: Vector2i) -> void
 
 
 ## How far every tile is from the goal, at least up to where the walker is.
-static func _steps_to(room: RoomState, goal: Vector2i, walker: Vector2i, around_ringer: bool, most := -1) -> Dictionary:
+static func _steps_to(room: RoomState, goal: Vector2i, walker: Vector2i, around_ringer: bool, most := -1,
+		around_posted := false) -> Dictionary:
 	var steps := {goal: 0}
 	var queue: Array[Vector2i] = [goal]
 	var index := 0
@@ -741,9 +747,17 @@ static func _steps_to(room: RoomState, goal: Vector2i, walker: Vector2i, around_
 			var other := _enemy_at(room, to)
 			if around_ringer and other != null and other.kind == EnemyState.Kind.RINGER:
 				continue
+			if around_posted and other != null and to != walker and _is_posted(other):
+				continue
 			steps[to] = steps[pos] + 1
 			queue.append(to)
 	return steps
+
+
+## Stands at its post with no reason to leave it, so it won't get out of anyone's way.
+static func _is_posted(enemy: EnemyState) -> bool:
+	return (enemy.kind in [EnemyState.Kind.GUARD, EnemyState.Kind.HUNTER] and enemy.pos == enemy.post
+		and enemy.mode == EnemyState.Mode.CALM)
 
 
 ## Starts or continues the chase if the hero is in view. Whoever does not see far still does not miss
