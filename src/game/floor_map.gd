@@ -167,7 +167,7 @@ func _init() -> void:
 		var plan := _make_plan(floor_number)
 		_plans[floor_number] = plan
 		middle.add_child(plan)
-	Buttons.plain(close_button, "Back", Vector2(560, 150))
+	Buttons.plain(close_button, "Resume", Vector2(560, 150))
 	close_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	close_button.pressed.connect(func() -> void:
 		hide()
@@ -369,12 +369,13 @@ func _make_plan(floor_number: int) -> Control:
 	var taken: Array[Vector2i] = []
 	var at: Array[int] = []
 	var sides: Dictionary[int, Array] = {}
-	# Wander again until every side room has a place beside the corridor, and less far if it takes long.
+	# Wander again until every side room has a place beside the corridor and the stairs have one too, and less far if it takes long.
 	for attempt in 400:
 		path = corridor(floor_number, main.size(), all.size() - main.size() + 1 + attempt / 60, attempt)
 		taken = path.duplicate()
 		# The stairs lead on from the boss, to where nothing else is.
 		if plan.stairs:
+			plan.onward = Vector2.ZERO
 			for way: Vector2i in [path[-1] - path[-2], Vector2i.RIGHT, Vector2i.LEFT, Vector2i.DOWN, Vector2i.UP]:
 				if not path[-1] + way in taken:
 					plan.onward = Vector2(way)
@@ -382,7 +383,7 @@ func _make_plan(floor_number: int) -> Control:
 					break
 		at = places(path.size(), main.size())
 		sides = side_places(path, all, at, taken)
-		if sides.size() == all.size() - main.size():
+		if sides.size() == all.size() - main.size() and (not plan.stairs or plan.onward != Vector2.ZERO):
 			break
 	for place in path:
 		plan.path.append(_middle(place))

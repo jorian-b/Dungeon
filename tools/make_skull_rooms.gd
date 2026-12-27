@@ -5,7 +5,7 @@ extends SceneTree
 ## godot --headless --path . -s tools/make_skull_rooms.gd -- seconds=200 kits="gate,gate noise,noise,shadow_step noise"
 ##
 ## seconds  how long to look
-## kits     what the rooms have, each kit as abilities with "gate" for a plate and a gate. The searchers take turns.
+## kits     what the rooms have, each kit as abilities with "gate" for a plate and a gate, or "none". The searchers take turns.
 ## count    how many rooms to show for each kit
 ## from     rooms to begin with, with a / for each new line and a comma between them. It ends with the rooms that came
 ##          closest, so a next search can go on from those. Optional.
@@ -27,7 +27,8 @@ const LEAST_APART := 0.35
 const SHORTEST := 10
 const LONGEST := 19
 const LONGEST_GOAL := 26
-const MOST_LUCK := 0.05
+## The way out may be easy here: the goals are what is hard.
+const MOST_LUCK := 0.25
 const PATIENCE := 220
 ## How many of the rooms that came closest it keeps going back to.
 const MOST_CLOSE := 6
@@ -38,6 +39,7 @@ var _others: Array[String] = []
 var _kit := ""
 var _abilities: Array[String] = []
 var _gate := false
+var _told := {}
 ## The rooms that came closest: [score, grid].
 var _close: Array[Array] = []
 
@@ -94,7 +96,7 @@ func _search(kit: String, seconds: float) -> void:
 	for word in kit.split(" ", false):
 		if word == "gate":
 			_gate = true
-		else:
+		elif word != "none":
 			_abilities.append(word)
 	_kit = "\n" + "".join(_abilities.map(func(name: String) -> String: return "\n%s 1" % name)) + "\n"
 	var starts: Array[String] = []
@@ -107,10 +109,11 @@ func _search(kit: String, seconds: float) -> void:
 		if room.enemies.size() > 1 and room.gates.is_empty() != _gate:
 			starts.append(text.substr(0, 41))
 	for one in _close:
-		one[0] = _judge(one[1])[0]
+		var judged := _judge(one[1])
+		one[0] = judged[0]
+		_tell(judged)
 	_close = _close.filter(func(one: Array) -> bool: return one[0] > -900.0)
 	var until := Time.get_ticks_msec() + int(seconds * 1000)
-	var told := {}
 	while Time.get_ticks_msec() < until:
 		var grid := starts[_random.randi() % starts.size()]
 		if _random.randf() < 0.5:
@@ -123,6 +126,7 @@ func _search(kit: String, seconds: float) -> void:
 			if _random.randf() < 0.7:
 				grid = _change(_change(grid))
 		var now := _judge(grid)
+		_tell(now)
 		var stuck := 0
 		while stuck < PATIENCE and Time.get_ticks_msec() < until:
 			stuck += 1
@@ -135,15 +139,19 @@ func _search(kit: String, seconds: float) -> void:
 			if then[0] >= now[0]:
 				now = then
 				grid = other
-			if then[1] != "" and not told.has(other):
-				told[other] = true
-				print("ROOM|%s|%.1f|%s|%s" % [kit, then[0], other.replace("\n", "/"), then[1]])
+			_tell(then)
 		if not _close.any(func(one: Array) -> bool: return one[1] == grid):
 			_close.append([now[0], grid])
 			_close.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
 			if _close.size() > MOST_CLOSE:
 				_close.resize(MOST_CLOSE)
 	print("MISS %s %.1f %s" % [kit, _close[0][0], _close[0][1].replace("\n", "/")])
+
+
+func _tell(judged: Array) -> void:
+	if judged[1] != "" and not _told.has(judged[2]):
+		_told[judged[2]] = true
+		print("ROOM|%s|%.1f|%s|%s" % [_kit.strip_edges().replace("\n", ", ") + (" gate" if _gate else ""), judged[0], judged[2].replace("\n", "/"), judged[1]])
 
 
 func _change(grid: String) -> String:
@@ -167,7 +175,7 @@ func _tile() -> int:
 	return _random.randi() % 7 * 6 + _random.randi() % 5
 
 
-## [score, what to tell]. Above 0 it keeps to every rule, and only then is there something to tell.
+## [score, what to tell, the room without spikes that do nothing]. Above 0 it keeps to every rule, and only then is there something to tell.
 func _judge(grid: String) -> Array:
 	var room := RoomParser.parse(grid + _kit)
 	if room == null or room.enemies.size() > 4 or room.plates.size() != int(_gate) or room.gates.size() != int(_gate):
@@ -205,15 +213,26 @@ func _judge(grid: String) -> Array:
 	if least > 0.0:
 		return [-20.0 - least, ""]
 	var needed := RoomCheck.needs(room, whole, RoomCheck.PRINCIPLES.keys(), known)
-	faults = 3.0 * RoomCheck.idle_enemies(room, whole, needed).size() + 3.0 * maxi(0, RoomCheck.odd_guards(room).size() - 1) \
-		+ 1.0 * RoomCheck.idle_spikes(room, whole).size() + 3.0 * maxi(0, 2 - needed.size())
-	if faults == 0.0 and not RoomCheck.can_be_doomed(room, known):
-		faults = 2.0
+	# An enemy that makes no difference to the way out still does to whoever has to kill it, or everyone but it.
+	var idle := RoomCheck.idle_enemies(room, whole, needed).filter(func(problem: String) -> bool:
+		return not "makes no difference" in problem)
+	faults = 3.0 * idle.size() + 3.0 * maxi(0, RoomCheck.odd_guards(room).size() - 1) + 3.0 * maxi(0, 2 - needed.size())
 	var luck := RoomCheck.luck(room, known)
 	if faults == 0.0 and luck > MOST_LUCK:
 		faults = 0.5 + luck
 	if faults > 0.0:
 		return [-faults, ""]
+	if _gate:
+		# A wall and a floor instead should change something.
+		var shut := RoomParser.parse(grid.replace("=", "#").replace("o", ".") + _kit)
+		if _same(shut, whole, ways, best_pair):
+			return [-1.5, "", grid]
+	var spare := _idle_spikes(room, whole, ways, best_pair)
+	if not spare.is_empty():
+		# One at a time: without the first, the others may start to matter.
+		var cleaner := grid
+		cleaner[spare[0].y * 6 + spare[0].x] = "."
+		return _judge(cleaner)
 	var score := 30.0 * apart - log(maxf(luck, 1e-6)) - 0.5 * log(float(whole.count)) + needed.size()
 	var told := "%d%% apart, luck %.4f%%, needs %s" % [roundi(100 * apart), 100 * luck, ", ".join(needed)]
 	told += "|Out in %d, %d ways: %s" % [whole.length, whole.count, RoomCheck.tell(room, whole.actions)]
@@ -221,7 +240,30 @@ func _judge(grid: String) -> Array:
 		var way: Dictionary = ways[goal]
 		score -= 0.5 * log(float(way.count)) + 2.0 * RoomCheck.pace(room, way.actions).waits
 		told += "|%s in %d, %d ways: %s" % [Stars.NAMES[goal], way.length, way.count, RoomCheck.tell(room, way.actions)]
-	return [maxf(score, 0.1), told]
+	return [maxf(score, 0.1), told, grid]
+
+
+## The spikes that could as well be floor, also for the goals.
+func _idle_spikes(room: RoomState, whole: Dictionary, ways: Dictionary, pair: Array) -> Array[Vector2i]:
+	var idle: Array[Vector2i] = []
+	for spike in RoomCheck.idle_spikes(room, whole):
+		var other := room.copy()
+		other.spikes = room.spikes.duplicate()
+		other.spikes.erase(spike)
+		if _same(other, whole, ways, pair):
+			idle.append(spike)
+	return idle
+
+
+## Whether another room plays the same: as many turns and as many ways, for getting out and for both goals.
+func _same(other: RoomState, whole: Dictionary, ways: Dictionary, pair: Array) -> bool:
+	var known := {}
+	var less := RoomCheck.best(other, Callable(), MOST_STATES, known)
+	if less.length != whole.length or less.count != whole.count:
+		return false
+	return pair.all(func(goal: RoomGoal.Kind) -> bool:
+		var way := _way(other, goal, known)
+		return way.length == ways[goal].length and way.count == ways[goal].count)
 
 
 ## [faults, how far the plans are apart].
