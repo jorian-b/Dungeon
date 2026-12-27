@@ -403,9 +403,9 @@ func test_a_ball_opens_the_next_rooms(t) -> void:
 	t.check(map.visible and map.number == 1 and fresh == [26, 5], "after a room comes the map, with two rooms to open")
 	t.check(map.tiles[26].disabled and map.tiles[5].disabled, "still shut")
 	var have := Floors.total(Progress.stars("rogue"))
-	t.check(map._total.text == str(have) and map._left.text == str(22 - have) and map._left_icon.visible, "all your stars at the top, and what this floor has left")
+	t.check(map._total.text == str(have) and map._left.text == str(26 - have) and map._left_icon.visible, "all your stars at the top, and what this floor has left")
 	map._show_floor(2)
-	t.check(map._total.text == str(have) and map._left.text == "37", "which is another number on another floor")
+	t.check(map._total.text == str(have) and map._left.text == "35", "which is another number on another floor")
 	var every: Dictionary[int, int] = {}
 	for number: int in Floors.stops(2):
 		every[number] = Stars.possible(number)
@@ -1358,7 +1358,7 @@ func test_stars_on_screen(t) -> void:
 	await t.process_frame
 	t.check(game.menu_stars._texts.size() == 3 and game.menu_stars.is_visible_in_tree(), "the menu shows the three stars of the room")
 	t.check(game.menu_stars.get_global_rect().end.y < game.get_node("%CloseMenu").global_position.y, "above its buttons")
-	t.check(game.menu_stars._texts[1].text == "14 turns", "with in how few turns it can be done")
+	t.check(game.menu_stars._texts[1].text == "? turns", "but not yet in how few turns it can be done")
 	tap(t, center_of(game.menu_stars._texts[1]) + Vector2(0, 90))
 	await t.process_frame
 	t.check(game.menu.visible, "a tap on a skull leaves the menu open")
@@ -1374,10 +1374,16 @@ func test_stars_on_screen(t) -> void:
 			break
 		await t.process_frame
 	t.check(game.result.visible and Progress.stars("rogue").get(16, 0) & 3 == 3, "being out gives stars and shows them")
+	t.check(game.result_stars._texts[1].text == "14 turns", "and now in how few turns it can be done")
 	tap(t, NOWHERE)
 	for i in 5:
 		await t.process_frame
 	t.check(not game.result.visible and game.floor_map.visible, "a tap goes on to the map at once")
+	game.load_room(16)
+	await t.process_frame
+	tap(t, center_of(game.settings_button))
+	await t.process_frame
+	t.check(game.menu_stars._texts[1].text == "14 turns", "the menu tells it too from then on")
 	game.free()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
 
