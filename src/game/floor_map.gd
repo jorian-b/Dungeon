@@ -219,8 +219,8 @@ func _show_room(room: int) -> void:
 		row.remove_child(child)
 		child.queue_free()
 	if not shut:
-		for i in Stars.how_many(room):
-			row.add_child(StarBanner.icon(_stars.get(room, 0) >> i & 1 == 1, 34))
+		for star in Stars.of(room):
+			row.add_child(StarBanner.icon(_stars.get(room, 0) & star[0] != 0, 34))
 	elif room in _held:
 		pass
 	elif Floors.is_boss(room) and _stars.has(Floors.before(room)):
