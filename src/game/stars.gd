@@ -11,9 +11,9 @@ const GOAL := 4
 ## goal comes last. Two goals of one room may need two runs,
 ## and only side rooms have two.
 const GOALS: Dictionary[int, Array] = {
-	6: [RoomGoal.Kind.KILL_NONE], 27: [RoomGoal.Kind.KILL_ALL],
+	6: [RoomGoal.Kind.KILL_NONE], 27: [RoomGoal.Kind.KILL_ALL], 42: [RoomGoal.Kind.KILL_ALL, RoomGoal.Kind.ONLY_DAGGER],
 	7: [RoomGoal.Kind.KILL_ALL], 8: [RoomGoal.Kind.NEVER_CHASED],
-	9: [RoomGoal.Kind.KILL_ALL, RoomGoal.Kind.NO_DAGGER], 11: [RoomGoal.Kind.ONLY_DAGGER],
+	9: [RoomGoal.Kind.KILL_ALL, RoomGoal.Kind.NO_DAGGER], 11: [RoomGoal.Kind.KILL_ALL],
 	15: [RoomGoal.Kind.NO_DAGGER, RoomGoal.Kind.KILL_ALL], 16: [RoomGoal.Kind.KILL_NONE],
 	20: [RoomGoal.Kind.KILL_NONE], 41: [RoomGoal.Kind.KILL_NONE],
 	21: [RoomGoal.Kind.NO_DAGGER],

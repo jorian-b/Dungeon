@@ -6,8 +6,8 @@ extends RefCounted
 ## The rooms of each floor, in the order you play them. A room keeps the number of its file, so that
 ## a new one can go anywhere without renaming the others.
 const ROOMS: Array[Array] = [
-	[1, 2, 3, 25, 4, 26, 5, 6, 27, 28],
-	[7, 8, 9, 10, 11, 12, 29, 13, 14, 30, 35, 31, 15, 32],
+	[1, 2, 3, 25, 4, 26, 5, 6, 27, 28, 42],
+	[7, 8, 9, 10, 11, 12, 29, 13, 14, 35, 31, 15, 32],
 	[16, 17, 18, 33, 36, 19, 37, 34, 20, 38, 40, 39, 41, 21],
 ]
 ## The boss after the last room of a floor. Bosses have numbers of their own, which only the code uses:
@@ -17,7 +17,7 @@ const BOSSES: Array[int] = [101, 102, 103]
 
 ## The rooms you can leave out, with how many stars it takes to open them. The others are the main
 ## path. Rooms that teach something are never in here.
-const SIDE: Dictionary[int, int] = {26: 0, 27: 0, 9: 0, 10: 0, 15: 30, 19: 0, 20: 0, 21: 50}
+const SIDE: Dictionary[int, int] = {26: 0, 27: 0, 42: 0, 9: 0, 10: 0, 15: 30, 19: 0, 20: 0, 21: 50}
 
 
 ## The rooms of a floor. The first floor is 1.
@@ -114,6 +114,14 @@ static func total(stars: Dictionary[int, int]) -> int:
 	for room in stars:
 		all += Stars.count(stars[room])
 	return all
+
+
+## How far you got: the first room or boss on the main path that you did not finish, or 0 if there is none left.
+static func reached(stars: Dictionary[int, int]) -> int:
+	for room in order():
+		if not SIDE.has(room) and not stars.has(room):
+			return room
+	return 0
 
 
 ## Where the game goes on after a room. After a side room that is where you had got to.

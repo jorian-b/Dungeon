@@ -224,18 +224,25 @@ func _open_map_after(before: Dictionary[int, int]) -> void:
 			continue
 		if (Floors.of(room) == here or room == next) and Floors.is_open(room, stars) and not Floors.is_open(room, before):
 			fresh.append(room)
+	# After a room you had finished before, you go on where you had got to.
+	if before.has(_room_number) or stars.has(next):
+		next = Floors.reached(stars)
 	# When the boss is still shut, a side room is the way on.
-	if not Progress.all_open() and not Floors.is_open(next, stars):
+	if next != 0 and not Progress.all_open() and not Floors.is_open(next, stars):
 		for room: int in Floors.rooms(here):
 			if Floors.SIDE.has(room) and Floors.is_open(room, stars) and not stars.has(room):
 				next = room
 				break
 	# Closing the game here goes on in the next room.
-	if Progress.all_open() or Floors.is_open(next, stars):
+	if next != 0 and (Progress.all_open() or Floors.is_open(next, stars)):
 		Progress.set_room(_hero_id, next)
 	_open_map(here)
 	# There is no room to go back to.
 	floor_map.close_button.hide()
+	# Only point at what this run opened, or at the way on after a room you finished for the first time. The map
+	# never leaves the floor for a room that was open already.
+	if not next in fresh and (before.has(_room_number) or Floors.of(next) != here):
+		next = 0 if fresh.is_empty() else fresh[0]
 	floor_map.reveal(_room_number, fresh, next)
 
 
@@ -270,7 +277,9 @@ func _show_menu_stars() -> void:
 	_under_ribbon.visible = _has_stars()
 	map_button.visible = _has_stars()
 	if menu.visible and _has_stars():
-		menu_stars.fill(Stars.of(_room_number, _fewest_turns), Progress.stars(_hero_id).get(_room_number, 0))
+		var got: int = Progress.stars(_hero_id).get(_room_number, 0)
+		# In how few turns it can be done is for whoever got out before.
+		menu_stars.fill(Stars.of(_room_number, _fewest_turns if got > 0 else "?"), got)
 
 
 ## Not in a room from the builder.
