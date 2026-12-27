@@ -175,8 +175,9 @@ func _make_patrol() -> void:
 	const PIKE := 1.25
 	const PIKE_TILT := 0.16
 	var kit := MeshKit.new()
-	_add_legs(kit)
-	kit.cone(0.26, 0.15, 0.37, NIGHT, Vector3(0, 0.31, 0), Vector3.ZERO, 0.4)
+	# A bag down to the floor, like the others: no legs under it.
+	kit.ball(Vector3(0.28, 0.08, 0.28), NIGHT.darkened(0.35), Vector3(0, 0.08, 0))
+	kit.cone(0.28, 0.15, 0.44, NIGHT, Vector3(0, 0.275, 0), Vector3.ZERO, 0.4)
 	kit.cone(0.225, 0.21, 0.05, GOLD, Vector3(0, 0.26, 0))
 	# A short cape over the shoulders.
 	kit.cone(0.23, 0.13, 0.13, NIGHT.darkened(0.25), Vector3(0, 0.46, 0), Vector3.ZERO, 0.2)
@@ -538,11 +539,6 @@ func _make_warden() -> void:
 	eye_size = Vector3(0.04, 0.045, 0.022)
 	sway = 0.5
 	blinks = false
-
-
-func _add_legs(kit: MeshKit) -> void:
-	for side in [-1, 1]:
-		kit.box(Vector3(0.11, 0.2, 0.14), 0.04, BONE, Vector3(side * 0.09, 0.1, 0.01))
 
 
 func _add_skull(kit: MeshKit) -> void:
