@@ -4,6 +4,9 @@ extends Control
 ## it. Those you have are golden, the others are only cut out.
 ## What stands right under it hangs from the ribbon: its top is behind the front.
 
+## Someone tapped a skull, and this is how to get it.
+signal asked(how: String)
+
 const PICTURE := preload("res://src/art/icons/boss.svg")
 const GOLD := Color(0.96, 0.72, 0.3)
 ## One that you still miss.
@@ -39,6 +42,10 @@ const DUST := Color("d9c7a6")
 var _age: Array[float] = []
 var _have: Array[bool] = []
 var _texts: Array[Label] = []
+## What feels a tap on a skull.
+var taps: Array[Button] = []
+## Whether a tap on a skull tells how to get it.
+var can_ask := false
 var _tails := Control.new()
 
 
@@ -73,6 +80,10 @@ func fill(stars: Array[Array], have: int, fresh := 0) -> void:
 		remove_child(text)
 		text.queue_free()
 	_texts.clear()
+	for tap in taps:
+		remove_child(tap)
+		tap.queue_free()
+	taps.clear()
 	_have.clear()
 	_age.clear()
 	var wait := 0.2
@@ -96,6 +107,13 @@ func fill(stars: Array[Array], have: int, fresh := 0) -> void:
 		text.modulate.a = 1.0 if _have[i] else 0.75
 		text.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(text)
+		if can_ask:
+			var tap := Buttons.unseen()
+			tap.size = Vector2(_apart(stars.size()) - 10, 200)
+			tap.position = Vector2(_across(i, stars.size()) + SIZE.x / 2 - tap.size.x / 2, TOP - 80 + _drop(_across(i, stars.size())))
+			tap.pressed.connect(asked.emit.bind(stars[i][2]))
+			add_child(tap)
+			taps.append(tap)
 		_texts.append(text)
 	_tails.position.y = 0.0
 	set_process(fresh != 0)

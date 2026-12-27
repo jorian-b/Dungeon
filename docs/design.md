@@ -32,7 +32,7 @@ Four heroes deal with enemies differently, so the same room reads differently de
 
 | Floor | Rooms | Brings |
 |---|---|---|
-| 1 | 1, 2, 3, 25, 4, 26, 5, 6, 27, 28, 42 | The tutorial: moving, backstabs, spikes, luring |
+| 1 | 1, 2, 3, 25, 4, 26, 5, 6, 27, 28, 42, 45 | The tutorial: moving, backstabs, spikes, luring |
 | 2 | 7 to 12, 43, 29, 13, 14, 44, 35, 31, 15, 32 | Noise and shadow step |
 | 3 | 16, 17, 18, 33, 36, 19, 37, 34, 20, 38, 40, 39, 41, 21 | The pressure plate and its gate, later with the abilities |
 
@@ -415,8 +415,8 @@ Decided on 2026-12-27, except what is marked Proposed.
 
 Every room has two to four stars, but the first two have one:
 
-1. **Complete:** you got out. (Decided)
-2. **Fastest:** you did it in the fewest turns there are, without any margin. `BestTurns` knows them. Only the shortest way of all earns it: a goal that takes longer does not count as fastest. The ribbon does not say "Fastest" but the number itself: "12 turns". The menu says "? turns" until you completed the room once. (Decided)
+1. **Solved:** you got out. (Decided)
+2. **Fastest:** you did it in the fewest turns there are, without any margin. `BestTurns` knows them. Only the shortest way of all earns it: a goal that takes longer does not count as fastest. The ribbon does not say "Fastest" but the number itself: "12 turns". The menu says "? turns" until you solved the room once. (Decided)
 3. **The goal of the room**, only where there is a good one. A room without one has two stars. Some side rooms have a second goal, and so a fourth star: an easy goal and a harder one next to it. Never a room on the main path, because four stars mean a harder room. (Decided)
 
 - You may need several runs to get all stars of a room: a goal can take longer than the shortest way, and two goals can shut each other out. (Decided, after it was one run at first) A goal is only worth a star if you can also finish without meeting it. No treasure off to the side: it was turned down.
@@ -425,6 +425,7 @@ Every room has two to four stars, but the first two have one:
 - The turns are shown only after you finish, next to the fewest: "24 turns, shortest is 21". With the stars, over the room while the rogue walks out. It goes away by itself, and sooner if you tap.
 - A tap next to the menu in a room closes it, like Resume. (Decided)
 - The menu in a room shows its stars on a curved ribbon that the menu panel hangs from, in the colours of the UI, with what each is for in small text above it. The stars are drawn as skulls, leaning with the ribbon. Those you have are golden, the others only cut out of the ribbon. The same ribbon shows at the end of a room, where new skulls fall onto it one by one: the ribbon dips and dust flies up. That screen stays until you choose: **Reset** to play the room again, or **Continue**. A tap anywhere else continues too. You keep the skulls either way. (Decided)
+- A tap on a skull in the menu tells how to get it, at the top of the screen for a few seconds: "Solve the room in 12 turns." or "Kill all the enemies by backstabbing them." Before you solved the room, the one for the turns says "Solve the room to reveal the fewest turns." (Decided)
 - Bosses have the first two stars. (Proposed)
 
 Goals that fit now, checked with the solver. Rooms as on screen, with the number of the file in brackets, and the turns where the goal takes longer than the shortest way:
@@ -432,10 +433,10 @@ Goals that fit now, checked with the solver. Rooms as on screen, with the number
 | Goal | Rooms |
 |---|---|
 | Massacre | F1-9 (27, 18 turns instead of 12), F1-11 (42, 19 instead of 16), F2-1 (7, 15 instead of 13), F2-3 (9), F2-5 (11, 17 instead of 15), F2-14 (15, 18 instead of 15), F2-7 (43, 19 instead of 10), F2-11 (44, 17 instead of 10) |
-| Pacifist (no kills) | F1-8 (6, 20 instead of 14), F3-1 (16, 15 instead of 14), F3-10 (20, 20 instead of 18), F3-14 (41, 12 instead of 11), F2-7 (43, 17 instead of 10), F2-11 (44, 14 instead of 10) |
-| Undetected | F2-2 (8, 21 instead of 19), F3-4 (45, 14 instead of 13) |
-| Clean hands (no kill with the dagger) | F2-3 (9), F2-14 (15), F3-15 (21, 18 instead of 16) |
-| Backstabber (kill everyone, each with the dagger; Decided) | F1-11 (42, 22 instead of 16), F3-4 (45, 20 instead of 13) |
+| Pacifist (no kills) | F1-8 (6, 20 instead of 14), F3-1 (16, 15 instead of 14), F3-9 (20, 20 instead of 18), F3-13 (41, 12 instead of 11), F2-7 (43, 17 instead of 10), F2-11 (44, 14 instead of 10) |
+| Undetected | F2-2 (8, 21 instead of 19), F1-12 (45, 14 instead of 13) |
+| Clean hands (no kill with the dagger) | F2-3 (9), F2-14 (15), F3-14 (21, 18 instead of 16) |
+| Backstabber (kill everyone, each with the dagger; Decided) | F1-11 (42, 22 instead of 16), F1-12 (45, 20 instead of 13) |
 
 Backstabber only goes in a room where something else can kill too. With only the dagger it is the same as Massacre, so there it is called Massacre. (Decided)
 
@@ -457,11 +458,11 @@ Backstabber only goes in a room where something else can kill too. With only the
 | F1-6 (26), F1-9 (27) | combine what came before | |
 | F1-11 (42) | killing everyone with the dagger, where spikes are the easy way (Decided) | |
 | F2-3 (9), F2-4 (10) | long, 21 and 20 turns, and nothing later needs them | |
-| F2-7 (43), F2-11 (44), F3-4 (45) | getting out, killing everyone and letting everyone live, or not being seen, each take another plan | |
+| F2-7 (43), F2-11 (44), F1-12 (45) | getting out, killing everyone and letting everyone live, or not being seen, each take another plan | |
 | F2-14 (15) | the hardest of the floor | 30 |
-| F3-7 (19) | long, 21 turns, and a steep step | |
-| F3-10 (20) | the obvious way is one turn short | |
-| F3-15 (21) | the hardest of the floor | 50 |
+| F3-6 (19) | long, 21 turns, and a steep step | |
+| F3-9 (20) | the obvious way is one turn short | |
+| F3-14 (21) | the hardest of the floor | 50 |
 
 You get to the map after every room, and with Back to map in the menu. (Decided)
 

@@ -25,18 +25,28 @@ const NAMES: Dictionary[RoomGoal.Kind, String] = {
 	RoomGoal.Kind.NEVER_CHASED: "Undetected", RoomGoal.Kind.NO_DAGGER: "Clean hands",
 	RoomGoal.Kind.ONLY_DAGGER: "Backstabber",
 }
+## What to do for each, for whoever taps its skull.
+const HOW: Dictionary[RoomGoal.Kind, String] = {
+	RoomGoal.Kind.KILL_ALL: "Kill all the enemies.",
+	RoomGoal.Kind.KILL_NONE: "Solve the room without any enemies dying.",
+	RoomGoal.Kind.NEVER_CHASED: "Solve the room without any enemies noticing you.",
+	RoomGoal.Kind.NO_DAGGER: "Solve the room without using your dagger.",
+	RoomGoal.Kind.ONLY_DAGGER: "Kill all the enemies by backstabbing them.",
+}
+const UNKNOWN := "?"
 ## The first rooms, where you still learn to play, only have a star for finishing.
 const ONLY_FINISH: Array[int] = [1, 2]
 
 
-## Each star of a room: [its bit, what it is for]. `fewest` is in how few turns it can be done, as text.
-static func of(room: int, fewest := "?") -> Array[Array]:
-	var all: Array[Array] = [[FINISH, "Complete"]]
+## Each star of a room: [its bit, its name, how to get it]. `fewest` is in how few turns it can be done, as text.
+static func of(room: int, fewest := UNKNOWN) -> Array[Array]:
+	var all: Array[Array] = [[FINISH, "Solved", "Solve the room by reaching the exit."]]
 	if not room in ONLY_FINISH:
-		all.append([SHORTEST, "%s turns" % fewest])
+		all.append([SHORTEST, "%s turns" % fewest, "Solve the room to reveal the fewest turns."
+				if fewest == UNKNOWN else "Solve the room in %s turns." % fewest])
 	var goals: Array = GOALS.get(room, [])
 	for i in goals.size():
-		all.append([GOAL << i, NAMES[goals[i]]])
+		all.append([GOAL << i, NAMES[goals[i]], HOW[goals[i]]])
 	return all
 
 
