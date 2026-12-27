@@ -119,6 +119,10 @@ func _ready() -> void:
 	noise_button.pressed.connect(toggle_aim.bind(HeroAction.Kind.NOISE))
 	play_again_button.pressed.connect(func() -> void: load_room(1))
 	%CloseLearned.pressed.connect(learned.hide)
+	learned.gui_input.connect(_tap_outside.bind(learned.hide))
+	shadow_button.held.connect(_explain.bind("shadow_step"))
+	distract_button.held.connect(_explain.bind("distract"))
+	noise_button.held.connect(_explain.bind("noise"))
 	cues.view = view
 	cues.buttons = {
 		HeroAction.Kind.SHADOW_STEP: shadow_button, HeroAction.Kind.DISTRACT: distract_button,
@@ -608,6 +612,8 @@ func _show_cue() -> void:
 ## What an ability in the start menu does.
 func _explain(ability: String) -> void:
 	var about := Tutorial.about(ability)
+	if about.is_empty():
+		return
 	%LearnedIcon.texture = ICONS[about.kind]
 	%LearnedName.text = about.name
 	%LearnedText.text = about.text

@@ -3,6 +3,9 @@ extends Button
 ## The button of an ability: only its icon. Dim when it is used up, half lit when it can't be used
 ## right now. When a use comes back, lights fly to it and it lights up with a flash.
 
+## A finger rested on it, also when it can't be used.
+signal held
+
 const CHOSEN := preload("res://scenes/chosen_button.tres")
 const SPENT := Color(1, 1, 1, 0.13)
 const WAITING := Color(1, 1, 1, 0.45)
@@ -13,6 +16,8 @@ const MOTE_GAP := 0.035
 const FLIGHT := 0.45
 const FLASH := 0.55
 const RAYS := 10
+## Seconds a finger has to rest on it.
+const HOLD_TIME := 0.45
 
 var spent := false
 ## Where the lights come from, on the screen.
@@ -21,11 +26,34 @@ var _from: Vector2
 var _time := 0.0
 var _arrived := true
 var _pop: Tween
+var _hold := Timer.new()
 
 
 func _ready() -> void:
 	set_process(false)
 	_tint()
+	_hold.one_shot = true
+	_hold.timeout.connect(_held)
+	add_child(_hold)
+	gui_input.connect(_feel)
+
+
+func _feel(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			_hold.start(HOLD_TIME)
+		else:
+			_hold.stop()
+	elif event is InputEventMouseMotion and not Rect2(Vector2.ZERO, size).has_point(event.position):
+		_hold.stop()
+
+
+func _held() -> void:
+	# Lifting the finger is no press any more: a button that gets disabled forgets it was touched.
+	var was := disabled
+	disabled = true
+	disabled = was
+	held.emit()
 
 
 func show_uses(uses: int, usable: bool) -> void:
