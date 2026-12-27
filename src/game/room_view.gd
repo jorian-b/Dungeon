@@ -3,6 +3,8 @@ extends Node3D
 ## Shows a RoomState and animates the change to the next one. Knows no rules.
 
 const STEP_TIME := 0.12
+## How long after a move begins a blow on a boss lands.
+const HIT_TIME := STEP_TIME * 2.2
 ## A thrown pebble: how long it flies, how high, and the colour of its clatter.
 const PEBBLE_TIME := 0.22
 const PEBBLE_ARC := 0.7
@@ -60,6 +62,8 @@ static var _mark_materials: Dictionary[Mark, ShaderMaterial] = {}
 var busy := false
 ## The showing of a boss is over, or was cut short.
 signal introduced
+## The boss that is being shown has landed and does what it is known for.
+signal boss_shown
 ## Which way the hero looks, or will once it has finished moving.
 var hero_facing := Vector2i.DOWN
 
@@ -444,6 +448,7 @@ func introduce(state: RoomState) -> void:
 			_camera.v_offset = at.y + 0.2 * (1.0 - along) * cos(along * 31.0)
 			_camera.size = wide * INTRO_ZOOM * (0.94 + 0.06 * along), 0.0, 1.0, 0.35).set_delay(impact)
 		var show_off := impact + 0.45
+		_intro.tween_callback(boss_shown.emit).set_delay(show_off)
 		if enemy.kind == EnemyState.Kind.RINGER:
 			_intro.tween_callback(piece.ring).set_delay(show_off)
 			_sound(piece, Vector3.ZERO, show_off, CharacterArt.GLOW, 4.5, _intro)
@@ -796,7 +801,7 @@ func _throw(state: RoomState, thrown: Vector2i) -> void:
 ## makes him turn round.
 func _hurt(state: RoomState, enemy: EnemyState, piece: PieceView) -> void:
 	var away: Vector2i = state.hurt[enemy.id] - state.hero
-	var impact := STEP_TIME * 2.2
+	var impact := HIT_TIME
 	var by_gate := state.broken.size() > _broken.size()
 	if by_gate:
 		_hop_on(piece, impact)
@@ -813,7 +818,8 @@ func _hurt(state: RoomState, enemy: EnemyState, piece: PieceView) -> void:
 		_ring(piece, impact + STEP_TIME * 2.5)
 	_burst(to_world(state.hurt[enemy.id]), impact)
 	_shake(impact, 1.6 if by_gate else 1.0)
-	_tween.tween_callback(piece.show_hits.bind(enemy.hits)).set_delay(impact)
+	piece.room = Vector2(_size) / 2.0
+	_tween.tween_callback(piece.show_hits.bind(enemy.hits, true)).set_delay(impact)
 	piece.turn(enemy.facing, _tween, impact + STEP_TIME * 1.5)
 	_tween.tween_callback(piece.set_mark.bind(enemy, state.distracted)).set_delay(impact + STEP_TIME * 2)
 

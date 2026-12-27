@@ -500,14 +500,30 @@ func test_the_bull_takes_a_hit(t) -> void:
 	var game := await open(t, "..E\nS..\nB..\n...")
 	var view: RoomView = game.view
 	t.check(view._enemies[0]._armour.all(func(part: Node3D) -> bool: return part.visible), "two pieces of armour")
+	var skulls: BossSkulls = game.get_node("%BossIcon")
+	t.check(skulls.visible and skulls.left() == 3 and skulls._skulls.all(func(skull: Control) -> bool: return skull.visible),
+		"and a skull over the room for every hit it takes")
 	await game.act(Vector2i.DOWN)
+	t.check(skulls.left() == 2 and skulls._skulls[2].visible, "one is knocked off, when the blow lands")
+	await t.create_timer(RoomView.HIT_TIME + 0.1).timeout
+	t.check(view.find_child("LooseArmour", true, false) != null, "and the piece of armour flies off it")
 	await settle(t, game)
+	var loose := view.find_child("LooseArmour", true, false) as LoosePiece
+	if loose != null:
+		var inside := true
+		while is_instance_valid(loose):
+			inside = inside and absf(loose.position.x) <= 1.5 and absf(loose.position.z) <= 2.0 and loose.position.y > 0.0
+			await t.process_frame
+		t.check(inside, "it bounces about and stays in the room")
+	t.check(not skulls._skulls[2].visible and skulls._skulls[1].visible, "then it is gone")
+	t.check(view.find_child("LooseArmour", true, false) == null, "and so is the piece")
 	t.check(view._enemies[0].position.is_equal_approx(view.to_world(Vector2i(0, 2))), "it stays there")
 	t.check(view._hero.position.is_equal_approx(view.to_world(Vector2i(0, 1))), "and so do you")
 	t.check(view._enemies[0]._armour[0].visible and not view._enemies[0]._armour[1].visible, "without a piece")
 	game.undo()
 	await settle(t, game)
 	t.check(view._enemies[0]._armour[1].visible, "undo gives it back")
+	t.check(skulls.left() == 3 and skulls._skulls[2].visible and skulls._skulls[2].modulate == Color.WHITE, "and the skull")
 	game.free()
 
 
@@ -990,6 +1006,10 @@ func test_a_boss_is_shown_as_you_come_in(t) -> void:
 		t.check(not boss.visible and not view._watched.visible, "it is not there yet, and nothing gives it away")
 		var shadows := view._pieces.get_children().filter(func(node: Node) -> bool: return node.name == "Shadow")
 		t.check(shadows.size() == 1, "but its shadow is")
+		var skulls: BossSkulls = game.get_node("%BossIcon")
+		t.check(skulls.is_held() and skulls.get_child(0).modulate.a == 0.0, "and neither are its skulls")
+		t.check(skulls.z_index > game.boss_intro.z_index, "which are drawn over the dark bars")
+		var popped := false
 		var highest := 0.0
 		var closest := view._camera.size
 		var away := 0.0
@@ -999,6 +1019,8 @@ func test_a_boss_is_shown_as_you_come_in(t) -> void:
 			away = maxf(away, Vector2(view._camera.h_offset, view._camera.v_offset).length())
 			if boss.visible:
 				highest = maxf(highest, boss.position.y)
+			popped = popped or (not skulls.is_held() and skulls.get_child(0).scale.x > 1.0 and boss.visible)
+		t.check(popped and not skulls.is_held(), "its skulls pop up when it has landed")
 		t.check(closest < view._camera.size * 0.7 and away > 0.3, "the camera goes to it")
 		t.check(is_zero_approx(view._camera.h_offset) and is_zero_approx(view._camera.v_offset)
 			and is_equal_approx(view._camera.size, wide), "and comes back")
@@ -1015,6 +1037,8 @@ func test_a_boss_is_shown_as_you_come_in(t) -> void:
 	t.check(is_zero_approx(view._camera.v_offset) and is_equal_approx(view._camera.size, wide), "with the camera back at once")
 	var bull: PieceView = view._enemies[game.session.state.enemies[0].id]
 	t.check(bull.visible and is_zero_approx(bull.position.y) and view._watched.visible, "and the boss in its place")
+	var shown: BossSkulls = game.get_node("%BossIcon")
+	t.check(not shown.is_held() and shown.get_child(0).modulate == Color.WHITE, "with its skulls")
 	await settle(t, game)
 	await game.act(Vector2i.RIGHT)
 	t.check(game.session.state.turn == 1, "the next one moves")
@@ -1515,7 +1539,7 @@ func test_reset_or_continue_after_a_room(t) -> void:
 		await t.process_frame
 		var again: Rect2 = game.again_button.get_global_rect()
 		var further: Rect2 = game.continue_button.get_global_rect()
-		t.check(is_equal_approx(again.position.y, further.position.y) and again.end.x < further.position.x, "Reset and Continue in one row")
+		t.check(is_equal_approx(again.position.y, further.position.y) and again.end.x < further.position.x, "Restart and Continue in one row")
 		t.check(again.position.y > game.result_stars.get_global_rect().end.y, "under the skulls")
 		for i in 200:
 			await t.process_frame
@@ -1523,9 +1547,9 @@ func test_reset_or_continue_after_a_room(t) -> void:
 		tap(t, center_of(game.continue_button if go_on else game.again_button))
 		for i in 5:
 			await t.process_frame
-		t.check(not game.result.visible and game.floor_map.visible == go_on, "Continue goes to the map, Reset does not")
+		t.check(not game.result.visible and game.floor_map.visible == go_on, "Continue goes to the map, Restart does not")
 		if not go_on:
-			t.check(game.session.state.status == RoomState.Status.PLAYING and game.session.turns() == 0, "Reset starts the room again")
+			t.check(game.session.state.status == RoomState.Status.PLAYING and game.session.turns() == 0, "Restart starts the room again")
 			t.check(Progress.stars("rogue").get(16, 0) & 3 == 3, "and you keep what you earned")
 	t.check(not game._stars_before.has(16), "the map still knows what was new")
 	game.free()

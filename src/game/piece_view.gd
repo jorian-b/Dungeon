@@ -95,10 +95,40 @@ static func make_enemy(enemy: EnemyState) -> PieceView:
 	return piece
 
 
-## One piece of armour for every hit it can take before the last.
-func show_hits(hits: int) -> void:
+## How far the room reaches from its middle to each side, for what flies off this one.
+var room := Vector2.ZERO
+
+
+## One piece of armour for every hit it can take before the last. A piece that it loses is
+## `flung` off it, when it is hit: otherwise it is just gone.
+func show_hits(hits: int, flung := false) -> void:
 	for i in _armour.size():
-		_armour[i].visible = i < hits - 1
+		var stays := i < hits - 1
+		if flung and _armour[i].visible and not stays and is_inside_tree():
+			_fling(_armour[i])
+		_armour[i].visible = stays
+
+
+## A copy of a piece of armour flies off, bounces through the room and is gone.
+func _fling(part: MeshInstance3D) -> void:
+	# It turns round its own middle, not round the feet of the one that wore it.
+	var box := part.mesh.get_aabb()
+	var middle := box.get_center()
+	var holder := LoosePiece.new()
+	holder.name = "LooseArmour"
+	get_parent().add_child(holder)
+	holder.global_transform = part.global_transform.translated_local(middle)
+	var loose := part.duplicate() as MeshInstance3D
+	loose.position = -middle
+	loose.show()
+	holder.add_child(loose)
+	# Away from the one that wore it, to the side it sat on, and up.
+	var out := (holder.position - position) * Vector3(1, 0, 1)
+	var way := (out.normalized() if out.length() > 0.01 else Vector3.BACK).rotated(Vector3.UP, randf_range(-0.9, 0.9))
+	holder.velocity = way * randf_range(1.8, 2.8) + Vector3.UP * randf_range(2.6, 3.4)
+	holder.spin = Vector3(randf_range(-1.0, 1.0), randf_range(-0.4, 0.4), randf_range(-1.0, 1.0)).normalized() * randf_range(9.0, 14.0)
+	holder.room = room
+	holder.radius = minf(box.size.x, minf(box.size.y, box.size.z)) / 2.0 + 0.03
 
 
 func face(direction: Vector2i) -> void:

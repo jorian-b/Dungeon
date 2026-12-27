@@ -123,6 +123,16 @@ func _ready() -> void:
 	boss_intro.theme = menu.theme
 	_screen.add_sibling(boss_intro)
 	view.introduced.connect(boss_intro.stop)
+	# Its skulls come with the boss: they pop up when it has landed, or are there when the show
+	# is cut short.
+	view.boss_shown.connect(%BossIcon.pop_in)
+	view.introduced.connect(func() -> void:
+		if %BossIcon.is_held():
+			%BossIcon.release())
+	# The dark bar of the show lies over the top of the screen: the skulls are drawn over it
+	# until it is gone, and not over a dialog after that.
+	boss_intro.visibility_changed.connect(func() -> void:
+		%BossIcon.z_index = boss_intro.z_index - _screen.z_index + 1 if boss_intro.visible else 0)
 	floor_map.theme = menu.theme
 	menu.add_sibling(floor_map)
 	floor_map.picked.connect(load_room)
@@ -305,7 +315,7 @@ func _make_result() -> void:
 	buttons.add_theme_constant_override("separation", 40)
 	column.add_child(buttons)
 	for button: Button in [again_button, continue_button]:
-		Buttons.plain(button, "Reset" if button == again_button else "Continue", Vector2(380, 140))
+		Buttons.plain(button, "Restart" if button == again_button else "Continue", Vector2(380, 140))
 		buttons.add_child(button)
 	again_button.pressed.connect(retry)
 	continue_button.pressed.connect(func() -> void: _go_on = true)
@@ -423,6 +433,7 @@ func _begin(room: RoomState) -> void:
 		view.introduce(room)
 		if view.is_introducing():
 			boss_intro.play()
+			%BossIcon.hold()
 
 
 func start_room(room: RoomState) -> void:
@@ -438,6 +449,9 @@ func start_room(room: RoomState) -> void:
 	_facings.clear()
 	for kind in _buttons:
 		_buttons[kind].visible = room.uses(kind) > 0
+	# A skull for every hit the boss takes, in a room somebody built too.
+	%BossIcon.start(_boss_hits())
+	%BossIcon.visible = Floors.is_boss(_room_number) or _boss_hits() > 0
 	_refresh()
 
 
@@ -476,6 +490,8 @@ func perform(action: HeroAction) -> void:
 	_give_back(before, session.state)
 	var throws := action.kind in [HeroAction.Kind.DISTRACT, HeroAction.Kind.NOISE]
 	view.animate_to(session.state, action.direction if throws else Vector2i.ZERO)
+	# The skull over the room comes off when the blow lands.
+	%BossIcon.show_hits(_boss_hits(), RoomView.HIT_TIME)
 	# Out: what comes next opens by itself.
 	settings_button.disabled = session.state.status == RoomState.Status.WON
 	if session.state.status == RoomState.Status.PLAYING:
@@ -651,6 +667,15 @@ func _refresh(undone := false) -> void:
 		_buttons[kind].settle()
 	_update_abilities()
 	_count_turns()
+	%BossIcon.show_hits(_boss_hits())
+
+
+## How many hits the boss of this room still takes. None if there is no boss, or no more.
+func _boss_hits() -> int:
+	for enemy in session.state.enemies:
+		if enemy.is_boss():
+			return enemy.hits
+	return 0
 
 
 func _count_turns() -> void:
