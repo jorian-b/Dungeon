@@ -276,13 +276,13 @@ static func next_danger(room: RoomState, enemy: EnemyState) -> Variant:
 	return tile
 
 
-## The tile that an enemy that is looking for something (the "?") or walking back to its post
-## faces after this coming turn, if the hero keeps out of everyone's sight: it may walk on or turn
-## first. Null if it faces a wall. Nobody is caught there for sure, so this is a tile to watch out
-## for and not a skull.
-static func next_front(room: RoomState, searcher: EnemyState) -> Variant:
-	if searcher.mode == EnemyState.Mode.CHASING or not is_away(searcher) or searcher.kind in [EnemyState.Kind.BULL, EnemyState.Kind.RINGER]:
-		return null
+## The tiles an enemy watches after this coming turn, if the hero keeps out of everyone's sight:
+## it may walk on, turn round, look back from a noise or arrive somewhere first. Nobody is caught
+## there for sure, so these are tiles to watch out for and not skulls. Empty for one that chases
+## the hero, since where that goes depends on the hero, and for the bull.
+static func next_watch(room: RoomState, watcher: EnemyState) -> Array[Vector2i]:
+	if watcher.mode == EnemyState.Mode.CHASING or watcher.kind == EnemyState.Kind.BULL:
+		return []
 	var next := room.copy()
 	if room.plates.has(room.hero):
 		next.gates = {}
@@ -293,10 +293,11 @@ static func next_front(room: RoomState, searcher: EnemyState) -> Variant:
 			continue
 		_act(next, enemy)
 		_close_gates(next)
-		if enemy.id == searcher.id:
-			var tile := enemy.pos + enemy.facing
-			return null if tile == next.exit or _is_wall(next, tile, enemy.pos) else tile
-	return null
+		if enemy.id == watcher.id:
+			# By then a noise has worn off one turn further.
+			next.distracted = maxi(room.distracted - 1, 0)
+			return watched_tiles(next, enemy) if enemy in next.enemies else []
+	return []
 
 
 ## In front of a patrol once it has walked on, or turned around because it can't. The enemies before

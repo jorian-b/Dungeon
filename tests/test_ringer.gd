@@ -36,30 +36,38 @@ func test_a_called_guard_finds_its_way_and_goes_home_again(t) -> void:
 	t.check(state.enemies[0].pos == Vector2i(4, 2) and state.enemies[0].facing == Vector2i.DOWN, "and back at its post")
 
 
-func test_where_a_called_guard_will_face_is_marked(t) -> void:
+func test_what_an_enemy_will_watch_next_is_marked(t) -> void:
 	var state := RoomParser.parse("S#...\n.#.#.\n...#D\n#####\n....E")
 	var guard := state.enemies[0]
-	t.check(Rules.next_front(state, guard) == null, "not for one that stands at its post")
 	guard.mode = EnemyState.Mode.CALLED
 	guard.target = Vector2i(2, 2)
 	var walked_home := false
 	for i in 14:
-		var front: Variant = Rules.next_front(state, state.enemies[0])
+		var marks := RoomView._marks(state)
 		var next := Rules.step(state, Rules.WAIT)
-		var called := next.enemies[0]
-		if Rules.is_away(state.enemies[0]):
-			walked_home = walked_home or state.enemies[0].mode == EnemyState.Mode.CALM
-			t.check(front == called.pos + called.facing or (front == null and Rules._is_wall(next, called.pos + called.facing, called.pos)),
-				"turn %d: it tells where the guard faces a turn later" % i)
-			if front != null:
-				t.check(RoomView._marks(state).has(Vector3i(front.x, front.y, RoomView.Mark.SEEN))
-					or RoomView._marks(state).has(Vector3i(front.x, front.y, RoomView.Mark.WARNING))
-					or RoomView._marks(state).has(Vector3i(front.x, front.y, RoomView.Mark.CAUGHT)), "turn %d: and the tile is marked" % i)
+		walked_home = walked_home or (Rules.is_away(state.enemies[0]) and state.enemies[0].mode == EnemyState.Mode.CALM)
+		var watched := Rules.watched_tiles(next, next.enemies[0])
+		t.check(Rules.next_watch(state, state.enemies[0]) == watched, "turn %d: it tells what the guard watches a turn later" % i)
+		for tile in watched:
+			t.check(marks.has(Vector3i(tile.x, tile.y, RoomView.Mark.SEEN)) or marks.has(Vector3i(tile.x, tile.y, RoomView.Mark.WARNING))
+				or marks.has(Vector3i(tile.x, tile.y, RoomView.Mark.CAUGHT)), "turn %d: and %s is marked" % [i, tile])
 		state = next
-	t.check(walked_home and not Rules.is_away(state.enemies[0]), "also all the way back to its post")
+	t.check(walked_home and not Rules.is_away(state.enemies[0]), "all the way there and back to its post")
 	var before := state.key()
-	Rules.next_front(state, state.enemies[0])
+	Rules.next_watch(state, state.enemies[0])
 	t.check(state.key() == before, "asking changes nothing")
+	# One that looks at a pebble looks back down its whole line.
+	var noisy := RoomParser.parse("..T..\n.....\n.....\nS...E\n\nnoise 1")
+	noisy = Rules.perform(noisy, HeroAction.noise(Vector2i.UP))
+	t.check(not RoomView._marks(noisy).has(Vector3i(2, 2, RoomView.Mark.SEEN)), "while the Bell Ringer looks at a pebble his line is free")
+	while noisy.distracted > 1:
+		noisy = Rules.step(noisy, Rules.WAIT)
+	t.check(RoomView._marks(noisy).has(Vector3i(2, 2, RoomView.Mark.SEEN)), "the line he looks back down is yellow a turn before")
+	var patrol := RoomParser.parse("S....\n.....\n...r.\n....E")
+	t.check(Rules.next_watch(patrol, patrol.enemies[0]) == Rules.watched_tiles(Rules.step(patrol, Rules.WAIT), Rules.step(patrol, Rules.WAIT).enemies[0]),
+		"a patrol that turns round too")
+	patrol.enemies[0].mode = EnemyState.Mode.CHASING
+	t.check(Rules.next_watch(patrol, patrol.enemies[0]).is_empty(), "not for one that chases you")
 
 
 func test_he_catches_who_stands_before_him(t) -> void:
