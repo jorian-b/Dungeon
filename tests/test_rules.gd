@@ -149,7 +149,7 @@ func test_a_copy_keeps_every_field(t) -> void:
 		var fields: Array[String] = []
 		for property in state.get_property_list():
 			# These only describe the turn that led here.
-			if property.usage & PROPERTY_USAGE_SCRIPT_VARIABLE and not property.name in ["beaten", "hurt", "asked"]:
+			if property.usage & PROPERTY_USAGE_SCRIPT_VARIABLE and not property.name in ["beaten", "hurt", "looked", "asked"]:
 				fields.append(property.name)
 		for field in fields:
 			var value: Variant = state.get(field)

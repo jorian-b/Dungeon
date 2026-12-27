@@ -277,7 +277,7 @@ static func next_danger(room: RoomState, enemy: EnemyState) -> Variant:
 
 
 ## The tiles an enemy walks onto and watches after this coming turn, if the hero keeps out of everyone's sight:
-## it may walk on, turn round, look back from a noise or arrive somewhere first. Nobody is caught
+## it may walk on, turn round, look back from a noise or arrive somewhere and look to all sides. Nobody is caught
 ## there for sure, so these are tiles to watch out for and not skulls. Empty for one that chases
 ## the hero, since where that goes depends on the hero, and for the bull.
 static func next_watch(room: RoomState, watcher: EnemyState) -> Array[Vector2i]:
@@ -294,11 +294,17 @@ static func next_watch(room: RoomState, watcher: EnemyState) -> Array[Vector2i]:
 		_act(next, enemy)
 		_close_gates(next)
 		if enemy.id == watcher.id:
-			# By then a noise has worn off one turn further.
-			next.distracted = maxi(room.distracted - 1, 0)
 			if not enemy in next.enemies:
 				return []
-			var tiles := watched_tiles(next, enemy)
+			var tiles: Array[Vector2i] = []
+			if next.looked.has(enemy.id):
+				# Where it was called to, or where it lost the hero, it looks down all four lines.
+				for direction in LOOK_ORDER:
+					tiles.append_array(_line(next, enemy.pos, direction))
+			else:
+				# By then a noise has worn off one turn further.
+				next.distracted = maxi(room.distracted - 1, 0)
+				tiles = watched_tiles(next, enemy)
 			# The tile it walks onto: whoever stands there is in its way and is seen.
 			if enemy.pos != watcher.pos:
 				tiles.push_front(enemy.pos)
@@ -368,14 +374,19 @@ static func deadly_gates(room: RoomState) -> Array[Vector2i]:
 static func watched_tiles(room: RoomState, enemy: EnemyState) -> Array[Vector2i]:
 	if enemy.kind == EnemyState.Kind.BULL:
 		return _tiles_of_bull(room, enemy)
+	return _line(room, enemy.pos, enemy.facing, _sees_far(room, enemy))
+
+
+## The tiles you see from here in this direction, or only the first of them. Without the exit.
+static func _line(room: RoomState, from: Vector2i, direction: Vector2i, far := true) -> Array[Vector2i]:
 	var tiles: Array[Vector2i] = []
-	var pos := enemy.pos + enemy.facing
-	while not _is_wall(room, pos, pos - enemy.facing) and _enemy_at(room, pos) == null:
+	var pos := from + direction
+	while not _is_wall(room, pos, pos - direction) and _enemy_at(room, pos) == null:
 		if pos != room.exit:
 			tiles.append(pos)
-		if not _sees_far(room, enemy):
+		if not far:
 			break
-		pos += enemy.facing
+		pos += direction
 	return tiles
 
 
@@ -753,6 +764,7 @@ static func _start_chase(room: RoomState, enemy: EnemyState) -> void:
 
 
 static func _look_around(room: RoomState, enemy: EnemyState) -> void:
+	room.looked[enemy.id] = enemy.facing
 	for direction in LOOK_ORDER:
 		if _sees_hero(room, enemy, direction):
 			enemy.facing = direction
