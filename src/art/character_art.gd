@@ -346,11 +346,9 @@ func _make_ringer() -> void:
 	## How far his head hangs out in front of him.
 	const FORWARD := 0.27
 	var kit := MeshKit.new()
-	kit.ball(Vector3(0.33, 0.27, 0.32), ROBE, Vector3(0, 0.27, 0.02), Vector3.ZERO, 0.4)
-	# His back curves up behind him and over to where his head hangs, under a short cape with
-	# a gold hem, and a gold seam runs down his front.
-	kit.tube(PackedVector3Array([Vector3(0, 0.25, -0.02), Vector3(0, 0.5, -0.13), Vector3(0, 0.68, -0.08), Vector3(0, 0.76, 0.08), Vector3(0, 0.72, 0.2)]),
-		PackedFloat32Array([0.3, 0.29, 0.26, 0.21, 0.14]), ROBE.darkened(0.05), ROBE.lightened(0.08), 10)
+	# An egg that leans forward, under a short cape with a gold hem, with a gold seam down
+	# his front. No hump on top of it: that was a lump that added nothing.
+	kit.ball(Vector3(0.33, 0.31, 0.32), ROBE, Vector3(0, 0.3, 0.03), Vector3(0.3, 0, 0), 0.4)
 	kit.cone(0.355, 0.24, 0.14, ROBE.lightened(0.08), Vector3(0, 0.41, 0.02), Vector3.ZERO, 0.3)
 	kit.cone(0.362, 0.355, 0.026, GOLD.darkened(0.05), Vector3(0, 0.345, 0.02), Vector3.ZERO, 0.1)
 	kit.box(Vector3(0.035, 0.26, 0.03), 0.01, GOLD.darkened(0.05), Vector3(0, 0.19, 0.325), Vector3(0.3, 0, 0))
