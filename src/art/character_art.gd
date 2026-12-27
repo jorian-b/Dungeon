@@ -286,15 +286,13 @@ func _make_bull() -> void:
 		armour.append(kit.build())
 
 	kit = MeshKit.new()
-	# A big round skull with wide open sockets, a short muzzle with teeth, and ears.
+	# A big round skull with wide open sockets, a short muzzle and ears. It has no mouth: only
+	# the two holes of its nose, with the ring between them.
 	kit.ball(Vector3(0.31, 0.25, 0.27), BONE, Vector3(0, 0.25, -0.02))
 	kit.box(Vector3(0.27, 0.19, 0.28), 0.07, BONE.darkened(0.05), Vector3(0, 0.09, 0.2))
-	kit.box(Vector3(0.21, 0.05, 0.2), 0.02, BONE.darkened(0.14), Vector3(0, -0.03, 0.17))
-	for tooth in 4:
-		kit.box(Vector3(0.04, 0.045, 0.03), 0.008, Color("f6f1e4"), Vector3(-0.075 + tooth * 0.05, -0.005, 0.325), Vector3.ZERO, 0.0)
 	for side: float in [-1.0, 1.0]:
 		kit.ball(Vector3(0.095, 0.1, 0.05), SOCKET, Vector3(side * 0.135, 0.27, 0.2), Vector3(0, side * 0.2, 0), 0.0)
-		kit.ball(Vector3(0.03, 0.035, 0.02), SOCKET, Vector3(side * 0.06, 0.13, 0.335), Vector3.ZERO, 0.0)
+		kit.ball(Vector3(0.033, 0.04, 0.02), SOCKET, Vector3(side * 0.085, 0.115, 0.335), Vector3.ZERO, 0.0)
 		# Ears, pink inside.
 		kit.ball(Vector3(0.13, 0.06, 0.035), BONE, Vector3(side * 0.37, 0.22, 0.0), Vector3(0, side * 0.25, side * 0.3))
 		kit.ball(Vector3(0.085, 0.035, 0.02), Color("e8b0a8"), Vector3(side * 0.375, 0.22, 0.025), Vector3(0, side * 0.25, side * 0.3), 0.0)
@@ -313,12 +311,12 @@ func _make_bull() -> void:
 
 	# A ring through its nose.
 	kit = MeshKit.new()
-	kit.cone(0.075, 0.075, 0.03, GOLD, Vector3(0, -0.06, 0), Vector3(PI / 2, 0, 0), 0.0)
-	kit.cone(0.048, 0.048, 0.034, SOCKET, Vector3(0, -0.06, 0), Vector3(PI / 2, 0, 0), 0.0)
+	kit.cone(0.058, 0.058, 0.03, GOLD, Vector3(0, -0.05, 0), Vector3(PI / 2, 0, 0), 0.0)
+	kit.cone(0.036, 0.036, 0.034, BONE.darkened(0.05), Vector3(0, -0.05, 0), Vector3(PI / 2, 0, 0), 0.0)
 	dangle = kit.build()
-	# It hangs from the end of the muzzle and goes where the head goes.
+	# It hangs from between the holes of its nose and goes where the head goes.
 	dangle_on_head = true
-	dangle_at = Vector3(0, 0.1, 0.345)
+	dangle_at = Vector3(0, 0.125, 0.345)
 	neck = 0.58
 	eye_color = GLOW
 	eye = Vector3(0.135, 0.27, 0.23)
