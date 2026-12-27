@@ -276,6 +276,8 @@ func _begin(room: RoomState) -> void:
 func start_room(room: RoomState) -> void:
 	# Stairs only where the floor ends. Its other rooms are next to each other.
 	view.stairs_down = Floors.is_boss(_room_number)
+	# And you come down stairs only into the first room of a floor.
+	view.stairs_in = not Floors.is_boss(_room_number) and Floors.number_on_floor(_room_number) == 1
 	Heroes.enter(room, _hero_id)
 	session = RoomSession.new(room)
 	_fewest_turns = BestTurns.tell(room)
