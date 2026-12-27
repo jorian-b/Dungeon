@@ -56,7 +56,7 @@ func test_first_time(t) -> void:
 	var all := BuiltRooms.all()
 	t.check(all.size() == 1 and all[0].name == "My room 1" and all[0].id == builder.room_id, "that is kept at once")
 	t.check(builder.title.text == "My room 1" and BuiltRooms.last() == builder.room_id, "under its name")
-	t.check(builder.piece == "#" and builder.slots[0].tile.button_pressed, "the wall is in your hand")
+	t.check(builder.piece == "#" and builder.slots[1].tile.button_pressed, "the wall is in your hand")
 	game.free()
 
 
@@ -284,8 +284,8 @@ func test_renaming_in_the_list(t) -> void:
 func test_painter_tiles(t) -> void:
 	var game := await _open(t)
 	var builder: Builder = game.builder
-	t.check(builder.slots.size() == 4 and builder.slots.map(func(slot: Builder.Slot) -> String: return slot.piece) == ["#", ".", "D", "x"],
-		"four tiles: wall, floor, a guard and spikes")
+	t.check(builder.slots.size() == 4 and builder.slots.map(func(slot: Builder.Slot) -> String: return slot.piece) == [".", "#", "D", "x"],
+		"four tiles: the eraser, a wall, a guard and spikes")
 	var neat := true
 	for slot in builder.slots:
 		neat = neat and slot.tile.icon != null and slot.arrow.icon != null \
@@ -293,15 +293,17 @@ func test_painter_tiles(t) -> void:
 			and absf(m.center_of(slot.arrow).x - m.center_of(slot.tile).x) < 2
 	t.check(neat, "each a picture with an arrow above it")
 	m.tap(t, _tile(game, 1, 1))
-	m.tap(t, m.center_of(builder.slots[1].tile))
+	t.check(builder.slots[0].tile.icon == Builder.ERASER and builder.slots[0].arrow.disabled and not builder.slots[1].arrow.disabled,
+		"the first is the eraser, which stays what it is")
+	m.tap(t, m.center_of(builder.slots[0].tile))
 	await t.process_frame
-	t.check(builder.painter == 1 and builder.piece == "." and builder.slots[1].tile.button_pressed
-		and not builder.slots[0].tile.button_pressed, "a touch on a tile makes it your painter")
+	t.check(builder.painter == 0 and builder.piece == "." and builder.slots[0].tile.button_pressed
+		and not builder.slots[1].tile.button_pressed, "a touch on a tile makes it your painter")
 	m.tap(t, _tile(game, 1, 1))
-	t.check(builder.draft.symbol_at(Vector2i(1, 1)) == ".", "which paints")
+	t.check(builder.draft.symbol_at(Vector2i(1, 1)) == ".", "and the eraser makes a tile floor again")
 	m.tap(t, m.center_of(builder.slots[2].arrow))
 	await t.process_frame
-	t.check(builder.picker.is_visible_in_tree() and builder.painter == 1, "the arrow opens the pieces, and changes nothing yet")
+	t.check(builder.picker.is_visible_in_tree() and builder.painter == 0, "the arrow opens the pieces, and changes nothing yet")
 	t.check(builder.picker.get_global_rect().encloses(game.get_viewport().get_visible_rect()), "over the whole screen")
 	var before := builder.draft.to_text()
 	m.tap(t, _tile(game, 2, 2))
@@ -311,14 +313,14 @@ func test_painter_tiles(t) -> void:
 	t.check(not builder.picker.visible and builder.slots[2].piece == "T" and builder.painter == 2 and builder.piece == "T",
 		"a piece fills the tile under that arrow, and is in your hand")
 	t.check(builder.slots[2].tile.button_pressed and builder.slots[2].tile.icon == builder.pictures.texture("T")
-		and builder.slots[0].piece == "#" and builder.slots[1].piece == ".", "the others keep theirs")
+		and builder.slots[1].piece == "#" and builder.slots[0].piece == ".", "the others keep theirs")
 	m.tap(t, _tile(game, 2, 2))
 	t.check(builder.draft.symbol_at(Vector2i(2, 2)) == "T", "and it paints")
-	m.tap(t, m.center_of(builder.slots[0].arrow))
+	m.tap(t, m.center_of(builder.slots[1].arrow))
 	await t.process_frame
 	m.tap(t, m.center_of(builder.picker_close))
 	await t.process_frame
-	t.check(not builder.picker.visible and builder.slots[0].piece == "#" and builder.painter == 2, "closing changes nothing")
+	t.check(not builder.picker.visible and builder.slots[1].piece == "#" and builder.painter == 2, "closing changes nothing")
 	game.free()
 
 
@@ -328,15 +330,18 @@ func test_the_pieces_to_choose_from(t) -> void:
 	var sorted: Array[String] = []
 	for category: Array in Builder.CATEGORIES:
 		sorted.append_array(category[1])
-	t.check(sorted.size() == RoomDraft.PIECES.size() and RoomDraft.PIECES.all(func(piece: String) -> bool: return piece in sorted),
-		"every piece is in one category")
+	t.check(sorted.size() == RoomDraft.PIECES.size() - 1 and "." not in sorted
+		and RoomDraft.PIECES.all(func(piece: String) -> bool: return piece == "." or piece in sorted),
+		"every piece is in one category, but floor: that is what the eraser leaves")
 	t.check(Builder.CATEGORIES.map(func(category: Array) -> String: return category[0]).slice(0, 3) == ["Floor", "Doors", "Enemies"], "by kind")
-	m.tap(t, m.center_of(builder.slots[0].arrow))
+	m.tap(t, m.center_of(builder.slots[1].arrow))
 	await t.process_frame
 	await t.process_frame
 	var seen := game.get_viewport().get_visible_rect()
 	var wrong := ""
 	for piece in RoomDraft.PIECES:
+		if piece == ".":
+			continue
 		var button: Button = builder.picker_buttons[piece]
 		if button.icon != builder.pictures.texture(piece) or button.text != RoomDraft.NAMES[piece] \
 				or not seen.encloses(button.get_global_rect()):
@@ -361,9 +366,14 @@ func test_the_pictures(t) -> void:
 	t.check(with_floor == ".", "only the floor shows floor: " + with_floor)
 	t.check(straight == "", "all are seen at an angle: " + straight)
 	var spikes := PiecePictures._make_tile("x")
-	t.check(spikes.get_child_count() == 2 and spikes.get_child(0).mesh.get_aabb().size.y < 0.1
-		and spikes.get_child(0).mesh.get_aabb().size.x > 0.7, "spikes stand on their plate with holes")
+	t.check(spikes.get_child_count() == 3 and spikes.get_child(1).mesh.get_aabb().size.y < 0.1
+		and spikes.get_child(1).mesh.get_aabb().size.x > 0.7, "spikes stand on their plate with holes")
+	t.check(spikes.get_child(0).mesh.get_aabb().size.x > spikes.get_child(1).mesh.get_aabb().size.x, "which lies in a tile of floor")
 	spikes.free()
+	var gate := PiecePictures._make_tile("=")
+	t.check(gate.get_child_count() == 3 and gate.get_child(0).mesh.get_aabb().size.x > gate.get_child(1).mesh.get_aabb().size.x,
+		"and so does what a gate sinks into")
+	gate.free()
 	var exit := PiecePictures._make_tile("E")
 	var arch: AABB = exit.get_child(0).mesh.get_aabb()
 	t.check(arch.size.y > 1.0 and arch.position.y > -0.05, "the exit is the arch of the game, from the floor up: %s" % arch)
@@ -397,7 +407,8 @@ func test_between_the_tiles(t) -> void:
 		and builder.divider_slots[0].tile.is_visible_in_tree(), "the switch shows the tiles for in between")
 	t.check(builder.divider_slots.map(func(slot: Builder.Slot) -> String: return slot.piece) == ["", "wall", "gate"]
 		and builder.divider_painter == 0 and builder.divider_slots[0].tile.button_pressed, "nothing, a wall and a gate: nothing first")
-	t.check(builder.divider_slots[1].tile.icon != null and builder.divider_slots[2].tile.icon != builder.divider_slots[1].tile.icon, "with their pictures")
+	t.check(builder.divider_slots[0].tile.icon == Builder.ERASER and builder.divider_slots[0].tile.text == "" and builder.divider_slots[1].tile.icon != null
+		and builder.divider_slots[2].tile.icon != builder.divider_slots[1].tile.icon, "with their pictures: nothing is the eraser")
 	var before := builder.draft.to_text()
 	m.tap(t, across)
 	t.check(builder.draft.to_text() == before, "nothing puts nothing")
@@ -443,7 +454,7 @@ func test_the_way_in_follows_the_start(t) -> void:
 	var game := await _open(t)
 	var builder: Builder = game.builder
 	var before: Node3D = game.view._dungeon
-	builder.slots[0].piece = "S"
+	builder.slots[1].piece = "S"
 	builder.tap(Vector2i(0, 3))
 	await t.process_frame
 	t.check(builder.draft.symbol_at(Vector2i(0, 3)) == "S" and game.view._dungeon != before,

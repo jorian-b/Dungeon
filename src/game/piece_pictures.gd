@@ -35,10 +35,12 @@ func texture(symbol: String) -> Texture2D:
 	return _made[symbol]
 
 
-## Draws the piece, once.
-func make_stage(symbol: String) -> SubViewport:
+## Draws the piece, once. The tool that makes the files draws it larger than it is kept.
+func make_stage(symbol: String, times := 1) -> SubViewport:
 	var stage := SubViewport.new()
-	stage.size = SIZE
+	stage.size = SIZE * times
+	# The setting of the project is only for the screen itself.
+	stage.msaa_3d = Viewport.MSAA_4X
 	stage.own_world_3d = true
 	stage.transparent_bg = true
 	stage.render_target_update_mode = SubViewport.UPDATE_ONCE
@@ -64,6 +66,21 @@ func make_stage(symbol: String) -> SubViewport:
 	return stage
 
 
+## What was drawn, cut to the piece itself with a narrow edge around it, at the size a picture is kept:
+## so every piece fills its picture, whatever its frame left around it.
+static func fitted(drawn: Image) -> Image:
+	var used := drawn.get_used_rect()
+	if used.size == Vector2i.ZERO:
+		used = Rect2i(Vector2i.ZERO, drawn.get_size())
+	var side := int(maxi(used.size.x, used.size.y) * 1.06)
+	var cut := Image.create_empty(side, side, false, drawn.get_format())
+	cut.blit_rect(drawn, used, (Vector2i(side, side) - used.size) / 2)
+	# Or the see-through pixels around the piece darken its edge when it is made smaller.
+	cut.fix_alpha_edges()
+	cut.resize(SIZE.x, SIZE.y, Image.INTERPOLATE_LANCZOS)
+	return cut
+
+
 ## The piece on its own, turned a little so you see it from a corner. What lies in the floor
 ## comes with what it lies in. Only the floor is a tile of floor.
 static func _make_tile(symbol: String) -> Node3D:
@@ -78,6 +95,7 @@ static func _make_tile(symbol: String) -> Node3D:
 			arch.position.z = -DungeonArt.DOOR_FRONT + 0.15
 			tile.add_child(arch)
 		"x":
+			tile.add_child(DungeonArt.make_sample("."))
 			tile.add_child(DungeonArt.make_sample(symbol))
 			tile.add_child(DungeonArt.make_spikes())
 		"o":
@@ -86,6 +104,8 @@ static func _make_tile(symbol: String) -> Node3D:
 			plate.position.y = 0.14
 			tile.add_child(plate)
 		"=":
+			# On a tile of floor, as in a room: on its own the slab it sinks into is a thin dark sheet.
+			tile.add_child(DungeonArt.make_sample("."))
 			tile.add_child(DungeonArt.make_sample(symbol))
 			tile.add_child(DungeonArt.make_gate())
 		"S":

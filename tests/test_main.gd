@@ -1230,3 +1230,29 @@ func test_dividers_are_shown(t) -> void:
 	t.check(view.edge_at(left + (next - left) * 0.3) == Vector3i(0, 0, 0) and view.edge_at(left - (next - left) * 0.4) == null
 		and view.edge_at(Vector2(2, 2)) == null, "the nearest one, but not the edge of the room")
 	game.free()
+
+
+## The stone works out its own light, so it has to know the light of the scene.
+func test_the_stone_is_lit_as_the_rest(t) -> void:
+	var game := await start(t)
+	var sun: DirectionalLight3D = game.get_node("Sun")
+	var sky: Environment = (game.get_node("Environment") as WorldEnvironment).environment
+	t.check(sun.light_color.is_equal_approx(StoneLight.SUN) and is_equal_approx(sun.light_energy, StoneLight.SUN_ENERGY)
+		and sun.rotation_degrees.is_equal_approx(StoneLight.SUN_TURN), "by the same sun")
+	t.check(sky.ambient_light_color.is_equal_approx(StoneLight.AMBIENT)
+		and is_equal_approx(sky.ambient_light_energy, StoneLight.AMBIENT_ENERGY), "and the same light from all around")
+	game.free()
+
+
+func test_the_next_room_is_built_ahead(t) -> void:
+	var game := await start(t)
+	game.load_room(5)
+	var number := Floors.next(5)
+	for i in 400:
+		await t.process_frame
+	t.check(game.view._coming._to_do.is_empty(), "while the player thinks")
+	var ahead: DungeonArt = game.view._coming
+	var plan: Array = game.view._coming_plan
+	game.load_room(number)
+	t.check(ahead != game.view._coming and game.view._dungeon_plan == plan, "and it is the room that comes")
+	game.free()
