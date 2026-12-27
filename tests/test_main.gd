@@ -1660,3 +1660,27 @@ func test_holding_an_ability_explains_it(t) -> void:
 	await t.create_timer(AbilityButton.HOLD_TIME + 0.1).timeout
 	t.check(game._aiming == HeroAction.Kind.SHADOW_STEP and not game.learned.visible, "a short tap still aims")
 	game.free()
+
+
+## It does not slide onto them sideways.
+func test_an_enemy_faces_the_spikes_it_walks_onto(t) -> void:
+	var game := await open_room(t, 31)
+	for action in Solver.solve(game.session.state):
+		var before := {}
+		for enemy: EnemyState in game.session.state.enemies:
+			before[enemy.id] = enemy.pos
+		var pieces: Dictionary = game.view._enemies.duplicate()
+		game.perform(action)
+		var beaten: Dictionary = game.session.state.beaten
+		if beaten.is_empty():
+			await settle(t, game)
+			continue
+		var id: int = beaten.keys()[0]
+		var piece: PieceView = pieces[id]
+		var way := Vector2(beaten[id] - before[id])
+		t.check(way == Vector2.LEFT, "the guard steps left onto the spikes")
+		while piece.position.distance_to(game.view.to_world(beaten[id])) > 0.01:
+			await t.process_frame
+		t.check(Vector2(piece.basis.z.x, piece.basis.z.z).dot(way) > 0.8, "and faces that way as it lands")
+		break
+	game.free()
