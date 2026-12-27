@@ -216,8 +216,8 @@ func test_settings_menu(t) -> void:
 	t.check(game.session.state.turn == 1, "no moves behind the menu")
 	var options: Array = game.menu.find_children("*", "Button", true, false).filter(func(button: Button) -> bool: return button.is_visible_in_tree())
 	options.sort_custom(func(a: Button, b: Button) -> bool: return center_of(a).y < center_of(b).y)
-	t.check(options.slice(0, 3).map(func(button: Button) -> String: return button.text) == ["Resume", "Reset room", "Quit to main menu"],
-		"what you can do, with the floors under it")
+	t.check(options.map(func(button: Button) -> String: return button.text) == ["Resume", "Reset room", "Back to map", "Quit to main menu"],
+		"what you can do")
 	tap(t, center_of(options[0]))
 	t.check(game.session.state.turn == 1 and not game.menu.visible, "Resume only closes it")
 	tap(t, center_of(game.settings_button))
@@ -225,13 +225,13 @@ func test_settings_menu(t) -> void:
 	tap(t, center_of(game.retry_button))
 	t.check(game.session.state.turn == 0 and not game.menu.visible, "reset closes the menu")
 	tap(t, center_of(game.settings_button))
-	game._mark_room()
 	await t.process_frame
-	t.check(game.floor_buttons.size() == 3 and game.floor_buttons[0].button_pressed, "the floor you are on is marked")
-	tap(t, center_of(game.floor_buttons[1]))
+	tap(t, center_of(game.map_button))
 	await t.process_frame
 	var map: FloorMap = game.floor_map
-	t.check(map.visible and not game.menu.visible and map.number == 2, "a floor opens its map")
+	t.check(map.visible and not game.menu.visible and map.number == 1, "Back to map opens the floor you are on")
+	tap(t, center_of(map.next_button))
+	await t.process_frame
 	t.check(map.tiles[9].is_visible_in_tree() and not map.tiles[1].is_visible_in_tree(), "with only its own rooms")
 	press_key(t, KEY_RIGHT)
 	t.check(game.session.state.turn == 0, "no moves behind the map")
@@ -240,10 +240,9 @@ func test_settings_menu(t) -> void:
 	t.check(game._title.text == "Room 3" and not map.visible, "opens room 9, the third on its floor")
 	var marked: Array = map.tiles.keys().filter(func(room: int) -> bool: return map.tiles[room].button_pressed)
 	t.check(marked == [9], "only room 9 is marked")
-	t.check(game.floor_buttons[1].button_pressed and not game.floor_buttons[0].button_pressed, "and its floor")
 	tap(t, center_of(game.settings_button))
 	await t.process_frame
-	tap(t, center_of(game.floor_buttons[1]))
+	tap(t, center_of(game.map_button))
 	await t.process_frame
 	tap(t, center_of(map.next_button))
 	t.check(map.number == 3 and map.tiles[16].is_visible_in_tree(), "the arrows turn to the next floor")
@@ -899,7 +898,7 @@ func test_a_noise_is_a_thrown_pebble(t) -> void:
 func test_what_is_chosen_is_golden(t) -> void:
 	var game := await open(t)
 	game._open_map(1)
-	for button: Button in [game.noise_button, game.shadow_button, game.floor_map.tiles[2], game.floor_buttons[0]]:
+	for button: Button in [game.noise_button, game.shadow_button, game.floor_map.tiles[2]]:
 		var chosen: StyleBoxFlat = button.get_theme_stylebox("pressed")
 		t.check(chosen.bg_color.r > 0.8 and chosen.bg_color.b < 0.4, "golden when chosen")
 		t.check(chosen.get_minimum_size() == button.get_theme_stylebox("normal").get_minimum_size(), "without moving anything")

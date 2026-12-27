@@ -1,6 +1,7 @@
 extends Node3D
 ## Turns input into actions and moves from room to room.
 
+const QUIET := preload("res://scenes/quiet_button.tres")
 ## How long the stars stay after a room.
 const RESULT_TIME := 2.4
 const UNDO_TAPS_TIME := 400
@@ -28,7 +29,6 @@ var session: RoomSession
 ## Which way the hero looked before each move, for undo.
 var _facings: Array[Vector2i] = []
 ## One for each floor, in the settings. They open the map of that floor.
-var floor_buttons: Array[Button] = []
 ## The screen to choose a room, floor by floor.
 var floor_map := FloorMap.new()
 var boss_intro := BossIntro.new()
@@ -69,6 +69,7 @@ var _testing := false
 @onready var menu: Control = %Menu
 @onready var retry_button: Button = %Retry
 @onready var hero_button: Button = %Hero
+@onready var map_button: Button = %ToMap
 ## Covers the game after you are caught, with undo and reset in the middle.
 @onready var fallen: Control = %Fallen
 @onready var big_undo_button: Button = %BigUndo
@@ -112,7 +113,12 @@ func _ready() -> void:
 		HeroAction.Kind.SHADOW_STEP: shadow_button, HeroAction.Kind.DISTRACT: distract_button,
 		HeroAction.Kind.NOISE: noise_button,
 	}
-	_add_floor_buttons()
+	map_button.pressed.connect(func() -> void: _open_map(Floors.of(_room_number)))
+	# The way out is the least of the four.
+	for look: String in ["normal", "hover", "pressed"]:
+		hero_button.add_theme_stylebox_override(look, QUIET)
+	hero_button.add_theme_font_size_override("font_size", 38)
+	hero_button.add_theme_color_override("font_color", Color(1, 0.945, 0.81, 0.65))
 	boss_intro.theme = menu.theme
 	_screen.add_sibling(boss_intro)
 	view.introduced.connect(boss_intro.stop)
@@ -166,24 +172,6 @@ func wanted_fps() -> int:
 	return 0 if Time.get_ticks_msec() < _lively_until else IDLE_FPS
 
 
-## The settings only choose the floor. Its rooms are on the map. Only for testing, for now.
-func _add_floor_buttons() -> void:
-	var group := ButtonGroup.new()
-	var grid := add_floor("Floor")
-	for number in range(1, Floors.ROOMS.size() + 1):
-		var button := Button.new()
-		button.text = str(number)
-		button.custom_minimum_size = Vector2(132, 104)
-		button.focus_mode = Control.FOCUS_NONE
-		button.toggle_mode = true
-		button.add_theme_stylebox_override("pressed", CHOSEN)
-		button.add_theme_stylebox_override("hover_pressed", CHOSEN)
-		button.button_group = group
-		button.pressed.connect(_open_map.bind(number))
-		grid.add_child(button)
-		floor_buttons.append(button)
-
-
 func _open_map(number: int) -> void:
 	menu.hide()
 	floor_map.close_button.text = "Back"
@@ -192,11 +180,9 @@ func _open_map(number: int) -> void:
 	_mark_room()
 
 
-## Marks the room that is being played and its floor, in the settings and on the map.
+## Marks the room that is being played on the map.
 func _mark_room() -> void:
 	floor_map.mark(_room_number)
-	for i in floor_buttons.size():
-		floor_buttons[i].set_pressed_no_signal(_room_number > 0 and i == Floors.of(_room_number) - 1)
 
 
 ## The stars on the map, and the rooms they open.
@@ -236,6 +222,7 @@ func _stay_in_room() -> void:
 func _show_menu_stars() -> void:
 	menu_stars.visible = _has_stars()
 	_under_ribbon.visible = _has_stars()
+	map_button.visible = _has_stars()
 	if menu.visible and _has_stars():
 		menu_stars.fill(Stars.of(_room_number, _fewest_turns), Progress.stars(_hero_id).get(_room_number, 0))
 
@@ -281,20 +268,6 @@ func _show_result() -> void:
 		await get_tree().process_frame
 		left -= get_process_delta_time()
 	result.hide()
-
-
-## A heading in the settings with an empty grid for buttons under it.
-func add_floor(title: String) -> GridContainer:
-	var heading := Label.new()
-	heading.text = title
-	heading.add_theme_font_size_override("font_size", 42)
-	%Rooms.add_child(heading)
-	var grid := GridContainer.new()
-	grid.columns = 6
-	grid.add_theme_constant_override("h_separation", 16)
-	grid.add_theme_constant_override("v_separation", 16)
-	%Rooms.add_child(grid)
-	return grid
 
 
 ## Shows the builder. Whatever was being played is over: the builder shows its own room.

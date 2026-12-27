@@ -499,17 +499,19 @@ layout_mode = 2
 focus_mode = 0
 text = "Reset room"
 
-[node name="Hero" type="Button" parent="UI/Menu/Center/Column/Panel/Options"]
+[node name="ToMap" type="Button" parent="UI/Menu/Center/Column/Panel/Options"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(560, 140)
 layout_mode = 2
 focus_mode = 0
-text = "Quit to main menu"
+text = "Back to map"
 
-[node name="Rooms" type="VBoxContainer" parent="UI/Menu/Center/Column/Panel/Options"]
+[node name="Hero" type="Button" parent="UI/Menu/Center/Column/Panel/Options"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(560, 110)
 layout_mode = 2
-theme_override_constants/separation = 12
+focus_mode = 0
+text = "Quit to main menu"
 
 [node name="Heroes" type="ColorRect" parent="UI"]
 unique_name_in_owner = true
