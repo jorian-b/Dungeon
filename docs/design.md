@@ -395,25 +395,61 @@ The generator finds rooms that are fair and need the right principles. It can't 
 
 **Later:** an enemy that charges in a straight line and pushable blocks.
 
-## Progress between rooms (later, not in the first version)
+## Stars and paths
 
-- Every room is rated with stars.
-- Collecting enough stars unlocks a new hero, with different abilities.
-- You then play a couple of rooms with that hero.
+Not built yet. What is not marked Proposed was decided on 2026-12-27.
 
-Every room has 3 stars:
+**Why:** a room you finish should give you something, a perfect run should be worth going back for, and nobody should be stuck for good behind one room.
 
-- **Early rooms:** 2 stars for finishing, and the third for finishing in few enough moves.
-- **Later rooms:** 1 star for finishing, 1 for finishing in few moves, and 1 for an optional treasure that comes with its own challenge.
+Every room has two or three stars:
 
-How it works:
+1. **Finished:** you got out.
+2. **Shortest:** you did it in the fewest turns there are, without any margin. `BestTurns` knows them.
+3. **The goal of the room**, only where there is a good one. A room without one has two stars.
 
-- Movement abilities make the fewest moves hard to judge by hand. So the automatic room check, which finds the shortest solution with abilities included, sets the target. (Proposed: the target is a little above the shortest solution, and using an ability counts as a move.)
-- The number of moves is only shown after you finish, so there is still no move counter during play.
-- Using undo never costs a star.
-- Finishing rooms gives enough stars to unlock every hero, so nobody gets stuck on the optional ones.
+- All stars of a room can be had in one run. So a goal only counts if one of the shortest ways meets it, and it is only worth a star if you can also finish without meeting it. That rules out a treasure off to the side: fetching it takes turns.
+- The first few rooms give all their stars for finishing. (Proposed: floor 1 rooms 1 to 3.)
+- Using undo never costs a star. The best of all your runs counts, and stars can come from different runs.
+- The turns are shown only after you finish, next to the fewest: "24 turns, shortest is 21". (Proposed: with the stars, over the room while the rogue walks out, without a screen that you have to tap away.)
+- The goal is shown under the title of the room while you play. (Proposed)
+- Bosses have the first two stars. (Proposed)
 
-Still open: which rooms get a treasure, and whether each hero gets a separate path. Heroes are not mixed for now.
+Goals that fit now, checked with the solver. Rooms as on screen, with the number of the file in brackets:
+
+| Goal | Rooms |
+|---|---|
+| Kill everyone | F2-3 (9), F2-10 (30), F3-1 (16) |
+| Kill no one | F2-1 (7), F2-2 (8), F2-6 (12) |
+| Never get chased | F2-8 (13), F2-12 (31) |
+| Don't use your dagger | F2-13 (15) |
+| No one dies on the spikes | F3-13 (41) |
+
+"Never wait" fits most other rooms, but you get it by walking back and forth, so it is no goal.
+
+**Paths:** each floor has a main path to its boss, and hard rooms on side branches that you can leave out.
+
+- Finishing a room on the main path opens the next one. The rooms that teach something are always on it.
+- Side rooms open at a number of stars in all. You never spend stars, so you can't choose wrong.
+- Side rooms look different on the map and show how many stars they need. (Proposed: they keep their number, and you enter them from the map. After a room the game goes on along the main path.)
+- (Proposed) A side room needs one and a half stars for every room and boss on the main path before it, so finishing everything once is not quite enough.
+
+| Side room (Proposed) | Why | Stars needed |
+|---|---|---|
+| F1-9 (27) | combines what came before | 12 |
+| F2-3 (9), F2-4 (10) | long, 21 and 20 turns, and nothing later needs them | 18 |
+| F2-13 (15) | the hardest of the floor | 30 |
+| F3-6 (19) | long, 21 turns, and a steep step | 41 |
+| F3-9 (20) | the obvious way is one turn short | 44 |
+| F3-14 (21) | the hardest of the floor | 50 |
+
+For testing, a switch in the settings opens every room. (Proposed)
+
+### Approaches
+
+- **A main path with side branches (chosen):** rooms that teach something can't be missed, hard ones can.
+- **Any room can be skipped, with the next two or three always open:** less work, but then you can miss the room that teaches an ability, and the paths don't really differ.
+
+Later: stars may also open a new hero with abilities and floors of its own.
 
 ## Look
 
