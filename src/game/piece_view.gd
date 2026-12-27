@@ -31,6 +31,9 @@ const LUNGE_DASH_TIME := 0.08
 ## How long after a stab starts the dagger is in. Whoever is struck reacts then, not before.
 const STAB_LANDS := LUNGE_BACK_TIME + LUNGE_DASH_TIME
 const REAR_TIME := 0.45
+## A quarter turn of one that looks to all sides, and how long it looks that way.
+const LOOK_TURN := 0.1
+const LOOK_PAUSE := 0.05
 ## How long one belly bump of a squabble takes.
 const BUMP_TIME := 0.42
 ## Where the anger mark of a squabble is, from the feet and in the room: on the side of the head.
@@ -151,6 +154,26 @@ func turn(direction: Vector2i, tween: Tween = null, delay := 0.0) -> void:
 		.set_trans(Tween.TRANS_QUAD)
 	tween.tween_property(_body, "position:y", 0.0, time / 2).set_delay(delay + time / 2) \
 		.set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+
+
+## Looks to all sides, a quarter turn at a time, from the way `first` until it has gone all the way
+## round, or until it faces the hero it spotted.
+func look_round(first: Vector2i, enemy: EnemyState, tween: Tween, delay: float) -> void:
+	var angle := rotation.y + angle_difference(rotation.y, atan2(first.x, first.y))
+	for i in _quarters(first, enemy):
+		angle -= PI / 2
+		tween.tween_property(self, "rotation:y", angle, LOOK_TURN).set_delay(delay + i * (LOOK_TURN + LOOK_PAUSE)) \
+			.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+
+
+## How long that takes.
+static func look_time(first: Vector2i, enemy: EnemyState) -> float:
+	return _quarters(first, enemy) * (LOOK_TURN + LOOK_PAUSE)
+
+
+static func _quarters(first: Vector2i, enemy: EnemyState) -> int:
+	var quarters := posmod(Rules.LOOK_ORDER.find(enemy.facing) - Rules.LOOK_ORDER.find(first), 4)
+	return 4 if quarters == 0 and enemy.mode != EnemyState.Mode.CHASING else quarters
 
 
 func set_faded(value: bool, tween: Tween = null) -> void:
