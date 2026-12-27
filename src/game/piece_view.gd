@@ -95,10 +95,43 @@ static func make_enemy(enemy: EnemyState) -> PieceView:
 	return piece
 
 
-## One piece of armour for every hit it can take before the last.
-func show_hits(hits: int) -> void:
+## One piece of armour for every hit it can take before the last. A piece that it loses is
+## `flung` off it, when it is hit: otherwise it is just gone.
+func show_hits(hits: int, flung := false) -> void:
 	for i in _armour.size():
-		_armour[i].visible = i < hits - 1
+		var stays := i < hits - 1
+		if flung and _armour[i].visible and not stays and is_inside_tree():
+			_fling(_armour[i])
+		_armour[i].visible = stays
+
+
+## A copy of a piece of armour flies off, tumbles over the floor and is gone.
+func _fling(part: MeshInstance3D) -> void:
+	# It turns round its own middle, not round the feet of the one that wore it.
+	var middle := part.mesh.get_aabb().get_center()
+	var holder := Node3D.new()
+	holder.name = "LooseArmour"
+	get_parent().add_child(holder)
+	holder.global_transform = part.global_transform.translated_local(middle)
+	var loose := part.duplicate() as MeshInstance3D
+	loose.position = -middle
+	loose.show()
+	holder.add_child(loose)
+	var from := holder.position
+	var way := Vector3(randf_range(-1.0, 1.0), 0, randf_range(0.3, 1.0)).normalized() * randf_range(0.9, 1.3)
+	var tween := holder.create_tween()
+	tween.tween_property(holder, "position:y", from.y + 0.45, 0.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_property(holder, "position:y", 0.1, 0.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.tween_property(holder, "position:y", 0.22, 0.1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_property(holder, "position:y", 0.08, 0.1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.tween_interval(0.35)
+	tween.tween_property(holder, "scale", Vector3.ONE * 0.01, 0.25).set_ease(Tween.EASE_IN)
+	tween.tween_callback(holder.queue_free)
+	var slide := holder.create_tween().set_parallel()
+	slide.tween_property(holder, "position:x", from.x + way.x, 0.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	slide.tween_property(holder, "position:z", from.z + way.z, 0.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	slide.tween_property(holder, "rotation", Vector3(randf_range(-5.0, 5.0), randf_range(-3.0, 3.0), randf_range(-5.0, 5.0)), 0.7) \
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 
 func face(direction: Vector2i) -> void:

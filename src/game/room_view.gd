@@ -3,6 +3,8 @@ extends Node3D
 ## Shows a RoomState and animates the change to the next one. Knows no rules.
 
 const STEP_TIME := 0.12
+## How long after a move begins a blow on a boss lands.
+const HIT_TIME := STEP_TIME * 2.2
 ## A thrown pebble: how long it flies, how high, and the colour of its clatter.
 const PEBBLE_TIME := 0.22
 const PEBBLE_ARC := 0.7
@@ -796,7 +798,7 @@ func _throw(state: RoomState, thrown: Vector2i) -> void:
 ## makes him turn round.
 func _hurt(state: RoomState, enemy: EnemyState, piece: PieceView) -> void:
 	var away: Vector2i = state.hurt[enemy.id] - state.hero
-	var impact := STEP_TIME * 2.2
+	var impact := HIT_TIME
 	var by_gate := state.broken.size() > _broken.size()
 	if by_gate:
 		_hop_on(piece, impact)
@@ -813,7 +815,7 @@ func _hurt(state: RoomState, enemy: EnemyState, piece: PieceView) -> void:
 		_ring(piece, impact + STEP_TIME * 2.5)
 	_burst(to_world(state.hurt[enemy.id]), impact)
 	_shake(impact, 1.6 if by_gate else 1.0)
-	_tween.tween_callback(piece.show_hits.bind(enemy.hits)).set_delay(impact)
+	_tween.tween_callback(piece.show_hits.bind(enemy.hits, true)).set_delay(impact)
 	piece.turn(enemy.facing, _tween, impact + STEP_TIME * 1.5)
 	_tween.tween_callback(piece.set_mark.bind(enemy, state.distracted)).set_delay(impact + STEP_TIME * 2)
 

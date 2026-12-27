@@ -429,6 +429,9 @@ func start_room(room: RoomState) -> void:
 	_facings.clear()
 	for kind in _buttons:
 		_buttons[kind].visible = room.uses(kind) > 0
+	# A skull for every hit the boss takes, in a room somebody built too.
+	%BossIcon.start(_boss_hits())
+	%BossIcon.visible = Floors.is_boss(_room_number) or _boss_hits() > 0
 	_refresh()
 
 
@@ -467,6 +470,8 @@ func perform(action: HeroAction) -> void:
 	_give_back(before, session.state)
 	var throws := action.kind in [HeroAction.Kind.DISTRACT, HeroAction.Kind.NOISE]
 	view.animate_to(session.state, action.direction if throws else Vector2i.ZERO)
+	# The skull over the room comes off when the blow lands.
+	%BossIcon.show_hits(_boss_hits(), RoomView.HIT_TIME)
 	# Out: what comes next opens by itself.
 	settings_button.disabled = session.state.status == RoomState.Status.WON
 	if session.state.status == RoomState.Status.PLAYING:
@@ -642,6 +647,15 @@ func _refresh(undone := false) -> void:
 		_buttons[kind].settle()
 	_update_abilities()
 	_count_turns()
+	%BossIcon.show_hits(_boss_hits())
+
+
+## How many hits the boss of this room still takes. None if there is no boss, or no more.
+func _boss_hits() -> int:
+	for enemy in session.state.enemies:
+		if enemy.is_boss():
+			return enemy.hits
+	return 0
 
 
 func _count_turns() -> void:

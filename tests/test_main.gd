@@ -461,14 +461,24 @@ func test_the_bull_takes_a_hit(t) -> void:
 	var game := await open(t, "..E\nS..\nB..\n...")
 	var view: RoomView = game.view
 	t.check(view._enemies[0]._armour.all(func(part: Node3D) -> bool: return part.visible), "two pieces of armour")
+	var skulls: BossSkulls = game.get_node("%BossIcon")
+	t.check(skulls.visible and skulls.left() == 3 and skulls._skulls.all(func(skull: Control) -> bool: return skull.visible),
+		"and a skull over the room for every hit it takes")
 	await game.act(Vector2i.DOWN)
+	t.check(skulls.left() == 2 and skulls._skulls[2].visible, "one is knocked off, when the blow lands")
+	await t.create_timer(RoomView.HIT_TIME + 0.1).timeout
+	t.check(view.find_child("LooseArmour", true, false) != null, "and the piece of armour flies off it")
 	await settle(t, game)
+	await t.create_timer(1.6).timeout
+	t.check(not skulls._skulls[2].visible and skulls._skulls[1].visible, "then it is gone")
+	t.check(view.find_child("LooseArmour", true, false) == null, "and so is the piece")
 	t.check(view._enemies[0].position.is_equal_approx(view.to_world(Vector2i(0, 2))), "it stays there")
 	t.check(view._hero.position.is_equal_approx(view.to_world(Vector2i(0, 1))), "and so do you")
 	t.check(view._enemies[0]._armour[0].visible and not view._enemies[0]._armour[1].visible, "without a piece")
 	game.undo()
 	await settle(t, game)
 	t.check(view._enemies[0]._armour[1].visible, "undo gives it back")
+	t.check(skulls.left() == 3 and skulls._skulls[2].visible and skulls._skulls[2].modulate == Color.WHITE, "and the skull")
 	game.free()
 
 
