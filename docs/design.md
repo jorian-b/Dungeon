@@ -58,7 +58,7 @@ The floor stands above the room title. Back to map in the menu opens the map of 
 - You steer it with where you stand. The room asks for three hits from three different sides, each on another tile, and one of them takes two charges to line up.
 - After the boss you walk down the stairs into room 7, without a screen in between. (Decided)
 
-**The Bell Ringer, floor 2 (second version, Proposed; the user chose "the toll" and wants to see how it feels):** a hooded skeleton bent under a great bell on its back. The bull comes for you himself; this one sets the beat of the room.
+**The Bell Ringer, floor 2 (second version, Proposed; the user chose "the toll" and wants to see how it feels):** a hooded skeleton bent under a great bell on its back. It looks the way a picture the user brought shows it: a plum bag with a short cape with a gold hem, leather straps with buckles, a round skull with wide glowing eyes deep in a hood, and on its back a wooden frame with gold points in which a great bronze bell hangs, with a lantern on an iron hook on one post and a small gold bell on each. The great bell swings when it tolls. The bull comes for you himself; this one sets the beat of the room.
 
 - He walks up and down a line like a patrol, slowed by his bell: one step every other turn. He sets out away from the wall at his back, or else the way he can walk furthest. He looks down the whole line in front of him and catches you only on the tile right in front of him.
 - His bell tolls by itself every fourth turn. A number over his head counts down to it, red when the next turn is the one. In the turn of a toll he stands still.

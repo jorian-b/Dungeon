@@ -325,47 +325,80 @@ func _make_bull() -> void:
 	blinks = false
 
 
-## Tall, thin and bent, in a ragged robe, with a big bell on a crook. The two small bells on his
-## shoulders come off with the first hits.
+## A bell, hanging down from `at`, `size` high.
+func _add_bell(kit: MeshKit, at: Vector3, size: float, color: Color) -> void:
+	kit.ball(Vector3.ONE * 0.09 * size, color.lightened(0.15), at + Vector3(0, 0.02 * size, 0))
+	kit.ball(Vector3(0.3, 0.2, 0.3) * size, color.darkened(0.08), at + Vector3(0, -0.2 * size, 0))
+	kit.cone(0.46 * size, 0.29 * size, 0.5 * size, color, at + Vector3(0, -0.45 * size, 0))
+	kit.cone(0.31 * size, 0.3 * size, 0.05 * size, color.lightened(0.18), at + Vector3(0, -0.26 * size, 0), Vector3.ZERO, 0.2)
+	kit.cone(0.58 * size, 0.46 * size, 0.16 * size, color.lightened(0.12), at + Vector3(0, -0.78 * size, 0))
+	kit.ball(Vector3.ONE * 0.13 * size, color.darkened(0.25), at + Vector3(0, -0.92 * size, 0))
+
+
+## A hooded bag bent under a great bell, which hangs in a frame on its back, with a lantern on one
+## of the posts. After a picture the user brought. The two small bells on the posts come off with
+## the first hits.
 func _make_ringer() -> void:
 	const ROBE := Color("6d3b52")
-	const CROOK := Vector3(0.38, 0, 0.1)
+	const IRON := Color("4a4658")
+	const BRONZE := Color("c79a45")
+	const POST := 0.31
+	const BEAM := Vector3(0, 1.3, -0.5)
 	var kit := MeshKit.new()
-	kit.ball(Vector3(0.33, 0.08, 0.31), ROBE.darkened(0.4), Vector3(0, 0.08, 0))
-	kit.cone(0.33, 0.17, 0.62, ROBE, Vector3(0, 0.38, 0), Vector3.ZERO, 0.4)
-	# The hump.
-	kit.ball(Vector3(0.25, 0.2, 0.25), ROBE.lightened(0.06), Vector3(0, 0.7, -0.05))
-	kit.ball(Vector3(0.23, 0.045, 0.22), GOLD.darkened(0.15), Vector3(0, 0.42, 0))
-	kit.tube(PackedVector3Array([CROOK, CROOK + Vector3(0, 0.6, 0), CROOK + Vector3(0, 1.05, 0),
-		CROOK + Vector3(0, 1.17, 0.07), CROOK + Vector3(0, 1.17, 0.2), CROOK + Vector3(0, 1.1, 0.26)]),
-		PackedFloat32Array([0.035, 0.035, 0.035, 0.035, 0.03, 0.02]), WOOD, WOOD.lightened(0.1))
-	kit.cone(0.09, 0.07, 0.24, ROBE.lightened(0.06), Vector3(0.27, 0.66, 0.06), Vector3(0, 0, 1.2))
-	kit.ball(Vector3.ONE * 0.07, BONE, Vector3(0.38, 0.62, 0.1))
+	kit.ball(Vector3(0.36, 0.3, 0.34), ROBE, Vector3(0, 0.3, 0), Vector3.ZERO, 0.4)
+	# A short cape over its shoulders, with a gold hem, and a gold seam down its front.
+	kit.cone(0.37, 0.22, 0.17, ROBE.lightened(0.07), Vector3(0, 0.5, 0), Vector3.ZERO, 0.3)
+	kit.cone(0.378, 0.37, 0.03, GOLD.darkened(0.05), Vector3(0, 0.425, 0), Vector3.ZERO, 0.1)
+	kit.box(Vector3(0.04, 0.3, 0.03), 0.01, GOLD.darkened(0.05), Vector3(0, 0.24, 0.33), Vector3(0.25, 0, 0))
+	for side: float in [-1.0, 1.0]:
+		# The straps that carry the frame, with a buckle each.
+		kit.box(Vector3(0.07, 0.4, 0.03), 0.01, LEATHER, Vector3(side * 0.19, 0.42, 0.26), Vector3(-0.45, 0, -side * 0.25))
+		kit.box(Vector3(0.1, 0.08, 0.035), 0.01, GOLD, Vector3(side * 0.2, 0.4, 0.3), Vector3(-0.45, 0, -side * 0.25))
+		# The posts of the frame lean back, each with a gold point.
+		kit.tube(PackedVector3Array([Vector3(side * POST, 0.18, -0.2), Vector3(side * POST, 0.75, -0.36), Vector3(side * POST, BEAM.y, BEAM.z)]),
+			PackedFloat32Array([0.04, 0.04, 0.04]), WOOD.darkened(0.1), WOOD, 6)
+		kit.cone(0.055, 0.0, 0.12, GOLD, Vector3(side * POST, BEAM.y + 0.09, BEAM.z - 0.02), Vector3(-0.28, 0, 0))
+	kit.box(Vector3(POST * 2, 0.07, 0.07), 0.02, WOOD, BEAM)
+	# The lantern hangs from an iron hook on his right post.
+	var hook := Vector3(POST, BEAM.y - 0.1, BEAM.z + 0.03)
+	kit.tube(PackedVector3Array([hook, hook + Vector3(0.05, 0.12, 0.16), hook + Vector3(0.1, 0.1, 0.34), hook + Vector3(0.1, 0.0, 0.4)]),
+		PackedFloat32Array([0.02, 0.02, 0.018, 0.015]), IRON, IRON.lightened(0.2), 6)
+	var lamp := hook + Vector3(0.1, -0.13, 0.4)
+	kit.cone(0.03, 0.075, 0.05, GOLD.darkened(0.1), lamp + Vector3(0, 0.09, 0))
+	kit.box(Vector3(0.12, 0.14, 0.12), 0.02, GLOW.lightened(0.25), lamp, Vector3.ZERO, 0.0)
+	kit.cone(0.075, 0.04, 0.04, GOLD.darkened(0.1), lamp + Vector3(0, -0.09, 0))
 	body = kit.build()
 
 	for side: float in [-1.0, 1.0]:
 		kit = MeshKit.new()
-		kit.cone(0.1, 0.045, 0.12, GOLD, Vector3(side * 0.21, 0.9, -0.05), Vector3(0, 0, -side * 0.35))
-		kit.ball(Vector3(0.05, 0.04, 0.05), GOLD.lightened(0.2), Vector3(side * 0.235, 0.97, -0.05))
+		_add_bell(kit, Vector3(side * (POST + 0.12), 0.98, -0.42), 0.24, GOLD)
+		kit.box(Vector3(0.13, 0.025, 0.025), 0.0, IRON, Vector3(side * (POST + 0.07), 0.98, -0.42))
 		armour.append(kit.build())
 
 	kit = MeshKit.new()
-	_add_skull(kit)
-	# The hood leaves the face free.
-	kit.ball(Vector3(0.28, 0.26, 0.24), ROBE.darkened(0.15), Vector3(0, 0.22, -0.07))
-	kit.cone(0.15, 0.0, 0.26, ROBE.darkened(0.15), Vector3(0, 0.44, -0.16), Vector3(-0.7, 0, 0))
+	# A round skull with wide sockets, deep in a hood.
+	kit.box(Vector3(0.26, 0.14, 0.22), 0.06, BONE.darkened(0.08), Vector3(0, 0.05, 0.08))
+	kit.ball(Vector3(0.27, 0.24, 0.25), BONE, Vector3(0, 0.23, 0))
+	for side: float in [-1.0, 1.0]:
+		kit.ball(Vector3(0.085, 0.09, 0.05), SOCKET, Vector3(side * 0.115, 0.23, 0.2), Vector3(0, side * 0.2, 0), 0.0)
+	kit.ball(Vector3(0.025, 0.032, 0.02), SOCKET, Vector3(0, 0.11, 0.215), Vector3.ZERO, 0.0)
+	kit.ball(Vector3(0.31, 0.28, 0.27), ROBE.darkened(0.12), Vector3(0, 0.25, -0.07))
+	kit.cone(0.15, 0.0, 0.28, ROBE.darkened(0.12), Vector3(0, 0.5, -0.14), Vector3(-0.6, 0, 0))
+	kit.cone(0.295, 0.29, 0.025, ROBE.lightened(0.12), Vector3(0, 0.25, 0.05), Vector3(PI / 2, 0, 0), 0.1)
 	head = kit.build()
 
+	# The great bell. It swings when it tolls.
 	kit = MeshKit.new()
-	kit.ball(Vector3(0.08, 0.06, 0.08), GOLD, Vector3(0, -0.06, 0))
-	kit.cone(0.15, 0.08, 0.2, GOLD, Vector3(0, -0.17, 0))
-	kit.cone(0.18, 0.15, 0.05, GOLD.lightened(0.15), Vector3(0, -0.29, 0))
-	kit.ball(Vector3.ONE * 0.05, SOCKET, Vector3(0, -0.33, 0))
+	_add_bell(kit, Vector3.ZERO, 0.7, BRONZE)
+	for stud in 8:
+		var way := TAU * stud / 8.0
+		kit.ball(Vector3.ONE * 0.022, BRONZE.lightened(0.3), Vector3(sin(way) * 0.225, -0.2, cos(way) * 0.225))
 	dangle = kit.build()
-	dangle_at = CROOK + Vector3(0, 1.12, 0.26)
-	neck = 0.8
+	dangle_at = BEAM + Vector3(0, -0.04, 0)
+	neck = 0.58
+	eye = Vector3(0.115, 0.23, 0.23)
 	eye_color = GLOW
-	eye_size = Vector3(0.036, 0.045, 0.02)
+	eye_size = Vector3(0.045, 0.05, 0.03)
 	sway = 0.6
 	blinks = false
 
