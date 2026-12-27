@@ -10,6 +10,18 @@ const DOWN := Vector2(310, 650)
 const NOWHERE := Vector2(300, 1700)
 
 
+const EXAMPLES := preload("res://tests/helper.gd").EXAMPLES
+
+
+## A way the hero can go from where it stands, whatever the room looks like.
+func free_way(game: Node) -> Vector2i:
+	for way: Vector2i in [Vector2i.UP, Vector2i.RIGHT, Vector2i.LEFT, Vector2i.DOWN]:
+		var next := Rules.step(game.session.state, way)
+		if next != null and next.status == RoomState.Status.PLAYING:
+			return way
+	return Vector2i.ZERO
+
+
 func open(t, map := "S...E\n.....") -> Node:
 	var game := await start(t)
 	game.start_room(RoomParser.parse(map))
@@ -536,8 +548,7 @@ func test_the_bell_ringer_rings_and_a_guard_comes_in(t) -> void:
 
 
 func test_a_gate_breaks_on_the_warden(t) -> void:
-	var game := await open(t)
-	game.load_room(103)
+	var game := await open(t, EXAMPLES["warden"])
 	game.view.skip_intro()
 	var view: RoomView = game.view
 	var exit: Vector2i = game.session.state.exit
@@ -585,7 +596,7 @@ func test_the_turn_counter(t) -> void:
 	game.load_room(1)
 	t.check(BestTurns.tell(game.session.state).is_valid_int(), "it knows the fewest turns")
 	t.check(game.turn_counter.is_visible_in_tree() and game.turn_counter.text == "Turn 0", "at the start")
-	await game.act(Vector2i.UP)
+	await game.act(free_way(game))
 	t.check(game.turn_counter.text == "Turn 1", "one turn later")
 	game.undo()
 	t.check(game.turn_counter.text == "Turn 0", "undo takes it back")
@@ -773,8 +784,9 @@ func test_a_move_cuts_other_animations_short(t) -> void:
 	game.load_room(1)
 	var start: Vector2i = game.session.state.hero
 	t.check(game.view.is_entering(), "walks in")
-	await game.act(Vector2i.UP)
-	t.check(stands_on(game, start + Vector2i.UP), "the walk down the stairs")
+	var way := free_way(game)
+	await game.act(way)
+	t.check(stands_on(game, start + way), "the walk down the stairs")
 	game.free()
 
 
@@ -997,7 +1009,7 @@ func test_a_boss_is_shown_as_you_come_in(t) -> void:
 	game.load_room(Floors.BOSSES[0])
 	var wide := view._camera.size
 	var hero: Vector2i = game.session.state.hero
-	await game.act(Vector2i.RIGHT)
+	await game.act(free_way(game))
 	t.check(not view.is_introducing() and game.session.state.turn == 0 and game.session.state.hero == hero,
 		"a swipe ends it and does nothing else")
 	t.check(is_zero_approx(view._camera.v_offset) and is_equal_approx(view._camera.size, wide), "with the camera back at once")
@@ -1006,7 +1018,7 @@ func test_a_boss_is_shown_as_you_come_in(t) -> void:
 	var shown: BossSkulls = game.get_node("%BossIcon")
 	t.check(not shown.is_held() and shown.get_child(0).modulate == Color.WHITE, "with its skulls")
 	await settle(t, game)
-	await game.act(Vector2i.RIGHT)
+	await game.act(free_way(game))
 	t.check(game.session.state.turn == 1, "the next one moves")
 	# Not again when you start over, and not in a room without a boss.
 	game.retry()
@@ -1049,8 +1061,7 @@ const TO_THE_BLOCK: Array[Vector2i] = [Vector2i.LEFT, Vector2i.LEFT, Vector2i.LE
 
 ## Room 33: lure both hunters, and on their way back each is in the other's way.
 func test_two_that_block_each_other_squabble(t) -> void:
-	var game: Node = await start(t)
-	game.load_room(33)
+	var game: Node = await open(t, EXAMPLES["two_hunters_and_a_gate"])
 	game.view.skip_intro()
 	for move: Vector2i in TO_THE_BLOCK + ([Vector2i.RIGHT, Vector2i.UP] as Array[Vector2i]):
 		await game.act(move)
@@ -1089,11 +1100,10 @@ func test_two_that_block_each_other_squabble(t) -> void:
 	game.free()
 
 
-## Room 33: one hunter steps off the plate and the other onto it in the same turn. The gate is
+## One hunter steps off the plate and the other onto it in the same turn. The gate is
 ## open again at the end, but it got you in between, and it shows.
 func test_a_gate_that_closes_and_opens_in_one_turn_stabs(t) -> void:
-	var game: Node = await start(t)
-	game.load_room(33)
+	var game: Node = await open(t, EXAMPLES["two_hunters_and_a_gate"])
 	game.view.skip_intro()
 	for move: Vector2i in TO_THE_BLOCK + ([Vector2i.UP] as Array[Vector2i]):
 		await game.act(move)
@@ -1345,6 +1355,8 @@ func test_every_part_of_a_skull_feels_a_tap(t) -> void:
 func test_stars_on_screen(t) -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
 	var game := await open_room(t, 16)
+	# Stars are kept per room number, so this needs a room of the game. Any with one goal will do.
+	var fewest := BestTurns.tell(game.session.start())
 	tap(t, center_of(game.settings_button))
 	await t.process_frame
 	t.check(game.menu_stars._texts.size() == 3 and game.menu_stars.is_visible_in_tree(), "the menu shows the three stars of the room")
@@ -1356,7 +1368,7 @@ func test_stars_on_screen(t) -> void:
 	t.check(game.tip.visible and game._tip_text.text == "Solve the room to reveal the fewest turns.", "and tells how to get to know the turns")
 	tap(t, center_of(game.menu_stars.taps[2]))
 	await t.process_frame
-	t.check(game._tip_text.text == "Solve the room without any enemies dying.", "each skull tells how to get it")
+	t.check(game._tip_text.text == Stars.HOW[Stars.GOALS[16][0]], "each skull tells how to get it")
 	game.menu.hide()
 	var way := Solver.solve(game.session.state)
 	for action in way:
@@ -1369,7 +1381,7 @@ func test_stars_on_screen(t) -> void:
 			break
 		await t.process_frame
 	t.check(game.result.visible and Progress.stars("rogue").get(16, 0) & 3 == 3, "being out gives stars and shows them")
-	t.check(game.result_stars._texts[1].text == "14 turns", "and now in how few turns it can be done")
+	t.check(game.result_stars._texts[1].text == fewest + " turns", "and now in how few turns it can be done")
 	tap(t, NOWHERE)
 	for i in 5:
 		await t.process_frame
@@ -1378,10 +1390,10 @@ func test_stars_on_screen(t) -> void:
 	await t.process_frame
 	tap(t, center_of(game.settings_button))
 	await t.process_frame
-	t.check(game.menu_stars._texts[1].text == "14 turns", "the menu tells it too from then on")
+	t.check(game.menu_stars._texts[1].text == fewest + " turns", "the menu tells it too from then on")
 	tap(t, center_of(game.menu_stars.taps[1]))
 	await t.process_frame
-	t.check(game._tip_text.text == "Solve the room in 14 turns.", "and so does a tap on that skull")
+	t.check(game._tip_text.text == "Solve the room in %s turns." % fewest, "and so does a tap on that skull")
 	game.free()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
 

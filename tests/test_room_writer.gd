@@ -30,13 +30,13 @@ func test_text(t) -> void:
 func test_fewest_turns(t) -> void:
 	t.check(Solver.fewest_turns(RoomParser.parse("S..E"), 1000) == 3, "three steps")
 	t.check(Solver.fewest_turns(RoomParser.parse("S#E"), 1000) == Solver.NO_WAY, "no way")
-	t.check(Solver.fewest_turns(load_room(9), 50) == Solver.TOO_BIG, "too big to tell")
-	t.check(Solver.fewest_turns(load_room(9), 0) == Solver.solve(load_room(9)).size(), "no limit")
+	t.check(Solver.fewest_turns(example("many_states"), 50) == Solver.TOO_BIG, "too big to tell")
+	t.check(Solver.fewest_turns(example("many_states"), 0) == Solver.solve(example("many_states")).size(), "no limit")
 
 
 func test_a_search_can_be_called_off(t) -> void:
 	var from := Time.get_ticks_msec()
-	t.check(Solver.fewest_turns(load_room(9), 0, [true]) == Solver.TOO_BIG, "it gives up when told to")
+	t.check(Solver.fewest_turns(example("many_states"), 0, [true]) == Solver.TOO_BIG, "it gives up when told to")
 	t.check(Time.get_ticks_msec() - from < 200, "at once")
 	t.check(Solver.fewest_turns(RoomParser.parse("S..E"), 0, [false]) == 3, "and goes on otherwise")
 
@@ -66,10 +66,10 @@ func test_fewest_turns_in_a_big_room(t) -> void:
 
 
 func test_a_state_as_numbers_tells_the_same_states_apart(t) -> void:
-	for number: int in [9, 12, 14, 102]:
+	for name: String in ["many_states", "both_abilities", "spikes_and_a_lure", "bell_ringer", "warden"]:
 		var keys := {}
 		var codes := {}
-		var queue: Array[RoomState] = [load_room(number)]
+		var queue: Array[RoomState] = [example(name)]
 		var index := 0
 		while index < queue.size() and keys.size() < 1500:
 			var state := queue[index]
@@ -79,7 +79,7 @@ func test_a_state_as_numbers_tells_the_same_states_apart(t) -> void:
 				if not keys.has(way[2]):
 					keys[way[2]] = true
 					queue.append(way[1])
-		t.check(keys.size() > 100 and codes.size() == keys.size(), "room %d: %d states by name, %d by numbers" % [number, keys.size(), codes.size()])
+		t.check(keys.size() > 100 and codes.size() == keys.size(), "%s: %d states by name, %d by numbers" % [name, keys.size(), codes.size()])
 
 
 func test_the_quick_search_finds_what_the_rules_find(t) -> void:

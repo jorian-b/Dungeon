@@ -49,22 +49,24 @@ func _fewest(start: RoomState, goal: RoomGoal.Kind) -> Array[int]:
 	return found
 
 
-## Room 27 can be left in 12 turns, but killing both takes 18.
+## Stars are kept per room number, so this needs a room of the game: 27, where killing both takes
+## longer than getting out. How many turns either takes is the room's business, not this test's.
 func test_only_the_shortest_way_is_the_fastest(t) -> void:
 	var start := load_room(27)
 	var session := RoomSession.new(start)
 	for action in Solver.solve(start):
 		session.perform(action)
-	t.check(session.turns() == 12 and Stars.earned(27, session) == Stars.FINISH | Stars.SHORTEST, "the fastest way out misses the goal")
+	var fewest := session.turns()
+	t.check(Stars.earned(27, session) == Stars.FINISH | Stars.SHORTEST, "the fastest way out misses the goal")
 	t.check(not RoomGoal.is_met(RoomGoal.Kind.ONLY_DAGGER, session.run()), "a backstabber leaves nobody alive")
 	var way := _way_with(start, RoomGoal.Kind.KILL_ALL)
 	session = RoomSession.new(start)
 	for action in way:
 		session.perform(action)
-	t.check(session.turns() == 18 and Stars.earned(27, session) == Stars.FINISH | Stars.GOAL, "the fastest way that kills all only earns the goal")
+	t.check(session.turns() > fewest and Stars.earned(27, session) == Stars.FINISH | Stars.GOAL, "the fastest way that kills all only earns the goal")
 	t.check(RoomGoal.is_met(RoomGoal.Kind.ONLY_DAGGER, session.run()), "all of them with the dagger")
-	var spiked := RoomSession.new(load_room(9))
-	for action in _way_with(load_room(9), RoomGoal.Kind.KILL_ALL):
+	var spiked := RoomSession.new(example("many_states"))
+	for action in _way_with(example("many_states"), RoomGoal.Kind.KILL_ALL):
 		spiked.perform(action)
 	t.check(RoomGoal.is_met(RoomGoal.Kind.KILL_ALL, spiked.run()) and not RoomGoal.is_met(RoomGoal.Kind.ONLY_DAGGER, spiked.run()), "spikes are no dagger")
 	session = RoomSession.new(start)
@@ -110,7 +112,9 @@ func test_what_a_run_earns(t) -> void:
 		slow.act(way)
 	t.check(Stars.earned(5, slow) == Stars.FINISH, "one for getting out")
 	t.check(Stars.earned(1, slow) == Stars.FINISH and Stars.of(1).size() == 1 and Stars.how_many(2) == 1, "the first two rooms have one star")
-	t.check(Stars.of(27).size() == 3 and Stars.of(5).size() == 2, "three only where there is a goal")
+	for number in Floors.order():
+		if not Stars.ONLY_FINISH.has(number):
+			t.check(Stars.of(number).size() == 2 + Stars.GOALS.get(number, []).size(), "room %d: two, and one for each goal" % number)
 
 
 func test_two_goals(t) -> void:

@@ -63,6 +63,7 @@ One export at a time: two at once break each other. `build/` is not in git. adb 
 - `rooms/NN.txt`: the rooms of the rogue. `rooms/two_tiles/` holds those of the second character.
 - `tools/`: scripts for making and checking rooms. Not part of the game.
 - `tests/test_*.gd`: every `test_*(t)` method runs automatically and reports with `t.check(condition, message)`.
+  A test plays in a room it writes itself, or in one of the `EXAMPLES` in `tests/helper.gd`, so that changing a room of the game breaks no test. It loads a numbered room only when it is about that room (the tutorial, the room checks) or about what the game keeps per room number (stars, progress), and then asserts nothing about its layout or its turns.
 
 Two things in `src/rules/` look alike and are not:
 
