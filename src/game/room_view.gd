@@ -93,6 +93,8 @@ var _time := 0.0
 var _pieces := Node3D.new()
 ## Whether this room's way out goes down a floor. Set it before showing the room.
 var stairs_down := false
+## Whether the hero came into this room from another floor, down stairs. Set it before showing the room.
+var stairs_in := false
 ## The part of the screen the room has to fit in, for a screen that covers more than the game
 ## does: where it starts and ends, from 0 at the top to 1 at the bottom. Zero is the whole screen,
 ## with the room where the game has it.
@@ -356,7 +358,7 @@ func hurry() -> void:
 		_tween.set_speed_scale(HURRY)
 
 
-## Shows the hero coming down the entrance stairs, out of the dark. Call it after show_room, with
+## Shows the hero coming in out of the dark: down the stairs, where the room has them. Call it after show_room, with
 ## the room at its start. It never holds up the game: whoever moves first just cuts it short.
 func enter(state: RoomState) -> void:
 	var side := DungeonArt.entrance_side(state)
@@ -364,7 +366,7 @@ func enter(state: RoomState) -> void:
 		return
 	_entry_end = _hero.position
 	_hero.position += Vector3(side.x, 0, side.y) * (0.5 + 0.17 * DungeonArt.ENTRANCE_STEPS)
-	_hero.position.y += DungeonArt.SILL
+	_hero.position.y += DungeonArt.SILL + (DungeonArt.ENTRANCE_RISE * DungeonArt.ENTRANCE_STEPS if stairs_in else 0.0)
 	_hero.face(-side)
 	_entry = create_tween().set_parallel()
 	_entry.tween_property(_hero, "position", _entry_end, ENTER_TIME)
@@ -836,28 +838,28 @@ func _vanish(piece: PieceView, delay: float) -> void:
 
 
 ## Everything the look of a dungeon depends on.
-static func _plan_of(state: RoomState, down: bool, from: Variant, own_look: Variant, cut: Array) -> Array:
+static func _plan_of(state: RoomState, down: bool, up: bool, from: Variant, own_look: Variant, cut: Array) -> Array:
 	return [state.size, state.walls.duplicate(), state.spikes.duplicate(), state.plates.duplicate(),
-		state.gates.duplicate(), state.exit, down, from, own_look, cut]
+		state.gates.duplicate(), state.exit, down, up, from, own_look, cut]
 
 
 ## Tells which room comes after this one. It is built bit by bit while nothing moves, so that it is
 ## there when it is needed.
-func prepare(state: RoomState, down: bool, cut: Array) -> void:
-	_coming_plan = _plan_of(state, down, null, null, cut)
-	_coming = DungeonArt.begin(state, down, null, null, cut)
+func prepare(state: RoomState, down: bool, up: bool, cut: Array) -> void:
+	_coming_plan = _plan_of(state, down, up, null, null, cut)
+	_coming = DungeonArt.begin(state, down, null, null, up, cut)
 
 
 ## Building it takes a moment, so undo and retry keep the one that is there.
 func _build_dungeon(state: RoomState) -> void:
-	var plan := _plan_of(state, stairs_down, start, look, engravings)
+	var plan := _plan_of(state, stairs_down, stairs_in, start, look, engravings)
 	if _dungeon == null or plan != _dungeon_plan:
 		if _dungeon != null:
 			_dungeon.free()
 		if look == null:
 			_dungeon_pieces.clear()
 		if _coming == null or plan != _coming_plan:
-			_coming = DungeonArt.begin(state, stairs_down, look, null if look == null else _dungeon_pieces, engravings)
+			_coming = DungeonArt.begin(state, stairs_down, look, null if look == null else _dungeon_pieces, stairs_in, engravings)
 		_dungeon = _coming.finish()
 		_coming = null
 		_dungeon_plan = plan

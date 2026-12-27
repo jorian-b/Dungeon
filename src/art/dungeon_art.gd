@@ -41,6 +41,8 @@ const STEPS := 7
 ## What the entrance stairs fade into as they climb out of the light.
 const VOID := Color("1a1830")
 const ENTRANCE_STEPS := 5
+## How much higher each step of entrance stairs is than the one before it, away from the room.
+const ENTRANCE_RISE := 0.07
 ## The flagstones of a level way out.
 const PASSAGE_FLAGS := 4
 ## How high the way in lies: just over the rim around the room.
@@ -64,6 +66,7 @@ var _look := 0
 ## Whether the way out goes down to the next floor. Otherwise the next room is on the same floor,
 ## and the way out is level.
 var _stairs_down := false
+var _stairs_in := false
 ## Null, or the meshes of an earlier build of this room: {key, mesh} by tile, and "around".
 var _pieces: Variant = null
 var _engravings: Array = []
@@ -109,22 +112,25 @@ static func exit_turn(room: RoomState) -> int:
 ## With `pieces`, every tile is a mesh of its own, kept there between calls: a room that is built
 ## again after a small change only makes anew what changed. For a room that is being drawn. Give
 ## such a room a `look` of its own too, or every wall you add shuffles the cracks of all the rest.
+## With `stairs_in` the hero came down from another floor, or from outside: stairs lead down to
+## where it stands. Otherwise the way in is level.
 ## `engravings` is what is cut into the stone, as in Tutorial.ENGRAVINGS. Nothing lies or grows on that.
 static func build(room: RoomState, stairs_down := false, own_look: Variant = null, pieces: Variant = null,
-		engravings: Array = []) -> Node3D:
-	return begin(room, stairs_down, own_look, pieces, engravings).finish()
+		stairs_in := false, engravings: Array = []) -> Node3D:
+	return begin(room, stairs_down, own_look, pieces, stairs_in, engravings).finish()
 
 
 ## The same, but bit by bit: call `step` when there is time for it, and `finish` when the room is
 ## needed. A phone takes a tenth of a second for a whole room.
 static func begin(room: RoomState, stairs_down := false, own_look: Variant = null, pieces: Variant = null,
-		engravings: Array = []) -> DungeonArt:
+		stairs_in := false, engravings: Array = []) -> DungeonArt:
 	var art := DungeonArt.new()
 	art._engravings = engravings
 	for engraving: Dictionary in engravings:
 		for tile in engraved_tiles(engraving):
 			art._engraved[tile] = true
 	art._stairs_down = stairs_down
+	art._stairs_in = stairs_in
 	art._look = look(room) if own_look == null else own_look
 	art._pieces = pieces
 	art._room = room
@@ -564,7 +570,7 @@ func _add_pieces(root: Node3D) -> void:
 	for known: Variant in _pieces.keys():
 		if known is Vector2i and (known == _room.exit or not Rect2i(Vector2i.ZERO, _room.size).has_point(known)):
 			_pieces.erase(known)
-	_add_piece(root, "around", [_look, _room.size, _room.exit, _room.hero, _stairs_down, exit_turn(_room), cobweb_spots(_room, _look),
+	_add_piece(root, "around", [_look, _room.size, _room.exit, _room.hero, _stairs_down, _stairs_in, exit_turn(_room), cobweb_spots(_room, _look),
 			high_at_side(_room, -1), high_at_side(_room, 1)], func() -> void:
 		_add_surroundings()
 		_add_tile(_room.exit)
@@ -1162,8 +1168,9 @@ func _add_step(at: Vector3, from: float, deep: float, index: int, down: int) -> 
 		middle + Vector3(0, 0.001, -deep * 0.42), Vector3.ZERO, 0.0)
 
 
-## Where the hero came in: a level path that leads to its tile from outside the room, and fades
-## into the dark. Low, so that it never hides the hero.
+## Where the hero came in: a path that leads to its tile from outside the room, and fades into the
+## dark. Level and plain between the rooms of a floor: stairs that come down only where the hero
+## came from another floor. Low near the room, so that it never hides the hero.
 func _add_entrance() -> void:
 	var side := entrance_side(_room)
 	if side == Vector2i.ZERO:
@@ -1178,18 +1185,22 @@ func _add_entrance() -> void:
 	var turn := Vector3(0, atan2(side.x, side.y), 0)
 	# Built as if the stairs lead towards the camera, then turned to the right side.
 	var place := Transform3D(Basis.from_euler(turn), CritterPlan.tile_center(_room.hero, _room.size))
-	var deep := 0.17
-	for i in ENTRANCE_STEPS:
-		var top := SILL
-		var fade := 0.08 + 0.85 * i / (ENTRANCE_STEPS - 1.0)
+	# A level path is as long as the stairs, in thin strips: so it darkens evenly, and nothing in
+	# it looks like a step.
+	var count := ENTRANCE_STEPS if _stairs_in else ENTRANCE_STEPS * 4
+	var deep := 0.17 * ENTRANCE_STEPS / count
+	for i in count:
+		var top := SILL + (ENTRANCE_RISE * (i + 1) if _stairs_in else 0.0)
+		var fade := 0.08 + 0.85 * i / (count - 1.0)
 		var middle := Vector3(0, 0, 0.5 + deep * (i + 0.5))
-		_kit.box(Vector3(STAIR_HALF * 2, top + 0.3, deep), 0.012, STONE.lerp(VOID, fade),
+		_kit.box(Vector3(STAIR_HALF * 2, top + 0.3, deep), 0.012 if _stairs_in else 0.0, STONE.lerp(VOID, fade),
 			place * (middle + Vector3(0, (top - 0.3) / 2, 0)), turn, 0.0)
-		# The front edge of every step catches the light.
-		_kit.box(Vector3(STAIR_HALF * 2, 0.014, deep * 0.16), 0.002, STONE.lightened(0.12).lerp(VOID, fade),
-			place * (middle + Vector3(0, top + 0.001, -deep * 0.42)), turn, 0.0)
+		if _stairs_in:
+			# The front edge of every step catches the light. A level path has no steps to show.
+			_kit.box(Vector3(STAIR_HALF * 2, 0.014, deep * 0.16), 0.002, STONE.lightened(0.12).lerp(VOID, fade),
+				place * (middle + Vector3(0, top + 0.001, -deep * 0.42)), turn, 0.0)
 		for flank in [-1, 1]:
-			_kit.box(Vector3(0.12, top + 0.4, deep + 0.01), 0.02, WALL.lightened(0.1).lerp(VOID, fade),
+			_kit.box(Vector3(0.12, top + 0.4, deep + 0.01), 0.02 if _stairs_in else 0.0, WALL.lightened(0.1).lerp(VOID, fade),
 				place * (middle + Vector3(flank * (STAIR_HALF + 0.06), (top - 0.2) / 2, 0)), turn, 0.0)
 
 
@@ -1210,8 +1221,11 @@ func _add_doorway(at: Vector3, deep := true) -> void:
 		_kit.box(Vector3(0.9, 2.0, 0.04), 0.001, Color.BLACK, at + Vector3(0, -0.45, DOOR_BACK - 0.02),
 			Vector3.ZERO, 0.0)
 	else:
-		_kit.box(Vector3(0.9, 1.1, 0.04), 0.001, Color.BLACK, at + Vector3(0, 0.55, DOOR_FRONT - 0.3),
-			Vector3.ZERO, 0.0)
+		# The dark in the opening, in two pieces that stay inside the arch: one sheet as wide as the
+		# arch shows at its corners when the arch stands free, as in its picture.
+		for piece: Vector2 in [Vector2(0.76, SPRING + 0.2), Vector2(0.5, SPRING + 0.38)]:
+			_kit.box(Vector3(piece.x, piece.y, 0.04), 0.001, Color.BLACK, at + Vector3(0, piece.y / 2, DOOR_FRONT - 0.3),
+				Vector3.ZERO, 0.0)
 	for i in 7:
 		var angle := PI * (i + 0.5) / 7
 		var key := i == 3

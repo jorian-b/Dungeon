@@ -256,7 +256,12 @@ func load_room(number: int) -> void:
 	var next := Floors.next(number)
 	if next != 0:
 		view.prepare(RoomParser.parse(FileAccess.get_file_as_string("res://rooms/%02d.txt" % next)),
-			Floors.is_boss(next), _engravings_of(next))
+			Floors.is_boss(next), _starts_floor(next), _engravings_of(next))
+
+
+## Whether you come down into this room from another floor, or from outside.
+static func _starts_floor(number: int) -> bool:
+	return not Floors.is_boss(number) and Floors.number_on_floor(number) == 1
 
 
 func _engravings_of(number: int) -> Array:
@@ -280,6 +285,8 @@ func _begin(room: RoomState) -> void:
 func start_room(room: RoomState) -> void:
 	# Stairs only where the floor ends. Its other rooms are next to each other.
 	view.stairs_down = Floors.is_boss(_room_number)
+	# And you come down stairs only into the first room of a floor.
+	view.stairs_in = _starts_floor(_room_number)
 	Heroes.enter(room, _hero_id)
 	session = RoomSession.new(room)
 	_fewest_turns = BestTurns.tell(room)

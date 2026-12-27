@@ -577,6 +577,7 @@ func _show() -> void:
 	if view != null:
 		var room := RoomParser.parse(_text)
 		view.stairs_down = false
+		view.stairs_in = false
 		view.gates_shown = true
 		view.look = hash(["built", room_id])
 		view.start = room.hero
