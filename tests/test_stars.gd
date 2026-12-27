@@ -62,7 +62,7 @@ func test_a_goal_has_its_own_fastest(t) -> void:
 	for action in way:
 		session.perform(action)
 	t.check(session.turns() == 18 and Stars.earned(27, session) == 7, "the fastest way that kills all earns every star")
-	t.check(Stars.tell(27, "12") == "Fastest: 12 turns\nKill all: 18 turns", "and it tells both")
+	t.check(Stars.tell(27, "12") == "Fastest: 12 turns\nMassacre: 18 turns", "and it tells both")
 	session = RoomSession.new(start)
 	session.act(Rules.WAIT)
 	for action in Solver.solve(session.state):
