@@ -41,7 +41,6 @@ var _title := Label.new()
 var _total := Label.new()
 ## How many stars this floor still has for you.
 var _left := Label.new()
-var _left_icon := StarBanner.icon(false, 44)
 ## Under each room: its stars, or what it takes to open it.
 var _under: Dictionary[int, HBoxContainer] = {}
 var _plans: Dictionary[int, Control] = {}
@@ -146,9 +145,10 @@ func _init() -> void:
 	sum.add_child(gap)
 	_left.add_theme_font_size_override("font_size", 42)
 	_left.add_theme_color_override("font_color", GREY)
-	_left_icon.modulate = GREY
 	sum.add_child(_left)
-	sum.add_child(_left_icon)
+	var left_icon := StarBanner.icon(false, 44)
+	left_icon.modulate = GREY
+	sum.add_child(left_icon)
 	titles.add_child(sum)
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_title.add_theme_font_size_override("font_size", 64)
@@ -337,8 +337,7 @@ func _count_floor() -> void:
 	var left := 0
 	for room in Floors.stops(number):
 		left += Stars.how_many(room) - Stars.count(_stars.get(room, 0))
-	_left.text = str(left) if left > 0 else "All skulls earned"
-	_left_icon.visible = left > 0
+	_left.text = str(left)
 
 
 static func _small(text: String) -> Label:
