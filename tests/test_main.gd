@@ -246,6 +246,7 @@ func test_settings_menu(t) -> void:
 	await t.process_frame
 	tap(t, center_of(map.next_button))
 	t.check(map.number == 3 and map.tiles[16].is_visible_in_tree(), "the arrows turn to the next floor")
+	t.check(map.close_button.is_visible_in_tree(), "with a way back to the room")
 	tap(t, center_of(map.close_button))
 	t.check(not map.visible and game._title.text == "Room 3", "closing it changes nothing")
 	game.free()
@@ -404,7 +405,7 @@ func test_a_ball_opens_the_next_rooms(t) -> void:
 	var have := Floors.total(Progress.stars("rogue"))
 	t.check(map._total.text == str(have) and map._left.text == str(22 - have) and map._left_icon.visible, "all your stars at the top, and what this floor has left")
 	map._show_floor(2)
-	t.check(map._total.text == str(have) and map._left.text == "39", "which is another number on another floor")
+	t.check(map._total.text == str(have) and map._left.text == "38", "which is another number on another floor")
 	var every: Dictionary[int, int] = {}
 	for number: int in FloorMap.stops(2, true):
 		every[number] = Stars.possible(number)
@@ -414,6 +415,9 @@ func test_a_ball_opens_the_next_rooms(t) -> void:
 	map._show_floor(1)
 	await rolled(t, game)
 	t.check(not map.tiles[26].disabled and not map.tiles[5].disabled, "until the ball gets there")
+	for i in 60:
+		await t.process_frame
+	t.check(map._plans[1].get_children().all(func(part: Node) -> bool: return not part is FloorMap.Burst), "and its sparks are gone after a moment")
 	t.check(map._under[5].get_child_count() == 2 and map._balls.is_empty(), "with what you can earn under it")
 	tap(t, center_of(map.tiles[5]))
 	await t.process_frame
@@ -1391,9 +1395,10 @@ func test_a_shut_boss_opens_the_map(t) -> void:
 	t.check(map.visible and map.number == 1 and map.tiles[101].disabled, "the boss is shut, so the map opens")
 	t.check(not map.tiles[26].disabled and not map.tiles[27].disabled, "with the side rooms open")
 	await t.process_frame
-	tap(t, center_of(map.close_button))
+	t.check(not map.close_button.is_visible_in_tree(), "without a way back, for the room is over")
+	tap(t, center_of(map.tiles[28]))
 	await t.process_frame
-	t.check(game._title.text == "Room 10" and game.session.state.status == RoomState.Status.PLAYING, "Back starts the room again")
+	t.check(game._title.text == "Room 10" and game.session.state.status == RoomState.Status.PLAYING, "but you can play it again")
 	Progress.add_stars("rogue", 27, Stars.FINISH)
 	game._open_map(1)
 	t.check(not map.tiles[101].disabled, "a side room opens the boss")
@@ -1499,7 +1504,7 @@ func test_no_ribbon_over_another_screen(t) -> void:
 		tap(t, NOWHERE)
 		await t.process_frame
 	t.check(game.floor_map.visible and not game.result.visible and not game.menu.visible, "the map comes alone")
-	tap(t, center_of(game.floor_map.close_button))
+	tap(t, center_of(game.floor_map.tiles[16]))
 	await t.process_frame
 	t.check(not game.settings_button.disabled, "in a room the menu is there again")
 	var top := func(screen: CanvasItem) -> int: return screen.z_index

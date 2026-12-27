@@ -190,7 +190,12 @@ func _init() -> void:
 	close_button.pressed.connect(func() -> void:
 		hide()
 		closed.emit())
-	rows.add_child(close_button)
+	# Keeps its place when it is hidden, so the map does not move.
+	var place := CenterContainer.new()
+	place.custom_minimum_size.y = 150
+	place.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	place.add_child(close_button)
+	rows.add_child(place)
 
 
 ## Shows a floor.
@@ -302,6 +307,12 @@ func _unlock(room: int) -> void:
 	var tile := tiles[room]
 	tile.scale = Vector2.ONE * 0.5
 	tile.modulate = Color(2.2, 2.0, 1.7)
+	var burst := Burst.new()
+	burst.position = tile.position + tile.size / 2
+	burst.seed_of = room
+	tile.get_parent().add_child(burst)
+	# From behind the chambers, so no number is ever covered.
+	tile.get_parent().move_child(burst, 0)
 	var pop := tile.create_tween().set_parallel()
 	pop.tween_property(tile, "scale", Vector2.ONE, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	pop.tween_property(tile, "modulate", Color.WHITE, 0.4)
@@ -311,6 +322,11 @@ func _unlock(room: int) -> void:
 		star.scale = Vector2.ZERO
 		star.create_tween().tween_property(star, "scale", Vector2.ONE, 0.25).set_delay(wait).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		wait += 0.1
+
+
+## Whether a ball rolls.
+func is_rolling() -> bool:
+	return not _balls.is_empty()
 
 
 func _stop_moving() -> void:
@@ -512,6 +528,47 @@ class Plan:
 
 
 ## Rolls along a route, with a tail of smaller ones.
+## Dust and golden sparks that shoot out from behind a room as it opens.
+class Burst:
+	extends Control
+
+	const TIME := 0.8
+	const SPARKS := 14
+	const FALLING := 260.0
+
+	var seed_of := 0
+	var _age := 0.0
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _process(delta: float) -> void:
+		_age += delta
+		queue_redraw()
+		if _age >= TIME:
+			queue_free()
+
+	func _draw() -> void:
+		StarBanner.draw_dust(self, Vector2.ZERO, 0.0, _age, seed_of)
+		var random := RandomNumberGenerator.new()
+		random.seed = seed_of
+		for i in SPARKS:
+			var way := Vector2.UP.rotated(TAU * i / SPARKS + random.randf_range(-0.15, 0.15))
+			var far := random.randf_range(110.0, 190.0)
+			var life := random.randf_range(0.6, 1.0) * TIME
+			if _age >= life:
+				continue
+			var left := 1.0 - _age / life
+			var color := StarBanner.GOLD if i % 3 != 0 else StarBanner.BONE
+			# A short streak, along the way it flies.
+			draw_line(_spark(way, far, _age), _spark(way, far, maxf(0.0, _age - 0.05)), Color(color, minf(1.0, left * 2.0)), 3.0 + 6.0 * left, true)
+
+	## Quick at first, then it slows down and falls.
+	static func _spark(way: Vector2, far: float, age: float) -> Vector2:
+		var out := 1.0 - pow(1.0 - age / TIME, 3.0)
+		return way * (45.0 + far * out) + Vector2(0, FALLING * age * age / 2)
+
+
 class Ball:
 	extends Control
 

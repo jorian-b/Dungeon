@@ -231,6 +231,10 @@ InlineButton/styles/hover = SubResource("inline_hover")
 InlineButton/styles/pressed = SubResource("inline_pressed")
 InlineButton/styles/disabled = SubResource("inline_disabled")
 
+[sub_resource type="StyleBoxLine" id="divider"]
+color = Color(1, 0.945, 0.81, 0.35)
+thickness = 4
+
 [node name="Main" type="Node3D"]
 script = ExtResource("1")
 
@@ -498,6 +502,12 @@ custom_minimum_size = Vector2(560, 140)
 layout_mode = 2
 focus_mode = 0
 text = "Reset room"
+
+[node name="Divider" type="HSeparator" parent="UI/Menu/Center/Column/Panel/Options"]
+custom_minimum_size = Vector2(0, 24)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/separator = SubResource("divider")
 
 [node name="ToMap" type="Button" parent="UI/Menu/Center/Column/Panel/Options"]
 unique_name_in_owner = true

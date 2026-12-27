@@ -419,7 +419,7 @@ Goals that fit now, checked with the solver. Rooms as on screen, with the number
 
 | Goal | Rooms |
 |---|---|
-| Kill all | F1-9 (27, 18 turns instead of 12), F2-3 (9), F2-5 (11, 17 instead of 15), F2-10 (30), F3-1 (16) |
+| Kill all | F1-9 (27, 18 turns instead of 12), F2-3 (9), F2-5 (11, 17 instead of 15), F3-1 (16) |
 | No kills | F1-8 (6, 20 instead of 14), F2-1 (7), F2-2 (8), F2-6 (12), F3-9 (20, 20 instead of 18) |
 | Undetected | F2-8 (13), F2-12 (31) |
 | No dagger | F2-13 (15), F3-14 (21, 18 instead of 16) |
@@ -432,7 +432,7 @@ Goals that fit now, checked with the solver. Rooms as on screen, with the number
 - Finishing a room on the main path opens the next one, and the side rooms that branch off there. The rooms that teach something are always on it. Someone who can't beat a main room is stuck there: it is what it is.
 - Most side rooms need nothing else. A few need a number of stars in all. You never spend stars, so you can't choose wrong.
 - A boss also wants one side room of its floor done, whichever you like.
-- Side rooms look different on the map. They keep their number, and you enter them from there. After every room the map opens. A golden ball rolls along the corridor from that room to each room it opened, which pops up in its own colour with its empty skulls under it. After a boss the ball goes down the stairs and the map turns to the next floor. Then the next room moves a little, and you tap where you want to go. (Decided)
+- Side rooms look different on the map. They keep their number, and you enter them from there. After every room the map opens. A golden ball rolls along the corridor from that room to each room it opened, which pops up in its own colour with its empty skulls under it, in a small burst of dust and golden sparks. After a boss the ball goes down the stairs and the map turns to the next floor. Then the next room moves a little, and you tap where you want to go. A room you finished always stays open. **Back** is only there when a room is still being played. (Decided)
 - At the top the map shows on one line all your skulls, golden, and how many this floor still has for you, grey: or "All skulls earned". (Decided)
 - A tap on the stairs turns to the floor they lead to, if there is one. The rooms come first: the stairs only take a tap where they are drawn. (Decided)
 - For testing, the frames per second are tiny at the bottom right of every screen. While nothing happens the game itself goes down to 30, to save the battery. Not in the released game.
@@ -509,7 +509,7 @@ Proposed:
 - Enemies are skeletons, told apart by shape as well as colour: guard with helmet, shield and spear; hunter in a red hood with an axe, and under the hood the skull of a hound: a snout with fangs, and ears that stand up in the cloth where it had horns (the user's pick, as the one that runs you down). The patrol is a night watchman: a wide hat, a short sword, a bell on its belt, and a lantern on a pole held out the way it walks. (A shield-bearer for the guard and a bone hound on four legs for the hunter were tried and turned down by the user.)
 - Under the room title, a counter for whoever makes the game: the turns used, "Turn 0". Not in the released game. The fewest turns are behind the skulls in the menu. (Decided) Those numbers come from `tools/count_turns.gd`: run it again after changing a room, a character or a rule.
 - Floor markings differ in pattern as well as colour: red with a skull is caught, dashed orange is spotted, dashed orange with a skull is caught at the end of this turn (an enemy looks back there, or a patrol turns around or walks up to it, or it is right in front of an enemy that chases you or walks back to its post: move away and you are fine), plain green is where shadow step lands (red with a skull if that is deadly).
-- Undo is a return arrow at the top left, as in Snakebird. Reset is behind the settings cog at the top right. That menu has no title: Resume, Reset room, Back to map, and Quit to main menu, which is quieter than the others: only an outline. (Decided)
+- Undo is a return arrow at the top left, as in Snakebird. Reset is behind the settings cog at the top right. That menu has no title: Resume and Reset room, then under a line what leaves the room: Back to map and Quit to main menu, which is quieter than the others: only an outline. (Decided)
 - The room is alive while you think: everyone breathes and blinks, the patrol's lantern swings, dust drifts and the torches flicker. Standing still never turns a body, because facing is part of the puzzle. Only a hunter that lost you looks around, and only with its head.
 - Small creatures live in the walls: mice peek out of crevices and hide when someone stands in front, beetles walk the walls, a spider hangs from the back wall. They never come onto the floor, so nothing there can be taken for a piece.
 - The rogue keeps facing the way it came in. It does not turn to the camera. (Decided)

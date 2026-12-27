@@ -9,7 +9,7 @@ const GOAL := 4
 ## Only goals that you can also miss. tests/test_stars.gd checks that.
 const GOALS: Dictionary[int, RoomGoal.Kind] = {
 	7: RoomGoal.Kind.KILL_NONE, 8: RoomGoal.Kind.KILL_NONE, 9: RoomGoal.Kind.KILL_ALL,
-	12: RoomGoal.Kind.KILL_NONE, 13: RoomGoal.Kind.NEVER_CHASED, 30: RoomGoal.Kind.KILL_ALL,
+	12: RoomGoal.Kind.KILL_NONE, 13: RoomGoal.Kind.NEVER_CHASED,
 	31: RoomGoal.Kind.NEVER_CHASED, 15: RoomGoal.Kind.NO_DAGGER,
 	16: RoomGoal.Kind.KILL_ALL, 41: RoomGoal.Kind.ONLY_DAGGER,
 	6: RoomGoal.Kind.KILL_NONE, 27: RoomGoal.Kind.KILL_ALL, 11: RoomGoal.Kind.KILL_ALL,

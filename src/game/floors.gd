@@ -86,6 +86,9 @@ static func before(room: int) -> int:
 ## room of the main path opens the next one and the side rooms before that. A boss also wants one
 ## side room of its floor done, and some side rooms want a number of stars.
 static func is_open(room: int, stars: Dictionary[int, int]) -> bool:
+	# Whatever you finished once, you can play again.
+	if stars.has(room):
+		return true
 	var needed := before(room)
 	if needed != 0 and not stars.has(needed):
 		return false

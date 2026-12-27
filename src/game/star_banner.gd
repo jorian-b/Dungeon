@@ -180,13 +180,13 @@ func _draw() -> void:
 			var color := Color(GOLD, minf(1.0, _age[i] / FALL * 2.5))
 			_draw_skull(at - Vector2(0, FROM_HEIGHT * left), lean, Vector2.ONE * lerpf(1.0, FROM_SIZE, left), color)
 		else:
-			_draw_dust(at, lean, _age[i] - FALL, i)
+			draw_dust(self, at, lean, _age[i] - FALL, i)
 			var squash := 0.28 * _shake(_age[i])
 			_draw_skull(at + Vector2(0, SKULL * squash / 2), lean, Vector2(1.0 + squash, 1.0 - squash), GOLD)
 
 
 ## Puffs that shoot out to all sides from where it landed, mostly sideways, and drift up as they fade.
-func _draw_dust(at: Vector2, lean: float, since: float, seed_of: int) -> void:
+static func draw_dust(on: CanvasItem, at: Vector2, lean: float, since: float, seed_of: int) -> void:
 	if since >= DUST_TIME:
 		return
 	var random := RandomNumberGenerator.new()
@@ -200,10 +200,10 @@ func _draw_dust(at: Vector2, lean: float, since: float, seed_of: int) -> void:
 		var puff := PackedVector2Array()
 		for corner in 6:
 			puff.append(Vector2.RIGHT.rotated(corner * TAU / 6 + far + gone * 2.0) * size)
-		draw_set_transform(at + (way * Vector2(1.0, 0.62) * (35.0 + far * out)).rotated(lean) - Vector2(0, 26.0 * gone * gone))
+		on.draw_set_transform(at + (way * Vector2(1.0, 0.62) * (35.0 + far * out)).rotated(lean) - Vector2(0, 26.0 * gone * gone))
 		if size > 1.0:
-			draw_colored_polygon(puff, Color(DUST, 0.85 * (1.0 - gone)))
-	draw_set_transform(Vector2.ZERO)
+			on.draw_colored_polygon(puff, Color(DUST, 0.85 * (1.0 - gone)))
+	on.draw_set_transform(Vector2.ZERO)
 
 
 ## A piece of the ribbon, along its top and back along its bottom.

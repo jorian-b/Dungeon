@@ -168,7 +168,8 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	if view.busy or view.is_rewinding() or view.is_entering() or _pressing:
+	if view.busy or view.is_rewinding() or view.is_entering() or _pressing or floor_map.is_rolling() \
+			or result.visible and result_stars.is_processing():
 		_stay_lively()
 	# Computers are plugged in, and the tests want to run as fast as they can.
 	if OS.has_feature("mobile"):
@@ -193,7 +194,7 @@ func wanted_fps() -> int:
 
 func _open_map(number: int) -> void:
 	menu.hide()
-	floor_map.close_button.text = "Back"
+	floor_map.close_button.show()
 	_show_progress()
 	floor_map.open(number)
 	_mark_room()
@@ -216,6 +217,8 @@ func _open_map_after(before: Dictionary[int, int]) -> void:
 	var next := Floors.onward(_room_number, stars)
 	var fresh: Array[int] = []
 	for room in Floors.of_hero(_hero_id):
+		if room == _room_number:
+			continue
 		if (Floors.of(room) == here or room == next) and Floors.is_open(room, stars) and not Floors.is_open(room, before):
 			fresh.append(room)
 	# When the boss is still shut, a side room is the way on.
@@ -228,11 +231,12 @@ func _open_map_after(before: Dictionary[int, int]) -> void:
 	if Progress.all_open() or Floors.is_open(next, stars):
 		Progress.set_room(_hero_id, next)
 	_open_map(here)
-	floor_map.close_button.text = "Play again"
+	# There is no room to go back to.
+	floor_map.close_button.hide()
 	floor_map.reveal(_room_number, fresh, next)
 
 
-## Closing the map after a room: that room starts again.
+## Closing the map when the last room is done: that room starts again.
 func _stay_in_room() -> void:
 	if session != null and session.state.status == RoomState.Status.WON:
 		load_room(_room_number)
