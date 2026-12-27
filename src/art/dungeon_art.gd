@@ -427,6 +427,16 @@ func _stone_material() -> ShaderMaterial:
 	return stone_material(_look, _room.size)
 
 
+## How many wall tiles stand in a line from the back wall down the first (-1) or the last (1)
+## column: high ones, right next to the outer wall at that side.
+static func high_at_side(room: RoomState, side: int) -> int:
+	var x := 0 if side < 0 else room.size.x - 1
+	var count := 0
+	while count < room.size.y and room.walls.has(Vector2i(x, count)):
+		count += 1
+	return count
+
+
 ## How high the wall on a tile is. Low, so that you see what stands behind it, unless it hangs
 ## from the back wall in one line of wall tiles: that hides nothing but wall, and stays as high
 ## as the back wall.
@@ -508,7 +518,8 @@ func _add_pieces(root: Node3D) -> void:
 	for known: Variant in _pieces.keys():
 		if known is Vector2i and (known == _room.exit or not Rect2i(Vector2i.ZERO, _room.size).has_point(known)):
 			_pieces.erase(known)
-	_add_piece(root, "around", [_look, _room.size, _room.exit, _room.hero, _stairs_down, exit_turn(_room), cobweb_spots(_room, _look)], func() -> void:
+	_add_piece(root, "around", [_look, _room.size, _room.exit, _room.hero, _stairs_down, exit_turn(_room), cobweb_spots(_room, _look),
+			high_at_side(_room, -1), high_at_side(_room, 1)], func() -> void:
 		_add_surroundings()
 		_add_tile(_room.exit)
 		_add_entrance())
@@ -699,8 +710,10 @@ func _add_outer_wall(from: Vector2, to: Vector2) -> void:
 	# The slope runs from the face of the back wall to the front wall. Past either end the slab
 	# lies flat, in the slab of that wall: so the frame is closed at the corners, with no rim
 	# of the back or the front wall across it.
-	var from_z := -_room.size.y / 2.0 + 0.01
+	# Next to high wall tiles that hang from the back wall it stays as high as they are, to be
+	# one with them, and comes down from the last of them.
 	var to_z := _room.size.y / 2.0 + RIM_IN
+	var from_z := minf(-_room.size.y / 2.0 + 0.01 + high_at_side(_room, signi(int(signf(middle.x)))), to_z - 1.0)
 	var slope := (BACK_TOP - WALL_TOP) / (to_z - from_z)
 	var start := middle.y - long.y / 2
 	var end := middle.y + long.y / 2
@@ -711,9 +724,14 @@ func _add_outer_wall(from: Vector2, to: Vector2) -> void:
 		# notch in the outer edge, and a rounded piece over it would show as a line.
 		_kit.box(Vector3(slab_wide, 0.04, 0.12), 0.0, SLAB,
 			Vector3(slab_x, BACK_TOP + 0.06, from_z - 0.03), Vector3.ZERO, 0.0)
+		var flat := from_z - 0.03 - start
+		if flat > 0.4:
+			_kit.box(Vector3(long.x + 0.02, 0.12, flat + 0.02), 0.05, CAP.darkened(0.03), Vector3(middle.x, BACK_TOP, start + flat / 2), Vector3.ZERO, 0.3)
+			_kit.box(Vector3(slab_wide, 0.04, flat), 0.018, SLAB, Vector3(slab_x, BACK_TOP + 0.06, start + flat / 2), Vector3.ZERO, 0.2)
 	if end > to_z:
 		_kit.box(Vector3(slab_wide, 0.04, end - to_z + 0.03), 0.018, SLAB,
 			Vector3(slab_x, WALL_TOP + 0.06, (end + to_z - 0.03) / 2), Vector3.ZERO, 0.2)
+	var foot := start
 	start = maxf(start, from_z - 0.04)
 	end = minf(end, to_z + 0.04)
 	var z := (start + end) / 2
@@ -721,11 +739,11 @@ func _add_outer_wall(from: Vector2, to: Vector2) -> void:
 	var turn := Vector3(atan(slope), 0, 0)
 	# Its body goes down in steps too small to see under the sloping capstone, so that its foot
 	# stays level.
-	var steps := ceili((end - start) / 0.4)
-	var step := (end - start) / steps
+	var steps := ceili((end - foot) / 0.4)
+	var step := (end - foot) / steps
 	for i in steps:
-		var at := start + (i + 0.5) * step
-		var high := top - (at - z) * slope - 0.03
+		var at := foot + (i + 0.5) * step
+		var high := minf(top - (at - z) * slope, BACK_TOP) - 0.03
 		_kit.box(Vector3(long.x, high + 0.2, step + 0.08), 0.03, WALL, Vector3(middle.x, (high - 0.2) / 2, at), Vector3.ZERO, 0.4)
 	var along := (end - start) / cos(turn.x)
 	# Not darker towards their foot, as a box is: on a slope that is its whole lower end.
