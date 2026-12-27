@@ -405,7 +405,7 @@ func test_a_ball_opens_the_next_rooms(t) -> void:
 	var have := Floors.total(Progress.stars("rogue"))
 	t.check(map._total.text == str(have) and map._left.text == str(22 - have) and map._left_icon.visible, "all your stars at the top, and what this floor has left")
 	map._show_floor(2)
-	t.check(map._total.text == str(have) and map._left.text == "42", "which is another number on another floor")
+	t.check(map._total.text == str(have) and map._left.text == "39", "which is another number on another floor")
 	var every: Dictionary[int, int] = {}
 	for number: int in Floors.stops(2):
 		every[number] = Stars.possible(number)

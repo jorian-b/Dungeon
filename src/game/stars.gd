@@ -13,7 +13,6 @@ const GOALS: Dictionary[int, Array] = {
 	6: [RoomGoal.Kind.KILL_NONE], 27: [RoomGoal.Kind.KILL_ALL],
 	7: [RoomGoal.Kind.KILL_NONE, RoomGoal.Kind.KILL_ALL], 8: [RoomGoal.Kind.KILL_NONE, RoomGoal.Kind.NEVER_CHASED],
 	9: [RoomGoal.Kind.KILL_ALL, RoomGoal.Kind.NO_DAGGER], 11: [RoomGoal.Kind.KILL_ALL],
-	12: [RoomGoal.Kind.KILL_NONE], 13: [RoomGoal.Kind.NEVER_CHASED], 31: [RoomGoal.Kind.NEVER_CHASED],
 	15: [RoomGoal.Kind.NO_DAGGER, RoomGoal.Kind.KILL_ALL], 16: [RoomGoal.Kind.KILL_ALL, RoomGoal.Kind.KILL_NONE],
 	20: [RoomGoal.Kind.KILL_NONE], 41: [RoomGoal.Kind.ONLY_DAGGER, RoomGoal.Kind.KILL_NONE],
 	21: [RoomGoal.Kind.NO_DAGGER],
