@@ -1435,3 +1435,30 @@ func test_the_rogue_keeps_facing_the_way_it_came_in(t) -> void:
 	await t.process_frame
 	t.check(view.hero_facing == way, "and after a reset")
 	game.free()
+
+
+## The skulls of a finished room once showed through the map.
+func test_no_ribbon_over_another_screen(t) -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
+	var game := await open_room(t, 16)
+	var way := Solver.solve(game.session.state)
+	for action in way.slice(0, -1):
+		await game.perform(action)
+	game.perform(way[-1])
+	await t.process_frame
+	t.check(game.session.state.status == RoomState.Status.WON and game.settings_button.disabled, "no menu while the rogue walks out")
+	for i in 600:
+		if game.floor_map.visible:
+			break
+		tap(t, NOWHERE)
+		await t.process_frame
+	t.check(game.floor_map.visible and not game.result.visible and not game.menu.visible, "the map comes alone")
+	tap(t, center_of(game.floor_map.close_button))
+	await t.process_frame
+	t.check(not game.settings_button.disabled, "in a room the menu is there again")
+	var top := func(screen: CanvasItem) -> int: return screen.z_index
+	for under: Control in [game.menu, game.result]:
+		t.check(top.call(under) + 1 < top.call(game.floor_map) and top.call(under) + 1 < top.call(game.heroes), "a ribbon stays under the map and the start screen")
+	t.check(game.fps_counter.is_visible_in_tree() and game.fps_counter.mouse_filter == Control.MOUSE_FILTER_IGNORE, "the frame counter is there and in nobody's way")
+	game.free()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))

@@ -37,6 +37,9 @@ var menu_stars := StarBanner.new()
 var _under_ribbon := Control.new()
 ## What comes up at the top of the screen when you tap a skull in the menu.
 var tip := MarginContainer.new()
+## Only for testing: how many frames per second, at the bottom left of every screen.
+var fps_screen := MarginContainer.new()
+var fps_counter := Label.new()
 var _tip_text := Label.new()
 var _tip_fade: Tween
 ## What you see when you are out: the turns, and the stars it gave.
@@ -150,6 +153,12 @@ func _ready() -> void:
 	builder.test_asked.connect(play_built)
 	builder.edit_button.pressed.connect(_leave_test)
 	turn_counter.visible = OS.is_debug_build()
+	_make_fps_counter()
+	# Every screen lies wholly over the ones before it, also over a ribbon, which has two layers of its own.
+	var screens := menu.get_parent().get_children()
+	for i in screens.size():
+		if screens[i] is CanvasItem:
+			screens[i].z_index = i * 3
 	get_viewport().size_changed.connect(_avoid_cutout)
 	_avoid_cutout()
 	_open_heroes()
@@ -224,6 +233,26 @@ func _open_map_after(before: Dictionary[int, int]) -> void:
 func _stay_in_room() -> void:
 	if session != null and session.state.status == RoomState.Status.WON:
 		load_room(_room_number)
+
+
+func _make_fps_counter() -> void:
+	fps_screen.set_anchors_preset(Control.PRESET_FULL_RECT)
+	fps_screen.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fps_screen.theme = menu.theme
+	fps_screen.add_theme_constant_override("margin_left", 30)
+	fps_counter.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fps_counter.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	fps_counter.size_flags_vertical = Control.SIZE_SHRINK_END
+	fps_counter.add_theme_font_size_override("font_size", 30)
+	fps_counter.modulate.a = 0.6
+	fps_screen.add_child(fps_counter)
+	fps_screen.visible = OS.is_debug_build()
+	menu.get_parent().add_child(fps_screen)
+	var timer := Timer.new()
+	timer.wait_time = 0.5
+	timer.autostart = true
+	timer.timeout.connect(func() -> void: fps_counter.text = "%d FPS" % Engine.get_frames_per_second())
+	add_child(timer)
 
 
 func _make_tip() -> void:
@@ -454,6 +483,8 @@ func perform(action: HeroAction) -> void:
 	_give_back(before, session.state)
 	var throws := action.kind in [HeroAction.Kind.DISTRACT, HeroAction.Kind.NOISE]
 	view.animate_to(session.state, action.direction if throws else Vector2i.ZERO)
+	# Out: what comes next opens by itself.
+	settings_button.disabled = session.state.status == RoomState.Status.WON
 	if session.state.status == RoomState.Status.PLAYING:
 		_update_abilities()
 	while view.busy:
@@ -487,6 +518,7 @@ func perform(action: HeroAction) -> void:
 			var onward := Floors.onward(_room_number, Progress.stars(_hero_id))
 			# A room without a number has nothing after it.
 			if onward == 0:
+				settings_button.disabled = false
 				_show_message("All rooms done")
 				play_again_button.show()
 				return
@@ -630,6 +662,7 @@ func _refresh(undone := false) -> void:
 	_show_message("")
 	undo_button.disabled = false
 	retry_button.disabled = false
+	settings_button.disabled = false
 	if undone:
 		view.rewind(session.state, _facings.pop_back())
 	else:
@@ -764,6 +797,6 @@ func _avoid_cutout() -> void:
 		var scale_y := get_viewport().get_visible_rect().size.y / window.y
 		top = safe.position.y * scale_y
 		bottom = maxf(0.0, window.y - safe.end.y) * scale_y
-	for screen: MarginContainer in [_screen, %HeroScreen, floor_map.screen, builder.screen, tip]:
+	for screen: MarginContainer in [_screen, %HeroScreen, floor_map.screen, builder.screen, tip, fps_screen]:
 		screen.add_theme_constant_override("margin_top", int(top) + 50)
 		screen.add_theme_constant_override("margin_bottom", int(bottom) + 60)

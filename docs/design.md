@@ -434,6 +434,7 @@ Goals that fit now, checked with the solver. Rooms as on screen, with the number
 - Side rooms look different on the map. They keep their number, and you enter them from there. After every room the map opens. A golden ball rolls along the corridor from that room to each room it opened, which pops up in its own colour with its empty skulls under it. After a boss the ball goes down the stairs and the map turns to the next floor. Then the next room moves a little, and you tap where you want to go. (Decided)
 - At the top the map shows on one line all your skulls, golden, and how many this floor still has for you, grey: or "All skulls earned". (Decided)
 - A tap on the stairs turns to the floor they lead to, if there is one. The rooms come first: the stairs only take a tap where they are drawn. (Decided)
+- For testing, the frames per second are at the bottom left of every screen. While nothing happens the game itself goes down to 30, to save the battery. Not in the released game.
 - For testing, the start screen has two buttons under the hero: Unlock all opens every room, Wipe progress takes all stars and shuts them again. They are not in the released game. (Decided)
 
 | Side room (Proposed) | Why | Stars needed |
