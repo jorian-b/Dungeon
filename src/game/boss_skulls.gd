@@ -10,8 +10,11 @@ const GONE := Color(1, 1, 1, 0.2)
 const FLARE := Color(1.0, 0.78, 0.3)
 const FLARE_TIME := 0.12
 const FALL_TIME := 0.5
-const POP_TIME := 0.28
-const POP_APART := 0.16
+## A skull comes down from this many times its size, in this long, and the next one this long
+## after it.
+const SLAM_FROM := 3.2
+const SLAM_TIME := 0.13
+const POP_APART := 0.22
 
 ## The skulls that can come off, from left to right. The last one that is left goes first.
 var _skulls: Array[TextureRect] = []
@@ -20,6 +23,7 @@ var _tweens: Array[Tween] = []
 ## Not shown yet: the boss is still coming.
 var _held := false
 var _pops: Array[Tween] = []
+var _rings: Array[TextureRect] = []
 
 
 ## A boss with this many hits comes in.
@@ -76,22 +80,46 @@ func is_held() -> bool:
 	return _held
 
 
-## They pop up one after the other, each with a flare of gold.
+## They slam down one after the other: each comes in big, hits its place, squashes, and throws
+## off a ring of gold.
 func pop_in() -> void:
 	if not _held:
 		return
 	_held = false
 	var at := 0
 	for slot: Control in get_children():
-		slot.scale = Vector2.ONE * 0.2
+		slot.scale = Vector2.ONE * SLAM_FROM
+		slot.rotation = -0.5
 		slot.modulate = Color(FLARE, 0.0)
 		var tween := create_tween()
 		_pops.append(tween)
 		tween.tween_interval(at * POP_APART + 0.001)
-		tween.tween_property(slot, "scale", Vector2.ONE, POP_TIME).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		tween.parallel().tween_property(slot, "modulate", FLARE, POP_TIME * 0.4)
-		tween.tween_property(slot, "modulate", Color.WHITE, 0.25)
+		tween.tween_property(slot, "scale", Vector2.ONE, SLAM_TIME).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tween.parallel().tween_property(slot, "rotation", 0.0, SLAM_TIME).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tween.parallel().tween_property(slot, "modulate", Color(1.6, 1.4, 1.0), SLAM_TIME * 0.6)
+		# It hits: flat for a moment, a ring flies off it, and it springs back.
+		tween.tween_callback(_shock.bind(slot))
+		tween.tween_property(slot, "scale", Vector2(1.45, 0.6), 0.05)
+		tween.parallel().tween_property(slot, "modulate", FLARE, 0.05)
+		tween.tween_property(slot, "scale", Vector2.ONE, 0.32).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+		tween.parallel().tween_property(slot, "modulate", Color.WHITE, 0.32)
 		at += 1
+
+
+## A ring of gold in the shape of the skull, that grows and fades.
+func _shock(slot: Control) -> void:
+	for wave in 2:
+		var ring := _make_skull()
+		ring.modulate = Color(FLARE, 0.7 - wave * 0.3)
+		ring.show_behind_parent = true
+		slot.add_child(ring)
+		_rings.append(ring)
+		var tween := ring.create_tween().set_parallel()
+		tween.tween_property(ring, "scale", Vector2.ONE * (2.4 + wave * 0.9), 0.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tween.tween_property(ring, "modulate:a", 0.0, 0.4)
+		tween.chain().tween_callback(func() -> void:
+			_rings.erase(ring)
+			ring.queue_free())
 
 
 ## Shows them at once, as they are.
@@ -100,8 +128,12 @@ func release() -> void:
 	for tween in _pops:
 		tween.kill()
 	_pops.clear()
+	for ring in _rings:
+		ring.queue_free()
+	_rings.clear()
 	for slot: Control in get_children():
 		slot.scale = Vector2.ONE
+		slot.rotation = 0.0
 		slot.modulate = Color.WHITE
 
 

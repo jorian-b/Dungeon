@@ -980,7 +980,7 @@ func test_a_boss_is_shown_as_you_come_in(t) -> void:
 			away = maxf(away, Vector2(view._camera.h_offset, view._camera.v_offset).length())
 			if boss.visible:
 				highest = maxf(highest, boss.position.y)
-			popped = popped or (not skulls.is_held() and skulls.get_child(0).scale.x < 1.0 and boss.visible)
+			popped = popped or (not skulls.is_held() and skulls.get_child(0).scale.x > 1.0 and boss.visible)
 		t.check(popped and not skulls.is_held(), "its skulls pop up when it has landed")
 		t.check(closest < view._camera.size * 0.7 and away > 0.3, "the camera goes to it")
 		t.check(is_zero_approx(view._camera.h_offset) and is_zero_approx(view._camera.v_offset)
