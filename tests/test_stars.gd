@@ -56,11 +56,17 @@ func test_only_the_shortest_way_is_the_fastest(t) -> void:
 	for action in Solver.solve(start):
 		session.perform(action)
 	t.check(session.turns() == 12 and Stars.earned(27, session) == Stars.FINISH | Stars.SHORTEST, "the fastest way out misses the goal")
+	t.check(not RoomGoal.is_met(RoomGoal.Kind.ONLY_DAGGER, session.run()), "a backstabber leaves nobody alive")
 	var way := _way_with(start, RoomGoal.Kind.KILL_ALL)
 	session = RoomSession.new(start)
 	for action in way:
 		session.perform(action)
 	t.check(session.turns() == 18 and Stars.earned(27, session) == Stars.FINISH | Stars.GOAL, "the fastest way that kills all only earns the goal")
+	t.check(RoomGoal.is_met(RoomGoal.Kind.ONLY_DAGGER, session.run()), "all of them with the dagger")
+	var spiked := RoomSession.new(load_room(9))
+	for action in _way_with(load_room(9), RoomGoal.Kind.KILL_ALL):
+		spiked.perform(action)
+	t.check(RoomGoal.is_met(RoomGoal.Kind.KILL_ALL, spiked.run()) and not RoomGoal.is_met(RoomGoal.Kind.ONLY_DAGGER, spiked.run()), "spikes are no dagger")
 	session = RoomSession.new(start)
 	session.act(Rules.WAIT)
 	for action in Solver.solve(session.state):

@@ -13,9 +13,9 @@ const GOAL := 4
 const GOALS: Dictionary[int, Array] = {
 	6: [RoomGoal.Kind.KILL_NONE], 27: [RoomGoal.Kind.KILL_ALL],
 	7: [RoomGoal.Kind.KILL_ALL], 8: [RoomGoal.Kind.NEVER_CHASED],
-	9: [RoomGoal.Kind.KILL_ALL, RoomGoal.Kind.NO_DAGGER], 11: [RoomGoal.Kind.KILL_ALL],
+	9: [RoomGoal.Kind.KILL_ALL, RoomGoal.Kind.NO_DAGGER], 11: [RoomGoal.Kind.ONLY_DAGGER],
 	15: [RoomGoal.Kind.NO_DAGGER, RoomGoal.Kind.KILL_ALL], 16: [RoomGoal.Kind.KILL_NONE],
-	20: [RoomGoal.Kind.KILL_NONE], 41: [RoomGoal.Kind.ONLY_DAGGER, RoomGoal.Kind.KILL_NONE],
+	20: [RoomGoal.Kind.KILL_NONE], 41: [RoomGoal.Kind.KILL_NONE],
 	21: [RoomGoal.Kind.NO_DAGGER],
 }
 const NAMES: Dictionary[RoomGoal.Kind, String] = {
@@ -29,7 +29,7 @@ const ONLY_FINISH: Array[int] = [1, 2]
 
 ## Each star of a room: [its bit, what it is for]. `fewest` is in how few turns it can be done, as text.
 static func of(room: int, fewest := "?") -> Array[Array]:
-	var all: Array[Array] = [[FINISH, "Finish"]]
+	var all: Array[Array] = [[FINISH, "Complete"]]
 	if not room in ONLY_FINISH:
 		all.append([SHORTEST, "%s turns" % fewest])
 	var goals: Array = GOALS.get(room, [])
