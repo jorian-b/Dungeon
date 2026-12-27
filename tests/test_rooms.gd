@@ -5,12 +5,13 @@ extends "res://tests/helper.gd"
 const RoomCheck := preload("res://tools/room_check.gd")
 
 ## In these rooms you can always still win.
-const FORGIVING: Array[int] = [1, 2, 3, 4, 7, 25, 26]
+const FORGIVING: Array[int] = [1, 2, 3, 4, 7, 25, 26, 44]
 ## Room number: the principles from RoomCheck without which it can't be won.
 const NEEDS: Dictionary[int, Array] = {
 	2: ["backstab"], 4: ["cross spikes"], 5: ["lure"], 10: ["lure"],
 	13: ["shadow step onto spikes"], 14: ["shadow step to a lured enemy"], 15: ["shadow step first", "noise trap"],
-	25: ["backstab"], 26: ["cross spikes"], 27: ["lure", "backstab"], 28: ["spike trap"], 42: ["backstab", "cross spikes"],
+	25: ["backstab"], 26: ["cross spikes"], 27: ["lure", "backstab"], 28: ["spike trap"], 42: ["backstab", "cross spikes"], 43: ["cross spikes", "lure"],
+	44: ["shadow step while distracted"], 45: ["backstab", "hide behind an enemy"],
 	29: ["shadow step onto spikes"], 31: ["shadow step first", "spike trap"], 32: ["hide behind an enemy"],
 	33: ["an enemy holds the gate", "enemies block each other"], 34: ["an enemy holds the gate"], 35: ["noise trap"],
 	36: ["noise holds the gate"], 37: ["shadow step into a gate"], 38: ["an enemy holds the gate", "gate trap"],

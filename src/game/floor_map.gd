@@ -33,6 +33,7 @@ var tiles: Dictionary[int, Button] = {}
 var number := 1
 var screen := MarginContainer.new()
 var close_button := Button.new()
+var quit_button := Button.new()
 ## A tap on stairs goes to the floor they lead to: [up, down] for each floor, null where there is none.
 var stairs: Dictionary[int, Array] = {}
 var previous_button := Button.new()
@@ -166,7 +167,7 @@ func _init() -> void:
 		var plan := _make_plan(floor_number)
 		_plans[floor_number] = plan
 		middle.add_child(plan)
-	Buttons.plain(close_button, "Back", Vector2(560, 150))
+	Buttons.plain(close_button, "Resume", Vector2(560, 150))
 	close_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	close_button.pressed.connect(func() -> void:
 		hide()
@@ -177,6 +178,10 @@ func _init() -> void:
 	place.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	place.add_child(close_button)
 	rows.add_child(place)
+	Buttons.plain(quit_button, "Quit to main menu", Vector2(560, 110))
+	quit_button.theme_type_variation = &"QuietButton"
+	quit_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	rows.add_child(quit_button)
 
 
 ## Shows a floor.
@@ -364,12 +369,13 @@ func _make_plan(floor_number: int) -> Control:
 	var taken: Array[Vector2i] = []
 	var at: Array[int] = []
 	var sides: Dictionary[int, Array] = {}
-	# Wander again until every side room has a place beside the corridor, and less far if it takes long.
+	# Wander again until every side room has a place beside the corridor and the stairs have one too, and less far if it takes long.
 	for attempt in 400:
 		path = corridor(floor_number, main.size(), all.size() - main.size() + 1 + attempt / 60, attempt)
 		taken = path.duplicate()
 		# The stairs lead on from the boss, to where nothing else is.
 		if plan.stairs:
+			plan.onward = Vector2.ZERO
 			for way: Vector2i in [path[-1] - path[-2], Vector2i.RIGHT, Vector2i.LEFT, Vector2i.DOWN, Vector2i.UP]:
 				if not path[-1] + way in taken:
 					plan.onward = Vector2(way)
@@ -377,7 +383,7 @@ func _make_plan(floor_number: int) -> Control:
 					break
 		at = places(path.size(), main.size())
 		sides = side_places(path, all, at, taken)
-		if sides.size() == all.size() - main.size():
+		if sides.size() == all.size() - main.size() and (not plan.stairs or plan.onward != Vector2.ZERO):
 			break
 	for place in path:
 		plan.path.append(_middle(place))

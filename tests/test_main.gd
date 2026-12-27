@@ -274,7 +274,7 @@ func test_the_map_of_a_floor(t) -> void:
 		t.check(not plan.stairs or not plan.path.any(func(place: Vector2) -> bool: return place.is_equal_approx(beyond)),
 			"the stairs of floor %d lead to an empty place" % floor_number)
 	t.check(map.tiles[101].icon == FloorMap.BOSS and map.tiles[101].text == "", "the boss is a skull")
-	t.check(map.tiles[7].text == "1" and map.tiles[21].text == "14", "that start again on every floor")
+	t.check(map.tiles[7].text == "1" and map.tiles[21].text == "15", "that start again on every floor")
 	map.free()
 
 
@@ -444,7 +444,7 @@ func test_a_ball_opens_the_next_rooms(t) -> void:
 	var have := Floors.total(Progress.stars("rogue"))
 	t.check(map._total.text == str(have) and map._left.text == str(26 - have), "all your stars at the top, and what this floor has left")
 	map._show_floor(2)
-	t.check(map._total.text == str(have) and map._left.text == "35", "which is another number on another floor")
+	t.check(map._total.text == str(have) and map._left.text == "43", "which is another number on another floor")
 	var every: Dictionary[int, int] = {}
 	for number: int in Floors.stops(2):
 		every[number] = Stars.possible(number)
@@ -1464,6 +1464,12 @@ func test_a_shut_boss_opens_the_map(t) -> void:
 	t.check(not map.tiles[26].disabled and not map.tiles[27].disabled, "with the side rooms open")
 	await t.process_frame
 	t.check(not map.close_button.is_visible_in_tree(), "without a way back, for the room is over")
+	tap(t, center_of(map.quit_button))
+	await t.process_frame
+	t.check(game.heroes.is_visible_in_tree() and not map.visible, "but you can quit to the main menu")
+	game.heroes.hide()
+	game._open_map(1)
+	await t.process_frame
 	tap(t, center_of(map.tiles[28]))
 	await t.process_frame
 	t.check(game._title.text == "Room 10" and game.session.state.status == RoomState.Status.PLAYING, "but you can play it again")
@@ -1572,6 +1578,7 @@ func test_no_ribbon_over_another_screen(t) -> void:
 		tap(t, NOWHERE)
 		await t.process_frame
 	t.check(game.floor_map.visible and not game.result.visible and not game.menu.visible, "the map comes alone")
+	await t.process_frame
 	tap(t, center_of(game.floor_map.tiles[16]))
 	await t.process_frame
 	t.check(not game.settings_button.disabled, "in a room the menu is there again")
