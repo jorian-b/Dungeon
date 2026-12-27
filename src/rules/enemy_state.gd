@@ -4,7 +4,7 @@ extends RefCounted
 
 enum Kind { GUARD, PATROL, HUNTER, BULL, RINGER, WARDEN }
 ## For the bull, CHASING means that its head is down: it charges next turn.
-## For the Bell Ringer, that he sees the hero and rings. CALLED is on the way to where the bell sent it.
+## For the Bell Ringer, that he sees the hero and rings. CALLED is on the way to where the bell or a noise sent it.
 enum Mode { CALM, CHASING, LOST, CALLED }
 
 var id: int

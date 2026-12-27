@@ -155,6 +155,7 @@ func test_a_copy_keeps_every_field(t) -> void:
 			var value: Variant = state.get(field)
 			match typeof(value):
 				TYPE_INT: state.set(field, value + 1)
+				TYPE_BOOL: state.set(field, not value)
 				TYPE_STRING: state.set(field, "someone")
 				TYPE_VECTOR2I: state.set(field, Vector2i(3, 4))
 				TYPE_VECTOR3I: state.set(field, Vector3i(3, 4, 5))

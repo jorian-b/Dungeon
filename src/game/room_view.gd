@@ -230,6 +230,8 @@ func animate_to(state: RoomState, thrown := Vector2i.ZERO) -> void:
 	var left := {}
 	for enemy in state.enemies:
 		left[enemy.id] = true
+		if not _enemies.has(enemy.id):
+			_come_in(enemy)
 		var piece := _enemies[enemy.id]
 		if state.hurt.has(enemy.id):
 			_hurt(state, enemy, piece)
@@ -754,6 +756,19 @@ func _beat_enemy(piece: PieceView, tile: Vector2i, stabbed: bool, extra := 0.0) 
 	_vanish(piece, impact + 0.6)
 
 
+## Someone the bell called comes in by the door: there from nothing, a moment after the bell.
+func _come_in(enemy: EnemyState) -> void:
+	var piece := PieceView.make_enemy(enemy)
+	piece.position = to_world(enemy.post)
+	piece.face(enemy.post_facing)
+	piece.scale = Vector3.ONE * 0.01
+	_pieces.add_child(piece)
+	_enemies[enemy.id] = piece
+	_tween.tween_property(piece, "scale", Vector3.ONE, STEP_TIME).set_delay(STEP_TIME * 0.5) \
+		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_touch_down(piece, STEP_TIME * 1.5)
+
+
 ## The bell swings and its sound spreads over the floor.
 func _ring(piece: PieceView, delay: float) -> void:
 	_tween.tween_callback(piece.ring).set_delay(delay)
@@ -821,11 +836,9 @@ func _hurt(state: RoomState, enemy: EnemyState, piece: PieceView) -> void:
 		var run_up := STEP_TIME if not _hero.position.is_equal_approx(to_world(state.hero)) else 0.0
 		impact = _hero.strike(run_up)
 		_hero.stab(run_up)
-	var stumbles := enemy.kind == EnemyState.Kind.RINGER
-	_tween.tween_property(piece, "position", to_world(enemy.pos), STEP_TIME * (2.0 if stumbles else 1.0)) \
-		.set_delay(impact if stumbles else STEP_TIME)
-	if stumbles and enemy.mode == EnemyState.Mode.CHASING:
-		_ring(piece, impact + STEP_TIME * 2.5)
+	_tween.tween_property(piece, "position", to_world(enemy.pos), STEP_TIME).set_delay(STEP_TIME)
+	if enemy.kind == EnemyState.Kind.RINGER:
+		_ring(piece, impact + STEP_TIME * 1.5)
 	_burst(to_world(state.hurt[enemy.id]), impact)
 	_shake(impact, 1.6 if by_gate else 1.0)
 	piece.room = Vector2(_size) / 2.0
@@ -1069,12 +1082,20 @@ static func _marks(state: RoomState) -> Dictionary[Vector3i, bool]:
 				if tiles.get(tile) != Mark.CAUGHT:
 					tiles[tile] = Mark.WARNING if enemy.mode == EnemyState.Mode.CHASING else Mark.SEEN
 			elif tile == enemy.pos + enemy.facing and not Rules.is_dazed(state, enemy):
-				if not Rules.is_away(enemy):
+				# A boss that was hit this turn has only just spun round and can't strike yet:
+				# like everyone who turns, it warns a turn before its tile is deadly.
+				if state.hurt.has(enemy.id):
+					if tiles.get(tile) != Mark.CAUGHT:
+						tiles[tile] = Mark.WARNING
+				elif not Rules.is_away(enemy):
 					tiles[tile] = Mark.CAUGHT
 				elif tiles.get(tile) != Mark.CAUGHT:
 					tiles[tile] = Mark.WARNING
 			else:
 				tiles.get_or_add(tile, Mark.SEEN)
+		# What it will watch once it has walked on or turned this coming turn: yellow, no skull.
+		for tile in Rules.next_watch(state, enemy):
+			tiles.get_or_add(tile, Mark.SEEN)
 		var danger: Variant = Rules.next_danger(state, enemy)
 		if danger != null and tiles.get(danger) != Mark.CAUGHT:
 			tiles[danger] = Mark.WARNING

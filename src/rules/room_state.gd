@@ -22,6 +22,8 @@ var broken: Dictionary = {}
 var fences: Dictionary = {}
 var fence_gates: Dictionary = {}
 var exit: Vector2i
+## The tile the hero came in on, by the door. Others can come in there too.
+var entry: Vector2i
 var hero: Vector2i
 ## Who the hero is, from Heroes. What that changes is in the fields for its traits.
 var hero_id := "rogue"
@@ -98,6 +100,7 @@ func with_hero(tile: Vector2i) -> RoomState:
 	other.fences = fences
 	other.fence_gates = fence_gates
 	other.exit = exit
+	other.entry = entry
 	other.hero = tile
 	other.hero_id = hero_id
 	other.stride = stride

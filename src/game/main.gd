@@ -10,7 +10,6 @@ const IDLE_FPS := 30
 const LIVELY_TIME := 1200
 const TAP_RADIUS := 110.0
 ## How long after a hit on the Bell Ringer the abilities start coming back: when the dagger lands.
-const REGAIN_DELAY := 0.25
 const ICONS := {
 	HeroAction.Kind.SHADOW_STEP: preload("res://src/art/icons/shadow_step.svg"),
 	HeroAction.Kind.DISTRACT: preload("res://src/art/icons/distract.svg"),
@@ -532,7 +531,6 @@ func perform(action: HeroAction) -> void:
 	_count_turns()
 	_shown += 1
 	var showing := _shown
-	_give_back(before, session.state)
 	var throws := action.kind in [HeroAction.Kind.DISTRACT, HeroAction.Kind.NOISE]
 	view.animate_to(session.state, action.direction if throws else Vector2i.ZERO)
 	# The skull over the room comes off when the blow lands.
@@ -643,15 +641,6 @@ func _update_abilities() -> void:
 	_abilities.visible = state.status == RoomState.Status.PLAYING
 	for kind in _buttons:
 		_buttons[kind].show_uses(state.uses(kind), Rules.can_use(state, kind))
-
-
-## A hit on the Bell Ringer gives back what was used: lights fly from him to those buttons.
-func _give_back(before: RoomState, after: RoomState) -> void:
-	for id: int in after.hurt:
-		var from := view.enemy_screen_position(id)
-		for kind in _buttons:
-			if after.uses(kind) > before.uses(kind):
-				_buttons[kind].regain(from, REGAIN_DELAY)
 
 
 func undo() -> void:

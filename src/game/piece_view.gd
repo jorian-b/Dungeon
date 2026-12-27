@@ -494,6 +494,10 @@ func _init(art: CharacterArt) -> void:
 		_add_mesh(_head if art.dangle_on_head else _body, art.dangle)
 		_dangle = _meshes.back()
 		_dangle.position = art.dangle_at
+		if art.armour_on_dangle:
+			for part in _armour:
+				part.get_parent().remove_child(part)
+				_dangle.add_child(part)
 		if art.glow.a > 0.0:
 			var light := OmniLight3D.new()
 			light.light_color = art.glow

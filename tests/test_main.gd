@@ -507,26 +507,31 @@ func test_the_bull_takes_a_hit(t) -> void:
 	game.free()
 
 
-func test_the_bell_ringer_stumbles_and_rings(t) -> void:
-	var game := await open(t, "ST...\n.##.E\n.#...\n.#.U.\n\ndistract 1\nshadow_step 1")
+func test_the_bell_ringer_rings_and_a_guard_comes_in(t) -> void:
+	var game := await open(t, "ST...\n.##.E\n.#...\n.#...\n\nnoise 1")
 	var view: RoomView = game.view
 	var state: RoomState = game.session.state
 	state.enemies[0].facing = Vector2i.RIGHT
-	state.distracts = 0
+	state.noises = 0
 	view.show_room(state)
+	t.check(view._enemies[0]._mark.text == "", "nothing stands over him")
 	await game.act(Vector2i.RIGHT)
-	t.check(game.distract_button.is_regaining(), "lights bring distract back")
-	t.check(not game.shadow_button.is_regaining(), "but not what you had left")
 	await settle(t, game)
-	t.check(view._enemies[0].position.is_equal_approx(view.to_world(Vector2i(4, 0))), "to the next wall")
-	t.check(view._enemies[0]._armour[0].visible and not view._enemies[0]._armour[1].visible, "without one of his small bells")
+	t.check(view._enemies[0].position.is_equal_approx(view.to_world(Vector2i(1, 0))), "he stays where he is")
+	t.check(view._enemies[0]._armour[0].visible and not view._enemies[0]._armour[1].visible, "a piece is out of his bell")
 	t.check(view._enemies[0]._swing > 0.0, "his bell swings")
-	t.check(view._enemies[1]._mark.text == "?", "the guard comes to look")
-	t.check(game.session.state.distracts == 1 and not game.distract_button.spent, "and your abilities are back")
+	t.check(view._enemies.has(101) and view._enemies[101].scale.is_equal_approx(Vector3.ONE), "a guard has come in")
+	t.check(view._enemies[101]._mark.text == "!", "and comes for you")
+	var marks := RoomView._marks(game.session.state)
+	t.check(marks.has(Vector3i(0, 0, RoomView.Mark.WARNING)) and not marks.has(Vector3i(0, 0, RoomView.Mark.CAUGHT)),
+		"he has only just turned: the tile in front of him warns and is not red yet")
+	var later: RoomState = game.session.state.copy()
+	later.hurt = {}
+	t.check(RoomView._marks(later).has(Vector3i(0, 0, RoomView.Mark.CAUGHT)), "once he has found his feet it is")
+	t.check(game.session.state.noises == 0 and game.noise_button.spent, "and you get nothing back")
 	game.undo()
-	t.check(not game.distract_button.is_regaining(), "undo stops the lights")
 	await settle(t, game)
-	t.check(view._enemies[0].position.is_equal_approx(view.to_world(Vector2i(1, 0))), "undo brings him back")
+	t.check(view._enemies[0]._armour[1].visible and not view._enemies.has(101), "undo mends the bell and sends the guard away")
 	game.free()
 
 

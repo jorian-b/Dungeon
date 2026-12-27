@@ -5,7 +5,8 @@ const RINGING := EnemyState.Mode.CHASING
 
 
 func test_he_stands_with_his_back_to_a_wall(t) -> void:
-	for case: Array in [["T..\n.SE", Vector2i.DOWN], ["#T#\nE.S", Vector2i.DOWN], ["ES.\n..T", Vector2i.LEFT], ["ES#\nT.#\n###", Vector2i.RIGHT]]:
+	for case: Array in [["T..\n.SE", Vector2i.DOWN], ["#T#\nE.S", Vector2i.DOWN], ["ES.\n..T", Vector2i.LEFT], ["ES#\nT.#\n###", Vector2i.RIGHT],
+			["#E#\n.T.\n.#S", Vector2i.LEFT], [".#E\n.T.\n.#.\nS..", Vector2i.LEFT], ["##E\n.T.\n.#S", Vector2i.LEFT]]:
 		t.check(RoomParser.parse(case[0]).enemies[0].facing == case[1], "%s" % [case])
 
 
@@ -35,6 +36,43 @@ func test_a_called_guard_finds_its_way_and_goes_home_again(t) -> void:
 	t.check(state.enemies[0].pos == Vector2i(4, 2) and state.enemies[0].facing == Vector2i.DOWN, "and back at its post")
 
 
+func test_what_an_enemy_will_watch_next_is_marked(t) -> void:
+	var state := RoomParser.parse("S#...\n.#.#.\n...#D\n#####\n....E")
+	var guard := state.enemies[0]
+	guard.mode = EnemyState.Mode.CALLED
+	guard.target = Vector2i(2, 2)
+	var walked_home := false
+	for i in 14:
+		var marks := RoomView._marks(state)
+		var next := Rules.step(state, Rules.WAIT)
+		walked_home = walked_home or (Rules.is_away(state.enemies[0]) and state.enemies[0].mode == EnemyState.Mode.CALM)
+		var watched := Rules.watched_tiles(next, next.enemies[0])
+		if next.enemies[0].pos != state.enemies[0].pos:
+			watched.push_front(next.enemies[0].pos)
+		t.check(Rules.next_watch(state, state.enemies[0]) == watched, "turn %d: it tells what the guard watches a turn later" % i)
+		for tile in watched:
+			t.check(marks.has(Vector3i(tile.x, tile.y, RoomView.Mark.SEEN)) or marks.has(Vector3i(tile.x, tile.y, RoomView.Mark.WARNING))
+				or marks.has(Vector3i(tile.x, tile.y, RoomView.Mark.CAUGHT)), "turn %d: and %s is marked" % [i, tile])
+		state = next
+	t.check(walked_home and not Rules.is_away(state.enemies[0]), "all the way there and back to its post")
+	var before := state.key()
+	Rules.next_watch(state, state.enemies[0])
+	t.check(state.key() == before, "asking changes nothing")
+	# One that looks at a pebble looks back down its whole line.
+	var noisy := RoomParser.parse("..T..\n.....\n.....\nS...E\n\nnoise 1")
+	noisy = Rules.perform(noisy, HeroAction.noise(Vector2i.UP))
+	t.check(not RoomView._marks(noisy).has(Vector3i(2, 2, RoomView.Mark.SEEN)), "while the Bell Ringer looks at a pebble his line is free")
+	while noisy.distracted > 1:
+		noisy = Rules.step(noisy, Rules.WAIT)
+	t.check(RoomView._marks(noisy).has(Vector3i(2, 2, RoomView.Mark.SEEN)), "the line he looks back down is yellow a turn before")
+	var patrol := RoomParser.parse("S....\n.....\n...r.\n....E")
+	t.check(Rules.next_watch(patrol, patrol.enemies[0]) == [Vector2i(4, 2)], "a patrol: the tile it walks onto, with a wall beyond")
+	patrol = Rules.step(patrol, Rules.WAIT)
+	t.check(Rules.next_watch(patrol, patrol.enemies[0]) == [Vector2i(3, 2)], "and where it looks once it has turned round")
+	patrol.enemies[0].mode = EnemyState.Mode.CHASING
+	t.check(Rules.next_watch(patrol, patrol.enemies[0]).is_empty(), "not for one that chases you")
+
+
 func test_he_catches_who_stands_before_him(t) -> void:
 	var state := play("#T#.E\n....S", "l")
 	t.check(state.status == RoomState.Status.PLAYING, "not from the side")
@@ -42,94 +80,43 @@ func test_he_catches_who_stands_before_him(t) -> void:
 	t.check(state.status == RoomState.Status.DEAD and state.caught_by == 0, "right in front of him")
 
 
-func test_a_stab_sends_him_to_the_next_wall(t) -> void:
-	var state := RoomParser.parse("ST...E\n......".replace("E\n......", "\n...E."))
-	state.enemies[0].facing = Vector2i.RIGHT
-	state = Rules.step(state, Vector2i.RIGHT)
+func test_a_stab_makes_him_spin_round_and_brings_a_guard(t) -> void:
+	var state := RoomParser.parse("...E\n....\n.T..\n.S..\n\nshadow_step 1")
+	state.enemies[0].facing = Vector2i.UP
+	state.shadow_steps = 0
+	state.hero = Vector2i(1, 3)
+	state.entry = Vector2i(3, 3)
+	state = Rules.step(state, Vector2i.UP)
 	var ringer := state.enemies[0]
-	t.check(ringer.hits == Rules.RINGER_HITS - 1 and state.hurt == {0: Vector2i(1, 0)}, "one hit less")
-	t.check(ringer.pos == Vector2i(4, 0) and ringer.facing == Vector2i.LEFT, "with his back to that wall")
-	t.check(state.hero == Vector2i(0, 0) and ringer.mode == RINGING, "from where he sees you and rings")
+	t.check(ringer.hits == Rules.RINGER_HITS - 1 and state.hurt == {0: Vector2i(1, 2)}, "one hit less")
+	t.check(ringer.pos == Vector2i(1, 2) and ringer.facing == Vector2i.DOWN and state.hero == Vector2i(1, 3), "he stays and turns to you")
+	t.check(ringer.mode == RINGING and state.shadow_steps == 0, "he rings, and you get nothing back")
+	t.check(state.enemies.size() == 2, "a guard comes in")
+	var guard := state.enemies[1]
+	t.check(guard.kind == EnemyState.Kind.GUARD and guard.id == 101 and guard.post == Vector2i(3, 3), "by the door, which is its post")
+	t.check(guard.mode == EnemyState.Mode.CHASING and guard.target == Vector2i(1, 3) and guard.pos == Vector2i(2, 3), "and comes for you at once")
+	t.check(state.status == RoomState.Status.PLAYING, "nobody can catch you in that turn")
+	t.check(Rules.step(state, Rules.WAIT).status == RoomState.Status.DEAD, "staying there is deadly")
+	var again := RoomParser.parse("...E\n....\n.T..\n.S..")
+	again.enemies[0].facing = Vector2i.UP
+	again = Rules.step(again, Vector2i.UP)
+	t.check(again.enemies[1].post != again.hero and again.enemies[1].post in [Vector2i(0, 3), Vector2i(2, 3)],
+		"if you stand in the door it comes in next to it")
 
 
-func test_a_hit_gives_your_abilities_back(t) -> void:
-	var start := RoomParser.parse("ST...\n...E.\n\ndistract 1\nshadow_step 1")
-	start.enemies[0].facing = Vector2i.RIGHT
-	start.shadow_steps = 0
-	start.distracts = 0
-	var state := Rules.step(start, Vector2i.RIGHT)
-	t.check(state.shadow_steps == 1 and state.distracts == 1, "both")
-	t.check(start.shadow_steps == 0, "without changing the state before")
-
-
-func test_a_wall_in_front_sends_him_to_the_side(t) -> void:
-	var state := RoomParser.parse("..T..\n..S..\nE....")
-	state.enemies[0].facing = Vector2i.UP
-	state = Rules.step(state, Vector2i.UP)
-	t.check(state.enemies[0].pos == Vector2i(4, 0) and state.enemies[0].facing == Vector2i.LEFT, "his right if both are as long")
-	state = RoomParser.parse("..T.#\n..S..\nE....")
-	state.enemies[0].facing = Vector2i.UP
-	state = Rules.step(state, Vector2i.UP)
-	t.check(state.enemies[0].pos == Vector2i(0, 0) and state.enemies[0].facing == Vector2i.RIGHT, "or the longest")
-
-
-func test_without_room_to_stumble_you_can_still_get_away(t) -> void:
-	var state := RoomParser.parse("#T#\n.S.\n..E")
-	state.enemies[0].facing = Vector2i.UP
-	state = Rules.step(state, Vector2i.UP)
-	t.check(state.status == RoomState.Status.PLAYING and state.enemies[0].facing == Vector2i.DOWN, "he turns to you")
-	t.check(Rules.step(state, Rules.WAIT).status == RoomState.Status.DEAD, "waiting is deadly")
-	t.check(Rules.step(state, Vector2i.LEFT).status == RoomState.Status.PLAYING, "stepping aside is not")
-
-
-func test_a_guard_he_leans_on_walks_off_when_he_rings(t) -> void:
-	var state := RoomParser.parse("ST..D\n...E.\n.....")
+func test_every_stab_but_the_last_brings_one(t) -> void:
+	var state := RoomParser.parse("ST.\n=..\nE..")
+	state.entry = Vector2i(2, 2)
 	state.enemies[0].facing = Vector2i.RIGHT
+	state.enemies[0].hits = 1
 	state = Rules.step(state, Vector2i.RIGHT)
-	t.check(state.enemies[0].pos == Vector2i(3, 0), "stopped by the guard")
-	for i in 2:
-		state = Rules.step(state, Vector2i.DOWN)
-	t.check(Rules.shadow_step_target(state, state.enemies[0]) == Vector2i(4, 0), "and his back is open")
+	t.check(state.enemies.is_empty() and state.beaten.has(0) and not Rules.is_closed(state, Vector2i(0, 1)), "the last one opens the gate")
 
 
-func test_distract_turns_him(t) -> void:
-	var state := RoomParser.parse("..T..\n.....\nS...E\n\ndistract 1")
-	state = Rules.perform(state, HeroAction.distract(Vector2i.LEFT))
-	t.check(state.enemies[0].facing == Vector2i.LEFT, "along his wall")
-	t.check(Rules.shadow_step_target(state, state.enemies[0]) == Vector2i(3, 0), "so there is room behind him")
+func test_a_noise_makes_him_look(t) -> void:
+	var state := RoomParser.parse("..T..\n.....\nS...E\n\nnoise 1")
+	state = Rules.perform(state, HeroAction.noise(Vector2i.UP))
+	t.check(state.enemies[0].facing == Vector2i.LEFT, "at the pebble")
 	for i in 3:
 		state = Rules.step(state, Rules.WAIT)
-	t.check(state.enemies[0].facing == Vector2i.DOWN, "until it wears off")
-
-
-func test_stepping_before_him_wakes_him_and_the_guards(t) -> void:
-	var state := RoomParser.parse("..T..\n##.##\nSE...\n####.\nU....\n\ndistract 1")
-	state.hero = Vector2i(1, 0)
-	state = Rules.perform(state, HeroAction.distract(Vector2i.LEFT))
-	t.check(state.enemies[0].mode == RINGING, "he rings if you are right in front of him")
-	t.check(state.status == RoomState.Status.PLAYING, "but is too distracted to catch you at once")
-	t.check(state.distracted == 0 and state.enemies[1].mode == EnemyState.Mode.CALLED, "the bell ends the distraction")
-	t.check(Rules.step(state, Rules.WAIT).status == RoomState.Status.DEAD, "staying there is deadly")
-	var away := Rules.step(state, Vector2i.LEFT)
-	t.check(away.enemies[0].mode == RINGING, "one step back he still sees you")
-	t.check(away.enemies[1].pos != state.enemies[1].pos, "and the guard is on its way")
-
-
-func test_he_turns_back_when_you_are_gone(t) -> void:
-	var state := RoomParser.parse("..T..\n.....\nE...S")
-	state.enemies[0].facing = Vector2i.LEFT
-	t.check(Rules.next_danger(state, state.enemies[0]) == Vector2i(2, 1), "with a warning")
-	t.check(Rules.step(state, Rules.WAIT).enemies[0].facing == Vector2i.DOWN, "away from his wall")
-	state.hero = Vector2i(2, 1)
-	t.check(Rules.step(state, Rules.WAIT).status == RoomState.Status.DEAD, "and catches you there")
-
-
-func test_called_guards_queue_up(t) -> void:
-	var state := RoomParser.parse("#####\n...LL\n#####\nS..E.")
-	for guard in state.enemies:
-		guard.mode = EnemyState.Mode.CALLED
-		guard.target = Vector2i(0, 1)
-		guard.facing = Vector2i.LEFT
-	state.enemies.reverse()
-	state = Rules.step(state, Rules.WAIT)
-	t.check(state.enemies.all(func(guard: EnemyState) -> bool: return guard.mode == EnemyState.Mode.CALLED), "nobody gives up")
+	t.check(state.enemies[0].pos == Vector2i(2, 0) and state.enemies[0].facing == Vector2i.DOWN, "and back again")

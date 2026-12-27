@@ -65,6 +65,7 @@ static func parse(text: String) -> RoomState:
 					room.gates[pos] = true
 				"S":
 					room.hero = pos
+					room.entry = pos
 					heroes += 1
 				"E":
 					room.exit = pos

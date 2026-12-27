@@ -69,8 +69,9 @@ func test_the_bell_ringer(t) -> void:
 				if enemy.id == id and enemy.is_boss():
 					places[enemy.pos] = true
 					directions[action.direction] = true
-	t.check(places.size() > 1 and directions.size() > 1, "not every hit is the same")
-	t.check(session.turns() == turns, "a hit that gives back your shadow step is a turn too: %d of %d" % [session.turns(), turns])
+	# After a hit he faces you, so the same stab never works twice in a row.
+	t.check(places.size() > 1 or directions.size() > 1, "not every hit is the same")
+	t.check(session.turns() == turns, "every action but the shadow step is a turn: %d of %d" % [session.turns(), turns])
 
 
 func test_the_warden(t) -> void:
@@ -117,8 +118,8 @@ func check_rooms(t, numbers: Array) -> Array[HeroAction]:
 		t.check(own.key() == room.key(), name + "says what %s can do" % owners[0])
 		actions = Solver.solve(room)
 		t.check(not actions.is_empty(), name + "can be won")
-		# A shadow step is an action, but not a turn. Against the Bell Ringer you get it back twice.
-		var most := room.shadow_steps * (Rules.RINGER_HITS if number == 102 else 1)
+		# A shadow step is an action, but not a turn.
+		var most := room.shadow_steps
 		t.check(BestTurns.TURNS.get(BestTurns.fingerprint(room), -2) in range(actions.size() - most, actions.size() + 1),
 			name + "the turn counter is out of date, run tools/count_turns.gd")
 		for skill: String in ["noises", "shadow_steps"]:
