@@ -343,7 +343,6 @@ func _make_result() -> void:
 		button.custom_minimum_size = Vector2(380, 140)
 		button.focus_mode = Control.FOCUS_NONE
 		buttons.add_child(button)
-	_make_quiet(again_button)
 	again_button.pressed.connect(retry)
 	continue_button.pressed.connect(func() -> void: _go_on = true)
 	middle.add_child(column)
