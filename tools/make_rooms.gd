@@ -9,10 +9,13 @@ extends SceneTree
 ## count    how many rooms to show at most
 ## replace  the number of a room we have that this one is to replace. Optional.
 ## bare     without abilities.
+## only     with just this ability, such as only=noise.
 ## hero     who it is for, by the name in Heroes, such as hero=two_tiles. The rogue if you leave it out.
 ## luck     how likely it may be to get out of a hard room by luck, 0.001 if you leave it out
 ## gate     gate=1 puts a pressure plate and a gate in the room, and you need an enemy to hold it open.
 ##          With needs="gate trap" you need the gate to knock out an enemy instead.
+## backstabber  backstabber=1 looks for a room where killing everyone with the dagger takes longer than getting out,
+##          and longer than killing them all in any way.
 ## hard     hard=1 looks for a difficult room without abilities, with up to six enemies
 ##
 ## The rooms go to build/rooms/. Look at them before you use one: this finds rooms that follow
@@ -48,6 +51,8 @@ const MOST_SHARED := 2
 const LEAST_DISTANCE := 2
 ## Try another start after this many changes in a row that did not help.
 const PATIENCE := 200
+## How many moves longer the way of the backstabber has to be than the way out.
+const LEAST_DETOUR := 2
 const ENEMIES := "URDLurdl^>v<"
 
 var place := 42
@@ -58,6 +63,8 @@ var count := 5
 var worker := false
 var hard := false
 var gate := false
+var backstabber := false
+var only := ""
 ## Without abilities.
 var bare := false
 var replace := 0
@@ -91,6 +98,10 @@ func _initialize() -> void:
 				replace = parts[1].to_int()
 			"gate":
 				gate = true
+			"backstabber":
+				backstabber = true
+			"only":
+				only = parts[1]
 			"bare":
 				bare = true
 			"hard":
@@ -177,6 +188,10 @@ func _report() -> void:
 		print("\n%s: %d moves, %d shortest solutions, %d situations\n%s" % [
 			path, one.whole.length, one.whole.count, one.whole.states, one.grid])
 		print("Needs: ", ", ".join(one.needs))
+		if backstabber:
+			for goal: RoomGoal.Kind in [RoomGoal.Kind.KILL_ALL, RoomGoal.Kind.ONLY_DAGGER]:
+				var way := _best_with(room, goal, {})
+				print("%s: %d moves, %d solutions: %s" % [Stars.NAMES[goal], way.length, way.count, RoomCheck.tell(room, way.actions)])
 		print("Out by luck: %.4f%%" % (100.0 * one.luck))
 		print("Solution: ", RoomCheck.tell(room, one.whole.actions))
 		if hero != "rogue":
@@ -336,7 +351,7 @@ func _kit() -> String:
 		kit += "\nhero " + hero
 	if hard or bare:
 		return kit + "\n" if hero != "rogue" else kit
-	var own: Array = Heroes.ALL[hero].abilities
+	var own: Array = Heroes.ALL[hero].abilities if only == "" else [only]
 	if not RoomCheck.taught_after("shadow step", place) and "shadow_step" in own:
 		kit += "\nshadow_step 1"
 	if not RoomCheck.taught_after("noise", place) and "noise" in own:
@@ -394,6 +409,9 @@ func _judge(grid: String, least := -INF) -> Dictionary:
 	faults += 5.0 * maxf(0.0, log(float(least_situations) / whole.states))
 	if room.noises > 0:
 		faults += 3.0 * maxi(0, LEAST_OPENING - pace.opening)
+	if backstabber:
+		# Someone to stab, and something else that kills.
+		faults += 8.0 * maxi(0, 2 - room.enemies.size()) + (8.0 if room.spikes.is_empty() and room.gates.is_empty() else 0.0)
 	if -faults < least:
 		return bad
 	faults += 25.0 * (wanted.size() - RoomCheck.needs(room, whole, wanted, known).size())
@@ -418,6 +436,15 @@ func _judge(grid: String, least := -INF) -> Dictionary:
 	faults = 2.0 * RoomCheck.idle_enemies(room, whole, needed).size() + 2.0 * maxi(0, odd - MOST_ODD_GUARDS)
 	if faults == 0.0 and not Floors.is_before(place, 5) and not RoomCheck.can_be_doomed(room, known):
 		faults = 1.0
+	var detour := 0
+	if backstabber:
+		var stabs := _best_with(room, RoomGoal.Kind.ONLY_DAGGER, known)
+		detour = stabs.length - whole.length
+		if stabs.length == 0:
+			faults += 8.0
+		else:
+			faults += 2.0 * maxi(0, LEAST_DETOUR - detour)
+			faults += 0.0 if _best_with(room, RoomGoal.Kind.KILL_ALL, known).length < stabs.length else 4.0
 	if faults > 0.0:
 		return {"score": -faults, "good": false, "grid": grid}
 	# Among good rooms: more to combine, one clear idea instead of many ways, no waiting.
@@ -425,7 +452,14 @@ func _judge(grid: String, least := -INF) -> Dictionary:
 	score += 3.0 * log(float(whole.states) / least_situations)
 	score += 4.0 * room.enemies.size() - pace.ending + 1.5 * mini(pace.opening, 4) - 4.0 * odd
 	score -= (4.0 if hard else 1.0) * log(luck)
+	score += 2.0 * mini(detour, 8)
 	return {"score": score, "good": true, "grid": grid, "room": room, "whole": whole, "needs": needed, "luck": luck}
+
+
+## The shortest way out that meets the goal.
+func _best_with(room: RoomState, goal: RoomGoal.Kind, known: Dictionary) -> Dictionary:
+	return RoomCheck.best(room, func(from: RoomState, _action: HeroAction, to: RoomState) -> bool:
+		return RoomGoal.breaks(goal, from, to), most_situations * 2, known)
 
 
 ## How many of the start, the exit and the enemies are in the same place, also when one is mirrored.

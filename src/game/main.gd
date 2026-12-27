@@ -260,7 +260,9 @@ func _show_menu_stars() -> void:
 	_under_ribbon.visible = _has_stars()
 	map_button.visible = _has_stars()
 	if menu.visible and _has_stars():
-		menu_stars.fill(Stars.of(_room_number, _fewest_turns), Progress.stars(_hero_id).get(_room_number, 0))
+		var got: int = Progress.stars(_hero_id).get(_room_number, 0)
+		# In how few turns it can be done is for whoever got out before.
+		menu_stars.fill(Stars.of(_room_number, _fewest_turns if got > 0 else "?"), got)
 
 
 ## Not in a room from the builder.
