@@ -113,7 +113,11 @@ func _ready() -> void:
 	big_retry_button.pressed.connect(retry)
 	fallen.gui_input.connect(_tap_outside.bind(undo))
 	menu.gui_input.connect(_tap_outside.bind(menu.hide))
-	play_again_button.pressed.connect(func() -> void: load_room(1))
+	play_again_button.pressed.connect(func() -> void:
+		if _is_one_off():
+			retry()
+		else:
+			load_room(1))
 	%CloseLearned.pressed.connect(learned.hide)
 	learned.gui_input.connect(_tap_outside.bind(learned.hide))
 	_buttons = {
@@ -329,6 +333,11 @@ func _show_menu_stars() -> void:
 ## Not in a room from the builder.
 func _has_stars() -> bool:
 	return _room_number in Floors.of_hero(_hero_id)
+
+
+## A room by itself, without a number, such as tools/play_room.gd plays. One from the builder goes back there.
+func _is_one_off() -> bool:
+	return _room_number == 0 and not builder.is_testing()
 
 
 func _make_result() -> void:
@@ -569,7 +578,7 @@ func perform(action: HeroAction) -> void:
 			# After the last boss, or a room without a number.
 			if Floors.onward(_room_number, Progress.stars(_hero_id)) == 0:
 				settings_button.disabled = false
-				_show_message("All rooms done")
+				_show_message("Room done" if _is_one_off() else "All rooms done")
 				play_again_button.show()
 				return
 			_open_map_after(_stars_before)
@@ -688,6 +697,9 @@ func _refresh(undone := false) -> void:
 	_shown += 1
 	_next = null
 	_close_screens()
+	# There is no next room to go to, so starting over is always at hand.
+	play_again_button.text = "Restart" if _is_one_off() else "Play again"
+	play_again_button.visible = _is_one_off()
 	undo_button.disabled = false
 	retry_button.disabled = false
 	settings_button.disabled = false
