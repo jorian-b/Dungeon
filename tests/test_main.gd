@@ -1494,7 +1494,7 @@ func test_reset_or_continue_after_a_room(t) -> void:
 		await t.process_frame
 		var again: Rect2 = game.again_button.get_global_rect()
 		var further: Rect2 = game.continue_button.get_global_rect()
-		t.check(is_equal_approx(again.position.y, further.position.y) and again.end.x < further.position.x, "Reset and Continue in one row")
+		t.check(is_equal_approx(again.position.y, further.position.y) and again.end.x < further.position.x, "Restart and Continue in one row")
 		t.check(again.position.y > game.result_stars.get_global_rect().end.y, "under the skulls")
 		for i in 200:
 			await t.process_frame
@@ -1502,9 +1502,9 @@ func test_reset_or_continue_after_a_room(t) -> void:
 		tap(t, center_of(game.continue_button if go_on else game.again_button))
 		for i in 5:
 			await t.process_frame
-		t.check(not game.result.visible and game.floor_map.visible == go_on, "Continue goes to the map, Reset does not")
+		t.check(not game.result.visible and game.floor_map.visible == go_on, "Continue goes to the map, Restart does not")
 		if not go_on:
-			t.check(game.session.state.status == RoomState.Status.PLAYING and game.session.turns() == 0, "Reset starts the room again")
+			t.check(game.session.state.status == RoomState.Status.PLAYING and game.session.turns() == 0, "Restart starts the room again")
 			t.check(Progress.stars("rogue").get(16, 0) & 3 == 3, "and you keep what you earned")
 	t.check(not game._stars_before.has(16), "the map still knows what was new")
 	game.free()

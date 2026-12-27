@@ -306,7 +306,7 @@ func _make_result() -> void:
 	buttons.add_theme_constant_override("separation", 40)
 	column.add_child(buttons)
 	for button: Button in [again_button, continue_button]:
-		Buttons.plain(button, "Reset" if button == again_button else "Continue", Vector2(380, 140))
+		Buttons.plain(button, "Restart" if button == again_button else "Continue", Vector2(380, 140))
 		buttons.add_child(button)
 	again_button.pressed.connect(retry)
 	continue_button.pressed.connect(func() -> void: _go_on = true)

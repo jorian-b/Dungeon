@@ -514,7 +514,7 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(300, 150)
 layout_mode = 2
 focus_mode = 0
-text = "Reset"
+text = "Restart"
 
 [node name="Menu" type="ColorRect" parent="UI"]
 unique_name_in_owner = true
