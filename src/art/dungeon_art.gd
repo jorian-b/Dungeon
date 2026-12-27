@@ -408,6 +408,42 @@ static func make_plate() -> Node3D:
 	return node
 
 
+## The pieces a cracked tile falls apart in: they fill the tile, with the cracks between them.
+static var _shards: Array[PackedVector2Array] = [
+	PackedVector2Array([Vector2(-0.47, -0.47), Vector2(-0.08, -0.47), Vector2(-0.12, -0.1), Vector2(-0.47, -0.16)]),
+	PackedVector2Array([Vector2(-0.08, -0.47), Vector2(0.47, -0.47), Vector2(0.47, -0.08), Vector2(0.14, 0.1), Vector2(-0.12, -0.1)]),
+	PackedVector2Array([Vector2(0.47, -0.08), Vector2(0.47, 0.47), Vector2(0.2, 0.47), Vector2(0.14, 0.1)]),
+	PackedVector2Array([Vector2(0.2, 0.47), Vector2(-0.2, 0.47), Vector2(-0.12, -0.1), Vector2(0.14, 0.1)]),
+	PackedVector2Array([Vector2(-0.47, -0.16), Vector2(-0.12, -0.1), Vector2(-0.2, 0.47), Vector2(-0.47, 0.47)]),
+]
+
+
+## A cracked tile, a node for each piece, so that they can fall one by one.
+static func make_cracked(tile: Vector2i) -> Node3D:
+	var root := Node3D.new()
+	# A quarter turn further on every next tile, so that two side by side don't look alike.
+	root.rotation.y = posmod(tile.x + tile.y * 3, 4) * PI / 2
+	for i in _shards.size():
+		if not _made.has(["shard", i]):
+			var kit := MeshKit.new()
+			var middle := Vector2.ZERO
+			for corner in _shards[i]:
+				middle += corner / _shards[i].size()
+			var outline := PackedVector2Array()
+			for corner in Geometry2D.offset_polygon(_shards[i], -0.02)[0]:
+				outline.append(corner - middle)
+			kit.prism(outline, 0.0, -0.12, FLOOR.darkened([0.2, 0.12, 0.24, 0.16, 0.1][i]), Vector3.ZERO, 0.3)
+			_made_once(["shard", i], kit)
+			_shard_middles[i] = Vector3(middle.x, 0, middle.y)
+		var shard := MeshKit.node_of(_made[["shard", i]])
+		shard.position = _shard_middles[i]
+		root.add_child(shard)
+	return root
+
+
+static var _shard_middles: Dictionary[int, Vector3] = {}
+
+
 ## Tall spikes, close together, that shut the tile until they sink into the floor.
 static func make_gate() -> Node3D:
 	if _made.has(["gate"]):
@@ -640,7 +676,7 @@ func _tile_key(tile: Vector2i) -> Array:
 			_room.walls.has(tile + Vector2i.RIGHT), _room.walls.has(tile + Vector2i.ONE),
 			wall_top(_room, tile), wall_top(_room, tile + Vector2i.RIGHT),
 			_shows_face(tile + Vector2i.LEFT), _shows_face(tile + Vector2i.RIGHT)]
-	key += [_room.spikes.has(tile), _room.plates.has(tile), _room.gates.has(tile)]
+	key += [_room.spikes.has(tile), _room.plates.has(tile), _room.gates.has(tile), _room.cracks.has(tile)]
 	if _room.gates.has(tile):
 		key += [_room.plates.is_empty(), gate_side(_room, tile)]
 	return key
@@ -891,6 +927,10 @@ func _add_slab(from: Vector2, to: Vector2) -> void:
 
 
 func _add_floor(tile: Vector2i, at: Vector3) -> void:
+	if _room.cracks.has(tile):
+		# What lies on it falls, so this is only the hole under it: dark, with nothing to stand on.
+		_kit.box(Vector3(1.0, 0.02, 1.0), 0.0, PIT.darkened(0.75), at + Vector3(0, -0.145, 0), Vector3.ZERO, 0.0)
+		return
 	var color := FLOOR.lerp(FLOOR_DARK, 0.75 if (tile.x + tile.y) % 2 else 0.1)
 	_kit.box(Vector3(0.95, 0.24, 0.95), 0.05, color.darkened(_random.randf() * 0.05),
 		at + Vector3(0, -0.12, 0), Vector3.ZERO, 0.45)

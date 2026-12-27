@@ -86,6 +86,7 @@ The numbered rooms are all exactly 5 wide and 7 high. A room that a player built
 |---|---|
 | `#` `.` `x` | wall, floor, spikes |
 | `o` `=` | pressure plate, gate (open while someone stands on a plate; without a plate, once the boss is beaten) |
+| `c` | cracked floor: falls once someone steps off it, and is a hole from then on |
 | `S` `E` | hero, exit (exactly one of each) |
 | `U R D L` | guard facing up, right, down, left |
 | `u r d l` | patrol |

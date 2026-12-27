@@ -126,6 +126,8 @@ func _search(start: RoomState, most_states: int, stop: Array, quick: bool) -> in
 		state.hero = _tile(at)
 		var after := _alone(world) if quick else NEVER
 		var shut := _gated and _shut[world] == 1 and _plates[at] == 0
+		# Stepping off a cracked tile makes another world, wherever the step goes.
+		var breaks := state.cracks.has(state.hero)
 		for way in MOVES.size():
 			var to := at
 			if way < STAY:
@@ -133,14 +135,17 @@ func _search(start: RoomState, most_states: int, stop: Array, quick: bool) -> in
 				if shut and _gate_ahead[at * 4 + way] == 1 and not (to >= 0 and state.broken.has(_tile(to))
 						and not state.fence_gates.has(RoomState.between(_tile(at), _tile(to)))):
 					to = -1
+				if to >= 0 and not state.fallen.is_empty() and state.fallen.has(_tile(to)):
+					to = -1
 			if to < 0:
 				continue
-			if after >= 0 and _minded[world][to] == 0:
+			var plain := way == STAY or not breaks
+			if plain and after >= 0 and _minded[world][to] == 0:
 				_file(after, to, so_far + 1)
 				continue
 			# With nobody on the tile, a step there ends the same wherever it came from.
 			var step := world * _tiles + to
-			var known: int = _steps.get(step, UNKNOWN) if way < STAY else UNKNOWN
+			var known: int = _steps.get(step, UNKNOWN) if way < STAY and plain else UNKNOWN
 			if known == NEVER:
 				continue
 			if known >= 0:
@@ -149,7 +154,7 @@ func _search(start: RoomState, most_states: int, stop: Array, quick: bool) -> in
 			# No turn has to be played to know how this one ends.
 			if Rules.is_caught_at_once(state, _tile(to)):
 				continue
-			var keep := way < STAY and state.stride == 1 and Rules._enemy_at(state, _tile(to)) == null
+			var keep := way < STAY and plain and state.stride == 1 and Rules._enemy_at(state, _tile(to)) == null
 			var next := Rules.step(state, MOVES[way])
 			if next == null or next.status == RoomState.Status.DEAD:
 				if keep:

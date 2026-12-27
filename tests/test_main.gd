@@ -340,7 +340,7 @@ func test_stairs_only_after_a_boss(t) -> void:
 	for number: int in Floors.order():
 		game.load_room(number)
 		t.check(view.stairs_down == Floors.is_boss(number), "only a boss has stairs down: room %d" % number)
-		t.check(view.stairs_in == (number in [1, 7, 16]), "only the first room of a floor has stairs in: room %d" % number)
+		t.check(view.stairs_in == (number in [1, 7, 16, 50]), "only the first room of a floor has stairs in: room %d" % number)
 	game.free()
 
 
@@ -395,7 +395,7 @@ func test_stairs_on_the_map_lead_to_the_other_floor(t) -> void:
 	var map: FloorMap = game.floor_map
 	game._open_map(1)
 	await t.process_frame
-	t.check(map.stairs[1][0] == null and map.stairs[3][1] == null, "nothing above the first floor or below the last")
+	t.check(map.stairs[1][0] == null and map.stairs[Floors.ROOMS.size()][1] == null, "nothing above the first floor or below the last")
 	for step: Array in [[1, 1, 2], [2, 1, 3], [3, 0, 2], [2, 0, 1]]:
 		tap(t, center_of(map.stairs[step[0]][step[1]]))
 		await t.process_frame

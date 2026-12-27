@@ -232,6 +232,9 @@ func test_the_turn_without_the_hero_is_the_turn_wherever_nobody_asked(t) -> void
 				if next != null and Rules.is_caught_at_once(state, to):
 					caught += 1
 					t.check(next.status == RoomState.Status.DEAD, "caught at once on %s, turn %d" % [to, state.turn])
+				# Stepping off a cracked tile changes the room.
+				if move != Rules.WAIT and state.cracks.has(state.hero):
+					continue
 				if next == null or alone.asked[to.y * state.size.x + to.x] == 1:
 					continue
 				same += 1

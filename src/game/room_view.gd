@@ -49,6 +49,8 @@ const PLATE_UP := 0.14
 const PLATE_DOWN := 0.012
 ## Where a gate is when it is open: under the floor.
 const GATE_DOWN := -0.05 - DungeonArt.GATE_TOP
+## How far the pieces of a cracked tile fall: out of sight under the dark of the hole.
+const FALLEN := -0.5
 const PRESSED_COLOR := Color(0.74, 0.74, 0.8)
 ## How much more of the screen the room takes at the back than at the front, in tiles.
 const BACK_WALL := 0.7
@@ -73,6 +75,9 @@ var _spikes: Array[Node3D] = []
 ## The plates and gates, by tile. They go up and down.
 var _lids: Dictionary[Vector2i, Node3D] = {}
 var _plates: Dictionary = {}
+## The cracked tiles, and which of them are shown fallen.
+var _cracked: Dictionary[Vector2i, Node3D] = {}
+var _fallen: Dictionary = {}
 ## The gates that are shown broken.
 var _broken: Dictionary = {}
 ## What stands between two tiles, by edge. The gates among them sink away when they open.
@@ -156,6 +161,8 @@ func show_room(state: RoomState, facing := Vector2i.DOWN) -> void:
 	_lids.clear()
 	_fences.clear()
 	_fence_gates.clear()
+	_cracked.clear()
+	_fallen = state.fallen
 	_plates = state.plates
 	_broken = state.broken
 	_build_dungeon(state)
@@ -193,6 +200,7 @@ func animate_to(state: RoomState, thrown := Vector2i.ZERO) -> void:
 	_stop_entering()
 	_stop_intro()
 	_tween = create_tween().set_parallel()
+	_let_fall(state)
 	_show_watched(state, true)
 	_tell_critters(state)
 	var target := to_world(state.hero)
@@ -319,6 +327,9 @@ func rewind(state: RoomState, facing: Vector2i) -> void:
 	var before: Dictionary[int, Transform3D] = {}
 	for id in _enemies:
 		before[id] = Transform3D(Basis(Vector3.UP, _enemies[id].rotation.y), _enemies[id].position)
+	# Its pieces fell, not the tile, but it comes back up as one.
+	for tile: Vector2i in _fallen:
+		_cracked[tile].position.y = FALLEN
 	var heights: Array[float] = []
 	for thing in _things_that_rise():
 		heights.append(thing.position.y)
@@ -880,7 +891,7 @@ func _vanish(piece: PieceView, delay: float) -> void:
 ## Everything the look of a dungeon depends on.
 static func _plan_of(state: RoomState, down: bool, up: bool, from: Variant, own_look: Variant, cut: Array) -> Array:
 	return [state.size, state.walls.duplicate(), state.spikes.duplicate(), state.plates.duplicate(),
-		state.gates.duplicate(), state.exit, down, up, from, own_look, cut]
+		state.gates.duplicate(), state.cracks.duplicate(), state.exit, down, up, from, own_look, cut]
 
 
 ## Tells which room comes after this one. It is built bit by bit while nothing moves, so that it is
@@ -909,6 +920,11 @@ func _build_dungeon(state: RoomState) -> void:
 		spike.position = to_world(tile) + Vector3(0, SPIKE_HEIGHTS[state.spike_phase()], 0)
 		_pieces.add_child(spike)
 		_spikes.append(spike)
+	for tile: Vector2i in state.cracks:
+		var cracked := DungeonArt.make_cracked(tile)
+		cracked.position = to_world(tile) + Vector3(0, FALLEN if state.fallen.has(tile) else 0.0, 0)
+		_pieces.add_child(cracked)
+		_cracked[tile] = cracked
 	for tile: Vector2i in state.plates.keys() + state.gates.keys():
 		var lid: Node3D
 		if state.plates.has(tile):
@@ -939,12 +955,30 @@ func _build_dungeon(state: RoomState) -> void:
 		_lids[state.exit] = bars
 
 
+## A cracked tile falls as soon as whoever stood on it is off it, piece by piece.
+func _let_fall(state: RoomState) -> void:
+	for tile: Vector2i in state.fallen:
+		if _fallen.has(tile):
+			continue
+		var by_hero := to_world(tile).is_equal_approx(Vector3(_hero.position.x, 0, _hero.position.z))
+		var delay := STEP_TIME * (0.8 if by_hero else 1.8)
+		var shards := _cracked[tile].get_children()
+		for i in shards.size():
+			var shard := shards[i] as Node3D
+			var wait := delay + 0.03 * i
+			_tween.tween_property(shard, "position:y", FALLEN, 0.3).set_delay(wait) \
+				.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			var lean := Vector3(0.5, 0, 0.4) if i % 2 else Vector3(-0.4, 0, 0.5)
+			_tween.tween_property(shard, "rotation", lean, 0.3).set_delay(wait)
+	_fallen = state.fallen
+
+
 static func _plate_color(height: float) -> Color:
 	return PRESSED_COLOR if is_equal_approx(height, PLATE_DOWN) else Color.WHITE
 
 
 func _things_that_rise() -> Array[Node3D]:
-	return _spikes + _lids.values() + _fence_gates
+	return _spikes + _lids.values() + _fence_gates + _cracked.values()
 
 
 ## A divider lies on the line between its two tiles. The low walls are built as whole runs, so

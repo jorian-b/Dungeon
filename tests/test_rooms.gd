@@ -23,6 +23,7 @@ const NEEDS: Dictionary[int, Array] = {
 	46: ["backstab", "gate trap", "an enemy holds the gate"], 47: ["an enemy holds the gate"],
 	48: ["backstab", "cross spikes", "spike trap", "an enemy holds the gate"],
 	49: ["shadow step to a lured enemy", "hide behind an enemy", "gate trap", "an enemy holds the gate"],
+	50: ["noise holds the gate"], 51: ["lure", "an enemy holds the gate"], 52: ["lure"], 53: ["shadow step to a lured enemy"], 54: ["lure"],
 }
 ## These show a principle in their shortest solution, but there is another way.
 const SHOWS: Dictionary[int, String] = {6: "spike trap", 12: "shadow step while distracted", 16: "gate trap", 31: "noise trap"}
@@ -50,6 +51,11 @@ func test_floor_2_second_half(t) -> void:
 
 func test_floor_3(t) -> void:
 	check_rooms(t, Floors.rooms(3))
+
+
+func test_floor_4(t) -> void:
+	check_rooms(t, Floors.rooms(4))
+	check_needs(t, Floors.rooms(4))
 
 
 func test_the_bone_bull(t) -> void:
@@ -95,7 +101,7 @@ func test_the_warden(t) -> void:
 
 
 func test_no_room_is_left_out(t) -> void:
-	t.check(Floors.ROOMS.size() == 3 and Floors.BOSSES == ([101, 102, 103] as Array[int]), "a new floor or boss needs a test here")
+	t.check(Floors.ROOMS.size() == 4 and Floors.BOSSES == ([101, 102, 103] as Array[int]), "a new floor or boss needs a test here")
 	var files := 0
 	for file in DirAccess.get_files_at("res://rooms"):
 		files += int(file.ends_with(".txt"))

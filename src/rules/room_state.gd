@@ -17,6 +17,10 @@ var gates: Dictionary = {}
 ## The gates that broke on the Warden's armour, which never shut again. A set that does change, so
 ## whoever adds to it makes a new one.
 var broken: Dictionary = {}
+## Cracked tiles, which fall once someone steps off them. The ones that fell are holes: nobody can
+## go there, but everyone sees across. `fallen` changes, so whoever adds to it makes a new one.
+var cracks: Dictionary = {}
+var fallen: Dictionary = {}
 ## Dividers: what stands between two tiles, not on one. Sets too, keyed by `between`. A wall
 ## there is always shut. A gate opens and shuts with the other gates.
 var fences: Dictionary = {}
@@ -99,6 +103,8 @@ func with_hero(tile: Vector2i) -> RoomState:
 	other.plates = plates
 	other.gates = gates
 	other.broken = broken
+	other.cracks = cracks
+	other.fallen = fallen
 	other.fences = fences
 	other.fence_gates = fence_gates
 	other.exit = exit
@@ -128,6 +134,7 @@ func code() -> PackedInt32Array:
 func code_of_world() -> PackedInt32Array:
 	var parts := PackedInt32Array([stride, status, shadow_steps, distracts, distracted, noises,
 		spike_phase() if not spikes.is_empty() else 0, _broken_code()])
+	parts.append_array(_fallen_code())
 
 
 	for enemy in enemies:
@@ -162,6 +169,20 @@ func _broken_code() -> int:
 	return code
 
 
+## Which cracked tiles fell, as numbers that each tell of 30 of them. A large room can have more
+## than fit in one.
+func _fallen_code() -> PackedInt32Array:
+	var code := PackedInt32Array()
+	var index := 0
+	for tile: Vector2i in cracks:
+		if index % 30 == 0:
+			code.append(0)
+		if fallen.has(tile):
+			code[-1] |= 1 << (index % 30)
+		index += 1
+	return code
+
+
 ## Two states with the same key play out the same way from here on. It leaves out what no longer
 ## matters, so the solver has fewer states to try.
 func key() -> String:
@@ -170,6 +191,8 @@ func key() -> String:
 		parts.append(spike_phase())
 	if not broken.is_empty():
 		parts.append([_broken_code()])
+	if not cracks.is_empty():
+		parts.append(_fallen_code())
 	for enemy in enemies:
 		parts.append_array([enemy.id, enemy.pos, enemy.facing, enemy.mode])
 		if enemy.mode != EnemyState.Mode.CALM:

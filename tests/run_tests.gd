@@ -13,7 +13,7 @@ const Workers := preload("res://tools/workers.gd")
 ## These look at the rooms that are in the game, not at the code, and solve them one by one. They can only start to
 ## fail when a room or a rule changes, so they are part of the release check.
 const ROOM_CHECKS: Array[String] = [
-	"test_stars.gd:test_goals", "test_rooms.gd:test_what_the_last_room_needs", "test_rooms.gd:test_floor_3",
+	"test_stars.gd:test_goals", "test_rooms.gd:test_what_the_last_room_needs", "test_rooms.gd:test_floor_3", "test_rooms.gd:test_floor_4",
 	"test_rooms.gd:test_the_bell_ringer", "test_room_writer.gd:test_fewest_turns_counts_as_the_game_does",
 	"test_rooms.gd:test_floor_2_first_half", "test_rooms.gd:test_what_the_rooms_of_floor_2_need",
 	"test_rooms.gd:test_floor_2_second_half", "test_rooms.gd:test_what_the_rooms_of_floor_3_need",

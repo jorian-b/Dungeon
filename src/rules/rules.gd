@@ -57,7 +57,7 @@ static func is_in_stealth(state: RoomState) -> bool:
 ## possible too, and deadly, and so is the tile right in front of another enemy.
 static func shadow_step_target(state: RoomState, enemy: EnemyState) -> Variant:
 	var to := enemy.pos - enemy.facing
-	if _is_wall(state, to, enemy.pos) or to == state.exit or to == state.hero or _enemy_at(state, to) != null:
+	if _is_shut(state, to, enemy.pos) or to == state.exit or to == state.hero or _enemy_at(state, to) != null:
 		return null
 	return to
 
@@ -71,7 +71,7 @@ static func step(state: RoomState, action: Vector2i) -> RoomState:
 	if action != WAIT:
 		var to := state.hero + action
 		var enemy := _enemy_at(state, to)
-		if _is_wall(state, to, state.hero) or (enemy != null and enemy.facing != action):
+		if _is_shut(state, to, state.hero) or (enemy != null and enemy.facing != action):
 			return null
 	var next := state.copy()
 	if action != WAIT:
@@ -94,7 +94,8 @@ static func step(state: RoomState, action: Vector2i) -> RoomState:
 ## The enemies' turn as it goes when the hero has nothing to do with it, played with the hero out
 ## of the room. `asked` of what it returns tells where that holds: a hero who takes a single step
 ## onto a tile that is not marked there, or waits on one, gets this very turn. Null if no turn is
-## the same for that many tiles. The search for the fewest turns plays a turn once this way,
+## the same for that many tiles. A hero who steps off a cracked tile changes the room, so for
+## them it does not hold. The search for the fewest turns plays a turn once this way,
 ## where it would play it for every tile.
 static func turn_without_hero(state: RoomState) -> RoomState:
 	if state.status != RoomState.Status.PLAYING or state.stride != 1:
@@ -157,6 +158,7 @@ static func _shadow_step(state: RoomState, enemy_id: int) -> RoomState:
 			if to == null:
 				return null
 			var next := state.copy()
+			_crumble(next, next.hero)
 			next.hero = to
 			next.shadow_steps -= 1
 			if next.spikes_up() and next.spikes.has(to):
@@ -271,7 +273,7 @@ static func next_danger(room: RoomState, enemy: EnemyState) -> Variant:
 		return _patrol_danger(room, enemy)
 	var tile := enemy.pos + enemy.facing_before
 	if (room.distracted != 1 or enemy.mode != EnemyState.Mode.CALM or enemy.facing == enemy.facing_before
-			or tile == room.exit or _is_wall(room, tile, enemy.pos)):
+			or tile == room.exit or _is_shut(room, tile, enemy.pos)):
 		return null
 	return tile
 
@@ -328,7 +330,7 @@ static func _patrol_danger(room: RoomState, patrol: EnemyState) -> Variant:
 			if not _advance(next, enemy):
 				enemy.facing = -enemy.facing
 			var tile := enemy.pos + enemy.facing
-			var blocked := tile == next.exit or _is_wall(next, tile, enemy.pos) or _enemy_at(next, tile) != null
+			var blocked := tile == next.exit or _is_shut(next, tile, enemy.pos) or _enemy_at(next, tile) != null
 			return null if blocked else tile
 		_act(next, enemy)
 		_close_gates(next)
@@ -382,7 +384,7 @@ static func _line(room: RoomState, from: Vector2i, direction: Vector2i, far := t
 	var tiles: Array[Vector2i] = []
 	var pos := from + direction
 	while not _is_wall(room, pos, pos - direction) and _enemy_at(room, pos) == null:
-		if pos != room.exit:
+		if pos != room.exit and not room.fallen.has(pos):
 			tiles.append(pos)
 		if not far:
 			break
@@ -400,7 +402,8 @@ static func _tiles_of_bull(room: RoomState, bull: EnemyState) -> Array[Vector2i]
 			continue
 		var pos := bull.pos + direction
 		while not _is_wall(room, pos, pos - direction) and _enemy_at(room, pos) == null and pos != room.exit:
-			tiles.append(pos)
+			if not room.fallen.has(pos):
+				tiles.append(pos)
 			pos += direction
 	return tiles
 
@@ -419,6 +422,7 @@ static func _move_hero(room: RoomState, direction: Vector2i) -> void:
 			if enemy.kind == EnemyState.Kind.RINGER:
 				_startle(room, enemy)
 			return
+	_crumble(room, room.hero)
 	room.hero = to
 
 
@@ -429,7 +433,7 @@ static func _run_on(room: RoomState, direction: Vector2i) -> void:
 		if not room.hurt.is_empty():
 			return
 		var enemy := _enemy_at(room, room.hero + direction)
-		if (room.hero == room.exit or _is_wall(room, room.hero + direction, room.hero)
+		if (room.hero == room.exit or _is_shut(room, room.hero + direction, room.hero)
 				or (enemy != null and enemy.facing != direction)):
 			return
 		if room.spikes_up() and room.spikes.has(room.hero):
@@ -554,7 +558,7 @@ static func _send_guard(room: RoomState, id: int) -> void:
 			return
 		for direction in LOOK_ORDER:
 			var to := tile + direction
-			if not seen.has(to) and not _is_wall(room, to, tile) and to != room.exit:
+			if not seen.has(to) and not _is_shut(room, to, tile) and to != room.exit:
 				seen[to] = true
 				queue.append(to)
 
@@ -674,8 +678,9 @@ static func _hunt(room: RoomState, enemy: EnemyState) -> void:
 		_look_around(room, enemy)
 		return
 	# The target was seen straight ahead, so walking forward always leads to it.
-	if not _advance(room, enemy) and _gate_ahead(room, enemy.pos, enemy.pos + enemy.facing):
-		# A gate closed in front of it, so it gives up here.
+	var ahead := enemy.pos + enemy.facing
+	if not _advance(room, enemy) and (room.fallen.has(ahead) or _gate_ahead(room, enemy.pos, ahead)):
+		# A gate closed in front of it, or the floor is gone, so it gives up here.
 		enemy.target = enemy.pos
 		_look_around(room, enemy)
 		return
@@ -742,7 +747,7 @@ static func _steps_to(room: RoomState, goal: Vector2i, walker: Vector2i, around_
 			continue
 		for direction in LOOK_ORDER:
 			var to := pos + direction
-			if steps.has(to) or _is_wall(room, to, pos) or to == room.exit:
+			if steps.has(to) or _is_shut(room, to, pos) or to == room.exit:
 				continue
 			var other := _enemy_at(room, to)
 			if around_ringer and other != null and other.kind == EnemyState.Kind.RINGER:
@@ -798,8 +803,9 @@ static func _sees_far(room: RoomState, enemy: EnemyState) -> bool:
 
 static func _advance(room: RoomState, enemy: EnemyState) -> bool:
 	var to := enemy.pos + enemy.facing
-	if _is_wall(room, to, enemy.pos) or to == room.exit or _enemy_at(room, to) != null:
+	if _is_shut(room, to, enemy.pos) or to == room.exit or _enemy_at(room, to) != null:
 		return false
+	_crumble(room, enemy.pos)
 	enemy.pos = to
 	return true
 
@@ -871,6 +877,19 @@ static func gates_closed(room: RoomState) -> bool:
 		if room.plates.has(enemy.pos):
 			return false
 	return true
+
+
+## Whether nobody can go from one tile to the one next to it: they can't look there either, or it
+## is a hole.
+static func _is_shut(room: RoomState, pos: Vector2i, from: Vector2i) -> bool:
+	return room.fallen.has(pos) or _is_wall(room, pos, from)
+
+
+## Someone steps off this tile. If it is cracked, it falls.
+static func _crumble(room: RoomState, tile: Vector2i) -> void:
+	if room.cracks.has(tile):
+		# Earlier states share the set, so it is never changed itself.
+		room.fallen = room.fallen.merged({tile: true})
 
 
 ## Whether nobody can go or look from one tile to the one next to it: because that one is a wall,
