@@ -1,7 +1,8 @@
 class_name BossSkulls
 extends HBoxContainer
 ## How many hits a boss still takes, over its room: a skull for each. One that is knocked off
-## flares up, breaks loose and falls, and leaves a faint mark where it was.
+## flares up, breaks loose and falls, and leaves a faint mark where it was. While a boss is shown
+## coming in they are held back, and pop up one by one when it has landed.
 
 const SKULL := preload("res://src/art/icons/boss.svg")
 const SIZE := 96.0
@@ -9,21 +10,28 @@ const GONE := Color(1, 1, 1, 0.2)
 const FLARE := Color(1.0, 0.78, 0.3)
 const FLARE_TIME := 0.12
 const FALL_TIME := 0.5
+const POP_TIME := 0.28
+const POP_APART := 0.16
 
 ## The skulls that can come off, from left to right. The last one that is left goes first.
 var _skulls: Array[TextureRect] = []
 var _left := 0
 var _tweens: Array[Tween] = []
+## Not shown yet: the boss is still coming.
+var _held := false
+var _pops: Array[Tween] = []
 
 
 ## A boss with this many hits comes in.
 func start(hits: int) -> void:
+	release()
 	for child in get_children():
 		child.free()
 	_skulls.clear()
 	for i in hits:
 		var slot := Control.new()
 		slot.custom_minimum_size = Vector2.ONE * SIZE
+		slot.pivot_offset = Vector2.ONE * SIZE / 2
 		slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(slot)
 		var mark := _make_skull()
@@ -54,6 +62,47 @@ func show_hits(hits: int, after := -1.0) -> void:
 
 func left() -> int:
 	return _left
+
+
+## Keeps them out of sight until `pop_in`, or `release` when the boss is not shown after all.
+func hold() -> void:
+	release()
+	_held = true
+	for slot: Control in get_children():
+		slot.modulate.a = 0.0
+
+
+func is_held() -> bool:
+	return _held
+
+
+## They pop up one after the other, each with a flare of gold.
+func pop_in() -> void:
+	if not _held:
+		return
+	_held = false
+	var at := 0
+	for slot: Control in get_children():
+		slot.scale = Vector2.ONE * 0.2
+		slot.modulate = Color(FLARE, 0.0)
+		var tween := create_tween()
+		_pops.append(tween)
+		tween.tween_interval(at * POP_APART + 0.001)
+		tween.tween_property(slot, "scale", Vector2.ONE, POP_TIME).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tween.parallel().tween_property(slot, "modulate", FLARE, POP_TIME * 0.4)
+		tween.tween_property(slot, "modulate", Color.WHITE, 0.25)
+		at += 1
+
+
+## Shows them at once, as they are.
+func release() -> void:
+	_held = false
+	for tween in _pops:
+		tween.kill()
+	_pops.clear()
+	for slot: Control in get_children():
+		slot.scale = Vector2.ONE
+		slot.modulate = Color.WHITE
 
 
 func _make_skull() -> TextureRect:

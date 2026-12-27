@@ -469,7 +469,13 @@ func test_the_bull_takes_a_hit(t) -> void:
 	await t.create_timer(RoomView.HIT_TIME + 0.1).timeout
 	t.check(view.find_child("LooseArmour", true, false) != null, "and the piece of armour flies off it")
 	await settle(t, game)
-	await t.create_timer(1.6).timeout
+	var loose := view.find_child("LooseArmour", true, false) as LoosePiece
+	if loose != null:
+		var inside := true
+		while is_instance_valid(loose):
+			inside = inside and absf(loose.position.x) <= 1.5 and absf(loose.position.z) <= 2.0 and loose.position.y > 0.0
+			await t.process_frame
+		t.check(inside, "it bounces about and stays in the room")
 	t.check(not skulls._skulls[2].visible and skulls._skulls[1].visible, "then it is gone")
 	t.check(view.find_child("LooseArmour", true, false) == null, "and so is the piece")
 	t.check(view._enemies[0].position.is_equal_approx(view.to_world(Vector2i(0, 2))), "it stays there")
@@ -961,6 +967,9 @@ func test_a_boss_is_shown_as_you_come_in(t) -> void:
 		t.check(not boss.visible and not view._watched.visible, "it is not there yet, and nothing gives it away")
 		var shadows := view._pieces.get_children().filter(func(node: Node) -> bool: return node.name == "Shadow")
 		t.check(shadows.size() == 1, "but its shadow is")
+		var skulls: BossSkulls = game.get_node("%BossIcon")
+		t.check(skulls.is_held() and skulls.get_child(0).modulate.a == 0.0, "and neither are its skulls")
+		var popped := false
 		var highest := 0.0
 		var closest := view._camera.size
 		var away := 0.0
@@ -970,6 +979,8 @@ func test_a_boss_is_shown_as_you_come_in(t) -> void:
 			away = maxf(away, Vector2(view._camera.h_offset, view._camera.v_offset).length())
 			if boss.visible:
 				highest = maxf(highest, boss.position.y)
+			popped = popped or (not skulls.is_held() and skulls.get_child(0).scale.x < 1.0 and boss.visible)
+		t.check(popped and not skulls.is_held(), "its skulls pop up when it has landed")
 		t.check(closest < view._camera.size * 0.7 and away > 0.3, "the camera goes to it")
 		t.check(is_zero_approx(view._camera.h_offset) and is_zero_approx(view._camera.v_offset)
 			and is_equal_approx(view._camera.size, wide), "and comes back")
@@ -986,6 +997,8 @@ func test_a_boss_is_shown_as_you_come_in(t) -> void:
 	t.check(is_zero_approx(view._camera.v_offset) and is_equal_approx(view._camera.size, wide), "with the camera back at once")
 	var bull: PieceView = view._enemies[game.session.state.enemies[0].id]
 	t.check(bull.visible and is_zero_approx(bull.position.y) and view._watched.visible, "and the boss in its place")
+	var shown: BossSkulls = game.get_node("%BossIcon")
+	t.check(not shown.is_held() and shown.get_child(0).modulate == Color.WHITE, "with its skulls")
 	await settle(t, game)
 	await game.act(Vector2i.RIGHT)
 	t.check(game.session.state.turn == 1, "the next one moves")

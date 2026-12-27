@@ -95,6 +95,10 @@ static func make_enemy(enemy: EnemyState) -> PieceView:
 	return piece
 
 
+## How far the room reaches from its middle to each side, for what flies off this one.
+var room := Vector2.ZERO
+
+
 ## One piece of armour for every hit it can take before the last. A piece that it loses is
 ## `flung` off it, when it is hit: otherwise it is just gone.
 func show_hits(hits: int, flung := false) -> void:
@@ -105,11 +109,12 @@ func show_hits(hits: int, flung := false) -> void:
 		_armour[i].visible = stays
 
 
-## A copy of a piece of armour flies off, tumbles over the floor and is gone.
+## A copy of a piece of armour flies off, bounces through the room and is gone.
 func _fling(part: MeshInstance3D) -> void:
 	# It turns round its own middle, not round the feet of the one that wore it.
-	var middle := part.mesh.get_aabb().get_center()
-	var holder := Node3D.new()
+	var box := part.mesh.get_aabb()
+	var middle := box.get_center()
+	var holder := LoosePiece.new()
 	holder.name = "LooseArmour"
 	get_parent().add_child(holder)
 	holder.global_transform = part.global_transform.translated_local(middle)
@@ -117,21 +122,13 @@ func _fling(part: MeshInstance3D) -> void:
 	loose.position = -middle
 	loose.show()
 	holder.add_child(loose)
-	var from := holder.position
-	var way := Vector3(randf_range(-1.0, 1.0), 0, randf_range(0.3, 1.0)).normalized() * randf_range(0.9, 1.3)
-	var tween := holder.create_tween()
-	tween.tween_property(holder, "position:y", from.y + 0.45, 0.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tween.tween_property(holder, "position:y", 0.1, 0.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tween.tween_property(holder, "position:y", 0.22, 0.1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tween.tween_property(holder, "position:y", 0.08, 0.1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tween.tween_interval(0.35)
-	tween.tween_property(holder, "scale", Vector3.ONE * 0.01, 0.25).set_ease(Tween.EASE_IN)
-	tween.tween_callback(holder.queue_free)
-	var slide := holder.create_tween().set_parallel()
-	slide.tween_property(holder, "position:x", from.x + way.x, 0.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	slide.tween_property(holder, "position:z", from.z + way.z, 0.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	slide.tween_property(holder, "rotation", Vector3(randf_range(-5.0, 5.0), randf_range(-3.0, 3.0), randf_range(-5.0, 5.0)), 0.7) \
-		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	# Away from the one that wore it, to the side it sat on, and up.
+	var out := (holder.position - position) * Vector3(1, 0, 1)
+	var way := (out.normalized() if out.length() > 0.01 else Vector3.BACK).rotated(Vector3.UP, randf_range(-0.9, 0.9))
+	holder.velocity = way * randf_range(1.8, 2.8) + Vector3.UP * randf_range(2.6, 3.4)
+	holder.spin = Vector3(randf_range(-1.0, 1.0), randf_range(-0.4, 0.4), randf_range(-1.0, 1.0)).normalized() * randf_range(9.0, 14.0)
+	holder.room = room
+	holder.radius = minf(box.size.x, minf(box.size.y, box.size.z)) / 2.0 + 0.03
 
 
 func face(direction: Vector2i) -> void:

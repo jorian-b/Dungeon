@@ -123,6 +123,12 @@ func _ready() -> void:
 	boss_intro.theme = menu.theme
 	_screen.add_sibling(boss_intro)
 	view.introduced.connect(boss_intro.stop)
+	# Its skulls come with the boss: they pop up when it has landed, or are there when the show
+	# is cut short.
+	view.boss_shown.connect(%BossIcon.pop_in)
+	view.introduced.connect(func() -> void:
+		if %BossIcon.is_held():
+			%BossIcon.release())
 	floor_map.theme = menu.theme
 	menu.add_sibling(floor_map)
 	floor_map.picked.connect(load_room)
@@ -414,6 +420,7 @@ func _begin(room: RoomState) -> void:
 		view.introduce(room)
 		if view.is_introducing():
 			boss_intro.play()
+			%BossIcon.hold()
 
 
 func start_room(room: RoomState) -> void:
