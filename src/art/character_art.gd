@@ -339,16 +339,18 @@ func _make_ringer() -> void:
 	const SIZE := 0.74
 	const POST := 0.31
 	## Where the posts hold the bell, and how far below its top that is, in bells.
-	const HOLD := Vector3(0, 0.68, -0.42)
+	const HOLD := Vector3(0, 0.8, -0.56)
 	const HELD := 0.38
 	## Which way the posts lean: this far back for every step up.
 	const LEAN := 0.5
 	## How far his head hangs out in front of him.
-	const FORWARD := 0.2
+	const FORWARD := 0.27
 	var kit := MeshKit.new()
 	kit.ball(Vector3(0.33, 0.27, 0.32), ROBE, Vector3(0, 0.27, 0.02), Vector3.ZERO, 0.4)
-	# The hump, under a short cape with a gold hem, and a gold seam down his front.
-	kit.ball(Vector3(0.28, 0.23, 0.27), ROBE.lightened(0.06), Vector3(0, 0.44, -0.02), Vector3.ZERO, 0.4)
+	# His back curves up behind him and over to where his head hangs, under a short cape with
+	# a gold hem, and a gold seam runs down his front.
+	kit.tube(PackedVector3Array([Vector3(0, 0.25, -0.02), Vector3(0, 0.5, -0.13), Vector3(0, 0.68, -0.08), Vector3(0, 0.76, 0.08), Vector3(0, 0.72, 0.2)]),
+		PackedFloat32Array([0.3, 0.29, 0.26, 0.21, 0.14]), ROBE.darkened(0.05), ROBE.lightened(0.08), 10)
 	kit.cone(0.355, 0.24, 0.14, ROBE.lightened(0.08), Vector3(0, 0.41, 0.02), Vector3.ZERO, 0.3)
 	kit.cone(0.362, 0.355, 0.026, GOLD.darkened(0.05), Vector3(0, 0.345, 0.02), Vector3.ZERO, 0.1)
 	kit.box(Vector3(0.035, 0.26, 0.03), 0.01, GOLD.darkened(0.05), Vector3(0, 0.19, 0.325), Vector3(0.3, 0, 0))
@@ -356,7 +358,7 @@ func _make_ringer() -> void:
 		# The straps that carry the posts, with a buckle each.
 		kit.box(Vector3(0.065, 0.32, 0.03), 0.01, LEATHER, Vector3(side * 0.19, 0.35, 0.29), Vector3(-0.42, 0, -side * 0.3))
 		kit.box(Vector3(0.1, 0.085, 0.035), 0.01, GOLD, Vector3(side * 0.205, 0.32, 0.315), Vector3(-0.42, 0, -side * 0.3))
-		var foot := HOLD + Vector3(side * POST, -0.56, 0.56 * LEAN)
+		var foot := HOLD + Vector3(side * POST, -0.62, 0.62 * LEAN)
 		var top := HOLD + Vector3(side * POST, 0.5, -0.5 * LEAN)
 		kit.tube(PackedVector3Array([foot, HOLD + Vector3(side * POST, 0, 0), top]),
 			PackedFloat32Array([0.045, 0.045, 0.045]), WOOD.darkened(0.1), WOOD, 6)
@@ -383,7 +385,15 @@ func _make_ringer() -> void:
 	kit.ball(Vector3(0.025, 0.032, 0.02), SOCKET, front + Vector3(0, 0.11, 0.215), Vector3.ZERO, 0.0)
 	kit.ball(Vector3(0.31, 0.28, 0.27), ROBE.darkened(0.12), front + Vector3(0, 0.25, -0.07))
 	kit.cone(0.17, 0.0, 0.3, ROBE.darkened(0.12), front + Vector3(0, 0.5, -0.16), Vector3(-0.75, 0, 0))
-	kit.cone(0.295, 0.29, 0.03, ROBE.lightened(0.1), front + Vector3(0, 0.25, 0.045), Vector3(PI / 2, 0, 0), 0.1)
+	# The hood's edge stands out round his face, furthest over his brow.
+	var edge := PackedVector3Array()
+	var thick := PackedFloat32Array()
+	for step in 13:
+		var way := TAU * step / 12.0
+		edge.append(front + Vector3(sin(way) * 0.285, 0.25 + cos(way) * 0.27, 0.07 + 0.11 * maxf(cos(way), -0.2)))
+		thick.append(0.05)
+	kit.tube(edge, thick, ROBE.darkened(0.02), ROBE.lightened(0.12), 6)
+	kit.ball(Vector3(0.27, 0.12, 0.2), ROBE.darkened(0.08), front + Vector3(0, 0.45, 0.05))
 	head = kit.build()
 
 	# The bell lies back between the posts and swings on them when it rings. Where a piece
@@ -404,21 +414,22 @@ func _make_ringer() -> void:
 		var way := TAU * stud / 10.0
 		kit.ball(Vector3.ONE * 0.026 * SIZE, BRONZE.lightened(0.3), up + Vector3(sin(way) * 0.335, -0.3, cos(way) * 0.335) * SIZE)
 	kit.cone(0.52 * SIZE, 0.46 * SIZE, 0.1 * SIZE, BRONZE.lightened(0.07), up + Vector3(0, -0.72, 0) * SIZE)
-	kit.cone(0.58 * SIZE, 0.52 * SIZE, 0.1 * SIZE, BRONZE.lightened(0.14), up + Vector3(0, -0.82, 0) * SIZE)
+	kit.cone(0.55 * SIZE, 0.52 * SIZE, 0.1 * SIZE, BRONZE.lightened(0.04), up + Vector3(0, -0.82, 0) * SIZE)
 	kit.ball(Vector3.ONE * 0.13 * SIZE, BRONZE.darkened(0.25), up + Vector3(0, -0.95, 0) * SIZE)
 	# The pin through it that rests on the posts.
 	kit.box(Vector3(POST * 2, 0.05, 0.05), 0.02, IRON, Vector3.ZERO)
-	for side: float in [-1.0, 1.0]:
-		kit.ball(Vector3(0.1, 0.15, 0.17) * SIZE, SOCKET, up + _chip(side, SIZE, 0.0), Vector3.ZERO, 0.0)
+	# Its lip, in four pieces: the two at its sides break off.
+	for quarter: int in [0, 2]:
+		_add_lip(kit, up, SIZE, quarter, BRONZE)
 	dangle = kit.build()
 	dangle_at = HOLD
 	dangle_lean = 0.6
-	for side: float in [-1.0, 1.0]:
+	for quarter: int in [1, 3]:
 		kit = MeshKit.new()
-		kit.ball(Vector3(0.11, 0.17, 0.19) * SIZE, BRONZE.lightened(0.04), up + _chip(side, SIZE, 0.012))
+		_add_lip(kit, up, SIZE, quarter, BRONZE)
 		armour.append(kit.build())
 	armour_on_dangle = true
-	neck = 0.36
+	neck = 0.42
 	eye = Vector3(0.115, 0.23, 0.23 + FORWARD)
 	eye_color = GLOW
 	eye_size = Vector3(0.045, 0.05, 0.03)
@@ -426,9 +437,19 @@ func _make_ringer() -> void:
 	blinks = false
 
 
-## Where a piece breaks out of the Bell Ringer's bell: in its side, on the half that shows.
-func _chip(side: float, size: float, out: float) -> Vector3:
-	return Vector3(side * (0.4 * size + out), -0.6 * size, -0.12 * size)
+## A quarter of the thick lip round the mouth of the Bell Ringer's bell: 0 is the one in front,
+## 1 and 3 are at its sides. Each ends in a knob, so a missing quarter leaves a clean break and
+## the plain bell behind it.
+func _add_lip(kit: MeshKit, up: Vector3, size: float, quarter: int, color: Color) -> void:
+	var path := PackedVector3Array()
+	var widths := PackedFloat32Array()
+	for step in 7:
+		var way := TAU * (quarter / 4.0 + (step - 3) / 24.0)
+		path.append(up + Vector3(sin(way) * 0.57, -0.87, cos(way) * 0.57) * size)
+		widths.append(0.06 * size)
+	kit.tube(path, widths, color.lightened(0.1), color.lightened(0.22), 6)
+	for end: Vector3 in [path[0], path[6]]:
+		kit.ball(Vector3.ONE * 0.06 * size, color.lightened(0.16), end)
 
 
 ## Huge and square, in plates of iron that two gates knock off him. They come from below, so first
