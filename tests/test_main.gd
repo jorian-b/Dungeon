@@ -1563,12 +1563,23 @@ func test_the_licences(t) -> void:
 	tap(t, center_of(game.heroes.licences_button))
 	await t.process_frame
 	var licences: Licences = game.licences
-	t.check(licences.is_visible_in_tree(), "the start screen leads to them")
-	while licences.is_processing():
+	t.check(licences.is_visible_in_tree() and licences.short.visible and not licences.scroll.visible, "the start screen leads to a short list")
+	var needed := {
+		Licences.GODOT: ["Godot Engine contributors", "Permission is hereby granted, free of charge, to any person obtaining a copy of this software"],
+		Licences.LIBRARIES: ["FreeType", "License: Zlib"],
+		Licences.CINZEL: ["Copyright 2020 The Cinzel Project Authors", "SIL OPEN FONT LICENSE"],
+		Licences.ANDROID: ["JetBrains", "Apache License"],
+	}
+	for part: String in licences.buttons:
+		tap(t, center_of(licences.buttons[part]))
+		while licences.is_processing():
+			await t.process_frame
+		var all := "\n".join(licences._texts.get_children().map(func(label: Label) -> String: return label.text))
+		for text: String in needed[part]:
+			t.check(licences.scroll.visible and text in all, "%s opens: %s" % [part, text.left(40)])
+		tap(t, center_of(licences.close_button))
 		await t.process_frame
-	var all := "\n".join(licences._texts.get_children().map(func(label: Label) -> String: return label.text))
-	for needed: String in [Engine.get_license_text().strip_edges(), "Copyright 2020 The Cinzel Project Authors", "SIL OPEN FONT LICENSE", "FreeType", "Apache License"]:
-		t.check(needed in all, "with: " + needed.left(40))
+		t.check(licences.visible and licences.short.visible, "and back to the list")
 	var preset := ConfigFile.new()
 	preset.load("res://export_presets.cfg")
 	t.check(Licences.FONT.trim_prefix("res://") in preset.get_value("preset.0", "include_filter"), "that of the font is also in the game on a phone")
