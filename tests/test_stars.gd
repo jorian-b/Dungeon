@@ -4,13 +4,15 @@ extends "res://tests/helper.gd"
 
 func test_goals(t) -> void:
 	for number: int in Stars.GOALS:
-		var goal: RoomGoal.Kind = Stars.GOALS[number]
 		var start := load_room(number)
-		var found := _fewest(start, goal)
 		var fewest := BestTurns.tell(start)
-		t.check(str(found[0]) == str(Stars.GOAL_TURNS.get(number, fewest)), "room %d: the fewest turns with the goal: %d" % [number, found[0]])
-		t.check(not Stars.GOAL_TURNS.has(number) or found[0] > int(fewest), "room %d: listed only if it takes longer" % number)
-		t.check(found[1] > 0, "room %d: you can also miss it" % number)
+		var longer: Dictionary = Stars.GOAL_TURNS.get(number, {})
+		for goal: RoomGoal.Kind in Stars.GOALS[number]:
+			var name := "room %d, %s: " % [number, Stars.NAMES[goal]]
+			var found := _fewest(start, goal)
+			t.check(str(found[0]) == str(longer.get(goal, fewest)), name + "the fewest turns with it: %d" % found[0])
+			t.check(not longer.has(goal) or found[0] > int(fewest), name + "listed only if it takes longer")
+			t.check(found[1] > 0, name + "you can also miss it")
 
 
 ## The fewest turns to get out with the goal met, and with it missed. 0 if that can't be done.
@@ -106,7 +108,22 @@ func test_what_a_run_earns(t) -> void:
 		slow.act(way)
 	t.check(Stars.earned(5, slow) == Stars.FINISH, "one for getting out")
 	t.check(Stars.earned(1, slow) == Stars.FINISH and Stars.of(1).size() == 1 and Stars.how_many(2) == 1, "the first two rooms have one star")
-	t.check(Stars.of(16).size() == 3 and Stars.of(5).size() == 2, "three only where there is a goal")
+	t.check(Stars.of(27).size() == 3 and Stars.of(5).size() == 2, "three only where there is a goal")
+
+
+func test_two_goals(t) -> void:
+	t.check(Stars.of(7).size() == 4 and Stars.possible(7) == 15 and Stars.count(15) == 4, "a star for each")
+	var start := load_room(7)
+	var got := 0
+	for goal: RoomGoal.Kind in Stars.GOALS[7]:
+		var session := RoomSession.new(start)
+		for action in _way_with(start, goal):
+			session.perform(action)
+		var run := Stars.earned(7, session)
+		t.check(run & Stars.SHORTEST != 0 and Stars.count(run) == 3, "the fastest way with one of them earns all but the other: %d" % run)
+		got |= run
+	t.check(got == Stars.possible(7), "two runs earn them all")
+	t.check(Stars.tell(7, "13") == "Fastest: 13 turns\nMassacre: 15 turns", "only what takes longer is told apart")
 
 
 func test_paths(t) -> void:

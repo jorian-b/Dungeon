@@ -1,6 +1,6 @@
 extends SceneTree
 ## Tells for every goal a room could have whether it is worth a star, or whether you get it without trying.
-## Takes about a minute, and is no test: run it after changing a goal, or a room that has one.
+## An easy goal is fine next to a second one. Takes about a minute, and is no test: run it after changing a goal, or a room that has one.
 ## godot --headless --path . -s tools/check_goals.gd
 ## Add room numbers after "--" to check only those.
 ##
@@ -49,7 +49,8 @@ func report(number: int) -> String:
 	for skill in PLAYERS:
 		shares.append(_play(left, skill))
 	for goal: RoomGoal.Kind in Stars.NAMES:
-		var has: bool = Stars.GOALS.get(number, -1) == goal
+		var goals: Array = Stars.GOALS.get(number, [])
+		var has := goal in goals
 		var found := _fewest(goal)
 		if found[0] < 0:
 			if has:
@@ -62,7 +63,7 @@ func report(number: int) -> String:
 		var most := maxf(shares[0][goal], shares[1][goal])
 		var verdict := "nearly free" if most >= FREE else "easy" if most >= EASY else "good"
 		text += "\n  %s %s: %s. %d turns with it, %d without. Without trying %d%% get it, and %d%% of those who know the way" % [
-			"!" if has and verdict != "good" else "*" if has else " ", Stars.NAMES[goal], verdict, found[0], found[1],
+			"!" if has and verdict != "good" and goals.size() == 1 else "*" if has else " ", Stars.NAMES[goal], verdict, found[0], found[1],
 			roundi(100 * shares[0][goal]), roundi(100 * shares[1][goal])]
 	if not "\n" in text:
 		text += "\n    no goal that you can both meet and miss"

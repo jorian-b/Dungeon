@@ -405,7 +405,7 @@ func test_a_ball_opens_the_next_rooms(t) -> void:
 	var have := Floors.total(Progress.stars("rogue"))
 	t.check(map._total.text == str(have) and map._left.text == str(22 - have) and map._left_icon.visible, "all your stars at the top, and what this floor has left")
 	map._show_floor(2)
-	t.check(map._total.text == str(have) and map._left.text == "38", "which is another number on another floor")
+	t.check(map._total.text == str(have) and map._left.text == "42", "which is another number on another floor")
 	var every: Dictionary[int, int] = {}
 	for number: int in Floors.stops(2):
 		every[number] = Stars.possible(number)
@@ -1356,12 +1356,12 @@ func test_stars_on_screen(t) -> void:
 	var game := await open_room(t, 16)
 	tap(t, center_of(game.settings_button))
 	await t.process_frame
-	t.check(game.menu_stars._texts.size() == 3 and game.menu_stars.is_visible_in_tree(), "the menu shows the three stars of the room")
+	t.check(game.menu_stars._texts.size() == 4 and game.menu_stars.is_visible_in_tree(), "the menu shows the four stars of the room")
 	t.check(game.menu_stars.get_global_rect().end.y < game.get_node("%CloseMenu").global_position.y, "above its buttons")
 	t.check(game.menu_stars._texts[1].text == "Fastest", "with what they are for")
 	tap(t, center_of(game.menu_stars.taps[2]))
 	await t.process_frame
-	t.check(game.tip.is_visible_in_tree() and game._tip_text.text == "14 turns", "a tap on a skull tells in how few turns")
+	t.check(game.tip.is_visible_in_tree() and game._tip_text.text == "Fastest: 14 turns\nNo kills: 15 turns", "a tap on a skull tells in how few turns")
 	t.check(game.menu.visible, "and the menu stays")
 	game.menu.hide()
 	var way := Solver.solve(game.session.state)
