@@ -1135,20 +1135,46 @@ func _add_litter(tile: Vector2i, at: Vector3) -> void:
 			Vector3(0, dice.randf() * PI, 0))
 
 
+## How long a brick is at least, and how much longer it can be.
+const BRICK_SHORT := 0.22
+const BRICK_SPREAD := 0.2
+const MORTAR := 0.025
+## Left of every wall of every room: where each course starts to count its bricks.
+const BRICK_START := -12.0
+
+
+## Bricks on a face that looks to the front, `width` wide around `at`. No two are as long, so no
+## course repeats the one two below it. Where the joints of a course lie goes by the course and by
+## the place in the room alone, not by where this stretch starts: two stretches next to each other,
+## such as the faces of two wall tiles or the wall on both sides of an arch, are one wall with
+## courses that run on.
 func _add_bricks(at: Vector3, width: float, top: float) -> void:
 	var rows := roundi(top / 0.17)
 	var high := top / rows
+	var from := at.x - width / 2
+	var to := at.x + width / 2
 	for row in rows:
-		var x := -width / 2 - (0.14 if row % 2 else 0.0)
-		while x < width / 2 - 0.02:
-			var left := maxf(x, -width / 2)
-			var right := minf(x + 0.3, width / 2)
-			x += 0.3
-			if right - left < 0.08:
+		var x := BRICK_START - BRICK_SHORT * _brick_chance(row, -1)
+		var count := 0
+		while x < to:
+			var long := BRICK_SHORT + BRICK_SPREAD * _brick_chance(row, count)
+			var left := maxf(x, from)
+			var right := minf(x + long, to)
+			# Mortar only at a real joint: where the stretch ends, the brick goes on in the next.
+			var left_gap := MORTAR / 2 if left == x else 0.0
+			var right_gap := MORTAR / 2 if right == x + long else 0.0
+			x += long
+			count += 1
+			if right - left - left_gap - right_gap < 0.02:
 				continue
-			_kit.box(Vector3(right - left - 0.025, high - 0.025, 0.05), 0.0,
+			_kit.box(Vector3(right - left - left_gap - right_gap, high - MORTAR, 0.05), 0.0,
 				WALL.lightened(_random.randf_range(0.07, 0.15)),
-				at + Vector3((left + right) / 2, (row + 0.5) * high, 0))
+				Vector3((left + left_gap + right - right_gap) / 2, at.y + (row + 0.5) * high, at.z))
+
+
+## Between 0 and 1, and always the same for the same brick of the same course.
+static func _brick_chance(row: int, count: int) -> float:
+	return (hash(Vector2i(row * 7919 + 13, count)) & 1023) / 1023.0
 
 
 ## The way out on the exit tile. To the next floor it is a stairwell: every step is lower and
