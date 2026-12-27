@@ -8,12 +8,13 @@ const SHORTEST := 2
 ## The bit of the first goal. The second one has the next bit.
 const GOAL := 4
 ## Only goals that you can also miss. tests/test_stars.gd checks that. The order is that of the saved bits: a new
-## goal comes last. Two goals of one room may need two runs.
+## goal comes last. Two goals of one room may need two runs,
+## and only side rooms have two.
 const GOALS: Dictionary[int, Array] = {
 	6: [RoomGoal.Kind.KILL_NONE], 27: [RoomGoal.Kind.KILL_ALL],
-	7: [RoomGoal.Kind.KILL_NONE, RoomGoal.Kind.KILL_ALL], 8: [RoomGoal.Kind.KILL_NONE, RoomGoal.Kind.NEVER_CHASED],
+	7: [RoomGoal.Kind.KILL_ALL], 8: [RoomGoal.Kind.NEVER_CHASED],
 	9: [RoomGoal.Kind.KILL_ALL, RoomGoal.Kind.NO_DAGGER], 11: [RoomGoal.Kind.KILL_ALL],
-	15: [RoomGoal.Kind.NO_DAGGER, RoomGoal.Kind.KILL_ALL], 16: [RoomGoal.Kind.KILL_ALL, RoomGoal.Kind.KILL_NONE],
+	15: [RoomGoal.Kind.NO_DAGGER, RoomGoal.Kind.KILL_ALL], 16: [RoomGoal.Kind.KILL_NONE],
 	20: [RoomGoal.Kind.KILL_NONE], 41: [RoomGoal.Kind.ONLY_DAGGER, RoomGoal.Kind.KILL_NONE],
 	21: [RoomGoal.Kind.NO_DAGGER],
 }
