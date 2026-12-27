@@ -397,7 +397,7 @@ The generator finds rooms that are fair and need the right principles. It can't 
 
 ## Stars and paths
 
-Not built yet. What is not marked Proposed was decided on 2026-12-27.
+Decided on 2026-12-27, except what is marked Proposed.
 
 **Why:** a room you finish should give you something, a perfect run should be worth going back for, and nobody should be stuck for good behind one room.
 
@@ -410,8 +410,8 @@ Every room has two or three stars:
 - All stars of a room can be had in one run. So a goal only counts if one of the shortest ways meets it, and it is only worth a star if you can also finish without meeting it. That rules out a treasure off to the side: fetching it takes turns.
 - The first few rooms give all their stars for finishing. (Proposed: floor 1 rooms 1 to 3.)
 - Using undo never costs a star. The best of all your runs counts, and stars can come from different runs.
-- The turns are shown only after you finish, next to the fewest: "24 turns, shortest is 21". (Proposed: with the stars, over the room while the rogue walks out, without a screen that you have to tap away.)
-- The goal is shown under the title of the room while you play. (Proposed)
+- The turns are shown only after you finish, next to the fewest: "24 turns, shortest is 21". With the stars, over the room while the rogue walks out. It goes away by itself, and sooner if you tap.
+- The menu in a room shows its stars above the panel, on a curved ribbon in the colours of the UI, with what each is for in small text under it. Those you have are golden, the others only cut out of the ribbon. You cannot click it. The same ribbon shows at the end of a room. (Decided)
 - Bosses have the first two stars. (Proposed)
 
 Goals that fit now, checked with the solver. Rooms as on screen, with the number of the file in brackets:
@@ -422,27 +422,28 @@ Goals that fit now, checked with the solver. Rooms as on screen, with the number
 | Kill no one | F2-1 (7), F2-2 (8), F2-6 (12) |
 | Never get chased | F2-8 (13), F2-12 (31) |
 | Don't use your dagger | F2-13 (15) |
-| No one dies on the spikes | F3-13 (41) |
+| Kill only with the dagger | F3-13 (41) |
 
 "Never wait" fits most other rooms, but you get it by walking back and forth, so it is no goal.
 
-**Paths:** each floor has a main path to its boss, and hard rooms on side branches that you can leave out.
+**Paths:** each floor has a main path to its boss, and side rooms that you can leave out.
 
-- Finishing a room on the main path opens the next one. The rooms that teach something are always on it.
-- Side rooms open at a number of stars in all. You never spend stars, so you can't choose wrong.
-- Side rooms look different on the map and show how many stars they need. (Proposed: they keep their number, and you enter them from the map. After a room the game goes on along the main path.)
-- (Proposed) A side room needs one and a half stars for every room and boss on the main path before it, so finishing everything once is not quite enough.
+- Finishing a room on the main path opens the next one, and the side rooms that branch off there. The rooms that teach something are always on it. Someone who can't beat a main room is stuck there: it is what it is.
+- Most side rooms need nothing else. A few need a number of stars in all. You never spend stars, so you can't choose wrong.
+- A boss also wants one side room of its floor done, whichever you like.
+- Side rooms look different on the map. They keep their number, and you enter them from there. After a room the game goes on along the main path. If the boss is still shut, the map opens.
+- For testing, a button on the map opens every room. It is not in the released game.
 
 | Side room (Proposed) | Why | Stars needed |
 |---|---|---|
-| F1-9 (27) | combines what came before | 12 |
-| F2-3 (9), F2-4 (10) | long, 21 and 20 turns, and nothing later needs them | 18 |
+| F1-6 (26), F1-9 (27) | combine what came before | |
+| F2-3 (9), F2-4 (10) | long, 21 and 20 turns, and nothing later needs them | |
 | F2-13 (15) | the hardest of the floor | 30 |
-| F3-6 (19) | long, 21 turns, and a steep step | 41 |
-| F3-9 (20) | the obvious way is one turn short | 44 |
+| F3-6 (19) | long, 21 turns, and a steep step | |
+| F3-9 (20) | the obvious way is one turn short | |
 | F3-14 (21) | the hardest of the floor | 50 |
 
-For testing, a switch in the settings opens every room. (Proposed)
+Still open: how you get to the map in the released game. Now the floor buttons in the menu open it, and those are for testing.
 
 ### Approaches
 

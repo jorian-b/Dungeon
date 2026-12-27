@@ -15,6 +15,11 @@ const ROOMS: Array[Array] = [
 const BOSSES: Array[int] = [101, 102, 103]
 
 
+## The rooms you can leave out, with how many stars it takes to open them. The others are the main
+## path. Rooms that teach something are never in here.
+const SIDE: Dictionary[int, int] = {26: 0, 27: 0, 9: 0, 10: 0, 15: 30, 19: 0, 20: 0, 21: 50}
+
+
 ## The rooms of a floor. The first floor is 1.
 static func rooms(number: int) -> Array:
 	return ROOMS[number - 1]
@@ -58,8 +63,47 @@ static func is_before(room: int, other: int) -> bool:
 	return room in all and (not other in all or all.find(room) < all.find(other))
 
 
-## The room or boss after this one, or 0 after the last.
+## The room or boss on the main path after this one, or 0 after the last.
 static func next(room: int) -> int:
 	var all := order()
 	var at := all.find(room)
-	return all[at + 1] if at >= 0 and at + 1 < all.size() else 0
+	for i in range(at + 1, all.size() if at >= 0 else 0):
+		if not SIDE.has(all[i]):
+			return all[i]
+	return 0
+
+
+## The room or boss on the main path before this one, or 0 before the first.
+static func before(room: int) -> int:
+	var all := order()
+	for i in range(all.find(room) - 1, -1, -1):
+		if not SIDE.has(all[i]):
+			return all[i]
+	return 0
+
+
+## Whether you may enter a room, with the stars you have in each room you finished. Finishing a
+## room of the main path opens the next one and the side rooms before that. A boss also wants one
+## side room of its floor done, and some side rooms want a number of stars.
+static func is_open(room: int, stars: Dictionary[int, int]) -> bool:
+	var needed := before(room)
+	if needed != 0 and not stars.has(needed):
+		return false
+	if is_boss(room):
+		return rooms(of(room)).any(func(other: int) -> bool: return SIDE.has(other) and stars.has(other))
+	return total(stars) >= SIDE.get(room, 0)
+
+
+static func total(stars: Dictionary[int, int]) -> int:
+	var all := 0
+	for room in stars:
+		all += Stars.count(stars[room])
+	return all
+
+
+## Where the game goes on after a room. After a side room that is where you had got to.
+static func onward(room: int, stars: Dictionary[int, int]) -> int:
+	var to := next(room)
+	while SIDE.has(room) and stars.has(to) and next(to) != 0:
+		to = next(to)
+	return to

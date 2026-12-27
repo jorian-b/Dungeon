@@ -1,6 +1,8 @@
 extends Node3D
 ## Turns input into actions and moves from room to room.
 
+## How long the stars stay after a room.
+const RESULT_TIME := 1.8
 const UNDO_TAPS_TIME := 400
 ## Frames per second while nothing happens, to spare the battery. Only breathing, torches and
 ## dust move then. 0 is as many as the screen can show.
@@ -30,6 +32,13 @@ var floor_buttons: Array[Button] = []
 ## The screen to choose a room, floor by floor.
 var floor_map := FloorMap.new()
 var boss_intro := BossIntro.new()
+## The stars of this room, above the menu.
+var menu_stars := StarBanner.new()
+## What you see when you are out: the turns, and the stars it gave.
+var result := ColorRect.new()
+var result_stars := StarBanner.new()
+var _result_turns := Label.new()
+var _skip_result := false
 ## The screen to make rooms of your own.
 var builder := Builder.new()
 var _fewest_turns := "?"
@@ -108,6 +117,14 @@ func _ready() -> void:
 	floor_map.theme = menu.theme
 	menu.add_sibling(floor_map)
 	floor_map.picked.connect(load_room)
+	floor_map.closed.connect(_stay_in_room)
+	floor_map.all_open_asked.connect(func(on: bool) -> void:
+		Progress.set_all_open(on)
+		_show_progress())
+	%Column.add_child(menu_stars)
+	%Column.move_child(menu_stars, 0)
+	menu.visibility_changed.connect(_show_menu_stars)
+	_make_result()
 	builder.theme = menu.theme
 	builder.view = view
 	floor_map.add_sibling(builder)
@@ -130,8 +147,11 @@ func _process(_delta: float) -> void:
 
 
 ## Everything that is touched wakes the game up, also buttons.
-func _input(_event: InputEvent) -> void:
+func _input(event: InputEvent) -> void:
 	_stay_lively()
+	if result.visible and (event is InputEventMouseButton or event is InputEventKey) and event.pressed:
+		_skip_result = true
+		get_viewport().set_input_as_handled()
 
 
 func _stay_lively() -> void:
@@ -162,6 +182,7 @@ func _add_floor_buttons() -> void:
 
 func _open_map(number: int) -> void:
 	menu.hide()
+	_show_progress()
 	floor_map.open(number)
 	_mark_room()
 
@@ -171,6 +192,66 @@ func _mark_room() -> void:
 	floor_map.mark(_room_number)
 	for i in floor_buttons.size():
 		floor_buttons[i].set_pressed_no_signal(_room_number > 0 and i == Floors.of(_room_number) - 1)
+
+
+## The stars on the map, and the rooms they open.
+func _show_progress() -> void:
+	floor_map.show_stars(Progress.stars(_hero_id), Progress.all_open())
+
+
+## Closing the map after a room that had nothing open behind it: that room starts again.
+func _stay_in_room() -> void:
+	if session != null and session.state.status == RoomState.Status.WON:
+		load_room(_room_number)
+
+
+func _show_menu_stars() -> void:
+	menu_stars.visible = _has_stars()
+	if menu.visible and _has_stars():
+		menu_stars.fill(Stars.of(_room_number, _fewest_turns), Progress.stars(_hero_id).get(_room_number, 0))
+
+
+## Not in a room from the builder.
+func _has_stars() -> bool:
+	return _room_number in Floors.of_hero(_hero_id)
+
+
+func _make_result() -> void:
+	result.color = Color(0.04, 0.04, 0.1, 0.6)
+	result.theme = menu.theme
+	result.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	result.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var middle := CenterContainer.new()
+	middle.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	middle.set_anchors_preset(Control.PRESET_FULL_RECT)
+	result.add_child(middle)
+	var column := VBoxContainer.new()
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_result_turns.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_result_turns.add_theme_font_size_override("font_size", 72)
+	column.add_child(_result_turns)
+	column.add_child(result_stars)
+	middle.add_child(column)
+	result.hide()
+	_screen.add_sibling(result)
+
+
+## Keeps the stars this run earned and shows them for a moment. A tap or a swipe ends it sooner.
+func _show_result() -> void:
+	var had: int = Progress.stars(_hero_id).get(_room_number, 0)
+	var got := Stars.earned(_room_number, session)
+	Progress.add_stars(_hero_id, _room_number, got)
+	var turns := session.turns()
+	_result_turns.text = "1 turn" if turns == 1 else "%d turns" % turns
+	result.show()
+	result_stars.fill(Stars.of(_room_number, _fewest_turns), had | got, got & ~had)
+	_skip_result = false
+	var showing := _shown
+	var left := RESULT_TIME
+	while left > 0.0 and not _skip_result and _shown == showing:
+		await get_tree().process_frame
+		left -= get_process_delta_time()
+	result.hide()
 
 
 ## A heading in the settings with an empty grid for buttons under it.
@@ -225,7 +306,7 @@ func _stop_playing() -> void:
 	session = null
 	_aiming = HeroAction.Kind.MOVE
 	cues.show_cue(Tutorial.Cue.new())
-	for part: Control in [_screen, menu, floor_map, fallen, learned, heroes, play_again_button]:
+	for part: Control in [_screen, menu, floor_map, fallen, learned, heroes, play_again_button, result]:
 		part.hide()
 
 
@@ -253,7 +334,7 @@ func load_room(number: int) -> void:
 	%BossIcon.visible = Floors.is_boss(number)
 	%Floor.text = "Floor %d" % Floors.of(number)
 	_begin(room)
-	var next := Floors.next(number)
+	var next := Floors.onward(number, Progress.stars(_hero_id))
 	if next != 0:
 		view.prepare(RoomParser.parse(FileAccess.get_file_as_string("res://rooms/%02d.txt" % next)),
 			Floors.is_boss(next), _starts_floor(next), _engravings_of(next))
@@ -307,6 +388,9 @@ func perform(action: HeroAction) -> void:
 	if view.is_introducing():
 		view.skip_intro()
 		return
+	if result.visible:
+		_skip_result = true
+		return
 	if session != null and view.busy:
 		_next = action
 		if session.state.status == RoomState.Status.PLAYING:
@@ -353,15 +437,23 @@ func perform(action: HeroAction) -> void:
 				if _shown == showing:
 					_leave_test()
 				return
+			if _has_stars():
+				await _show_result()
+			else:
+				await get_tree().create_timer(0.6).timeout
+			if _shown != showing:
+				return
+			var stars := Progress.stars(_hero_id)
+			var onward := Floors.onward(_room_number, stars)
 			# A room without a number has nothing after it.
-			if Floors.next(_room_number) == 0:
+			if onward == 0:
 				_show_message("All rooms done")
 				play_again_button.show()
 				return
-			await get_tree().create_timer(0.6).timeout
-			if _shown != showing:
+			if _has_stars() and not Progress.all_open() and not Floors.is_open(onward, stars):
+				_open_map(Floors.of(_room_number))
 				return
-			load_room(Floors.next(_room_number))
+			load_room(onward)
 
 
 ## Picks an ability to aim, or cancels it when it was already picked.
@@ -483,6 +575,7 @@ func _refresh(undone := false) -> void:
 	_next = null
 	menu.hide()
 	floor_map.hide()
+	result.hide()
 	fallen.hide()
 	learned.hide()
 	heroes.hide()

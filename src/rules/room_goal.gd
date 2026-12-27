@@ -1,0 +1,30 @@
+class_name RoomGoal
+extends RefCounted
+## What a room can ask of you on top of getting out.
+
+enum Kind { KILL_ALL, KILL_NONE, NEVER_CHASED, NO_DAGGER, ONLY_DAGGER }
+
+
+## Whether a run met the goal: every state of it, from the start until you are out.
+static func is_met(goal: Kind, run: Array[RoomState]) -> bool:
+	for i in range(1, run.size()):
+		if breaks(goal, run[i - 1], run[i]):
+			return false
+	return true
+
+
+## Whether this one step spoils the goal for good.
+static func breaks(goal: Kind, before: RoomState, after: RoomState) -> bool:
+	match goal:
+		Kind.KILL_ALL:
+			return after.status == RoomState.Status.WON and not after.enemies.is_empty()
+		Kind.NEVER_CHASED:
+			return after.enemies.any(func(enemy: EnemyState) -> bool: return enemy.mode == EnemyState.Mode.CHASING)
+	for enemy in before.enemies:
+		if after.enemies.any(func(other: EnemyState) -> bool: return other.id == enemy.id):
+			continue
+		# A stab takes you to where the enemy stood. Spikes and gates do not.
+		var stabbed := after.hero == enemy.pos
+		if goal == Kind.KILL_NONE or (goal == Kind.NO_DAGGER) == stabbed:
+			return true
+	return false

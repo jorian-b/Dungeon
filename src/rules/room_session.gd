@@ -42,6 +42,16 @@ func turns() -> int:
 	return used
 
 
+## The room as it was at the start.
+func start() -> RoomState:
+	return state if _history.is_empty() else _history[0]
+
+
+## Every state from the start until now. What was undone is not in it.
+func run() -> Array[RoomState]:
+	return _history + ([state] as Array[RoomState])
+
+
 func restart() -> void:
 	if not _history.is_empty():
 		state = _history[0]

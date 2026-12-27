@@ -205,6 +205,7 @@ func test_only_a_tap_in_the_dungeon_waits(t) -> void:
 
 
 func test_settings_menu(t) -> void:
+	Progress.set_all_open(true)
 	var game := await open(t)
 	await game.act(Vector2i.DOWN)
 	t.check(not game.retry_button.is_visible_in_tree(), "reset is hidden at first")
@@ -249,6 +250,7 @@ func test_settings_menu(t) -> void:
 	tap(t, center_of(map.close_button))
 	t.check(not map.visible and game._title.text == "Room 3", "closing it changes nothing")
 	game.free()
+	Progress.set_all_open(false)
 
 
 func test_the_map_of_a_floor(t) -> void:
@@ -362,6 +364,7 @@ func test_you_go_on_where_you_were(t) -> void:
 
 
 func test_the_boss_lies_between_two_floors(t) -> void:
+	Progress.set_all_open(true)
 	var game := await open(t)
 	for floor: int in [1, 2]:
 		game._room_number = Floors.rooms(floor).back()
@@ -375,6 +378,7 @@ func test_the_boss_lies_between_two_floors(t) -> void:
 		t.check(not game.heroes.visible and game._title.text == "Room 1", "and straight on to the next floor")
 		t.check(game.get_node("%Floor").text == "Floor %d" % (floor + 1), "which it says")
 	game.free()
+	Progress.set_all_open(false)
 
 
 func test_the_bull_takes_a_hit(t) -> void:
@@ -1269,3 +1273,53 @@ func test_the_next_room_is_built_ahead(t) -> void:
 	game.load_room(number)
 	t.check(ahead != game.view._coming and game.view._dungeon_plan == plan, "and it is the room that comes")
 	game.free()
+
+
+func test_stars_on_screen(t) -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
+	var game := await open_room(t, 16)
+	tap(t, center_of(game.settings_button))
+	await t.process_frame
+	t.check(game.menu_stars._texts.size() == 3 and game.menu_stars.is_visible_in_tree(), "the menu shows the three stars of the room")
+	t.check(game.menu_stars.get_global_rect().end.y < game.get_node("%CloseMenu").global_position.y, "above its buttons")
+	t.check(game.menu_stars._texts[1].text == "Finish in\n14 turns", "with what they are for")
+	game.menu.hide()
+	var way := Solver.solve(game.session.state)
+	for action in way:
+		if action == way[-1]:
+			game.perform(action)
+		else:
+			await game.perform(action)
+	for i in 600:
+		if game.result.visible:
+			break
+		await t.process_frame
+	t.check(game.result.visible and Progress.stars("rogue").get(16, 0) & 3 == 3, "being out gives stars and shows them")
+	tap(t, NOWHERE)
+	for i in 5:
+		await t.process_frame
+	t.check(not game.result.visible and game._title.text == "Room 2", "a tap goes on at once")
+	game.free()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
+
+
+func test_a_shut_boss_opens_the_map(t) -> void:
+	for number: int in Floors.rooms(1).slice(0, -1):
+		if not Floors.SIDE.has(number):
+			Progress.add_stars("rogue", number, Stars.FINISH)
+	var game := await open(t, "S.E")
+	game._room_number = 28
+	await game.act(Vector2i.RIGHT)
+	await game.act(Vector2i.RIGHT)
+	var map: FloorMap = game.floor_map
+	t.check(map.visible and map.number == 1 and map.tiles[101].disabled, "the boss is shut, so the map opens")
+	t.check(not map.tiles[26].disabled and not map.tiles[27].disabled, "with the side rooms open")
+	await t.process_frame
+	tap(t, center_of(map.close_button))
+	await t.process_frame
+	t.check(game._title.text == "Room 10" and game.session.state.status == RoomState.Status.PLAYING, "Back starts the room again")
+	Progress.add_stars("rogue", 27, Stars.FINISH)
+	game._open_map(1)
+	t.check(not map.tiles[101].disabled, "a side room opens the boss")
+	game.free()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
