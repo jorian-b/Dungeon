@@ -222,28 +222,28 @@ func _make_hunter() -> void:
 	kit.cone(0.06, 0.06, 0.05, ARMOR, Vector3(0.28, 0.38, 0.36))
 	body = kit.build()
 
-	# Under the hood it has the skull of a hound: a long snout with fangs, and ears that stand up
-	# in the cloth. It is the one that runs you down.
+	# The skull of a mastiff: wide and heavy, with a jaw that sticks out and fangs that point up
+	# from it, small ears, and a spiked collar. It is the one that runs you down.
 	kit = MeshKit.new()
-	kit.ball(Vector3(0.24, 0.21, 0.22), BONE, Vector3(0, 0.21, 0))
-	kit.box(Vector3(0.16, 0.12, 0.24), 0.05, BONE.darkened(0.06), Vector3(0, 0.12, 0.2))
-	kit.box(Vector3(0.13, 0.045, 0.18), 0.02, BONE.darkened(0.16), Vector3(0, 0.04, 0.17))
-	kit.ball(Vector3(0.045, 0.04, 0.035), SOCKET, Vector3(0, 0.16, 0.32), Vector3.ZERO, 0.0)
-	kit.ball(Vector3(0.28, 0.25, 0.25), RED, Vector3(0, 0.24, -0.08))
-	kit.ball(Vector3(0.25, 0.1, 0.16), RED.lightened(0.1), Vector3(0, 0.37, 0.06))
+	kit.ball(Vector3(0.26, 0.2, 0.21), BONE, Vector3(0, 0.2, 0))
+	kit.box(Vector3(0.3, 0.1, 0.22), 0.04, BONE.darkened(0.12), Vector3(0, 0.05, 0.12))
+	kit.box(Vector3(0.2, 0.1, 0.14), 0.04, BONE.darkened(0.04), Vector3(0, 0.14, 0.17))
+	kit.ball(Vector3(0.045, 0.035, 0.03), SOCKET, Vector3(0, 0.17, 0.25), Vector3.ZERO, 0.0)
+	kit.cone(0.2, 0.2, 0.06, RED.darkened(0.3), Vector3(0, -0.01, -0.02), Vector3.ZERO, 0.1)
+	for spike in 6:
+		var way := TAU * (spike + 0.5) / 6.0
+		kit.cone(0.022, 0.0, 0.07, STEEL, Vector3(sin(way) * 0.225, -0.01, cos(way) * 0.225 - 0.02), Vector3(PI / 2, way, 0), 0.0)
 	for side: float in [-1.0, 1.0]:
-		kit.ball(Vector3(0.062, 0.07, 0.04), SOCKET, Vector3(side * 0.09, 0.21, 0.19), Vector3.ZERO, 0.0)
-		kit.cone(0.024, 0.0, 0.075, Color("f6f1e4"), Vector3(side * 0.055, 0.035, 0.27), Vector3(PI, 0, 0), 0.0)
-		kit.cone(0.1, 0.0, 0.3, RED, Vector3(side * 0.17, 0.52, -0.06), Vector3(-0.15, 0, -side * 0.28), 0.1)
-		kit.cone(0.06, 0.0, 0.2, RED.darkened(0.3), Vector3(side * 0.165, 0.49, -0.025), Vector3(-0.15, 0, -side * 0.28), 0.0)
+		kit.ball(Vector3(0.062, 0.06, 0.04), SOCKET, Vector3(side * 0.11, 0.24, 0.17), Vector3.ZERO, 0.0)
+		kit.cone(0.028, 0.0, 0.09, Color("f6f1e4"), Vector3(side * 0.1, 0.13, 0.22), Vector3.ZERO, 0.0)
+		kit.cone(0.06, 0.0, 0.1, BONE.darkened(0.1), Vector3(side * 0.2, 0.38, -0.04), Vector3(0, 0, -side * 0.6), 0.0)
 	head = kit.build()
 	neck = 0.47
-	eye = Vector3(0.09, 0.21, 0.215)
+	eye = Vector3(0.11, 0.24, 0.205)
 	eye_color = GLOW
 	eye_size = Vector3(0.035, 0.04, 0.02)
 	sway = 0.7
 	blinks = false
-	eye.z += 0.02
 
 
 ## Wide and low, with a long skull and horns that point forward.
