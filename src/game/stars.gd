@@ -23,7 +23,7 @@ const GOALS: Dictionary[int, Array] = {
 const NAMES: Dictionary[RoomGoal.Kind, String] = {
 	RoomGoal.Kind.KILL_ALL: "Massacre", RoomGoal.Kind.KILL_NONE: "Pacifist",
 	RoomGoal.Kind.NEVER_CHASED: "Undetected", RoomGoal.Kind.NO_DAGGER: "Clean hands",
-	RoomGoal.Kind.ONLY_DAGGER: "Backstabber",
+	RoomGoal.Kind.ONLY_DAGGER: "Assassin",
 }
 ## What to do for each, for whoever taps its skull.
 const HOW: Dictionary[RoomGoal.Kind, String] = {

@@ -441,9 +441,9 @@ Goals that fit now, checked with the solver. Rooms as on screen, with the number
 | Pacifist (no kills) | F1-8 (6, 20 instead of 14), F3-1 (16, 15 instead of 14), F3-11 (20, 20 instead of 18), F3-17 (41, 12 instead of 11), F2-7 (43, 17 instead of 10), F2-11 (44, 14 instead of 10) |
 | Undetected | F2-2 (8, 21 instead of 19), F1-12 (45, 14 instead of 13) |
 | Clean hands (no kill with the dagger) | F2-3 (9), F2-14 (15), F3-18 (21, 18 instead of 16) |
-| Backstabber (kill everyone, each with the dagger; Decided) | F1-11 (42, 22 instead of 16) |
+| Assassin (kill everyone, each with the dagger; Decided) | F1-11 (42, 22 instead of 16) |
 
-Backstabber only goes in a room where something else can kill too. With only the dagger it is the same as Massacre, so there it is called Massacre. (Decided)
+Assassin only goes in a room where something else can kill too. With only the dagger it is the same as Massacre, so there it is called Massacre. (Decided)
 
 "Never wait" fits most other rooms, but you get it by walking back and forth, so it is no goal.
 
