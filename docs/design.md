@@ -241,7 +241,7 @@ The enemy that chases is the **hunter**:
 1. An enemy that sees the hero chases. This is a fixed rule, with no randomness.
 2. When it loses sight of the hero, it gets a question mark and walks to where it last saw the hero.
 3. If it saw which way the hero went, it turns that way as soon as it gets there, without losing a turn. If it didn't see, it spends a turn looking around.
-4. If it still doesn't see the hero, it walks back to its post. Any enemy on its way back that ends its step right in front of the hero starts chasing: you have one move to get away, and it comes after you. (Decided)
+4. If it still doesn't see the hero, it walks back to its post. It walks around an enemy that stands at its own post, and only waits behind it if there is no other way. Two that are both on their way back do block each other. (Decided) Any enemy on its way back that ends its step right in front of the hero starts chasing: you have one move to get away, and it comes after you. (Decided)
 
 This lets the player lure a guard away from a door. The rogue has some form of stealth, and how an enemy reacts can depend on the hero.
 
@@ -352,7 +352,7 @@ Checked on 2026-12-22, rooms 12, 21 and 25 to 34 on 2026-12-26 ("moves" is the s
 | 44 | 10 | Hunter (3, 5) | The way in: shadow step behind it, after a noise turned it | Can't be solved |
 | 45 | 13 | Hunter (2, 3) | Watches the way to the exit | 7 moves |
 | 45 | 13 | Guard (2, 6) | Has to be stabbed on the way | 9 moves |
-| 45 | 13 | Guard (5, 5) | Only matters to the backstabber | As long |
+| 45 | 13 | Guard (5, 5) | Only matters if you kill everyone | As long |
 
 Room 4 has only spikes.
 
@@ -437,13 +437,13 @@ Goals that fit now, checked with the solver. Rooms as on screen, with the number
 
 | Goal | Rooms |
 |---|---|
-| Massacre | F1-9 (27, 18 turns instead of 12), F1-11 (42, 19 instead of 16), F2-1 (7, 15 instead of 13), F2-3 (9), F2-5 (11, 17 instead of 15), F2-14 (15, 18 instead of 15), F2-7 (43, 19 instead of 10), F2-11 (44, 17 instead of 10) |
+| Massacre | F1-9 (27, 18 turns instead of 12), F1-11 (42, 19 instead of 16), F2-1 (7, 15 instead of 13), F2-3 (9), F2-5 (11, 17 instead of 15), F2-14 (15, 18 instead of 15), F2-7 (43, 19 instead of 10), F2-11 (44, 17 instead of 10), F1-12 (45, 17 instead of 13) |
 | Pacifist (no kills) | F1-8 (6, 20 instead of 14), F3-1 (16, 15 instead of 14), F3-11 (20, 20 instead of 18), F3-17 (41, 12 instead of 11), F2-7 (43, 17 instead of 10), F2-11 (44, 14 instead of 10) |
 | Undetected | F2-2 (8, 21 instead of 19), F1-12 (45, 14 instead of 13) |
 | Clean hands (no kill with the dagger) | F2-3 (9), F2-14 (15), F3-18 (21, 18 instead of 16) |
-| Backstabber (kill everyone, each with the dagger; Decided) | F1-11 (42, 22 instead of 16), F1-12 (45, 20 instead of 13) |
+| Assassin (kill everyone, each with the dagger; Decided) | F1-11 (42, 22 instead of 16) |
 
-Backstabber only goes in a room where something else can kill too. With only the dagger it is the same as Massacre, so there it is called Massacre. (Decided)
+Assassin only goes in a room where something else can kill too. With only the dagger it is the same as Massacre, so there it is called Massacre. (Decided)
 
 "Never wait" fits most other rooms, but you get it by walking back and forth, so it is no goal.
 

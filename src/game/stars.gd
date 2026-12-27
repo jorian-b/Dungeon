@@ -16,14 +16,14 @@ const GOALS: Dictionary[int, Array] = {
 	9: [RoomGoal.Kind.KILL_ALL, RoomGoal.Kind.NO_DAGGER], 11: [RoomGoal.Kind.KILL_ALL],
 	15: [RoomGoal.Kind.NO_DAGGER, RoomGoal.Kind.KILL_ALL], 16: [RoomGoal.Kind.KILL_NONE],
 	43: [RoomGoal.Kind.KILL_ALL, RoomGoal.Kind.KILL_NONE], 44: [RoomGoal.Kind.KILL_NONE, RoomGoal.Kind.KILL_ALL],
-	45: [RoomGoal.Kind.NEVER_CHASED, RoomGoal.Kind.ONLY_DAGGER],
+	45: [RoomGoal.Kind.NEVER_CHASED, RoomGoal.Kind.KILL_ALL],
 	20: [RoomGoal.Kind.KILL_NONE], 41: [RoomGoal.Kind.KILL_NONE],
 	21: [RoomGoal.Kind.NO_DAGGER],
 }
 const NAMES: Dictionary[RoomGoal.Kind, String] = {
 	RoomGoal.Kind.KILL_ALL: "Massacre", RoomGoal.Kind.KILL_NONE: "Pacifist",
 	RoomGoal.Kind.NEVER_CHASED: "Undetected", RoomGoal.Kind.NO_DAGGER: "Clean hands",
-	RoomGoal.Kind.ONLY_DAGGER: "Backstabber",
+	RoomGoal.Kind.ONLY_DAGGER: "Assassin",
 }
 ## What to do for each, for whoever taps its skull.
 const HOW: Dictionary[RoomGoal.Kind, String] = {

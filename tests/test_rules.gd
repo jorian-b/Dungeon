@@ -78,6 +78,18 @@ func test_hunter_gives_up_and_goes_back(t) -> void:
 	t.check(s.enemies[0].pos == Vector2i(4, 0) and s.enemies[0].facing == Vector2i.LEFT, "back at its post")
 
 
+## A guard at its post never moves, so whoever wants past it takes another way, if there is one.
+func test_the_way_back_goes_around_a_guard(t) -> void:
+	for case: Array in [[">U..E\n.....\n#####\nS....", Vector2i(3, 0), "around the guard"],
+			[">U..E\n#####\nS....", Vector2i(0, 0), "waits if there is no other way"]]:
+		var s := RoomParser.parse(case[0])
+		var hunter := s.enemies[0]
+		hunter.post = Vector2i(3, 0)
+		for i in 8:
+			s = Rules.step(s, Rules.WAIT)
+		t.check(s.enemies[0].pos == case[1], "%s: %s" % [case[2], s.enemies[0].pos])
+
+
 func test_watched_tiles(t) -> void:
 	for case: Array in [["S..LE", [Vector2i(2, 0)], "guard: the tile in front"],
 			["S#..<\n....E", [Vector2i(3, 0), Vector2i(2, 0)], "hunter: up to the wall"],
