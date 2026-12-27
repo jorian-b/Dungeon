@@ -377,10 +377,11 @@ Floor 1 is the tutorial and may be easier than the generator allows.
 
 ### Finding new rooms
 
-`tools/` has three scripts for this. They are not part of the game.
+`tools/` has these scripts for this. They are not part of the game.
 
 - `check_rooms.gd` tells for every room what it needs, and which rules it breaks.
 - `check_goals.gd` tells for every goal whether it is worth a star, or whether you get it without trying. It is no test, because it is slow: run it after changing a goal, or a room that has one.
+- `release_check.gd` does all of these checks and every test in one go, and updates the turn counter. Only before a release or when asked, not for every change.
 - `make_rooms.gd` looks for new rooms that keep to all the rules, for a place in the order and with the principles you ask for.
 - `play_room.gd` starts the game with the rooms it found added to the room list.
 
@@ -413,17 +414,17 @@ Every room has two or three stars, but the first two have one:
 - Using undo never costs a star. The best of all your runs counts, and stars can come from different runs.
 - The turns are shown only after you finish, next to the fewest: "24 turns, shortest is 21". With the stars, over the room while the rogue walks out. It goes away by itself, and sooner if you tap.
 - A tap next to the menu in a room closes it, like Resume. (Decided)
-- The menu in a room shows its stars on a curved ribbon that the menu panel hangs from, in the colours of the UI, with what each is for in small text above it. The stars are drawn as skulls, leaning with the ribbon. Those you have are golden, the others only cut out of the ribbon. A tap on a skull shows at the top of the screen in how few turns it can be done, for a few seconds: "Fastest: 12 turns", and under it "Kill all: 18 turns". If the goal takes no longer, it only says "21 turns". The same ribbon shows at the end of a room, where new skulls fall onto it one by one: the ribbon dips and dust flies up. That screen stays until you choose: **Reset** to play the room again, or **Continue**. A tap anywhere else continues too. You keep the skulls either way. (Decided)
+- The menu in a room shows its stars on a curved ribbon that the menu panel hangs from, in the colours of the UI, with what each is for in small text above it. The stars are drawn as skulls, leaning with the ribbon. Those you have are golden, the others only cut out of the ribbon. A tap on a skull shows at the top of the screen in how few turns it can be done, for a few seconds: "Fastest: 12 turns", and under it "Massacre: 18 turns". If the goal takes no longer, it only says "21 turns". The same ribbon shows at the end of a room, where new skulls fall onto it one by one: the ribbon dips and dust flies up. That screen stays until you choose: **Reset** to play the room again, or **Continue**. A tap anywhere else continues too. You keep the skulls either way. (Decided)
 - Bosses have the first two stars. (Proposed)
 
 Goals that fit now, checked with the solver. Rooms as on screen, with the number of the file in brackets:
 
 | Goal | Rooms |
 |---|---|
-| Kill all | F1-9 (27, 18 turns instead of 12), F2-3 (9), F2-5 (11, 17 instead of 15), F3-1 (16) |
+| Massacre | F1-9 (27, 18 turns instead of 12), F2-3 (9), F2-5 (11, 17 instead of 15), F3-1 (16) |
 | No kills | F1-8 (6, 20 instead of 14), F2-1 (7), F2-2 (8), F2-6 (12), F3-9 (20, 20 instead of 18) |
 | Undetected | F2-8 (13), F2-12 (31) |
-| No dagger | F2-13 (15), F3-14 (21, 18 instead of 16) |
+| Pacifist | F2-13 (15), F3-14 (21, 18 instead of 16) |
 | Dagger only | F3-13 (41) |
 
 "Never wait" fits most other rooms, but you get it by walking back and forth, so it is no goal.

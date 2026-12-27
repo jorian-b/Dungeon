@@ -12,12 +12,16 @@ Godot is not on PATH. In PowerShell:
 $godot = "C:\Apps\Godot_v4.8-stable_mono_win64\Godot_v4.8-stable_mono_win64_console.exe"
 & $godot --headless --path . --import                       # needed after adding a class_name or an asset
 & $godot --headless --path . -s tests/run_tests.gd          # the quick tests, about 13 seconds
-& $godot --headless --path . -s tests/run_tests.gd -- all   # every test, about 35 seconds: before a merge into main
-& $godot --headless --path . -s tests/run_tests.gd -- test_rules.gd:test_backstab   # one file or one test, slow or not
+& $godot --headless --path . -s tests/run_tests.gd -- all   # the slow tests too, about 30 seconds: before a merge into main
+& $godot --headless --path . -s tests/run_tests.gd -- test_rules.gd:test_backstab   # one file or one test, whichever it is
+& $godot --headless --path . -s tests/run_tests.gd -- rooms # solves every room, about a minute: after changing a room, a goal or a rule
+& $godot --headless --path . -s tools/release_check.gd      # everything, about six minutes: before a release, or when asked
 & $godot --path .                                           # play the game
 ```
 
-The quick run leaves out the tests in `SLOW` at the top of `tests/run_tests.gd`: the ones that play through every room. When you change what one of them covers (the rooms, the rules, the solver, the search for the fewest turns), run that one by name. With `TEST_TIMES` set in the environment the runner prints how long each test took. It exits 1 if a check fails, a script crashes, or a test makes no checks. The number it prints counts checks, not tests.
+The quick run leaves out the tests in `SLOW` at the top of `tests/run_tests.gd`. When you change what one of them covers, run that one by name. Neither the quick run nor `-- all` runs the `ROOM_CHECKS` in that file, which solve every room: they can only start to fail when a room, a goal, a rule or the solver changes, so run them (`-- rooms`) after such a change.
+
+The release check updates the turn counter, runs all tests and room checks, and lists what could be better about the rooms and goals. It is not for every commit or merge. With `TEST_TIMES` set in the environment the runner prints how long each test took. It exits 1 if a check fails, a script crashes, or a test makes no checks. The number it prints counts checks, not tests.
 
 A Stop hook (`.claude/hooks/run-tests.sh`) runs the import and the quick tests when game files changed since the last passing run.
 
@@ -27,6 +31,7 @@ The tools, each run with `& $godot --headless --path . -s tools/<name>.gd`:
 |---|---|
 | `count_turns.gd` | Works out the fewest turns for every room and character, and writes `src/rules/best_turns.gd` and `src/game/ability_moments.gd`. Run it after changing a room, a character or a rule. |
 | `check_rooms.gd` | Tells what every numbered room asks of the player, and which level rules it breaks. Room numbers after `--` check only those. |
+| `check_goals.gd` | Tells for every goal whether it is worth a star, or whether you get it without trying. Run it after changing a goal, or a room that has one. |
 | `make_rooms.gd` | Looks for new rooms that keep to the level rules in the design. Its arguments are at the top of the file. |
 | `play_room.gd` | Plays the game with the rooms that `make_rooms.gd` found. Not headless. |
 | `make_piece_pictures.gd` | Makes the pictures in `src/art/pieces/` that the builder shows. Run it after changing how a piece looks. Not headless. |
@@ -94,7 +99,7 @@ After an empty line, a room can list:
 
 Enemies act in reading order: left to right, top to bottom.
 
-To add a room, create the file with the next free number and put that number in `ROOMS` in `src/game/floors.gd`, at the place where it is played. A room keeps the number of its file, so the order of play is not the order of the numbers. The bosses are rooms 101 and 102. Then run `tools/count_turns.gd`, which updates the turn counter. The tests in `tests/test_rooms.gd` pick the room up by themselves and use the solver to check that it can be won, that each ability is needed, and that a bad plan can doom you. If the room needs a certain trick, add it to `NEEDS` there; if you can always still win, add it to `FORGIVING`. Those tests are among the slow ones, so run them by name.
+To add a room, create the file with the next free number and put that number in `ROOMS` in `src/game/floors.gd`, at the place where it is played. A room keeps the number of its file, so the order of play is not the order of the numbers. The bosses are rooms 101 and 102. Then run `tools/count_turns.gd`, which updates the turn counter. The tests in `tests/test_rooms.gd` pick the room up by themselves and use the solver to check that it can be won, that each ability is needed, and that a bad plan can doom you. If the room needs a certain trick, add it to `NEEDS` there; if you can always still win, add it to `FORGIVING`. Those tests are among the room checks, so run them with `-- rooms`.
 
 ## The level builder
 
