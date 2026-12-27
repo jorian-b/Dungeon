@@ -41,10 +41,12 @@ const STEPS := 7
 ## What the entrance stairs fade into as they climb out of the light.
 const VOID := Color("1a1830")
 const ENTRANCE_STEPS := 5
+## How much of the way in is seen before it is as dark as what lies around the room.
+const ENTRANCE_SHOWN := 0.6
 ## How much higher each step of entrance stairs is than the one before it, away from the room.
 const ENTRANCE_RISE := 0.07
 ## The flagstones of a level way out.
-const PASSAGE_FLAGS := 4
+const PASSAGE_FLAGS := 16
 ## How high the way in lies: just over the rim around the room.
 const SILL := 0.11
 
@@ -1108,16 +1110,19 @@ func _add_bricks(at: Vector3, width: float, top: float) -> void:
 func _add_stairs(at: Vector3) -> void:
 	var stone := FLOOR.darkened(0.04)
 	var top := 0.3
+	if not _stairs_down:
+		# A tile of floor like any other, up to the arch. Only behind the arch does it darken, in
+		# thin strips without a gap, so nothing in it looks like a step or a ramp.
+		_kit.box(Vector3(0.95, 0.24, 0.475 - DOOR_FRONT), 0.04, stone, at + Vector3(0, -0.12, (0.475 + DOOR_FRONT) / 2))
+		var deep := (DOOR_FRONT - DOOR_BACK) / PASSAGE_FLAGS
+		for i in PASSAGE_FLAGS:
+			_kit.box(Vector3(STAIR_HALF * 2, 0.24, deep + 0.002), 0.0, stone.darkened(0.1 + 0.5 * i / (PASSAGE_FLAGS - 1.0)),
+				at + Vector3(0, -0.12, DOOR_FRONT - deep * (i + 0.5)), Vector3.ZERO, 0.0)
+		return
 	_kit.box(Vector3(0.95, 0.24, 0.475 - top + 0.03), 0.04, stone, at + Vector3(0, -0.12, (0.475 + top) / 2))
 	for side in [-1, 1]:
 		_kit.box(Vector3(0.475 - STAIR_HALF, 0.24, 0.78), 0.03, stone,
 			at + Vector3(side * (0.475 + STAIR_HALF) / 2, -0.12, -0.08))
-	if not _stairs_down:
-		var deep := (top - DOOR_BACK) / PASSAGE_FLAGS
-		for i in PASSAGE_FLAGS:
-			_kit.box(Vector3(STAIR_HALF * 2, 0.24, deep - 0.012), 0.012, stone.darkened(0.06 + i * 0.1),
-				at + Vector3(0, -0.12, top - deep * (i + 0.5)), Vector3.ZERO, 0.0)
-		return
 	for side in [-1, 1]:
 		# The sides of the stairwell, below the floor.
 		_kit.box(Vector3(0.06, 1.3, top - DOOR_BACK), 0.005, WALL.darkened(0.55),
@@ -1191,7 +1196,10 @@ func _add_entrance() -> void:
 	var deep := 0.17 * ENTRANCE_STEPS / count
 	for i in count:
 		var top := SILL + (ENTRANCE_RISE * (i + 1) if _stairs_in else 0.0)
-		var fade := 0.08 + 0.85 * i / (count - 1.0)
+		# Gone into the dark a little over halfway, so that it does not reach far out of the room.
+		var fade := minf(0.08 + 0.92 * i / (count - 1.0) / ENTRANCE_SHOWN, 1.0)
+		if fade >= 1.0:
+			break
 		var middle := Vector3(0, 0, 0.5 + deep * (i + 0.5))
 		_kit.box(Vector3(STAIR_HALF * 2, top + 0.3, deep), 0.012 if _stairs_in else 0.0, STONE.lerp(VOID, fade),
 			place * (middle + Vector3(0, (top - 0.3) / 2, 0)), turn, 0.0)

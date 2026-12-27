@@ -40,6 +40,7 @@ static func from_text(text: String) -> RoomDraft:
 		draft.dividers[edge] = "wall"
 	for edge: Vector3i in room.fence_gates:
 		draft.dividers[edge] = "gate"
+	draft._keep_exit_at_back()
 	return draft
 
 
@@ -85,9 +86,12 @@ func _is_edge(edge: Vector3i) -> bool:
 
 
 ## Puts a piece on a tile. False if that changed nothing. The start and the exit only move: they
-## can't be covered. The same enemy on itself turns it a quarter.
+## can't be covered. The exit only goes in the back row, where its arch stands in the back wall.
+## The same enemy on itself turns it a quarter.
 func place(tile: Vector2i, piece: String) -> bool:
 	if not Rect2i(Vector2i.ZERO, size).has_point(tile) or not piece in PIECES:
+		return false
+	if piece == "E" and tile.y > 0:
 		return false
 	var old := symbol_at(tile)
 	if old in ["S", "E"]:
@@ -122,6 +126,23 @@ func resize(to: Vector2i) -> void:
 	for piece: String in lost:
 		if symbol_at(lost[piece]) != piece:
 			_put(_nearest(lost[piece]), piece)
+	_keep_exit_at_back()
+
+
+## The exit is in the back row. One that is not moves to the nearest tile there, and a start that
+## has the only tile there makes room for it.
+func _keep_exit_at_back() -> void:
+	var exit := _find("E")
+	if exit.y <= 0:
+		return
+	_tiles.erase(exit)
+	var to := _nearest(exit, true)
+	if symbol_at(to) == "S":
+		_tiles.erase(to)
+		_put(to, "E")
+		_put(_nearest(to), "S")
+	else:
+		_put(to, "E")
 
 
 func set_kit(shadow: int, noise: int) -> void:
@@ -143,11 +164,11 @@ func _find(symbol: String) -> Vector2i:
 
 ## The tile in the room with the fewest steps to this one that is floor. Without any floor, one
 ## that holds neither the start nor the exit. The first in reading order of those equally near.
-func _nearest(from: Vector2i) -> Vector2i:
+func _nearest(from: Vector2i, at_back := false) -> Vector2i:
 	for floor_only: bool in [true, false]:
 		var best := Vector2i(-1, -1)
 		var steps := 1000
-		for y in size.y:
+		for y in (1 if at_back else size.y):
 			for x in size.x:
 				var tile := Vector2i(x, y)
 				var symbol := symbol_at(tile)
