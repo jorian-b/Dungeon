@@ -77,7 +77,7 @@ func center_of(button: Control) -> Vector2:
 
 
 func stands_on(game: Node, tile: Vector2i) -> bool:
-	return game.view._hero.position.is_equal_approx(game.view._to_world(tile))
+	return game.view._hero.position.is_equal_approx(game.view.to_world(tile))
 
 
 func looks(piece: PieceView, direction: Vector2i) -> bool:
@@ -163,7 +163,7 @@ func test_an_enemy_that_falls_as_it_strikes_still_knocks_you_out(t) -> void:
 	var state: RoomState = game.session.state
 	t.check(state.caught_by == 0 and state.enemies.is_empty(), "it caught you and fell")
 	t.check(game.view._hero._out, "you get crosses for eyes")
-	t.check(game.view._hero.position.x < game.view._to_world(state.hero).x - 0.1, "and are thrown back")
+	t.check(game.view._hero.position.x < game.view.to_world(state.hero).x - 0.1, "and are thrown back")
 	game.free()
 
 
@@ -361,7 +361,6 @@ func test_the_boss_lies_between_two_floors(t) -> void:
 		await game.act(Vector2i.RIGHT)
 		t.check(game._room_number == Floors.BOSSES[floor - 1], "after the last room")
 		t.check(game.get_node("%BossIcon").visible and not game._title.visible, "the boss, with a skull for a title")
-		t.check(not game.learned.visible, "and not a word about it")
 		t.check(game.floor_map.tiles[game._room_number].button_pressed, "marked on the map")
 		game.start_room(RoomParser.parse("SE"))
 		await game.act(Vector2i.RIGHT)
@@ -376,8 +375,8 @@ func test_the_bull_takes_a_hit(t) -> void:
 	t.check(view._enemies[0]._armour.all(func(part: Node3D) -> bool: return part.visible), "two pieces of armour")
 	await game.act(Vector2i.DOWN)
 	await settle(t, game)
-	t.check(view._enemies[0].position.is_equal_approx(view._to_world(Vector2i(0, 2))), "it stays there")
-	t.check(view._hero.position.is_equal_approx(view._to_world(Vector2i(0, 1))), "and so do you")
+	t.check(view._enemies[0].position.is_equal_approx(view.to_world(Vector2i(0, 2))), "it stays there")
+	t.check(view._hero.position.is_equal_approx(view.to_world(Vector2i(0, 1))), "and so do you")
 	t.check(view._enemies[0]._armour[0].visible and not view._enemies[0]._armour[1].visible, "without a piece")
 	game.undo()
 	await settle(t, game)
@@ -396,7 +395,7 @@ func test_the_bell_ringer_stumbles_and_rings(t) -> void:
 	t.check(game.distract_button.is_regaining(), "lights bring distract back")
 	t.check(not game.shadow_button.is_regaining(), "but not what you had left")
 	await settle(t, game)
-	t.check(view._enemies[0].position.is_equal_approx(view._to_world(Vector2i(4, 0))), "to the next wall")
+	t.check(view._enemies[0].position.is_equal_approx(view.to_world(Vector2i(4, 0))), "to the next wall")
 	t.check(view._enemies[0]._armour[0].visible and not view._enemies[0]._armour[1].visible, "without one of his small bells")
 	t.check(view._enemies[0]._swing > 0.0, "his bell swings")
 	t.check(view._enemies[1]._mark.text == "?", "the guard comes to look")
@@ -404,7 +403,7 @@ func test_the_bell_ringer_stumbles_and_rings(t) -> void:
 	game.undo()
 	t.check(not game.distract_button.is_regaining(), "undo stops the lights")
 	await settle(t, game)
-	t.check(view._enemies[0].position.is_equal_approx(view._to_world(Vector2i(1, 0))), "undo brings him back")
+	t.check(view._enemies[0].position.is_equal_approx(view.to_world(Vector2i(1, 0))), "undo brings him back")
 	game.free()
 
 
@@ -494,15 +493,12 @@ func test_an_ability_icon_explains_itself(t) -> void:
 	tap(t, center_of(icons[1]))
 	await t.process_frame
 	t.check(game.learned.is_visible_in_tree() and game.get_node("%LearnedName").text == "Shadow step", "a pop-up")
-	t.check(game.get_node("%LearnedHeading").text == "Ability", "that does not call it new")
 	press_key(t, KEY_SPACE)
 	t.check(not game.learned.visible and game.heroes.visible, "a key closes only the pop-up")
 	tap(t, center_of(icons[0]))
 	await t.process_frame
 	tap(t, center_of(game.get_node("%CloseLearned")))
 	t.check(not game.learned.visible and game.heroes.visible, "and so does its button")
-	game.load_room(7)
-	t.check(game.get_node("%LearnedHeading").text == "New ability", "in room 7 it is new")
 	game.free()
 
 
@@ -548,7 +544,7 @@ func test_shadow_step_by_tapping(t) -> void:
 	var frame: MeshInstance3D = view._targets[0].frame
 	var landing: MeshInstance3D = view._targets[0].landing
 	t.check(frame.material_override == RoomView._mark_material(RoomView.Mark.TARGET)
-		and is_equal_approx(frame.position.x, view._to_world(Vector2i(2, 0)).x), "a frame on the guard's tile")
+		and is_equal_approx(frame.position.x, view.to_world(Vector2i(2, 0)).x), "a frame on the guard's tile")
 	t.check(view.hovered_target() == 0 and is_equal_approx(landing.get_instance_shader_parameter("strength"), 1.0),
 		"hovered, it shows in full where you would land")
 	mouse(t, at + Vector2(0, 400))
@@ -620,7 +616,7 @@ func test_undo_plays_the_move_backwards(t) -> void:
 	t.check(stands_on(game, Vector2i(1, 1)) and looks(view._hero, Vector2i.RIGHT), "seen from where it was")
 	await settle(t, game)
 	t.check(stands_on(game, Vector2i(0, 1)) and looks(view._hero, Vector2i.DOWN), "ends as it stood before")
-	t.check(view._enemies[0].position.is_equal_approx(view._to_world(Vector2i(1, 2))), "the patrol too")
+	t.check(view._enemies[0].position.is_equal_approx(view.to_world(Vector2i(1, 2))), "the patrol too")
 	game.start_room(RoomParser.parse("SR..E"))
 	await game.act(Vector2i.RIGHT)
 	game.undo()
@@ -633,7 +629,7 @@ func test_undoing_quickly_keeps_to_the_path(t) -> void:
 	var game := await open(t, "S..#E\n##..#\nr....")
 	for direction: Vector2i in [Vector2i.RIGHT, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.DOWN]:
 		await game.act(direction)
-	var corner: Vector3 = game.view._to_world(Vector2i(2, 0))
+	var corner: Vector3 = game.view.to_world(Vector2i(2, 0))
 	var furthest := 0.0
 	for undone in 4:
 		game.undo()
@@ -680,29 +676,23 @@ func open_room(t, number: int) -> Node:
 	return game
 
 
-func test_the_tutorial_waits_for_a_swipe(t) -> void:
+func test_a_hand_shows_the_first_swipe(t) -> void:
 	var game := await open_room(t, 1)
-	t.check(game.cues.cue().point == Tutorial.Point.SWIPE, "room 1 starts with a swipe to copy")
 	await fade_in(t, game)
-	t.check(game.cues.shown > 0.9, "the cue is on screen")
-	t.check(game.cues.caption.is_visible_in_tree() and "Swipe" in game.cues.caption.text, "with what to do")
-	t.check(game.cues._shade.visible and game.cues.spots().size() == 1, "and the rest of the screen dark")
-	var lit: Array = game.cues.spots()[0]
-	var hero: Vector2 = game.view.hero_screen_position()
-	t.check(lit[0] == lit[1] and absf(lit[0].x - hero.x) < 1.0 and lit[0].y < hero.y, "one round light, from the hero upwards")
-	await game.act(Vector2i.UP)
-	await game.act(Vector2i.UP)
-	t.check(game.session.state.turn == 1, "after the move, a second swipe right away does nothing")
-	t.check(game.cues.cue().point == Tutorial.Point.AREA, "the guard and its red square are lit instead")
-	await fade_in(t, game)
-	tap(t, Vector2(540, 300))
-	t.check(game.cues.cue().tiles == [game.session.state.exit], "a tap anywhere shows the exit")
-	await fade_in(t, game)
-	tap(t, Vector2(540, 300))
-	t.check(game.cues.cue().point == Tutorial.Point.NOTHING, "and another tap ends the tutorial")
-	t.check(game.session.state.turn == 1, "none of those taps was a move")
+	var hands: Array = game.cues.hands()
+	t.check(hands.size() == 1 and hands[0].get_parent() == game.view, "a hand in the room")
+	var engraved: Array = game.view._dungeon.get_children().filter(func(part: Node) -> bool:
+		return part is MeshInstance3D and part.mesh is PlaneMesh and part.mesh.size == Vector2(2, 1))
+	t.check(engraved.size() == 1, "and words in the stone")
+	game.act(Vector2i.UP)
+	await settle(t, game)
+	t.check(game.session.state.turn == 1, "the swipe is a move")
+	for i in 30:
+		await t.process_frame
+	t.check(game.cues.hands().is_empty(), "then the hand is gone")
+	t.check(is_instance_valid(engraved[0]) and engraved[0].is_visible_in_tree(), "but the words stay")
 	await game.act(Vector2i.LEFT)
-	t.check(game.session.state.turn == 2, "then you play on")
+	t.check(game.session.state.turn == 2, "and nothing holds you up")
 	game.free()
 
 
@@ -718,24 +708,14 @@ func test_the_tutorial_makes_you_wait_once(t) -> void:
 	game.free()
 
 
-func test_a_new_ability_gets_its_own_screen(t) -> void:
-	var game := await open_room(t, 1)
-	t.check(not game.learned.visible, "not in room 1")
-	game.load_room(7)
-	await settle(t, game)
-	t.check(game.learned.is_visible_in_tree() and game.get_node("%LearnedName").text == "Noise", "noise in room 7")
-	drag(t, Vector2(300, 900), Vector2(310, 700))
-	await settle(t, game)
-	t.check(game.session.state.turn == 0, "no move behind it")
-	tap(t, center_of(game.get_node("%CloseLearned")))
-	t.check(not game.learned.visible, "closed with its button")
-	game.load_room(11)
-	t.check(game.learned.visible and game.get_node("%LearnedName").text == "Shadow step", "shadow step in room 11")
+func test_rooms_without_a_lesson_say_nothing(t) -> void:
+	var game := await open_room(t, 7)
+	t.check(not game.learned.visible and not game.view.engravings.is_empty(), "room 7 only has words in the stone")
 	game.load_room(12)
-	t.check(not game.learned.visible, "and only there")
-	game.start_room(RoomParser.parse("S...E"))
-	t.check(not game.learned.visible and game.cues.cue().point == Tutorial.Point.NOTHING, "nothing in other rooms")
-	t.check(game.cues.caption.text == "", "and no text")
+	t.check(game.view.engravings.is_empty() and game.cues.cue().point == Tutorial.Point.NOTHING, "room 12 has none")
+	game.load_room(1)
+	game._open_builder()
+	t.check(game.view.engravings.is_empty(), "nor has a room you build")
 	game.free()
 
 
@@ -744,7 +724,6 @@ func test_only_the_new_ability_works_when_it_is_pointed_out(t) -> void:
 		var kind: HeroAction.Kind = Tutorial.LEARNED[number].kind
 		var game := await open_room(t, number)
 		var button: Button = game.cues.buttons[kind]
-		game._next_card()
 		var use: HeroAction
 		for action in Solver.solve(game.session.state):
 			use = action
@@ -760,7 +739,7 @@ func test_only_the_new_ability_works_when_it_is_pointed_out(t) -> void:
 		press_key(t, KEY_Z)
 		await settle(t, game)
 		t.check(game.session.state == before, "room %d: no wait, move or undo" % number)
-		t.check(game.cues.cue().point == Tutorial.Point.BUTTON, "the button stays pointed out")
+		t.check(game.cues.cue().point == Tutorial.Point.BUTTON and game.cues.is_at_button(), "the hand stays at the button")
 		tap(t, center_of(button))
 		t.check(game._aiming == kind and game.cues.cue().point != Tutorial.Point.BUTTON, "the button works")
 		await game.perform(use)
@@ -771,21 +750,6 @@ func test_only_the_new_ability_works_when_it_is_pointed_out(t) -> void:
 		await game.act(Rules.WAIT)
 		t.check(game.session.state.turn == before.turn + 1, "and do anything else")
 		game.free()
-
-
-func test_an_arrow_at_a_tile_stays_while_you_move(t) -> void:
-	var game := await open(t)
-	game.load_room(2)
-	while game.cues.shown < 1.0:
-		await t.process_frame
-	game.act(Vector2i.LEFT)
-	var least := 1.0
-	while game.view.busy:
-		await t.process_frame
-		least = minf(least, game.cues.shown)
-	t.check(least == 1.0 and game.cues.cue().point == Tutorial.Point.TILES, "it does not fade")
-	t.check(game.cues.darkened < 1.0, "but the dark does make way")
-	game.free()
 
 
 func test_slows_down_only_while_nothing_happens(t) -> void:
@@ -1247,8 +1211,8 @@ func test_dividers_are_shown(t) -> void:
 	t.check(view._fences.size() == 2 and view._fence_gates.size() == 1, "a wall and a gate between the tiles")
 	var wall: Node3D = view._fences[Vector3i(1, 0, 0)]
 	var gate: Node3D = view._fences[Vector3i(2, 0, 1)]
-	t.check(wall.position.is_equal_approx((view._to_world(Vector2i(1, 0)) + view._to_world(Vector2i(2, 0))) / 2), "right between them")
-	t.check(is_equal_approx(gate.position.x, view._to_world(Vector2i(2, 0)).x) and gate.position.y >= 0.0, "the gate is up")
+	t.check(wall.position.is_equal_approx((view.to_world(Vector2i(1, 0)) + view.to_world(Vector2i(2, 0))) / 2), "right between them")
+	t.check(is_equal_approx(gate.position.x, view.to_world(Vector2i(2, 0)).x) and gate.position.y >= 0.0, "the gate is up")
 	t.check(not is_equal_approx(wall.rotation.y, gate.rotation.y), "each along its own edge")
 	var stone: MeshInstance3D = view._dungeon.find_children("*", "MeshInstance3D", false, false)[0]
 	t.check((wall as MeshInstance3D).material_override is ShaderMaterial
@@ -1270,4 +1234,30 @@ func test_dividers_are_shown(t) -> void:
 	var next: Vector2 = view.tile_screen_position(Vector2i(1, 0))
 	t.check(view.edge_at(left + (next - left) * 0.3) == Vector3i(0, 0, 0) and view.edge_at(left - (next - left) * 0.4) == null
 		and view.edge_at(Vector2(2, 2)) == null, "the nearest one, but not the edge of the room")
+	game.free()
+
+
+## The stone works out its own light, so it has to know the light of the scene.
+func test_the_stone_is_lit_as_the_rest(t) -> void:
+	var game := await start(t)
+	var sun: DirectionalLight3D = game.get_node("Sun")
+	var sky: Environment = (game.get_node("Environment") as WorldEnvironment).environment
+	t.check(sun.light_color.is_equal_approx(StoneLight.SUN) and is_equal_approx(sun.light_energy, StoneLight.SUN_ENERGY)
+		and sun.rotation_degrees.is_equal_approx(StoneLight.SUN_TURN), "by the same sun")
+	t.check(sky.ambient_light_color.is_equal_approx(StoneLight.AMBIENT)
+		and is_equal_approx(sky.ambient_light_energy, StoneLight.AMBIENT_ENERGY), "and the same light from all around")
+	game.free()
+
+
+func test_the_next_room_is_built_ahead(t) -> void:
+	var game := await start(t)
+	game.load_room(5)
+	var number := Floors.next(5)
+	for i in 400:
+		await t.process_frame
+	t.check(game.view._coming._to_do.is_empty(), "while the player thinks")
+	var ahead: DungeonArt = game.view._coming
+	var plan: Array = game.view._coming_plan
+	game.load_room(number)
+	t.check(ahead != game.view._coming and game.view._dungeon_plan == plan, "and it is the room that comes")
 	game.free()

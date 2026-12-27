@@ -13,11 +13,6 @@ const PIT := Color("2c2f55")
 ## is. And how far a wall tile next to an outer wall reaches into it.
 ## The lighter slab that lies on every capstone.
 const SLAB := Color(CAP.r * 0.925 + 0.075, CAP.g * 0.925 + 0.075, CAP.b * 0.925 + 0.075)
-## Between which heights the front wall fades out, from whole to gone.
-const FRONT_FADE_FROM := 0.45
-const FRONT_FADE_TO := 1.0
-## Whether the walls inside the room fade out towards their top as the front wall does.
-const INSIDE_FADES := false
 const RIM_IN := 0.03
 const RIM_WIDE := 0.22
 const WALL_INTO := 0.06
@@ -39,6 +34,8 @@ const DOOR_FRONT := -0.37
 const DOOR_BACK := -0.95
 ## Half the width of the stairs, and where the arch starts to curve.
 const STAIR_HALF := 0.3
+## Half the gap in the outer wall where the hero comes in.
+const WAY_IN_HALF := STAIR_HALF + 0.19
 const SPRING := 0.8
 const STEPS := 7
 ## What the entrance stairs fade into as they climb out of the light.
@@ -55,6 +52,9 @@ const SILL := 0.11
 const TO_CAMERA := Vector3(0, 0.8191520, 0.5735764)
 
 var _kit := MeshKit.new()
+## What is still to be built, in order, and the stone that is there already.
+var _to_do: Array[Callable] = []
+var _stonework := MeshKit.new()
 var _room: RoomState
 var _critters: CritterPlan
 ## Moss is a few pixels wide, so it is rounded off roughly: a room with a lot of moss
@@ -69,6 +69,9 @@ var _stairs_down := false
 var _stairs_in := false
 ## Null, or the meshes of an earlier build of this room: {key, mesh} by tile, and "around".
 var _pieces: Variant = null
+var _engravings: Array = []
+## The tiles they lie on.
+var _engraved := {}
 static var _stone: ShaderMaterial
 static var _stone_look := 0
 static var _stone_size := Vector2i.ZERO
@@ -111,13 +114,43 @@ static func exit_turn(room: RoomState) -> int:
 ## such a room a `look` of its own too, or every wall you add shuffles the cracks of all the rest.
 ## With `stairs_in` the hero came down from another floor, or from outside: stairs lead down to
 ## where it stands. Otherwise the way in is level.
-static func build(room: RoomState, stairs_down := false, own_look: Variant = null, pieces: Variant = null, stairs_in := false) -> Node3D:
+## `engravings` is what is cut into the stone, as in Tutorial.ENGRAVINGS. Nothing lies or grows on that.
+static func build(room: RoomState, stairs_down := false, own_look: Variant = null, pieces: Variant = null,
+		stairs_in := false, engravings: Array = []) -> Node3D:
+	return begin(room, stairs_down, own_look, pieces, stairs_in, engravings).finish()
+
+
+## The same, but bit by bit: call `step` when there is time for it, and `finish` when the room is
+## needed. A phone takes a tenth of a second for a whole room.
+static func begin(room: RoomState, stairs_down := false, own_look: Variant = null, pieces: Variant = null,
+		stairs_in := false, engravings: Array = []) -> DungeonArt:
 	var art := DungeonArt.new()
+	art._engravings = engravings
+	for engraving: Dictionary in engravings:
+		for tile in engraved_tiles(engraving):
+			art._engraved[tile] = true
 	art._stairs_down = stairs_down
 	art._stairs_in = stairs_in
 	art._look = look(room) if own_look == null else own_look
 	art._pieces = pieces
-	return art._build(room)
+	art._room = room
+	art._critters = CritterPlan.make(room, art._engraved)
+	if pieces == null:
+		art._to_do.append_array(art._surroundings())
+		for y in room.size.y:
+			for x in room.size.x:
+				art._to_do.append(art._add_tile.bind(Vector2i(x, y)))
+		art._to_do.append(art._add_entrance)
+	return art
+
+
+## Builds one more bit of the stone, if there is any left to do.
+func step() -> void:
+	if _to_do.is_empty():
+		return
+	_kit = MeshKit.new()
+	(_to_do.pop_front() as Callable).call()
+	_stonework.add_visible(_kit, TO_CAMERA)
 
 
 ## One part of a room on its own, as the room would show it, for a picture: "." a tile of floor,
@@ -462,13 +495,6 @@ static func stone_material(room_look: int, size: Vector2i) -> ShaderMaterial:
 		_stone = ShaderMaterial.new()
 		_stone.shader = STONE_SHADER
 		_stone.set_shader_parameter("shift", Vector2(room_look % 97, room_look / 97 % 89))
-		# Where the front wall stands, between the side walls, for the shader to fade it out
-		# towards its top. Only if it is high enough to hide the last row.
-		if WALL_TOP > FRONT_FADE_FROM:
-			_stone.set_shader_parameter("front", Vector2(size.y / 2.0 + 0.01, size.x / 2.0 + RIM_IN))
-			_stone.set_shader_parameter("front_fade", Vector2(FRONT_FADE_FROM, FRONT_FADE_TO))
-			if INSIDE_FADES:
-				_stone.set_shader_parameter("inside", Vector2(-size.y / 2.0 + RIM_IN + 0.005, size.x / 2.0 - RIM_IN - 0.005))
 		_stone_look = room_look
 		_stone_size = size
 	return _stone
@@ -484,29 +510,47 @@ static func look(room: RoomState) -> int:
 	return hash([room.size, walls, room.exit])
 
 
-func _build(room: RoomState) -> Node3D:
-	_room = room
-	_critters = CritterPlan.make(room)
+func finish() -> Node3D:
+	while not _to_do.is_empty():
+		step()
 	var root := Node3D.new()
-	_add_fog(root, CritterPlan.tile_center(room.exit, room.size))
+	_add_fog(root, CritterPlan.tile_center(_room.exit, _room.size))
 	if _pieces == null:
-		_add_surroundings()
-		for y in room.size.y:
-			for x in room.size.x:
-				_add_tile(Vector2i(x, y))
-		_add_entrance()
-		_kit.drop_hidden(TO_CAMERA)
-		var stone := _kit.build_node()
+		var stone := _stonework.build_node()
 		stone.material_override = _stone_material()
 		root.add_child(stone)
 	else:
 		_add_pieces(root)
 	_add_torches(root)
-	root.add_child(AirArt.dust(room.size))
-	var critters := Critters.new(_critters, room.size)
+	root.add_child(StoneLight.new(_stone_material()))
+	for engraving: Dictionary in _engravings:
+		root.add_child(_make_engraving(engraving))
+	root.add_child(AirArt.dust(_room.size))
+	var critters := Critters.new(_critters, _room.size)
 	critters.name = "Critters"
 	root.add_child(critters)
 	return root
+
+
+## The tiles under something that is cut into the stone.
+static func engraved_tiles(engraving: Dictionary) -> Array[Vector2i]:
+	var half: Vector2 = engraving.size / 2
+	var from := Vector2i((engraving.at - half + Vector2(0.5, 0.5)).round())
+	var to := Vector2i((engraving.at + half - Vector2(0.5, 0.5)).round())
+	var tiles: Array[Vector2i] = []
+	for y in range(from.y, to.y + 1):
+		for x in range(from.x, to.x + 1):
+			tiles.append(Vector2i(x, y))
+	return tiles
+
+
+func _make_engraving(engraving: Dictionary) -> Engraving:
+	var tile := engraved_tiles(engraving)[0]
+	# Just over the stone it seems to be cut into.
+	var top := wall_top(_room, tile) + 0.086 if _room.walls.has(tile) else 0.01
+	var cut := Engraving.new(engraving)
+	cut.position = Vector3(engraving.at.x - (_room.size.x - 1) / 2.0, top, engraving.at.y - (_room.size.y - 1) / 2.0)
+	return cut
 
 
 func _add_tile(tile: Vector2i) -> void:
@@ -568,39 +612,63 @@ func _add_piece(root: Node3D, name: Variant, key: Array, add: Callable) -> void:
 
 
 func _add_surroundings() -> void:
-	var wide := float(_room.size.x)
-	var deep := float(_room.size.y)
-	var exit := Vector3(_room.exit.x - (wide - 1) / 2, 0, _room.exit.y - (deep - 1) / 2)
+	for part in _surroundings():
+		part.call()
+
+
+## What stands around the tiles, in parts that each take about as long as a few tiles.
+func _surroundings() -> Array[Callable]:
+	return [_add_base, _add_side_wall.bind(-1), _add_side_wall.bind(1), _add_front_wall, _add_back]
+
+
+## How far the base reaches from the middle of the room.
+func _base_edge() -> Vector2:
+	return Vector2(_room.size) / 2.0 + Vector2.ONE * 0.25
+
+
+func _add_base() -> void:
+	# The bricks of all the walls around the room are shaded from here on.
+	_random.seed = hash([_look, "back wall"])
+	var exit := CritterPlan.tile_center(_room.exit, _room.size)
 	# The base has a hole for the stairs, which reach under the tile behind the exit.
-	var edge := Vector2(wide / 2 + 0.25, deep / 2 + 0.25)
+	var edge := _base_edge()
 	var hole_back := maxf(-edge.y, exit.z - 1.0)
 	_add_slab(-edge, Vector2(edge.x, hole_back))
 	_add_slab(Vector2(-edge.x, hole_back), Vector2(exit.x - 0.36, exit.z + 0.5))
 	_add_slab(Vector2(exit.x + 0.36, hole_back), Vector2(edge.x, exit.z + 0.5))
 	_add_slab(Vector2(-edge.x, exit.z + 0.5), edge)
-	_random.seed = hash([_look, "back wall"])
-	# The outer wall at the sides and the front is as high as the wall tiles, under the same
-	# capstone, so a wall tile next to it is one with it. It leaves a gap where the hero came in.
-	var way_in := entrance_side(_room)
+
+
+## The outer wall at the sides and the front is as high as the wall tiles, under the same
+## capstone, so a wall tile next to it is one with it. It leaves a gap where the hero came in.
+func _add_side_wall(side: int) -> void:
 	var hero := CritterPlan.tile_center(_room.hero, _room.size)
-	var gap := STAIR_HALF + 0.19
-	var z := deep / 2 + RIM_IN + RIM_WIDE / 2
-	# A side wall ends inside the front one, so that the two don't cross at the corner.
-	var corner := z - RIM_WIDE / 2
-	var inner := edge.x - RIM_WIDE / 2
-	for side in [-1, 1]:
-		var x: float = side * (wide / 2 + RIM_IN + RIM_WIDE / 2)
-		if way_in.x == side:
-			_add_outer_wall(Vector2(x, -edge.y), Vector2(x, hero.z - gap))
-			_add_outer_wall(Vector2(x, hero.z + gap), Vector2(x, corner))
-		else:
-			_add_outer_wall(Vector2(x, -edge.y), Vector2(x, corner))
-	if way_in == Vector2i.DOWN:
-		_add_outer_wall(Vector2(-inner, z), Vector2(hero.x - gap, z))
-		_add_outer_wall(Vector2(hero.x + gap, z), Vector2(inner, z))
+	var x := side * (_room.size.x / 2.0 + RIM_IN + RIM_WIDE / 2)
+	var start := -_base_edge().y
+	# It ends inside the front one, so that the two don't cross at the corner.
+	var corner := _room.size.y / 2.0 + RIM_IN
+	if entrance_side(_room).x == side:
+		_add_outer_wall(Vector2(x, start), Vector2(x, hero.z - WAY_IN_HALF))
+		_add_outer_wall(Vector2(x, hero.z + WAY_IN_HALF), Vector2(x, corner))
+	else:
+		_add_outer_wall(Vector2(x, start), Vector2(x, corner))
+
+
+func _add_front_wall() -> void:
+	var hero := CritterPlan.tile_center(_room.hero, _room.size)
+	var z := _room.size.y / 2.0 + RIM_IN + RIM_WIDE / 2
+	var inner := _base_edge().x - RIM_WIDE / 2
+	if entrance_side(_room) == Vector2i.DOWN:
+		_add_outer_wall(Vector2(-inner, z), Vector2(hero.x - WAY_IN_HALF, z))
+		_add_outer_wall(Vector2(hero.x + WAY_IN_HALF, z), Vector2(inner, z))
 	else:
 		_add_outer_wall(Vector2(-inner, z), Vector2(inner, z))
-	var back := -deep / 2 - 0.17
+
+
+func _add_back() -> void:
+	var wide := float(_room.size.x)
+	var exit := CritterPlan.tile_center(_room.exit, _room.size)
+	var back := -_room.size.y / 2.0 - 0.17
 	if _room.exit.y == 0:
 		# Leaves a hole for the doorway, with a lintel above it.
 		_add_back_wall(-wide / 2 - 0.25, exit.x - STAIR_HALF, exit.x - 0.46, back)
@@ -795,6 +863,8 @@ func _add_floor(tile: Vector2i, at: Vector3) -> void:
 	if _room.plates.has(tile):
 		_add_plate_slot(at, color)
 		return
+	if _engraved.has(tile):
+		return
 	if _random.randf() < 0.25:
 		_add_crack(at, color.darkened(0.25))
 	if _random.randf() < 0.18:
@@ -932,7 +1002,8 @@ func _add_wall(tile: Vector2i, at: Vector3) -> void:
 			_kit.box(Vector3(size.x, size.y, gap.z), layer[1], layer[2], Vector3(middle.x, middle.y, at.z + 0.5), Vector3.ZERO, layer[4])
 		if block:
 			_kit.box(Vector3(gap.x, size.y, gap.z), 0.0, layer[2], Vector3(at.x + 0.5, middle.y, at.z + 0.5), Vector3.ZERO, layer[4])
-	_add_litter(tile, at + Vector3(0, top + 0.08, 0))
+	if not _engraved.has(tile):
+		_add_litter(tile, at + Vector3(0, top + 0.08, 0))
 	if not _shows_face(tile):
 		return
 	# The bricks of its face run on to those of a neighbour that shows its face too, and to the
@@ -950,7 +1021,7 @@ func _add_wall(tile: Vector2i, at: Vector3) -> void:
 		var hole := CritterPlan.crevice_center(tile, _room.size)
 		_kit.box(Vector3(0.26, 0.19, 0.05), 0.09, Color("0d0b18"), hole + Vector3(0, 0.015, 0.0), Vector3.ZERO, 0.0)
 		_kit.box(Vector3(0.3, 0.035, 0.03), 0.014, WALL.lightened(0.22), hole + Vector3(0, 0.125, 0.01))
-	if _random.randf() < 0.35:
+	if _random.randf() < 0.35 and not _engraved.has(tile):
 		# Creeps over the front edge of the wall and a little way down its face.
 		var along := _random.randf_range(-0.22, 0.22)
 		_add_moss(at + Vector3(along, top + 0.08, 0.38), Vector3(0.2, 0, 0.05), 6)
@@ -982,8 +1053,8 @@ func _wall_reach(tile: Vector2i, size: Vector2, slab := false) -> Rect2:
 	# The slab only runs on into the back wall's when that wall is no higher.
 	if tile.y == 0:
 		from.y = -0.5 - (0.14 if slab else WALL_INTO)
-	# Not into a front wall that fades out: the tile would fade with it.
-	if tile.y == _room.size.y - 1 and wall_top(_room, tile) <= FRONT_FADE_FROM:
+	# Not if it is higher than the front wall.
+	if tile.y == _room.size.y - 1 and wall_top(_room, tile) <= WALL_TOP:
 		to.y = 0.5 + RIM_IN + into
 	return Rect2(from, to - from)
 

@@ -347,3 +347,19 @@ func test_low_walls_between_tiles_join_up(t) -> void:
 		return size
 	t.check(wide.call(DungeonArt.make_fence_wall(1, DungeonArt.FenceEnd.JOINED)) > wide.call(DungeonArt.make_fence_wall()) + 0.1,
 		"a wall reaches on into the corner it shares")
+
+
+## The next room is built ahead, bit by bit, and has to come out the same.
+func test_a_room_built_bit_by_bit_is_the_same_room(t) -> void:
+	var room := RoomParser.parse("S#.#E\n.#...\n...#.\n.##..\n.....\n")
+	var ahead := DungeonArt.begin(room)
+	for i in 9:
+		ahead.step()
+	var roots: Array[Node3D] = [ahead.finish(), DungeonArt.build(room)]
+	var stones := roots.map(func(root: Node3D) -> Array:
+		return (root.find_children("*", "MeshInstance3D", false, false)[0] as MeshInstance3D).mesh.surface_get_arrays(0))
+	t.check(stones[0][Mesh.ARRAY_VERTEX] == stones[1][Mesh.ARRAY_VERTEX] and stones[0][Mesh.ARRAY_COLOR] == stones[1][Mesh.ARRAY_COLOR],
+		"the stone is the same")
+	t.check(stones[0][Mesh.ARRAY_VERTEX].size() > 1000, "and there is stone")
+	for root in roots:
+		root.free()

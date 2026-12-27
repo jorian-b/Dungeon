@@ -29,21 +29,15 @@ func test_only_some_rooms_teach(t) -> void:
 		t.check((before.noises if kind == NOISE else before.shadow_steps) == 0, "room %d did not" % (number - 1))
 
 
-func test_room_1_swipe_then_stealth_then_exit(t) -> void:
+func test_room_1_shows_a_swipe(t) -> void:
 	var tutorial := Tutorial.new(1)
 	var state := load_room(1)
 	var cue := tutorial.cue(state, MOVE)
-	t.check(cue.point == Tutorial.Point.SWIPE and cue.dim, "starts with a swipe, on a dark screen")
+	t.check(cue.point == Tutorial.Point.SWIPE, "starts with a swipe")
+	t.check(cue.to - cue.from == Vector2(cue.direction), "one tile long")
 	t.check(Rules.step(state, cue.direction) != null, "in a direction that is open")
 	t.check(tutorial.cue(state, MOVE).point == Tutorial.Point.SWIPE, "and stays until you move")
 	state = follow(tutorial, state, moves([Vector2i.UP]))
-	cue = tutorial.cue(state, MOVE)
-	t.check(cue.point == Tutorial.Point.AREA and "hidden" in cue.text, "then the guard, its square and stealth")
-	t.check(cue.confirm and cue.dim and cue.low, "to read, until you tap")
-	tutorial.acknowledge()
-	cue = tutorial.cue(state, MOVE)
-	t.check(cue.tiles == [state.exit] and cue.confirm and "leave" in cue.text, "then the exit, and what it is for")
-	tutorial.acknowledge()
 	t.check(tutorial.cue(state, MOVE).point == Tutorial.Point.NOTHING, "and that is all")
 
 
@@ -51,16 +45,14 @@ func test_room_2_leads_you_behind_the_guard(t) -> void:
 	var tutorial := Tutorial.new(2)
 	var state := load_room(2)
 	var guard := state.enemies[0]
+	var dagger: Dictionary = Tutorial.ENGRAVINGS[2].back()
+	t.check(DungeonArt.engraved_tiles(dagger) == [guard.pos - guard.facing], "a dagger lies on the tile behind it")
+	t.check(tutorial.cue(state, MOVE).point == Tutorial.Point.NOTHING, "and no hand yet")
+	state = follow(tutorial, state, moves([Vector2i.LEFT, Vector2i.LEFT, Vector2i.UP, Vector2i.UP]))
 	var cue := tutorial.cue(state, MOVE)
-	t.check(cue.tiles == [guard.pos - guard.facing] and cue.dim, "points at the tile behind it")
-	state = follow(tutorial, state, moves([Vector2i.LEFT]))
-	cue = tutorial.cue(state, MOVE)
-	t.check(cue.point == Tutorial.Point.TILES and not cue.dim, "the room is bright while you walk there")
-	state = follow(tutorial, state, moves([Vector2i.LEFT, Vector2i.UP, Vector2i.UP]))
-	cue = tutorial.cue(state, MOVE)
-	t.check(cue.point == Tutorial.Point.SWIPE and cue.direction == guard.facing and cue.dim, "then a swipe into its back")
+	t.check(cue.point == Tutorial.Point.SWIPE and cue.direction == guard.facing, "there, a swipe into its back")
 	var back := Rules.step(state, Vector2i.DOWN)
-	t.check(tutorial.cue(back, MOVE).point == Tutorial.Point.TILES, "stepping away brings the tile back")
+	t.check(tutorial.cue(back, MOVE).point == Tutorial.Point.NOTHING, "but not once you step away")
 	state = follow(tutorial, state, moves([cue.direction]))
 	t.check(state.enemies.is_empty(), "that swipe is the backstab")
 	t.check(tutorial.cue(state, MOVE).point == Tutorial.Point.NOTHING, "and then nothing is pointed at")
@@ -69,7 +61,7 @@ func test_room_2_leads_you_behind_the_guard(t) -> void:
 func test_room_3_makes_you_wait(t) -> void:
 	var tutorial := Tutorial.new(3)
 	var state := load_room(3)
-	t.check(tutorial.cue(state, MOVE).point == Tutorial.Point.TAP_HERO and tutorial.cue(state, MOVE).dim, "tap yourself")
+	t.check(tutorial.cue(state, MOVE).point == Tutorial.Point.TAP, "a tap")
 	t.check(not tutorial.allows(state, HeroAction.move(Vector2i.UP)), "no moving first")
 	t.check(tutorial.allows(state, HeroAction.move(Rules.WAIT)), "waiting is allowed")
 	state = follow(tutorial, state, moves([Rules.WAIT]))
@@ -86,7 +78,7 @@ func test_an_ability_is_pointed_out_when_it_is_time(t) -> void:
 		for action in Solver.solve(state):
 			var cue := tutorial.cue(state, MOVE)
 			if action.kind == kind:
-				t.check(cue.point == Tutorial.Point.BUTTON and cue.button == kind and cue.dim, "room %d: the button" % number)
+				t.check(cue.point == Tutorial.Point.BUTTON and cue.button == kind, "room %d: the button" % number)
 				cue = tutorial.cue(state, kind)
 				if kind == NOISE:
 					t.check(cue.point == Tutorial.Point.NOTHING, "nothing once it is pressed")
@@ -109,4 +101,55 @@ func test_nothing_after_the_room_is_over(t) -> void:
 	var state := load_room(1)
 	state.status = RoomState.Status.WON
 	var cue := tutorial.cue(state, MOVE)
-	t.check(cue.point == Tutorial.Point.NOTHING and cue.text == "", "no cue once you are out")
+	t.check(cue.point == Tutorial.Point.NOTHING, "no cue once you are out")
+
+
+func test_words_are_cut_into_stone(t) -> void:
+	for number: int in Tutorial.ENGRAVINGS:
+		var room := load_room(number)
+		for engraving: Dictionary in Tutorial.ENGRAVINGS[number]:
+			var tiles := DungeonArt.engraved_tiles(engraving)
+			if not engraving.has("lines"):
+				t.check(not room.walls.has(tiles[0]), "room %d: the dagger lies on the floor" % number)
+				continue
+			t.check(tiles.size() == int(engraving.size.x * engraving.size.y), "room %d: the words fill their tiles" % number)
+			for tile in tiles:
+				t.check(room.walls.has(tile) and DungeonArt.wall_top(room, tile) == DungeonArt.LOW_TOP,
+					"room %d: they lie on low walls, also at %s" % [number, tile])
+
+
+func test_nothing_covers_the_words(t) -> void:
+	for number: int in Tutorial.ENGRAVINGS:
+		var room := load_room(number)
+		var taken := {}
+		for engraving: Dictionary in Tutorial.ENGRAVINGS[number]:
+			for tile in DungeonArt.engraved_tiles(engraving):
+				taken[tile] = true
+		var plan := CritterPlan.make(room, taken)
+		for i in plan.beetle_routes.size():
+			if plan.beetle_ups[i] == Vector3.UP:
+				for tile: Vector2i in taken:
+					var away := (plan.beetle_routes[i][0] - CritterPlan.tile_center(tile, room.size)).abs()
+					t.check(maxf(away.x, away.z) > 0.5, "room %d: no beetle at %s" % [number, tile])
+
+
+func test_the_words_can_be_translated(t) -> void:
+	var words := Engraving.new(Tutorial.ENGRAVINGS[1][0])
+	t.root.add_child(words)
+	t.check(words.words() == ["Swipe", "to move"], "as they are written")
+	var dutch := Translation.new()
+	dutch.locale = "nl"
+	dutch.add_message("Swipe", "Veeg")
+	var before := TranslationServer.get_locale()
+	await t.process_frame
+	var carved := words._carved
+	TranslationServer.add_translation(dutch)
+	TranslationServer.set_locale("nl")
+	await t.process_frame
+	t.check(words.words() == ["Veeg", "to move"], "or in another language")
+	t.check(words._carved != null and words._carved != carved, "and carved anew when that changes")
+	TranslationServer.set_locale(before)
+	TranslationServer.remove_translation(dutch)
+	await t.process_frame
+	await t.process_frame
+	words.free()

@@ -464,6 +464,7 @@ func _init(art: CharacterArt) -> void:
 			light.light_energy = 0.6
 			light.omni_range = 1.6
 			light.position = Vector3(0, -0.1, 0.05)
+			light.add_to_group(StoneLight.GROUP)
 			_dangle.add_child(light)
 	if art.weapon != null:
 		_add_mesh(_body, art.weapon)

@@ -207,29 +207,31 @@ func fade_out(low: float, high: float) -> void:
 ## Leaves out every triangle that faces away from a camera in this direction, for models that
 ## never turn. Judged by the triangle itself, because the normals are rounded off.
 func drop_hidden(to_camera: Vector3) -> void:
-	var points := PackedVector3Array()
-	var normals := PackedVector3Array()
-	var colors := PackedColorArray()
-	var indices := PackedInt32Array()
+	var seen := MeshKit.new()
+	seen.add_visible(self, to_camera)
+	_points = seen._points
+	_normals = seen._normals
+	_colors = seen._colors
+	_indices = seen._indices
+
+
+## Adds what another kit has built, without what `drop_hidden` would leave out.
+func add_visible(other: MeshKit, to_camera: Vector3) -> void:
 	var moved := {}
-	for i in range(0, _indices.size(), 3):
-		var a := _points[_indices[i]]
+	for i in range(0, other._indices.size(), 3):
+		var a := other._points[other._indices[i]]
 		# Godot's front faces run clockwise, so this points out of the model.
-		var out := (_points[_indices[i + 2]] - a).cross(_points[_indices[i + 1]] - a)
+		var out := (other._points[other._indices[i + 2]] - a).cross(other._points[other._indices[i + 1]] - a)
 		if out.dot(to_camera) <= 0.0:
 			continue
 		for j in 3:
-			var old := _indices[i + j]
+			var old := other._indices[i + j]
 			if not moved.has(old):
-				moved[old] = points.size()
-				points.append(_points[old])
-				normals.append(_normals[old])
-				colors.append(_colors[old])
-			indices.append(moved[old])
-	_points = points
-	_normals = normals
-	_colors = colors
-	_indices = indices
+				moved[old] = _points.size()
+				_points.append(other._points[old])
+				_normals.append(other._normals[old])
+				_colors.append(other._colors[old])
+			_indices.append(moved[old])
 
 
 ## A flat-topped block with any outline, given as points in x and z. For shapes a box cannot

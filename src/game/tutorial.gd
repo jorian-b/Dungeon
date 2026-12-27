@@ -3,23 +3,19 @@ extends RefCounted
 ## What one room teaches, a step at a time. Each step stays until the player has done it.
 ## Works from the rules alone, so it needs no screen.
 
-## What the cue on screen points at.
-enum Point { NOTHING, SWIPE, TAP_HERO, TILES, AREA, ENEMIES, BUTTON }
+## What the hand on screen shows.
+enum Point { NOTHING, SWIPE, TAP, ENEMIES, BUTTON }
 
 class Cue:
-	## What to do. Only shown while the screen is darkened.
-	var text := ""
-	## A step that is new darkens the screen, apart from what it points at.
-	var dim := false
-	## Just something to read: it stays until the player taps, and nothing else happens meanwhile.
-	var confirm := false
-	## Puts the text at the bottom of the screen instead of next to what is lit.
-	var low := false
 	var point := Point.NOTHING
-	## For SWIPE.
+	## For SWIPE and TAP: where the finger comes down, and where it swipes to, counted in tiles. Next
+	## to the hero, so that the hand does not hide it.
+	var from := Vector2.ZERO
+	var to := Vector2.ZERO
+	## The finger passes over the low walls instead of the floor.
+	var over_walls := false
+	## For SWIPE: the move that the swipe stands for.
 	var direction := Vector2i.ZERO
-	## For TILES, each with an arrow above it, and for AREA, lit together as one spot.
-	var tiles: Array[Vector2i] = []
 	var enemies: Array[int] = []
 	## For BUTTON: the ability whose button it is. Nothing else is allowed until it is used.
 	var button := HeroAction.Kind.MOVE
@@ -27,7 +23,25 @@ class Cue:
 	var must_wait := false
 
 
-## The ability a room hands out, with what its card says.
+## What is cut into the stone of a room, for good. Each lies with its middle `at` a place counted in
+## tiles, and is so many tiles in `size`: on top of the wall tiles there, or on the floor. A line
+## that is true has gold laid in. `letters` and `spacing` are in tiles too. Without lines it is a dagger
+## that points to the right. Engraving draws them.
+const ENGRAVINGS := {
+	1: [{"at": Vector2(0.5, 4), "size": Vector2(2, 1),
+		"lines": [["Swipe", true], ["to move", false]], "letters": 0.38, "spacing": 0.42}],
+	2: [{"at": Vector2(1, 3), "size": Vector2(3, 1),
+			"lines": [["Strike from", false], ["behind", true]], "letters": 0.39, "spacing": 0.42},
+		{"at": Vector2(1, 4), "size": Vector2(0.9, 0.9)}],
+	3: [{"at": Vector2(1.5, 3), "size": Vector2(2, 1),
+		"lines": [["Tap", true], ["to wait", false]], "letters": 0.38, "spacing": 0.42}],
+	7: [{"at": Vector2(2.5, 5), "size": Vector2(2, 1),
+		"lines": [["Noise", true], ["draws eyes", false]], "letters": 0.38, "spacing": 0.42}],
+	11: [{"at": Vector2(1.5, 3.5), "size": Vector2(4, 2),
+		"lines": [["Shadow step", true], ["behind an enemy", false]], "letters": 0.52, "spacing": 0.62}],
+}
+
+## The ability a room hands out, with what the main menu says about it.
 const LEARNED := {
 	7: {
 		"kind": HeroAction.Kind.NOISE,
@@ -44,8 +58,6 @@ const LEARNED := {
 var room: int
 var _moves := 0
 var _waited := false
-## How many steps that only wait for a tap are behind us.
-var _page := 0
 var _used: Dictionary[HeroAction.Kind, bool] = {}
 
 
@@ -73,11 +85,6 @@ func saw(action: HeroAction) -> void:
 		_waited = true
 
 
-## The player tapped to go on from a step that waits for that.
-func acknowledge() -> void:
-	_page += 1
-
-
 ## Whether the current step lets the player do this.
 func allows(state: RoomState, action: HeroAction) -> bool:
 	var now := cue(state, HeroAction.Kind.MOVE)
@@ -97,7 +104,7 @@ func cue(state: RoomState, aiming: HeroAction.Kind) -> Cue:
 		return now
 	match room:
 		1:
-			_move_and_hide(now, state)
+			_move(now)
 		2:
 			_backstab(now, state)
 		3:
@@ -109,56 +116,33 @@ func cue(state: RoomState, aiming: HeroAction.Kind) -> Cue:
 	return now
 
 
-func _move_and_hide(now: Cue, state: RoomState) -> void:
+func _move(now: Cue) -> void:
 	if _moves == 0:
-		now.point = Point.SWIPE
-		now.direction = Vector2i.UP
-		now.dim = true
-		now.text = "Swipe to move"
-	elif _page == 0:
-		now.point = Point.AREA
-		for enemy in state.enemies:
-			now.tiles.append(enemy.pos)
-			now.tiles.append_array(Rules.watched_tiles(state, enemy))
-		now.dim = true
-		now.confirm = true
-		now.low = true
-		now.text = "Skeletons only see the red squares.\nStay off them and you stay hidden."
-	elif _page == 1:
-		now.point = Point.TILES
-		now.tiles = [state.exit]
-		now.dim = true
-		now.confirm = true
-		now.text = "Reach the arch to leave the room."
+		_swipe(now, Vector2(3.3, 5.75), Vector2i.UP)
 
 
+## Until you stand behind the guard, the dagger in the floor shows the place.
 func _backstab(now: Cue, state: RoomState) -> void:
-	if state.enemies.is_empty() or _swipe_into_back(now, state):
-		return
-	now.point = Point.TILES
-	now.tiles = [state.enemies[0].pos - state.enemies[0].facing]
-	now.dim = _moves == 0
-	now.text = "A skeleton strikes whoever stands in front of it.\nSneak up behind this one."
+	for enemy in state.enemies:
+		if enemy.pos - enemy.facing == state.hero:
+			_swipe(now, Vector2(0.95, 5.2), enemy.facing)
+			now.over_walls = true
 
 
 func _wait(now: Cue) -> void:
-	if _waited:
-		return
-	now.point = Point.TAP_HERO
-	now.must_wait = true
-	now.dim = true
-	now.text = "Enemies only move when you do.\nTap to wait a turn."
+	if not _waited:
+		now.point = Point.TAP
+		now.from = Vector2(3.35, 5.62)
+		now.must_wait = true
 
 
 func _noise(now: Cue, state: RoomState, aiming: HeroAction.Kind) -> void:
-	# Once it is pressed the game asks for a direction itself, and swiping was taught in room 1.
+	# Once it is pressed the game asks for a direction itself, and room 1 taught swiping.
 	if _used.has(HeroAction.Kind.NOISE) or aiming == HeroAction.Kind.NOISE:
 		return
 	if AbilityMoments.is_now(room, state):
 		now.point = Point.BUTTON
 		now.button = HeroAction.Kind.NOISE
-		now.dim = true
-		now.text = "No way past?\nPress Noise, then swipe to throw a pebble that way."
 
 
 func _shadow_step(now: Cue, state: RoomState, aiming: HeroAction.Kind) -> void:
@@ -173,17 +157,10 @@ func _shadow_step(now: Cue, state: RoomState, aiming: HeroAction.Kind) -> void:
 	elif AbilityMoments.is_now(room, state):
 		now.point = Point.BUTTON
 		now.button = HeroAction.Kind.SHADOW_STEP
-		now.dim = true
-		now.text = "Press Shadow step, then tap a skeleton to appear behind it."
 
 
-## Points into the enemy the hero stands right behind, if there is one.
-func _swipe_into_back(now: Cue, state: RoomState) -> bool:
-	for enemy in state.enemies:
-		if enemy.pos - enemy.facing == state.hero:
-			now.point = Point.SWIPE
-			now.direction = enemy.facing
-			now.dim = true
-			now.text = "Swipe into its back to knock it out"
-			return true
-	return false
+func _swipe(now: Cue, from: Vector2, direction: Vector2i) -> void:
+	now.point = Point.SWIPE
+	now.direction = direction
+	now.from = from
+	now.to = from + Vector2(direction)

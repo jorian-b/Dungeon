@@ -33,8 +33,6 @@ var boss_intro := BossIntro.new()
 ## The screen to make rooms of your own.
 var builder := Builder.new()
 var _fewest_turns := "?"
-## The abilities that still have to be explained before the room starts.
-var _cards: Array[String] = []
 var _room_number := 1
 ## The chosen character, from Heroes.
 var _hero_id := "rogue"
@@ -75,7 +73,7 @@ var _testing := false
 ## For whoever makes the game: the turns used, and the fewest this character needs here.
 @onready var turn_counter: Label = %TurnCounter
 @onready var cues: TutorialCues = %Cues
-## Shows the ability a room hands out, before that room starts.
+## Tells what an ability does.
 @onready var learned: Control = %Learned
 ## The start menu, where you choose a character.
 @onready var heroes: HeroPicker = %Heroes
@@ -97,7 +95,7 @@ func _ready() -> void:
 	distract_button.pressed.connect(toggle_aim.bind(HeroAction.Kind.DISTRACT))
 	noise_button.pressed.connect(toggle_aim.bind(HeroAction.Kind.NOISE))
 	play_again_button.pressed.connect(func() -> void: load_room(1))
-	%CloseLearned.pressed.connect(_next_card)
+	%CloseLearned.pressed.connect(learned.hide)
 	cues.view = view
 	cues.buttons = {
 		HeroAction.Kind.SHADOW_STEP: shadow_button, HeroAction.Kind.DISTRACT: distract_button,
@@ -192,6 +190,7 @@ func add_floor(title: String) -> GridContainer:
 ## Shows the builder. Whatever was being played is over: the builder shows its own room.
 func _open_builder() -> void:
 	_stop_playing()
+	view.engravings = []
 	builder.open()
 
 
@@ -234,6 +233,7 @@ func load_room(number: int) -> void:
 	view.gates_shown = false
 	view.start = null
 	view.look = null
+	view.engravings = _engravings_of(number)
 	var path := "res://rooms/%02d.txt" % number
 	var room := RoomParser.parse(FileAccess.get_file_as_string(path))
 	if room == null:
@@ -253,6 +253,19 @@ func load_room(number: int) -> void:
 	%BossIcon.visible = Floors.is_boss(number)
 	%Floor.text = "Floor %d" % Floors.of(number)
 	_begin(room)
+	var next := Floors.next(number)
+	if next != 0:
+		view.prepare(RoomParser.parse(FileAccess.get_file_as_string("res://rooms/%02d.txt" % next)),
+			Floors.is_boss(next), _starts_floor(next), _engravings_of(next))
+
+
+## Whether you come down into this room from another floor, or from outside.
+static func _starts_floor(number: int) -> bool:
+	return not Floors.is_boss(number) and Floors.number_on_floor(number) == 1
+
+
+func _engravings_of(number: int) -> Array:
+	return Tutorial.ENGRAVINGS.get(number, []) if number in Floors.of_hero(_hero_id) else []
 
 
 ## Starts the room with everything around it: its lesson and the walk down the stairs.
@@ -262,10 +275,6 @@ func _begin(room: RoomState) -> void:
 	if lessons and Tutorial.teaches(_room_number):
 		_tutorial = Tutorial.new(_room_number)
 		_show_cue()
-	_cards.clear()
-	if lessons and Tutorial.LEARNED.has(_room_number):
-		_cards.append(Tutorial.LEARNED[_room_number].name.to_snake_case())
-	_next_card()
 	view.enter(room)
 	if Floors.is_boss(_room_number):
 		view.introduce(room)
@@ -277,7 +286,7 @@ func start_room(room: RoomState) -> void:
 	# Stairs only where the floor ends. Its other rooms are next to each other.
 	view.stairs_down = Floors.is_boss(_room_number)
 	# And you come down stairs only into the first room of a floor.
-	view.stairs_in = not Floors.is_boss(_room_number) and Floors.number_on_floor(_room_number) == 1
+	view.stairs_in = _starts_floor(_room_number)
 	Heroes.enter(room, _hero_id)
 	session = RoomSession.new(room)
 	_fewest_turns = BestTurns.tell(room)
@@ -294,8 +303,6 @@ func act(direction: Vector2i) -> void:
 
 
 func perform(action: HeroAction) -> void:
-	if _turn_page():
-		return
 	# The first touch while a boss is shown only ends the show.
 	if view.is_introducing():
 		view.skip_intro()
@@ -390,18 +397,6 @@ func _set_aim(kind: HeroAction.Kind) -> void:
 	_show_cue()
 
 
-## Goes on from a step of the tutorial that only waits for a tap. True if there was one: then
-## whatever the player did counts as that tap and as nothing else.
-func _turn_page() -> bool:
-	if _tutorial == null or session == null or not _tutorial.cue(session.state, _aiming).confirm:
-		return false
-	# Not before it can be seen, so a quick second swipe does not skip it.
-	if cues.shown > 0.6:
-		_tutorial.acknowledge()
-		_show_cue()
-	return true
-
-
 ## Shows the step of the tutorial that the player is at.
 func _show_cue() -> void:
 	var cue := Tutorial.Cue.new()
@@ -412,20 +407,11 @@ func _show_cue() -> void:
 
 ## What an ability in the start menu does.
 func _explain(ability: String) -> void:
-	_cards = [ability]
-	_next_card()
-	%LearnedHeading.text = "Ability"
-
-
-## Explains the next new ability, or goes on to the room after the last one.
-func _next_card() -> void:
-	learned.visible = not _cards.is_empty()
-	if learned.visible:
-		%LearnedHeading.text = "New ability"
-		var ability := Tutorial.about(_cards.pop_front())
-		%LearnedIcon.texture = ICONS[ability.kind]
-		%LearnedName.text = ability.name
-		%LearnedText.text = ability.text
+	var about := Tutorial.about(ability)
+	%LearnedIcon.texture = ICONS[about.kind]
+	%LearnedName.text = about.name
+	%LearnedText.text = about.text
+	learned.show()
 
 
 ## The enemies a shadow step can reach, each with the tile you would land on.
@@ -552,14 +538,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			and not floor_map.visible and not _building():
 		if learned.visible:
 			if event.keycode in [KEY_SPACE, KEY_ENTER]:
-				_next_card()
+				learned.hide()
 		elif heroes.visible:
 			if event.keycode in [KEY_SPACE, KEY_ENTER]:
 				heroes.pick()
 		elif fallen.visible and event.keycode == KEY_SPACE:
 			undo()
-		elif _turn_page():
-			pass
 		elif KEYS.has(event.keycode):
 			_use_direction(KEYS[event.keycode])
 		elif event.keycode == KEY_1 and not shadow_button.disabled:
@@ -583,8 +567,6 @@ func _release(at: Vector2) -> void:
 	if Time.get_ticks_msec() < _undo_taps_until and SwipeInput.classify(_press_start, at) == Vector2i.ZERO:
 		_undo_taps_until = Time.get_ticks_msec() + UNDO_TAPS_TIME
 		undo()
-		return
-	if _turn_page():
 		return
 	if _aiming == HeroAction.Kind.SHADOW_STEP:
 		# Wherever the finger went down: it steps to the target it is lifted from.
