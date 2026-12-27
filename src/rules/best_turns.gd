@@ -51,7 +51,7 @@ const TURNS: Dictionary[int, int] = {
 	161778799: 13, # rogue:45
 	416435568: 11, # rogue:46
 	2457879063: 12, # rogue:47
-	159238509: 15, # rogue:48
+	108126115: 24, # rogue:48
 	3211870228: 14, # rogue:49
 	2880305412: 8, # two_tiles:01
 	2255711703: 7, # two_tiles:02
@@ -99,7 +99,7 @@ const TURNS: Dictionary[int, int] = {
 	1515450608: 9, # two_tiles:45
 	60068849: 8, # two_tiles:46
 	1130009176: 11, # two_tiles:47
-	4097839086: 12, # two_tiles:48
+	949822084: 34, # two_tiles:48
 	878927060: 7, # two_tiles:49
 }
 

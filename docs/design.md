@@ -38,7 +38,7 @@ Four heroes deal with enemies differently, so the same room reads differently de
 
 The floor stands above the room title. Back to map in the menu opens the map of the floor you are on, a screen of its own where you choose the room. The map is a plan of the floor: a corridor that winds across the screen, differently on every floor, with the rooms along it as numbered chambers in the order you play them, a few dead ends, stairs coming in at the first room and stairs down after a boss. Stairs up get wider away from the room, stairs down narrower. (Decided) The boss is a skull instead of a number. Arrows turn to the other floors. All rooms of a floor lie next to each other, so only the boss has stairs: down, at its exit. No other room has stairs, in or out (decided). On screen, every floor starts again at room 1 (Decided). This document, the room files and the code use the number of the file instead: room 16 here is room 1 of floor 3 on screen. That number says nothing about the order, so a new room can go in between without renaming the others. The order is in `src/game/floors.gd`.
 
-**Difficulty climbs in small steps (Decided):** the user played all floors and found that they got hard too fast. Practise a mechanic in an easy room before a hard room needs it, and before a boss needs it. Rooms 25 to 41 were added for that. A practice room that plays like the rooms around it adds nothing (the user dropped two of those); a new room needs an idea of its own. On floor 3, 46 to 48 have a patrol whose round crosses the plate, and 47 has two gates on one plate. Rooms with several solutions are fine.
+**Difficulty climbs in small steps (Decided):** the user played all floors and found that they got hard too fast. Practise a mechanic in an easy room before a hard room needs it, and before a boss needs it. Rooms 25 to 41 were added for that. A practice room that plays like the rooms around it adds nothing (the user dropped two of those); a new room needs an idea of its own. On floor 3, 46 to 48 have a patrol whose round crosses the plate, and 47 has two gates on one plate. The easy ones, 46 and 47, are only worth it because 48 asks for the same in a hard room (the user's condition). Rooms with several solutions are fine.
 
 **Bosses (the user likes the idea):** each floor ends with a boss that takes several hits, by backstabs or by the terrain. A boss room has no room number: it has a skull instead of a number, above the room and on the map (Decided), and its file is `rooms/101.txt` for floor 1 `rooms/102.txt` for floor 2 and `rooms/103.txt` for floor 3. Nothing explains the boss before you start; you find out how to beat it. (Decided)
 
@@ -437,7 +437,7 @@ Goals that fit now, checked with the solver. Rooms as on screen, with the number
 | Goal | Rooms |
 |---|---|
 | Massacre | F1-9 (27, 18 turns instead of 12), F1-11 (42, 19 instead of 16), F2-1 (7, 15 instead of 13), F2-3 (9), F2-5 (11, 17 instead of 15), F2-14 (15, 18 instead of 15), F2-7 (43, 19 instead of 10), F2-11 (44, 17 instead of 10) |
-| Pacifist (no kills) | F1-8 (6, 20 instead of 14), F3-1 (16, 15 instead of 14), F3-12 (20, 20 instead of 18), F3-17 (41, 12 instead of 11), F2-7 (43, 17 instead of 10), F2-11 (44, 14 instead of 10) |
+| Pacifist (no kills) | F1-8 (6, 20 instead of 14), F3-1 (16, 15 instead of 14), F3-11 (20, 20 instead of 18), F3-17 (41, 12 instead of 11), F2-7 (43, 17 instead of 10), F2-11 (44, 14 instead of 10) |
 | Undetected | F2-2 (8, 21 instead of 19), F1-12 (45, 14 instead of 13) |
 | Clean hands (no kill with the dagger) | F2-3 (9), F2-14 (15), F3-18 (21, 18 instead of 16) |
 | Backstabber (kill everyone, each with the dagger; Decided) | F1-11 (42, 22 instead of 16), F1-12 (45, 20 instead of 13) |
@@ -465,8 +465,8 @@ Backstabber only goes in a room where something else can kill too. With only the
 | F2-7 (43), F2-11 (44), F1-12 (45) | getting out, killing everyone and letting everyone live, or not being seen, each take another plan | |
 | F2-14 (15) | the hardest of the floor | 30 |
 | F3-8 (19) | long, 21 turns, and a steep step | |
-| F3-11 (48) | two dogs and a patrol on the plate | |
-| F3-12 (20) | the obvious way is one turn short | |
+| F3-11 (20) | the obvious way is one turn short | |
+| F3-13 (48) | the hard room of the patrol on the plate: 24 turns, a chase, a stab, spikes and then the timing | |
 | F3-15 (49) | shadow step to a lured dog, then hide behind it | |
 | F3-18 (21) | the hardest of the floor | 50 |
 
