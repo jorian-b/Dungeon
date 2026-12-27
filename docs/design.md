@@ -437,8 +437,8 @@ Goals that fit now, checked with the solver. Rooms as on screen, with the number
 
 | Goal | Rooms |
 |---|---|
-| Massacre | F1-9 (27, 18 turns instead of 12), F1-11 (42, 19 instead of 16), F2-1 (7, 15 instead of 13), F2-5 (11, 17 instead of 15), F2-7 (43, 19 instead of 10), F2-11 (44, 16 instead of 9), F1-12 (45, 17 instead of 13) |
-| Pacifist (no kills) | F1-8 (6, 20 instead of 14), F3-11 (20, 20 instead of 18), F3-17 (41, 12 instead of 11), F2-7 (43, 17 instead of 10), F2-11 (44, 13 instead of 9) |
+| Massacre | F1-9 (27, 18 turns instead of 12), F1-11 (42, 19 instead of 16), F2-1 (7, 15 instead of 13), F2-7 (43, 19 instead of 10), F2-11 (44, 16 instead of 9), F1-12 (45, 17 instead of 13), F3-17 (41, 15 instead of 11) |
+| Pacifist (no kills) | F1-8 (6, 20 instead of 14), F3-11 (20, 20 instead of 18), F2-5 (11, 24 instead of 14), F2-7 (43, 17 instead of 10), F2-11 (44, 13 instead of 9) |
 | Undetected | F2-2 (8, 21 instead of 19), F1-12 (45, 14 instead of 13) |
 | Clean hands (no kill with the dagger) | F3-18 (21, 18 instead of 16) |
 | Assassin (kill everyone, each with the dagger; Decided) | F1-11 (42, 22 instead of 16) |
