@@ -685,37 +685,49 @@ func _add_outer_wall(from: Vector2, to: Vector2) -> void:
 	var front := long.x > long.y
 	# A side wall is as high as the back wall where it meets it and comes down to the height of
 	# the front wall where it meets that: from above it is one frame with both.
-	var top := WALL_TOP
-	var turn := Vector3.ZERO
-	if front:
-		_kit.box(Vector3(long.x, top + 0.2, long.y), 0.03, WALL, Vector3(middle.x, (top - 0.2) / 2, middle.y), Vector3.ZERO, 0.4)
-	else:
-		var back := -_room.size.y / 2.0 - 0.25
-		var slope := (BACK_TOP - WALL_TOP) / (_room.size.y / 2.0 + RIM_IN - back)
-		top = BACK_TOP - (middle.y - back) * slope
-		turn.x = atan(slope)
-		# Its body goes down in steps too small to see under the sloping capstone, so that
-		# its foot stays level.
-		var steps := ceili(long.y / 0.4)
-		var step := long.y / steps
-		for i in steps:
-			var z := middle.y - long.y / 2 + (i + 0.5) * step
-			var high := top - (z - middle.y) * slope - 0.03
-			_kit.box(Vector3(long.x, high + 0.2, step + 0.08), 0.03, WALL, Vector3(middle.x, (high - 0.2) / 2, z), Vector3.ZERO, 0.4)
-		long.y /= cos(turn.x)
-	_kit.box(Vector3(long.x + 0.02, 0.12, long.y + 0.02), 0.05, CAP.darkened(0.03), Vector3(middle.x, top, middle.y), turn, 0.3)
-	# The lighter slab on top, as on the wall tiles, whose own slab runs on into it.
-	# It lies out over the outer edge, with a dark rim only towards the room, and runs the whole
-	# length: so the slabs of the walls round the room are one frame, closed at the corners.
 	var out := RIM_EDGE / 2 + 0.015
 	if front:
+		_kit.box(Vector3(long.x, WALL_TOP + 0.2, long.y), 0.03, WALL, Vector3(middle.x, (WALL_TOP - 0.2) / 2, middle.y), Vector3.ZERO, 0.4)
+		_kit.box(Vector3(long.x + 0.02, 0.12, long.y + 0.02), 0.05, CAP.darkened(0.03), Vector3(middle.x, WALL_TOP, middle.y), Vector3.ZERO, 0.3)
+		# The lighter slab on top, as on the wall tiles, whose own slab runs on into it. It lies
+		# out over the outer edge, with a dark rim only towards the room.
 		_kit.box(Vector3(long.x + 0.06, 0.04, long.y - RIM_EDGE + 0.03), 0.018, SLAB,
-			Vector3(middle.x, top + 0.06, middle.y + out), Vector3.ZERO, 0.2)
+			Vector3(middle.x, WALL_TOP + 0.06, middle.y + out), Vector3.ZERO, 0.2)
 		# It shows its face.
-		_add_bricks(Vector3(middle.x, 0, middle.y + RIM_WIDE / 2), long.x, top - 0.06)
-	else:
-		_kit.box(Vector3(long.x - RIM_EDGE + 0.03, 0.04, long.y), 0.018, SLAB,
-			Vector3(middle.x + signf(middle.x) * out, top + 0.06, middle.y), turn, 0.2)
+		_add_bricks(Vector3(middle.x, 0, middle.y + RIM_WIDE / 2), long.x, WALL_TOP - 0.06)
+		return
+	# The slope runs from the face of the back wall to the front wall. Past either end the slab
+	# lies flat, in the slab of that wall: so the frame is closed at the corners, with no rim
+	# of the back or the front wall across it.
+	var from_z := -_room.size.y / 2.0 + 0.01
+	var to_z := _room.size.y / 2.0 + RIM_IN
+	var slope := (BACK_TOP - WALL_TOP) / (to_z - from_z)
+	var start := middle.y - long.y / 2
+	var end := middle.y + long.y / 2
+	var slab_x := middle.x + signf(middle.x) * out
+	var slab_wide := long.x - RIM_EDGE + 0.03
+	if start < from_z:
+		_kit.box(Vector3(slab_wide, 0.04, from_z + 0.03 - start), 0.018, SLAB,
+			Vector3(slab_x, BACK_TOP + 0.06, (start + from_z + 0.03) / 2), Vector3.ZERO, 0.2)
+	if end > to_z:
+		_kit.box(Vector3(slab_wide, 0.04, end - to_z + 0.03), 0.018, SLAB,
+			Vector3(slab_x, WALL_TOP + 0.06, (end + to_z - 0.03) / 2), Vector3.ZERO, 0.2)
+	start = maxf(start, from_z - 0.04)
+	end = minf(end, to_z + 0.04)
+	var z := (start + end) / 2
+	var top := BACK_TOP - (z - from_z) * slope
+	var turn := Vector3(atan(slope), 0, 0)
+	# Its body goes down in steps too small to see under the sloping capstone, so that its foot
+	# stays level.
+	var steps := ceili((end - start) / 0.4)
+	var step := (end - start) / steps
+	for i in steps:
+		var at := start + (i + 0.5) * step
+		var high := top - (at - z) * slope - 0.03
+		_kit.box(Vector3(long.x, high + 0.2, step + 0.08), 0.03, WALL, Vector3(middle.x, (high - 0.2) / 2, at), Vector3.ZERO, 0.4)
+	var along := (end - start) / cos(turn.x)
+	_kit.box(Vector3(long.x + 0.02, 0.12, along + 0.02), 0.05, CAP.darkened(0.03), Vector3(middle.x, top, z), turn, 0.3)
+	_kit.box(Vector3(slab_wide, 0.04, along), 0.018, SLAB, Vector3(slab_x, top + 0.06, z), turn, 0.2)
 
 
 ## One stretch of the back wall. The bricks stop at the arch.
