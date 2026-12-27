@@ -602,7 +602,7 @@ theme_override_constants/margin_right = 50
 
 [node name="Rows" type="VBoxContainer" parent="UI/Heroes/HeroScreen"]
 layout_mode = 2
-theme_override_constants/separation = 50
+theme_override_constants/separation = 34
 
 [node name="Heading" type="Label" parent="UI/Heroes/HeroScreen/Rows"]
 layout_mode = 2

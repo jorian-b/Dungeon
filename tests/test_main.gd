@@ -1554,3 +1554,38 @@ func test_an_enemy_faces_the_spikes_it_walks_onto(t) -> void:
 		t.check(Vector2(piece.basis.z.x, piece.basis.z.z).dot(way) > 0.8, "and faces that way as it lands")
 		break
 	game.free()
+
+
+## Without these texts the game may not be passed on.
+func test_the_licences(t) -> void:
+	var game := await start(t)
+	await t.process_frame
+	tap(t, center_of(game.heroes.licences_button))
+	await t.process_frame
+	var licences: Licences = game.licences
+	t.check(licences.is_visible_in_tree() and licences.short.visible and not licences.scroll.visible, "the start screen leads to a short list")
+	var needed := {
+		Licences.GODOT: ["Godot Engine contributors", "Permission is hereby granted, free of charge, to any person obtaining a copy of this software"],
+		Licences.LIBRARIES: ["FreeType", "License: Zlib"],
+		Licences.CINZEL: ["Copyright 2020 The Cinzel Project Authors", "SIL OPEN FONT LICENSE"],
+		Licences.ANDROID: ["JetBrains", "Apache License"],
+	}
+	for part: String in licences.buttons:
+		tap(t, center_of(licences.buttons[part]))
+		while licences.is_processing():
+			await t.process_frame
+		var all := "\n".join(licences._texts.get_children().map(func(label: Label) -> String: return label.text))
+		for text: String in needed[part]:
+			t.check(licences.scroll.visible and text in all, "%s opens: %s" % [part, text.left(40)])
+		tap(t, center_of(licences.close_button))
+		await t.process_frame
+		t.check(licences.visible and licences.short.visible, "and back to the list")
+	var preset := ConfigFile.new()
+	preset.load("res://export_presets.cfg")
+	t.check(Licences.FONT.trim_prefix("res://") in preset.get_value("preset.0", "include_filter"), "that of the font is also in the game on a phone")
+	press_key(t, KEY_SPACE)
+	t.check(game.session == null, "no key starts a room behind them")
+	tap(t, center_of(licences.close_button))
+	await t.process_frame
+	t.check(not licences.visible and game.heroes.visible, "and back")
+	game.free()
