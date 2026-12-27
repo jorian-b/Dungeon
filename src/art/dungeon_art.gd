@@ -462,14 +462,16 @@ static func bar_offsets(side: Vector2i) -> Array[Vector3]:
 	return offsets
 
 
-## The gate a boss keeps shut: one row of three heavy spikes across the way in, on the edge of
+## The gate a boss keeps shut: one row of three iron spears with wide steel blades across the way in, on the edge of
 ## its tile that lies towards `side`. Not the block of nine, so nobody looks for a plate.
 static func make_bars(side: Vector2i) -> Node3D:
 	var kit := MeshKit.new()
 	for at in bar_offsets(side):
-		kit.cone(0.12, 0.09, GATE_TOP - 0.28, IRON.darkened(0.25), at + Vector3(0, (GATE_TOP - 0.28) / 2, 0), Vector3.ZERO, 0.45)
-		kit.cone(0.125, 0.125, 0.05, CharacterArt.GOLD, at + Vector3(0, GATE_TOP - 0.3, 0), Vector3.ZERO, 0.1)
-		kit.cone(0.09, 0.0, 0.3, CharacterArt.BONE, at + Vector3(0, GATE_TOP - 0.13, 0), Vector3.ZERO, 0.2)
+		# The shaft, a ring, and the blade: it widens a little and then runs to its point.
+		kit.cone(0.06, 0.05, GATE_TOP - 0.31, IRON.darkened(0.25), at + Vector3(0, (GATE_TOP - 0.31) / 2, 0), Vector3.ZERO, 0.4)
+		kit.cone(0.065, 0.065, 0.05, IRON.lightened(0.1), at + Vector3(0, GATE_TOP - 0.36, 0), Vector3.ZERO, 0.1)
+		kit.cone(0.045, 0.115, 0.09, CharacterArt.STEEL.darkened(0.1), at + Vector3(0, GATE_TOP - 0.29, 0), Vector3.ZERO, 0.2)
+		kit.cone(0.115, 0.0, 0.27, CharacterArt.STEEL, at + Vector3(0, GATE_TOP - 0.11, 0), Vector3.ZERO, 0.15)
 	return kit.build_node()
 
 
