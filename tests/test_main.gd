@@ -213,6 +213,14 @@ func test_settings_menu(t) -> void:
 	drag(t, NOWHERE, NOWHERE + Vector2(300, 0))
 	press_key(t, KEY_RIGHT)
 	t.check(game.session.state.turn == 1, "no moves behind the menu")
+	var options: Array = game.menu.find_children("*", "Button", true, false).filter(func(button: Button) -> bool: return button.is_visible_in_tree())
+	options.sort_custom(func(a: Button, b: Button) -> bool: return center_of(a).y < center_of(b).y)
+	t.check(options.slice(0, 3).map(func(button: Button) -> String: return button.text) == ["Resume", "Reset room", "Quit to main menu"],
+		"what you can do, with the floors under it")
+	tap(t, center_of(options[0]))
+	t.check(game.session.state.turn == 1 and not game.menu.visible, "Resume only closes it")
+	tap(t, center_of(game.settings_button))
+	await t.process_frame
 	tap(t, center_of(game.retry_button))
 	t.check(game.session.state.turn == 0 and not game.menu.visible, "reset closes the menu")
 	tap(t, center_of(game.settings_button))
