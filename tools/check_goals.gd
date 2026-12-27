@@ -84,7 +84,7 @@ func _explore(start: RoomState) -> bool:
 			var after: RoomState = way[1]
 			var broken := 0
 			for goal: RoomGoal.Kind in Stars.NAMES:
-				if RoomGoal.breaks(goal, before, after):
+				if RoomGoal.breaks(goal, start, before, after):
 					broken |= 1 << goal
 			var to := OUT
 			if after.status != RoomState.Status.WON:

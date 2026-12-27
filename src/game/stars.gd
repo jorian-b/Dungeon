@@ -5,26 +5,29 @@ extends RefCounted
 
 const FINISH := 1
 const SHORTEST := 2
-## The bit of the first goal. The second one has the next bit.
+## The bit of the first goal. The second one has the next bit. See also GONE.
 const GOAL := 4
 ## Only goals that you can also miss. tools/check_goals.gd tells which are not. The order is that of the saved bits: a new
-## goal comes last. Two goals of one room may need two runs,
+## goal comes last, and one that goes away from the front is counted in GONE. Two goals of one room may need two runs,
 ## and only side rooms have two.
 ## A variable only so that the tests can bring goals of their own.
 static var GOALS: Dictionary[int, Array] = {
 	6: [RoomGoal.Kind.KILL_NONE], 27: [RoomGoal.Kind.KILL_ALL], 42: [RoomGoal.Kind.KILL_ALL, RoomGoal.Kind.ONLY_DAGGER],
 	7: [RoomGoal.Kind.KILL_ALL], 8: [RoomGoal.Kind.NEVER_CHASED],
-	9: [RoomGoal.Kind.KILL_ALL, RoomGoal.Kind.NO_DAGGER], 11: [RoomGoal.Kind.KILL_ALL],
-	15: [RoomGoal.Kind.NO_DAGGER, RoomGoal.Kind.KILL_ALL], 16: [RoomGoal.Kind.KILL_NONE],
+	9: [RoomGoal.Kind.KILL_ONE], 11: [RoomGoal.Kind.KILL_ALL],
+	15: [RoomGoal.Kind.KILL_ONE],
 	43: [RoomGoal.Kind.KILL_ALL, RoomGoal.Kind.KILL_NONE], 44: [RoomGoal.Kind.KILL_NONE, RoomGoal.Kind.KILL_ALL],
 	45: [RoomGoal.Kind.NEVER_CHASED, RoomGoal.Kind.KILL_ALL],
 	20: [RoomGoal.Kind.KILL_NONE], 41: [RoomGoal.Kind.KILL_NONE],
 	21: [RoomGoal.Kind.NO_DAGGER],
 }
+## How many goals a room had before those it has now. Their bits are not used again, or whoever earned an old goal
+## would have the new one.
+static var GONE: Dictionary[int, int] = {9: 2, 15: 2, 16: 1}
 const NAMES: Dictionary[RoomGoal.Kind, String] = {
 	RoomGoal.Kind.KILL_ALL: "Massacre", RoomGoal.Kind.KILL_NONE: "Pacifist",
 	RoomGoal.Kind.NEVER_CHASED: "Undetected", RoomGoal.Kind.NO_DAGGER: "Clean hands",
-	RoomGoal.Kind.ONLY_DAGGER: "Assassin",
+	RoomGoal.Kind.ONLY_DAGGER: "Assassin", RoomGoal.Kind.KILL_ONE: "Mercy",
 }
 ## What to do for each, for whoever taps its skull.
 const HOW: Dictionary[RoomGoal.Kind, String] = {
@@ -33,6 +36,7 @@ const HOW: Dictionary[RoomGoal.Kind, String] = {
 	RoomGoal.Kind.NEVER_CHASED: "Solve the room without any enemies noticing you.",
 	RoomGoal.Kind.NO_DAGGER: "Solve the room without using your dagger.",
 	RoomGoal.Kind.ONLY_DAGGER: "Kill all the enemies by backstabbing them.",
+	RoomGoal.Kind.KILL_ONE: "Solve the room with at most one enemy dying.",
 }
 const UNKNOWN := "?"
 ## The first rooms, where you still learn to play, only have a star for finishing.
@@ -47,8 +51,13 @@ static func of(room: int, fewest := UNKNOWN) -> Array[Array]:
 				if fewest == UNKNOWN else "Solve the room in %s turns." % fewest])
 	var goals: Array = GOALS.get(room, [])
 	for i in goals.size():
-		all.append([GOAL << i, NAMES[goals[i]], HOW[goals[i]]])
+		all.append([_bit(room, i), NAMES[goals[i]], HOW[goals[i]]])
 	return all
+
+
+## The bit of a goal of this room.
+static func _bit(room: int, goal: int) -> int:
+	return GOAL << (GONE.get(room, 0) + goal)
 
 
 static func how_many(room: int) -> int:
@@ -71,9 +80,13 @@ static func earned(room: int, session: RoomSession) -> int:
 	var goals: Array = GOALS.get(room, [])
 	for i in goals.size():
 		if RoomGoal.is_met(goals[i], session.run()):
-			got |= GOAL << i
+			got |= _bit(room, i)
 	return got & possible(room)
 
 
 static func count(got: int) -> int:
-	return (got & 1) + (got >> 1 & 1) + (got >> 2 & 1) + (got >> 3 & 1)
+	var all := 0
+	while got > 0:
+		all += got & 1
+		got >>= 1
+	return all

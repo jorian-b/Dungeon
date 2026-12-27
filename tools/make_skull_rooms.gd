@@ -200,7 +200,8 @@ func _judge(grid: String) -> Array:
 		return [-100.0 - faults, ""]
 	var ways := {}
 	for goal: RoomGoal.Kind in Stars.NAMES:
-		ways[goal] = _way(room, goal, known)
+		if PAIRS.any(func(pair: Array) -> bool: return goal in pair):
+			ways[goal] = _way(room, goal, known)
 	var best_pair: Array = []
 	var least := INF
 	var apart := 0.0
@@ -294,7 +295,7 @@ func _judge_pair(room: RoomState, whole: Dictionary, ways: Dictionary, pair: Arr
 
 func _way(room: RoomState, goal: RoomGoal.Kind, known: Dictionary) -> Dictionary:
 	return RoomCheck.best(room, func(from: RoomState, _action: HeroAction, to: RoomState) -> bool:
-		return RoomGoal.breaks(goal, from, to), MOST_STATES * 2, known)
+		return RoomGoal.breaks(goal, room, from, to), MOST_STATES * 2, known)
 
 
 func _tiles(room: RoomState, actions: Array[HeroAction]) -> Dictionary:
