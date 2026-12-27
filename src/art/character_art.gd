@@ -500,18 +500,17 @@ func _make_warden() -> void:
 		kit.ball(Vector3.ONE * 0.03, STEEL, Vector3(sin(way) * 0.418, 0.24, cos(way) * 0.418), Vector3.ZERO, 0.0, 8)
 	armour.append(kit.build())
 
-	# His head is one more lump, with a slit to look through.
+	# A skull like everyone's here, under a plain round helmet of the same iron with a bar
+	# down over its nose. No brow and no lumps on it: those made him a bear in goggles.
 	kit = MeshKit.new()
-	kit.ball(Vector3(0.25, 0.21, 0.24), IRON.lightened(0.12), Vector3(0, 0.17, 0), Vector3.ZERO, 0.4)
-	kit.ball(Vector3(0.15, 0.12, 0.14), IRON.lightened(0.08), Vector3(0.12, 0.3, -0.06), Vector3.ZERO, 0.4, 12)
-	kit.ball(Vector3(0.12, 0.1, 0.12), IRON.lightened(0.08), Vector3(-0.14, 0.27, 0.02), Vector3.ZERO, 0.4, 12)
-	kit.box(Vector3(0.36, 0.085, 0.1), 0.03, SOCKET, Vector3(0, 0.17, 0.19), Vector3.ZERO, 0.0)
-	kit.box(Vector3(0.4, 0.05, 0.13), 0.02, IRON.lightened(0.2), Vector3(0, 0.235, 0.19), Vector3(0.25, 0, 0))
+	_add_skull(kit)
+	kit.ball(Vector3(0.26, 0.17, 0.245), IRON.lightened(0.14), Vector3(0, 0.31, -0.02), Vector3.ZERO, 0.4)
+	kit.cone(0.262, 0.255, 0.035, PLATE.darkened(0.1), Vector3(0, 0.29, -0.02), Vector3.ZERO, 0.1)
+	kit.box(Vector3(0.04, 0.17, 0.035), 0.012, PLATE.darkened(0.1), Vector3(0, 0.21, 0.235), Vector3(-0.12, 0, 0))
 	head = kit.build()
 	neck = 0.66
-	eye = Vector3(0.095, 0.17, 0.235)
 	eye_color = EMBER
-	eye_size = Vector3(0.045, 0.038, 0.022)
+	eye_size = Vector3(0.034, 0.04, 0.02)
 	sway = 0.5
 	blinks = false
 
