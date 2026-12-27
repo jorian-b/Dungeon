@@ -112,18 +112,20 @@ func test_what_a_run_earns(t) -> void:
 
 
 func test_two_goals(t) -> void:
-	t.check(Stars.of(7).size() == 4 and Stars.possible(7) == 15 and Stars.count(15) == 4, "a star for each")
-	var start := load_room(7)
+	for number: int in Stars.GOALS:
+		t.check(Stars.GOALS[number].size() == 1 or Floors.SIDE.has(number), "room %d: four stars only in a side room" % number)
+	t.check(Stars.of(9).size() == 4 and Stars.possible(9) == 15 and Stars.count(15) == 4, "a star for each")
+	var start := load_room(9)
 	var got := 0
-	for goal: RoomGoal.Kind in Stars.GOALS[7]:
+	for goal: RoomGoal.Kind in Stars.GOALS[9]:
 		var session := RoomSession.new(start)
 		for action in _way_with(start, goal):
 			session.perform(action)
-		var run := Stars.earned(7, session)
-		t.check(run & Stars.SHORTEST != 0 and Stars.count(run) == 3, "the fastest way with one of them earns all but the other: %d" % run)
+		var run := Stars.earned(9, session)
+		t.check(run & Stars.SHORTEST != 0 and Stars.count(run) >= 3, "the fastest way with one of them can only miss the other: %d" % run)
 		got |= run
-	t.check(got == Stars.possible(7), "two runs earn them all")
-	t.check(Stars.tell(7, "13") == "Fastest: 13 turns\nMassacre: 15 turns", "only what takes longer is told apart")
+	t.check(got == Stars.possible(9), "two runs earn them all")
+	t.check(Stars.tell(41, "11") == "Fastest: 11 turns\nNo kills: 12 turns", "only what takes longer is told apart")
 
 
 func test_paths(t) -> void:

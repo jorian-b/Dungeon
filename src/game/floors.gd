@@ -17,7 +17,7 @@ const BOSSES: Array[int] = [101, 102, 103]
 
 ## The rooms you can leave out, with how many stars it takes to open them. The others are the main
 ## path. Rooms that teach something are never in here.
-const SIDE: Dictionary[int, int] = {26: 0, 27: 0, 9: 0, 10: 0, 15: 30, 19: 0, 20: 0, 21: 50}
+const SIDE: Dictionary[int, int] = {26: 0, 27: 0, 9: 0, 10: 0, 15: 30, 19: 0, 20: 0, 41: 0, 21: 50}
 
 
 ## The rooms of a floor. The first floor is 1.
