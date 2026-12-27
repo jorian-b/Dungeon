@@ -215,11 +215,7 @@ func _make_hunter() -> void:
 	var kit := MeshKit.new()
 	kit.ball(Vector3(0.31, 0.09, 0.29), RED.darkened(0.4), Vector3(0, 0.09, 0))
 	kit.cone(0.31, 0.15, 0.44, RED, Vector3(0, 0.31, 0), Vector3.ZERO, 0.45)
-	kit.ball(Vector3.ONE * 0.07, BONE, Vector3(0.28, 0.36, 0.12))
-	kit.cone(0.028, 0.028, 0.66, WOOD, Vector3(0.28, 0.38, 0.12), Vector3(PI / 2, 0, 0), 0.0)
-	kit.ball(Vector3(0.1, 0.022, 0.15), STEEL, Vector3(0.36, 0.38, 0.35), Vector3.ZERO, 0.0)
-	kit.ball(Vector3(0.05, 0.024, 0.07), STEEL.darkened(0.15), Vector3(0.22, 0.38, 0.35), Vector3.ZERO, 0.0)
-	kit.cone(0.06, 0.06, 0.05, ARMOR, Vector3(0.28, 0.38, 0.36))
+	# It carries nothing: it bites.
 	body = kit.build()
 
 	# The skull of a mastiff: wide and heavy, with a jaw that sticks out and fangs that point up
