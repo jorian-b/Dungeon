@@ -237,9 +237,9 @@ func _make_panel() -> void:
 		_fix(slot)
 		slot.tile.pressed.connect(_divide_with.bind(divider_slots.size()))
 		if kind == "":
-			_show_picture(slot.tile, ERASER, TILE - 70)
+			_show_picture(slot.tile, ERASER, TILE - 56)
 		else:
-			_show_picture(slot.tile, pictures.texture(kind + "_between"), TILE - 30)
+			_show_picture(slot.tile, pictures.texture(kind + "_between"), TILE - 12)
 		divider_slots.append(slot)
 
 
@@ -256,13 +256,14 @@ func _add_slot(row: HBoxContainer, group: ButtonGroup, holds: String) -> Slot:
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 8)
 	row.add_child(column)
-	_plain(slot.arrow, "", Vector2(TILE, 64))
+	_inline(slot.arrow, "", Vector2(TILE, 56))
 	_show_picture(slot.arrow, ARROW, 44)
 	_plain(slot.tile, "", Vector2(TILE, TILE))
 	slot.tile.toggle_mode = true
 	slot.tile.button_group = group
-	slot.tile.add_theme_stylebox_override("pressed", CHOSEN)
-	slot.tile.add_theme_stylebox_override("hover_pressed", CHOSEN)
+	# No button around it, so the picture has all the room: the one in your hand has a golden edge
+	# and the others are a little faint.
+	slot.tile.theme_type_variation = &"SlotButton"
 	column.add_child(slot.arrow)
 	column.add_child(slot.tile)
 	return slot
@@ -595,9 +596,9 @@ func _show_panel() -> void:
 	for i in slots.size():
 		slots[i].tile.set_pressed_no_signal(i == painter)
 		if i == 0:
-			_show_picture(slots[i].tile, ERASER, TILE - 70)
+			_show_picture(slots[i].tile, ERASER, TILE - 56)
 		else:
-			_show_picture(slots[i].tile, pictures.texture(slots[i].piece), TILE - 30)
+			_show_picture(slots[i].tile, pictures.texture(slots[i].piece), TILE - 12)
 	var values := {"wide": draft.size.x, "high": draft.size.y, "shadow": draft.shadow_steps, "noise": draft.noises}
 	for what in steppers:
 		steppers[what].value.text = str(values[what])

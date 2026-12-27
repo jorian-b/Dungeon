@@ -164,6 +164,45 @@ corner_radius_bottom_right = 16
 corner_radius_bottom_left = 16
 corner_detail = 1
 
+[sub_resource type="StyleBoxFlat" id="slot"]
+bg_color = Color(0.91, 0.863, 0.753, 0)
+border_width_left = 5
+border_width_top = 5
+border_width_right = 5
+border_width_bottom = 5
+border_color = Color(0.91, 0.863, 0.753, 0)
+corner_radius_top_left = 22
+corner_radius_top_right = 22
+corner_radius_bottom_right = 22
+corner_radius_bottom_left = 22
+corner_detail = 1
+
+[sub_resource type="StyleBoxFlat" id="slot_hover"]
+bg_color = Color(0.91, 0.863, 0.753, 0.07)
+border_width_left = 5
+border_width_top = 5
+border_width_right = 5
+border_width_bottom = 5
+border_color = Color(0.91, 0.863, 0.753, 0)
+corner_radius_top_left = 22
+corner_radius_top_right = 22
+corner_radius_bottom_right = 22
+corner_radius_bottom_left = 22
+corner_detail = 1
+
+[sub_resource type="StyleBoxFlat" id="slot_chosen"]
+bg_color = Color(0.88, 0.62, 0.24, 0.16)
+border_width_left = 5
+border_width_top = 5
+border_width_right = 5
+border_width_bottom = 5
+border_color = Color(0.88, 0.62, 0.24, 1)
+corner_radius_top_left = 22
+corner_radius_top_right = 22
+corner_radius_bottom_right = 22
+corner_radius_bottom_left = 22
+corner_detail = 1
+
 [sub_resource type="Theme" id="theme"]
 default_font = SubResource("font")
 default_font_size = 44
@@ -177,6 +216,15 @@ Button/styles/normal = SubResource("normal")
 Button/styles/hover = SubResource("hover")
 Button/styles/pressed = SubResource("pressed")
 Button/styles/disabled = SubResource("disabled")
+SlotButton/base_type = &"Button"
+SlotButton/styles/normal = SubResource("slot")
+SlotButton/styles/hover = SubResource("slot_hover")
+SlotButton/styles/pressed = SubResource("slot_chosen")
+SlotButton/styles/hover_pressed = SubResource("slot_chosen")
+SlotButton/colors/icon_normal_color = Color(1, 1, 1, 0.75)
+SlotButton/colors/icon_hover_color = Color(1, 1, 1, 0.9)
+SlotButton/colors/icon_pressed_color = Color(1, 1, 1, 1)
+SlotButton/colors/icon_hover_pressed_color = Color(1, 1, 1, 1)
 InlineButton/base_type = &"Button"
 InlineButton/styles/normal = SubResource("inline")
 InlineButton/styles/hover = SubResource("inline_hover")
