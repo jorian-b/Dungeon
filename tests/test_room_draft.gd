@@ -7,7 +7,7 @@ func _draft(text: String) -> RoomDraft:
 
 
 func test_text_and_back(t) -> void:
-	var text := FileAccess.get_file_as_string("res://rooms/14.txt")
+	var text := FileAccess.get_file_as_string(Floors.path_of(13))
 	var draft := _draft(text)
 	t.check(draft.size == Vector2i(5, 7) and draft.shadow_steps == 1 and draft.noises == 1, "size and abilities")
 	t.check(draft.to_text() == RoomWriter.write(RoomParser.parse(text)), "the same room again")

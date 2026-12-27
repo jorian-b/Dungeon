@@ -119,8 +119,8 @@ func test_where_a_patrol_strikes_next(t) -> void:
 	t.check(Rules.next_danger(room, room.enemies[0]) == room.hero, "the skull is under the hero")
 	t.check(Rules.step(room, Rules.WAIT).status == DEAD, "and it is right")
 	# Every skull in every room, a while long: true for whoever would stand there.
-	for number in range(1, 16):
-		var state := load_room(number)
+	for file in DirAccess.get_files_at(Floors.FOLDER):
+		var state := RoomParser.parse(FileAccess.get_file_as_string(Floors.FOLDER + "/" + file))
 		for turn in 24:
 			for enemy in state.enemies:
 				var danger: Variant = Rules.next_danger(state, enemy)
@@ -128,7 +128,7 @@ func test_where_a_patrol_strikes_next(t) -> void:
 					var there := state.copy()
 					there.hero = danger
 					var after := Rules.step(there, Rules.WAIT)
-					t.check(after.status == DEAD, "room %d, turn %d: caught on the skull" % [number, turn])
+					t.check(after.status == DEAD, "%s, turn %d: caught on the skull" % [file, turn])
 			state.hero = Vector2i(-9, -9)
 			state = Rules.step(state, Rules.WAIT)
 
@@ -203,9 +203,9 @@ func test_the_turn_without_the_hero_is_the_turn_wherever_nobody_asked(t) -> void
 		".E....\n..d.v.\n.r....\n....l.\n..S...\n\nshadow_step 1\nnoise 1\ndistract 1\n",
 		"E....\n.B...\n...#.\n..T.S\n\nnoise 1\n",
 	]
-	for file in DirAccess.get_files_at("res://rooms"):
+	for file in DirAccess.get_files_at(Floors.FOLDER):
 		if file.ends_with(".txt"):
-			texts.append(FileAccess.get_file_as_string("res://rooms/" + file))
+			texts.append(FileAccess.get_file_as_string(Floors.FOLDER + "/" + file))
 	var same := 0
 	var caught := 0
 	var rooms_with_some := 0

@@ -4,7 +4,8 @@ extends RefCounted
 ## take seconds, longer on a phone, so tools/count_turns.gd does it in advance and writes it here.
 
 ## Fingerprint of the room at its start: the fewest turns, or -1 if it can't be won.
-const TURNS: Dictionary[int, int] = {
+## A variable only so that the tests can bring rooms of their own.
+static var TURNS: Dictionary[int, int] = {
 	4075276099: 10, # rogue:01
 	209514550: 13, # rogue:02
 	3289953291: 17, # rogue:03

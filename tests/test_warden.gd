@@ -77,8 +77,8 @@ func test_he_walks_to_a_noise(t) -> void:
 
 
 func test_the_search_knows_a_broken_gate(t) -> void:
-	# Room 103, played until the first gate breaks.
-	var state := load_room(103)
+	# Played until the first gate breaks.
+	var state := example("warden")
 	for action: HeroAction in Solver.solve(state):
 		state = Rules.perform(state, action)
 		if not state.broken.is_empty():
