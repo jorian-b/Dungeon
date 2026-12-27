@@ -540,25 +540,29 @@ func test_a_gate_breaks_on_the_warden(t) -> void:
 	game.load_room(103)
 	game.view.skip_intro()
 	var view: RoomView = game.view
-	var gate := Vector2i(2, 1)
 	var exit: Vector2i = game.session.state.exit
-	var whole: Mesh = view._lids[gate].mesh
+	var whole := {}
+	for gate: Vector2i in game.session.state.gates:
+		whole[gate] = view._lids[gate].mesh
 	t.check(is_zero_approx(view._lids[exit].position.y), "bars before the way out")
 	for action: HeroAction in Solver.solve(game.session.state):
-		if game.session.state.enemies.size() == 1 or not game.session.state.enemies[0].kind == EnemyState.Kind.WARDEN:
+		if game.session.state.enemies.is_empty():
 			break
 		await game.perform(action)
 		await settle(t, game)
-		if game.session.state.enemies[0].hits == Rules.WARDEN_HITS - 1 and view._lids[gate].mesh != whole and not game.has_meta("seen"):
-			game.set_meta("seen", true)
-			t.check(is_zero_approx(view._lids[gate].position.y), "stumps where the gate was")
-			t.check(view._enemies[0]._armour[0].visible and not view._enemies[0]._armour[1].visible, "and the skirt is off him")
-			t.check(is_zero_approx(view._enemies[0].position.y), "back on his feet")
-			game.undo()
-			await settle(t, game)
-			t.check(view._enemies[0]._armour[1].visible and game.session.state.broken.is_empty(), "undo mends both")
-			await game.perform(action)
-			await settle(t, game)
+		if game.has_meta("seen") or game.session.state.broken.is_empty():
+			continue
+		game.set_meta("seen", true)
+		var gate: Vector2i = game.session.state.broken.keys()[0]
+		t.check(view._lids[gate].mesh != whole[gate], "the gate that shut on him is broken")
+		t.check(is_zero_approx(view._lids[gate].position.y), "stumps where the gate was")
+		t.check(view._enemies[0]._armour[0].visible and not view._enemies[0]._armour[1].visible, "and the band round his foot is off him")
+		t.check(is_zero_approx(view._enemies[0].position.y), "back on his feet")
+		game.undo()
+		await settle(t, game)
+		t.check(view._enemies[0]._armour[1].visible and game.session.state.broken.is_empty(), "undo mends both")
+		await game.perform(action)
+		await settle(t, game)
 	t.check(game.has_meta("seen"), "a gate broke")
 	t.check(view._lids[exit].position.y < -0.4, "with him down, the bars are gone")
 	game.free()
