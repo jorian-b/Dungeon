@@ -34,8 +34,9 @@ const DOOR_FRONT := -0.37
 const DOOR_BACK := -0.95
 ## Half the width of the stairs, and where the arch starts to curve.
 const STAIR_HALF := 0.3
-## Half the gap in the outer wall where the hero comes in.
-const WAY_IN_HALF := STAIR_HALF + 0.19
+## Half the gap in the outer wall where the hero comes in: the path has no walls of its own, so the
+## outer wall ends right beside it. Its capstone reaches a little past this.
+const WAY_IN_HALF := STAIR_HALF + 0.11
 const SPRING := 0.8
 const STEPS := 7
 ## What the entrance stairs fade into as they climb out of the light.
@@ -1232,9 +1233,6 @@ func _make_way_in() -> MeshInstance3D:
 			# The front edge of every step catches the light. A level path has no steps to show.
 			kit.box(Vector3(STAIR_HALF * 2, 0.014, deep * 0.16), 0.002, Color(FLOOR.lightened(0.12), 1.0 - fade),
 				place * (middle + Vector3(0, top + 0.001, -deep * 0.42)), turn, 0.0)
-		for flank in [-1, 1]:
-			kit.box(Vector3(0.12, top + 0.4, deep + 0.01), 0.02 if _stairs_in else 0.0, Color(WALL.lightened(0.1), 1.0 - fade),
-				place * (middle + Vector3(flank * (STAIR_HALF + 0.06), (top - 0.2) / 2, 0)), turn, 0.0)
 	var way_in := kit.build_node()
 	way_in.name = "WayIn"
 	way_in.material_override = fading_stone_material()
