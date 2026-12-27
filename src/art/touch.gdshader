@@ -6,8 +6,6 @@ render_mode unshaded, shadows_disabled, depth_test_disabled;
 stencil_mode read, compare_not_equal, 1;
 
 uniform bool trail = false;
-// Only the soft shadow under the hand.
-uniform bool shade = false;
 uniform float strength = 0.0;
 // How far the ring has spread: 0 and 1 are no ring.
 uniform float wave = 0.0;
@@ -23,8 +21,4 @@ void fragment() {
 	}
 	ALBEDO = vec3(1.0, 0.56, 0.12);
 	ALPHA = clamp(seen, 0.0, 1.0) * 0.9;
-	if (shade) {
-		ALBEDO = vec3(0.13, 0.12, 0.27);
-		ALPHA = strength * smoothstep(1.0, 0.1, away);
-	}
 }

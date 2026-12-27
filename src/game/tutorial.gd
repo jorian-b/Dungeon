@@ -19,8 +19,6 @@ class Cue:
 	var enemies: Array[int] = []
 	## For BUTTON: the ability whose button it is. Nothing else is allowed until it is used.
 	var button := HeroAction.Kind.MOVE
-	## Nothing but waiting a turn is allowed until this step is done.
-	var must_wait := false
 
 
 ## What is cut into the stone of a room, for good. Each lies with its middle `at` a place counted in
@@ -36,10 +34,14 @@ const ENGRAVINGS := {
 	3: [{"at": Vector2(1.5, 3), "size": Vector2(2, 1),
 		"lines": [["Tap", true], ["to wait", false]], "letters": 0.38, "spacing": 0.42}],
 	7: [{"at": Vector2(2.5, 5), "size": Vector2(2, 1),
-		"lines": [["Noise", true], ["draws eyes", false]], "letters": 0.38, "spacing": 0.42}],
+		"lines": [["Noise", true], ["distracts", false]], "letters": 0.38, "spacing": 0.42}],
 	11: [{"at": Vector2(1.5, 3.5), "size": Vector2(4, 2),
 		"lines": [["Shadow step", true], ["behind an enemy", false]], "letters": 0.52, "spacing": 0.62}],
 }
+
+## Where a finger can tap next to the hero, best first, and what the hand covers around that point.
+const SPOTS: Array[Vector2] = [Vector2(1.35, -0.38), Vector2(-1.35, -0.38), Vector2(-0.1, 0.95), Vector2(-0.1, -2.0)]
+const HAND := Rect2(-0.15, -0.2, 0.95, 0.95)
 
 ## The ability a room hands out, with what the main menu says about it.
 const LEARNED := {
@@ -88,9 +90,7 @@ func saw(action: HeroAction) -> void:
 ## Whether the current step lets the player do this.
 func allows(state: RoomState, action: HeroAction) -> bool:
 	var now := cue(state, HeroAction.Kind.MOVE)
-	if now.point == Point.BUTTON:
-		return action.kind == now.button
-	return not now.must_wait or (action.kind == HeroAction.Kind.MOVE and action.direction == Rules.WAIT)
+	return now.point != Point.BUTTON or action.kind == now.button
 
 
 ## While a button is pointed out, nothing else works.
@@ -108,7 +108,7 @@ func cue(state: RoomState, aiming: HeroAction.Kind) -> Cue:
 		2:
 			_backstab(now, state)
 		3:
-			_wait(now)
+			_wait(now, state)
 		7:
 			_noise(now, state, aiming)
 		11:
@@ -129,11 +129,26 @@ func _backstab(now: Cue, state: RoomState) -> void:
 			now.over_walls = true
 
 
-func _wait(now: Cue) -> void:
+## The hand goes along with the hero until the player has tapped once.
+func _wait(now: Cue, state: RoomState) -> void:
 	if not _waited:
 		now.point = Point.TAP
-		now.from = Vector2(3.35, 5.62)
-		now.must_wait = true
+		now.from = _beside(state)
+		now.over_walls = true
+
+
+## Where a tapping finger comes down next to the hero: the first of SPOTS where the hand stays in
+## the room and off the words.
+func _beside(state: RoomState) -> Vector2:
+	for spot in SPOTS:
+		var tip := Vector2(state.hero) + spot
+		var hand := Rect2(tip + HAND.position, HAND.size)
+		var covers := func(engraving: Dictionary) -> bool:
+			return hand.intersects(Rect2(engraving.at - engraving.size / 2, engraving.size))
+		if Rect2(Vector2(-0.6, -0.6), Vector2(state.size) + Vector2(0.2, 0.2)).encloses(hand) \
+				and not ENGRAVINGS.get(room, []).any(covers):
+			return tip
+	return Vector2(state.hero) + SPOTS[0]
 
 
 func _noise(now: Cue, state: RoomState, aiming: HeroAction.Kind) -> void:

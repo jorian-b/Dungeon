@@ -7,7 +7,8 @@ extends Node3D
 ## as it does before it presses, and it tells where the fingertip is, pressing and hanging.
 
 const MESH := preload("res://src/art/pointing_hand.res")
-const SKIN := preload("res://src/art/hand.gdshader")
+const FILL := preload("res://src/art/hand.gdshader")
+const EDGE := preload("res://src/art/hand_edge.gdshader")
 const TOUCH := preload("res://src/art/touch.gdshader")
 const SIZE := 1.6
 const HANG := 0.4
@@ -16,20 +17,20 @@ const TOUCH_HEIGHT := 0.02
 var _hand := MeshInstance3D.new()
 var _dot := _flat()
 var _trail := _flat()
-var _shade := _flat()
 
 
 func _init() -> void:
 	_hand.mesh = MESH
 	_hand.material_override = ShaderMaterial.new()
-	_hand.material_override.shader = SKIN
+	_hand.material_override.shader = FILL
+	_hand.material_override.next_pass = ShaderMaterial.new()
+	_hand.material_override.next_pass.shader = EDGE
+	# After the hand itself, or it would fill it.
+	_hand.material_override.next_pass.render_priority = 1
 	add_child(_hand)
 	add_child(_dot)
 	add_child(_trail)
 	_trail.material_override.set_shader_parameter("trail", true)
-	add_child(_shade)
-	_shade.material_override.set_shader_parameter("shade", true)
-	_shade.material_override.render_priority = -10
 
 
 static func _flat() -> MeshInstance3D:
@@ -70,17 +71,13 @@ func tap(at: Vector3, t: float, yaw := 0.3, strength := 1.0, grow := 1.0) -> voi
 
 
 func _place(tip: Vector3, yaw: float, press: float, strength: float, grow: float) -> void:
-	_hand.material_override.set_shader_parameter("strength", strength)
+	for part: ShaderMaterial in [_hand.material_override, _hand.material_override.next_pass]:
+		part.set_shader_parameter("strength", strength)
 	_hand.set_blend_shape_value(0, 1.0 - press)
 	# The press comes from the wrist.
 	_hand.basis = Basis.from_euler(Vector3(lerpf(-0.14, -0.34, press), yaw, 0)).scaled(Vector3.ONE * SIZE * grow)
 	var fingertip: Vector3 = (MESH.get_meta("hanging") as Vector3).lerp(MESH.get_meta("pressing"), press)
 	_hand.position = tip + Vector3(0, lerpf(HANG, TOUCH_HEIGHT, press), 0) - _hand.basis * fingertip
-	# Under the palm, and darker as it comes down.
-	_shade.position = tip + Basis(Vector3.UP, yaw) * Vector3(0.1, 0.012, 0.52)
-	_shade.rotation.y = yaw
-	_shade.scale = Vector3(0.62, 1, 0.8)
-	_shade.material_override.set_shader_parameter("strength", lerpf(0.3, 0.45, press) * strength)
 
 
 func _show_dot(at: Vector3, strength: float, wave: float) -> void:

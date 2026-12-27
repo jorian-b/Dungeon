@@ -25,6 +25,8 @@ var _cue := Tutorial.Cue.new()
 var _time := 0.0
 ## Just above 0 after input the tutorial refused, to make the hand jump.
 var _nudge := 0.0
+## Where the hand taps now.
+var _tap_at := Vector2.ZERO
 ## In the room: one, or one for each enemy that is pointed at.
 var _hands: Array[TutorialHand] = []
 var _button_hand := TutorialHand.new()
@@ -82,8 +84,12 @@ func nudge() -> void:
 func _process(delta: float) -> void:
 	_time += delta
 	_nudge = maxf(0.0, _nudge - delta * 3.0)
+	# To tap somewhere else the hand goes away first and comes back there.
+	if shown == 0.0:
+		_tap_at = _cue.from
+	var elsewhere := _cue.point == Tutorial.Point.TAP and _tap_at != _cue.from
 	# A button stays where it is, so a hand at one can stay too.
-	var wanted := _cue.point == Tutorial.Point.BUTTON or (_cue.point != Tutorial.Point.NOTHING and view != null and not view.busy)
+	var wanted := _cue.point == Tutorial.Point.BUTTON or (_cue.point != Tutorial.Point.NOTHING and view != null and not view.busy and not elsewhere)
 	shown = move_toward(shown, 1.0 if wanted else 0.0, delta * (2.5 if wanted else 8.0))
 	var grow := 1.0 + 0.2 * _nudge
 	_picture.visible = shown > 0.0 and _cue.point == Tutorial.Point.BUTTON and buttons.has(_cue.button)
@@ -100,7 +106,7 @@ func _process(delta: float) -> void:
 				_hand(0).swipe(view.to_world(_cue.from) + up, view.to_world(_cue.to) + up, _part(SWIPE_TIME), shown, grow)
 				used = 1
 			Tutorial.Point.TAP:
-				_hand(0).tap(view.to_world(_cue.from), _part(TAP_TIME), 0.3, shown, grow)
+				_hand(0).tap(view.to_world(_tap_at) + Vector3(0, WALL_HEIGHT if _cue.over_walls else 0.0, 0), _part(TAP_TIME), 0.3, shown, grow)
 				used = 1
 			Tutorial.Point.ENEMIES:
 				for id in _cue.enemies:

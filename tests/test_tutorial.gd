@@ -58,14 +58,24 @@ func test_room_2_leads_you_behind_the_guard(t) -> void:
 	t.check(tutorial.cue(state, MOVE).point == Tutorial.Point.NOTHING, "and then nothing is pointed at")
 
 
-func test_room_3_makes_you_wait(t) -> void:
+func test_room_3_shows_waiting_and_leaves_you_free(t) -> void:
 	var tutorial := Tutorial.new(3)
 	var state := load_room(3)
 	t.check(tutorial.cue(state, MOVE).point == Tutorial.Point.TAP, "a tap")
-	t.check(not tutorial.allows(state, HeroAction.move(Vector2i.UP)), "no moving first")
-	t.check(tutorial.allows(state, HeroAction.move(Rules.WAIT)), "waiting is allowed")
+	for way in [Vector2i.UP, Vector2i.RIGHT, Rules.WAIT]:
+		t.check(tutorial.allows(state, HeroAction.move(way)), "but you can do what you like")
+	var words: Dictionary = Tutorial.ENGRAVINGS[3][0]
+	for y in state.size.y:
+		for x in state.size.x:
+			var there := state.copy()
+			there.hero = Vector2i(x, y)
+			if state.walls.has(there.hero):
+				continue
+			var tip := tutorial.cue(there, MOVE).from
+			t.check(tip.distance_to(there.hero) < 2.1, "the hand goes along to %s" % there.hero)
+			t.check(not Rect2(tip + Tutorial.HAND.position, Tutorial.HAND.size).intersects(
+				Rect2(words.at - words.size / 2, words.size)), "and leaves the words free at %s" % there.hero)
 	state = follow(tutorial, state, moves([Rules.WAIT]))
-	t.check(tutorial.allows(state, HeroAction.move(Vector2i.UP)), "after that you can move")
 	t.check(tutorial.cue(state, MOVE).point == Tutorial.Point.NOTHING, "and the tutorial is done")
 	t.check(not Solver.solve(state).is_empty(), "and the room can still be solved")
 
