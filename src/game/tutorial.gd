@@ -39,6 +39,10 @@ const ENGRAVINGS := {
 		"lines": [["Shadow step", true], ["behind an enemy", false]], "letters": 0.52, "spacing": 0.62}],
 }
 
+## Where a finger can tap next to the hero, best first, and what the hand covers around that point.
+const SPOTS: Array[Vector2] = [Vector2(1.35, -0.38), Vector2(-1.35, -0.38), Vector2(-0.1, 0.95), Vector2(-0.1, -2.0)]
+const HAND := Rect2(-0.15, -0.2, 0.95, 0.95)
+
 ## The ability a room hands out, with what the main menu says about it.
 const LEARNED := {
 	7: {
@@ -125,11 +129,26 @@ func _backstab(now: Cue, state: RoomState) -> void:
 			now.over_walls = true
 
 
-## Only where the room starts: the hand is made to stand clear of the hero there. The words stay.
+## The hand goes along with the hero until the player has tapped once.
 func _wait(now: Cue, state: RoomState) -> void:
-	if not _waited and state.hero == Vector2i(2, 6):
+	if not _waited:
 		now.point = Point.TAP
-		now.from = Vector2(3.35, 5.62)
+		now.from = _beside(state)
+		now.over_walls = true
+
+
+## Where a tapping finger comes down next to the hero: the first of SPOTS where the hand stays in
+## the room and off the words.
+func _beside(state: RoomState) -> Vector2:
+	for spot in SPOTS:
+		var tip := Vector2(state.hero) + spot
+		var hand := Rect2(tip + HAND.position, HAND.size)
+		var covers := func(engraving: Dictionary) -> bool:
+			return hand.intersects(Rect2(engraving.at - engraving.size / 2, engraving.size))
+		if Rect2(Vector2(-0.6, -0.6), Vector2(state.size) + Vector2(0.2, 0.2)).encloses(hand) \
+				and not ENGRAVINGS.get(room, []).any(covers):
+			return tip
+	return Vector2(state.hero) + SPOTS[0]
 
 
 func _noise(now: Cue, state: RoomState, aiming: HeroAction.Kind) -> void:

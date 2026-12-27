@@ -696,15 +696,15 @@ func test_a_hand_shows_the_first_swipe(t) -> void:
 	game.free()
 
 
-func test_the_tutorial_makes_you_wait_once(t) -> void:
+func test_the_hand_shows_a_tap_until_you_tap(t) -> void:
 	var game := await open_room(t, 3)
 	await game.act(Vector2i.UP)
-	t.check(game.session.state.turn == 0, "a swipe does nothing yet")
+	t.check(game.session.state.turn == 1, "you can move right away")
+	t.check(game.cues.cue().point == Tutorial.Point.TAP, "and the hand still shows a tap")
 	tap(t, game.view.hero_screen_position())
 	await settle(t, game)
-	t.check(game.session.state.turn == 1, "a tap waits")
-	await game.act(Vector2i.UP)
-	t.check(game.session.state.turn == 2, "and then you are free to move")
+	t.check(game.session.state.turn == 2, "a tap waits")
+	t.check(game.cues.cue().point == Tutorial.Point.NOTHING, "and the hand is gone")
 	game.free()
 
 
