@@ -1282,7 +1282,7 @@ func test_stars_on_screen(t) -> void:
 	await t.process_frame
 	t.check(game.menu_stars._texts.size() == 3 and game.menu_stars.is_visible_in_tree(), "the menu shows the three stars of the room")
 	t.check(game.menu_stars.get_global_rect().end.y < game.get_node("%CloseMenu").global_position.y, "above its buttons")
-	t.check(game.menu_stars._texts[1].text == "Finish in\n14 turns", "with what they are for")
+	t.check(game.menu_stars._texts[1].text == "14 turns", "with what they are for")
 	game.menu.hide()
 	var way := Solver.solve(game.session.state)
 	for action in way:

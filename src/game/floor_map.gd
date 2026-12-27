@@ -128,11 +128,14 @@ func _init() -> void:
 	rows.add_child(top)
 	var titles := VBoxContainer.new()
 	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_total.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_total.add_theme_font_size_override("font_size", 38)
 	_total.add_theme_color_override("font_color", StarBanner.GOLD)
 	titles.add_child(_title)
-	titles.add_child(_total)
+	var sum := HBoxContainer.new()
+	sum.alignment = BoxContainer.ALIGNMENT_CENTER
+	sum.add_child(_total)
+	sum.add_child(StarBanner.icon(true, 44))
+	titles.add_child(sum)
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_title.add_theme_font_size_override("font_size", 64)
 	for button: Button in [previous_button, next_button]:
@@ -187,7 +190,7 @@ func open(floor_number: int) -> void:
 ## Shows the stars of every room, and which rooms are shut. With `all_open` none is.
 func show_stars(stars: Dictionary[int, int], all_open: bool) -> void:
 	open_button.set_pressed_no_signal(all_open)
-	_total.text = "%d stars" % Floors.total(stars)
+	_total.text = str(Floors.total(stars))
 	for room in tiles:
 		var shut := not all_open and not Floors.is_open(room, stars)
 		tiles[room].disabled = shut

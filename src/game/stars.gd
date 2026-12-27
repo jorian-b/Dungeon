@@ -15,9 +15,9 @@ const GOALS: Dictionary[int, RoomGoal.Kind] = {
 	16: RoomGoal.Kind.KILL_ALL, 41: RoomGoal.Kind.ONLY_DAGGER,
 }
 const NAMES: Dictionary[RoomGoal.Kind, String] = {
-	RoomGoal.Kind.KILL_ALL: "Kill everyone", RoomGoal.Kind.KILL_NONE: "Kill no one",
-	RoomGoal.Kind.NEVER_CHASED: "Never get chased", RoomGoal.Kind.NO_DAGGER: "Don't use the dagger",
-	RoomGoal.Kind.ONLY_DAGGER: "Kill only with the dagger",
+	RoomGoal.Kind.KILL_ALL: "Kill all", RoomGoal.Kind.KILL_NONE: "No kills",
+	RoomGoal.Kind.NEVER_CHASED: "No chase", RoomGoal.Kind.NO_DAGGER: "No dagger",
+	RoomGoal.Kind.ONLY_DAGGER: "Dagger only",
 }
 ## The first rooms give all their stars for finishing.
 const FREE: Array[int] = [1, 2, 3]
@@ -26,7 +26,7 @@ const FREE: Array[int] = [1, 2, 3]
 ## Each star of a room: [its bit, what it is for]. `fewest` is the fewest turns, as text.
 static func of(room: int, fewest: String) -> Array[Array]:
 	var all: Array[Array] = [[FINISH, "Finish"],
-		[SHORTEST, "Free" if room in FREE else "Finish in\n%s turns" % fewest]]
+		[SHORTEST, "Free" if room in FREE else "%s turns" % fewest]]
 	if GOALS.has(room):
 		all.append([GOAL, NAMES[GOALS[room]]])
 	return all

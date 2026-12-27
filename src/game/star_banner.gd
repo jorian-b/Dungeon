@@ -1,13 +1,13 @@
 class_name StarBanner
 extends Control
-## The stars of a room side by side on a curved ribbon, with what each is for in small text above
+## The stars of a room, drawn as skulls, side by side on a curved ribbon, with what each is for in small text above
 ## it. Those you have are golden, the others are only cut out. Nothing on it can be clicked.
 ## What stands right under it hangs from the ribbon: its top is behind the front.
 
-const STAR := preload("res://src/art/icons/star.svg")
+const PICTURE := preload("res://src/art/icons/boss.svg")
 const GOLD := Color(0.96, 0.72, 0.3)
-## The golden button.
-const FILL := Color(0.88, 0.62, 0.24)
+## One that you still miss.
+const EMPTY := Color("35101a")
 const MISSING := Color(0.91, 0.863, 0.753, 0.28)
 const SIZE := Vector2(960, 214)
 const BONE := Color("fff1cf")
@@ -21,7 +21,7 @@ const CURVE := 0.00042
 const TOP := 144.0
 ## Between two stars.
 const APART := 236.0
-const RADIUS := 84.0
+const SKULL := 150.0
 ## How far the stars and the sides of the ribbon come below its own height.
 const BELOW := 118.0
 
@@ -47,7 +47,7 @@ func _init() -> void:
 ## One small star, for the map.
 static func icon(have: bool, size: float) -> TextureRect:
 	var star := TextureRect.new()
-	star.texture = STAR
+	star.texture = PICTURE
 	star.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	star.custom_minimum_size = Vector2(size, size)
 	star.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -120,13 +120,11 @@ func _draw() -> void:
 	for i in _have.size():
 		var across := _across(i, _have.size())
 		var at := Vector2(SIZE.x / 2 + across, TOP + HEIGHT / 2 + _drop(across) - 4)
+		# It leans with the ribbon.
 		var lean := atan(2 * across * CURVE)
-		# The place of the star, cut out of the ribbon.
-		var hole := _star(at, RADIUS, lean)
-		draw_colored_polygon(hole, RIBBON_BACK.darkened(0.35))
-		draw_polyline(hole + PackedVector2Array([hole[0]]), Color(BONE, 0.35), 4.0, true)
+		_draw_skull(at, lean, 1.0, EMPTY)
 		if _have[i] and _grown[i] > 0.01:
-			_draw_star(at, RADIUS * _grown[i], lean)
+			_draw_skull(at, lean, _grown[i], GOLD)
 
 
 ## A piece of the ribbon, along its top and back along its bottom.
@@ -164,26 +162,11 @@ func _draw_tail(side: float) -> void:
 		Vector2(middle + side * inner, low + HEIGHT + _drop(inner))]), RIBBON_BACK)
 
 
-## A stout star with its points cut off, as the corners of the buttons are.
-static func _star(at: Vector2, radius: float, lean: float) -> PackedVector2Array:
-	var points := PackedVector2Array()
-	for i in 5:
-		var tip := Vector2.UP.rotated(lean + i * TAU / 5) * radius
-		var before := Vector2.UP.rotated(lean + (i - 0.5) * TAU / 5) * radius * 0.6
-		var after := Vector2.UP.rotated(lean + (i + 0.5) * TAU / 5) * radius * 0.6
-		points.append(at + tip.lerp(before, 0.2))
-		points.append(at + tip.lerp(after, 0.2))
-		points.append(at + after)
-	return points
-
-
-## Flat, with a light edge and a hard shadow, like the buttons.
-func _draw_star(at: Vector2, radius: float, lean: float) -> void:
-	var points := _star(at, radius, lean)
-	var edge := points + PackedVector2Array([points[0], points[1]])
-	draw_set_transform(Vector2(0, 9))
-	draw_colored_polygon(points, SHADOW)
-	draw_polyline(edge, SHADOW, 6.0, true)
+## Flat, with a hard shadow, like the buttons.
+func _draw_skull(at: Vector2, lean: float, grown: float, color: Color) -> void:
+	var size := Vector2.ONE * SKULL * grown
+	draw_set_transform(at + Vector2(0, 9), lean)
+	draw_texture_rect(PICTURE, Rect2(-size / 2, size), false, SHADOW)
+	draw_set_transform(at, lean)
+	draw_texture_rect(PICTURE, Rect2(-size / 2, size), false, color)
 	draw_set_transform(Vector2.ZERO)
-	draw_colored_polygon(points, FILL)
-	draw_polyline(edge, BONE, 6.0, true)
