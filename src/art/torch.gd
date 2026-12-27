@@ -28,6 +28,7 @@ func _init() -> void:
 	_light.light_color = Color("ffb45e")
 	_light.omni_range = 3.4
 	_light.position = Vector3(0, 0.35, 0.5)
+	_light.add_to_group(StoneLight.GROUP)
 	add_child(_light)
 	var embers := AirArt.embers()
 	embers.position = _flame.position + Vector3(0, 0.2, 0)

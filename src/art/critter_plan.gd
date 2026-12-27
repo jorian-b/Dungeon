@@ -16,7 +16,8 @@ var beetle_ups: Array[Vector3] = []
 var spider := Vector3.INF
 
 
-static func make(room: RoomState) -> CritterPlan:
+## No beetle runs over the wall tiles that are `taken`.
+static func make(room: RoomState, taken := {}) -> CritterPlan:
 	var plan := CritterPlan.new()
 	var walls: Array[Vector2i] = []
 	walls.assign(room.walls.keys())
@@ -31,7 +32,7 @@ static func make(room: RoomState) -> CritterPlan:
 	plan.crevices.assign(facing_floor.slice(0, clampi(ceili(facing_floor.size() / 3.0), 0, MOST_CREVICES)))
 	plan.crevices.sort()
 
-	var tops := walls.duplicate()
+	var tops := walls.filter(func(tile: Vector2i) -> bool: return not taken.has(tile))
 	_shuffle(tops, random)
 	for tile: Vector2i in tops.slice(0, MOST_WALL_BEETLES):
 		var at := tile_center(tile, room.size) + Vector3(0, DungeonArt.wall_top(room, tile) + 0.085, 0)

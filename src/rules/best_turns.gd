@@ -5,7 +5,7 @@ extends RefCounted
 
 ## Fingerprint of the room at its start: the fewest turns, or -1 if it can't be won.
 const TURNS: Dictionary[int, int] = {
-	2519569573: 10, # rogue:01
+	4075276099: 10, # rogue:01
 	209514550: 13, # rogue:02
 	3289953291: 17, # rogue:03
 	721898070: 18, # rogue:04
@@ -46,7 +46,7 @@ const TURNS: Dictionary[int, int] = {
 	823935550: 10, # rogue:39
 	2637713901: 9, # rogue:40
 	359894978: 11, # rogue:41
-	1324598886: 5, # two_tiles:01
+	2880305412: 8, # two_tiles:01
 	2255711703: 7, # two_tiles:02
 	2094982604: 12, # two_tiles:03
 	1512701303: 5, # two_tiles:04

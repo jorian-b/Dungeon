@@ -78,6 +78,8 @@ var gates_shown := false
 ## scenery is then kept in pieces, so a change only makes anew what changed.
 var look: Variant = null
 var _dungeon_pieces := {}
+## What is cut into the stone of the room, as in Tutorial.ENGRAVINGS. Set it before showing the room.
+var engravings: Array = []
 ## Where the hero starts in the room that is shown, for whoever moves that tile about: the way
 ## in is built there. Leave it alone in a game, where the hero walks on and the way in stays.
 var start: Variant = null
@@ -97,6 +99,9 @@ var stairs_down := false
 var band := Vector2.ZERO
 var _dungeon: Node3D
 var _dungeon_plan: Array
+## The dungeon of the room after this one, being built.
+var _coming: DungeonArt
+var _coming_plan: Array
 var _size: Vector2i
 var _shadow_steps: int
 var _tween: Tween
@@ -151,12 +156,12 @@ func show_room(state: RoomState, facing := Vector2i.DOWN) -> void:
 	_landings = Node3D.new()
 	_pieces.add_child(_landings)
 	_hero = PieceView.make_hero()
-	_hero.position = _to_world(state.hero)
+	_hero.position = to_world(state.hero)
 	_hero.face(facing)
 	_pieces.add_child(_hero)
 	for enemy in state.enemies:
 		var piece := PieceView.make_enemy(enemy)
-		piece.position = _to_world(enemy.pos)
+		piece.position = to_world(enemy.pos)
 		piece.face(enemy.facing)
 		piece.set_mark(enemy, state.distracted)
 		_pieces.add_child(piece)
@@ -167,6 +172,8 @@ func show_room(state: RoomState, facing := Vector2i.DOWN) -> void:
 		_hero.knock_out()
 	_tell_critters(state)
 	_fit_camera()
+	if not WarmUp.is_done():
+		add_child(WarmUp.new())
 
 
 ## The hero moves first, then the enemies and spikes, the same order as the rules.
@@ -179,7 +186,7 @@ func animate_to(state: RoomState, thrown := Vector2i.ZERO) -> void:
 	_tween = create_tween().set_parallel()
 	_show_watched(state, true)
 	_tell_critters(state)
-	var target := _to_world(state.hero)
+	var target := to_world(state.hero)
 	if state.status == RoomState.Status.WON and stairs_down:
 		# The first step down is already a little lower than the floor. Where the stairs turn,
 		# the hero comes in from the side and is on the middle one of the turning steps.
@@ -222,9 +229,9 @@ func animate_to(state: RoomState, thrown := Vector2i.ZERO) -> void:
 			_shake(STEP_TIME * 2, 0.7)
 		if enemy.kind == EnemyState.Kind.RINGER and enemy.mode == EnemyState.Mode.CHASING:
 			_ring(piece, STEP_TIME)
-		if not piece.position.is_equal_approx(_to_world(enemy.pos)):
-			_touch_down(piece, _to_world(enemy.pos), STEP_TIME * 2)
-		_tween.tween_property(piece, "position", _to_world(enemy.pos), STEP_TIME).set_delay(STEP_TIME)
+		if not piece.position.is_equal_approx(to_world(enemy.pos)):
+			_touch_down(piece, to_world(enemy.pos), STEP_TIME * 2)
+		_tween.tween_property(piece, "position", to_world(enemy.pos), STEP_TIME).set_delay(STEP_TIME)
 		piece.turn(enemy.facing, _tween, STEP_TIME)
 		_tween.tween_callback(piece.set_mark.bind(enemy, state.distracted)).set_delay(STEP_TIME * 2)
 	# Two that are in each other's way squabble about it, once they have turned to each other.
@@ -239,7 +246,7 @@ func animate_to(state: RoomState, thrown := Vector2i.ZERO) -> void:
 				_enemies[id].turn(state.hero - state.beaten[id], _tween, STEP_TIME)
 			# A dash also beats an enemy halfway.
 			var stabbed: bool = (state.beaten[id] == state.hero
-				or _to_world(state.beaten[id]).is_equal_approx(Vector3(middle.x, 0, middle.z)))
+				or to_world(state.beaten[id]).is_equal_approx(Vector3(middle.x, 0, middle.z)))
 			_beat_enemy(_enemies[id], state.beaten[id], stabbed, STRIKE_TIME if id == state.caught_by else 0.0)
 			_enemies.erase(id)
 	for spike in _spikes:
@@ -276,7 +283,7 @@ func animate_to(state: RoomState, thrown := Vector2i.ZERO) -> void:
 			_hero.set_faded(false, _tween)
 			_fall(state, striker, arrival)
 		RoomState.Status.WON:
-			_leave(_to_world(state.hero))
+			_leave(to_world(state.hero))
 	_tween.chain().tween_callback(func() -> void: busy = false)
 
 
@@ -490,7 +497,7 @@ func hero_screen_position() -> Vector2:
 
 
 func tile_screen_position(tile: Vector2i) -> Vector2:
-	return _camera.unproject_position(_to_world(tile))
+	return _camera.unproject_position(to_world(tile))
 
 
 ## The tile under this point on the screen, or null next to the room.
@@ -509,7 +516,7 @@ func edge_at(at: Vector2) -> Variant:
 	if tile == null:
 		return null
 	var on_floor: Vector3 = _floor_point(at)
-	var from_middle := Vector2(on_floor.x, on_floor.z) - Vector2(_to_world(tile).x, _to_world(tile).z)
+	var from_middle := Vector2(on_floor.x, on_floor.z) - Vector2(to_world(tile).x, to_world(tile).z)
 	var way := Vector2i(int(signf(from_middle.x)), 0) if absf(from_middle.x) > absf(from_middle.y) \
 		else Vector2i(0, int(signf(from_middle.y)))
 	var other: Vector2i = tile + way
@@ -527,6 +534,10 @@ func _floor_point(at: Vector2) -> Variant:
 func is_in_dungeon(at: Vector2) -> bool:
 	var on_floor: Vector3 = _floor_point(at)
 	return Rect2(-Vector2(_size) / 2, _size).grow(0.3).has_point(Vector2(on_floor.x, on_floor.z))
+
+
+func enemy_position(id: int) -> Vector3:
+	return _enemies[id].position if _enemies.has(id) else Vector3.ZERO
 
 
 func enemy_screen_position(id: int) -> Vector2:
@@ -571,6 +582,8 @@ func _process(delta: float) -> void:
 	_time += delta
 	if not _targets.is_empty():
 		_move_frames(delta)
+	if _coming != null and not (busy or _rewinding or is_entering() or is_introducing()):
+		_coming.step()
 
 
 ## The frames breathe in and out a little, and open up when their target is hovered.
@@ -642,7 +655,7 @@ func _fall(state: RoomState, striker: PieceView, arrival: float) -> void:
 		_fly_back.call_deferred(_hero, Vector3(away.x, 0, away.y) * 0.2, impact - 0.02)
 	else:
 		_hero.impale(impact)
-	_burst(_to_world(state.hero), impact)
+	_burst(to_world(state.hero), impact)
 	_shake(impact)
 	_tween.tween_interval(impact + 0.55)
 
@@ -710,10 +723,10 @@ func _beat_enemy(piece: PieceView, tile: Vector2i, stabbed: bool, extra := 0.0) 
 		_hero.stab(0.0)
 		piece.fly_back(piece.basis.z * 0.7, PieceView.STAB_LANDS)
 		# On the enemy, just ahead of the hero.
-		_flash(_to_world(tile) + piece.basis.z * 0.35, PieceView.STAB_LANDS)
+		_flash(to_world(tile) + piece.basis.z * 0.35, PieceView.STAB_LANDS)
 		_vanish(piece, PieceView.STAB_LANDS + 0.5)
 		return
-	_tween.tween_property(piece, "position", _to_world(tile), STEP_TIME).set_delay(STEP_TIME)
+	_tween.tween_property(piece, "position", to_world(tile), STEP_TIME).set_delay(STEP_TIME)
 	var impact := STEP_TIME * 1.6 + extra
 	if _lids.has(tile):
 		impact = STEP_TIME * 2
@@ -752,7 +765,7 @@ func _sound(on: Node3D, at: Vector3, delay: float, color: Color, size: float, tw
 func _throw(state: RoomState, thrown: Vector2i) -> void:
 	var from := _hero.position + Vector3(0, 0.5, 0)
 	var way := Vector3(thrown.x, 0, thrown.y)
-	var to := _to_world(Rules.pebble_lands(state, thrown)) + way * 0.42 + Vector3(0, 0.07, 0)
+	var to := to_world(Rules.pebble_lands(state, thrown)) + way * 0.42 + Vector3(0, 0.07, 0)
 	var pebble := AirArt.pebble()
 	pebble.position = from
 	_pieces.add_child(pebble)
@@ -785,15 +798,15 @@ func _hurt(state: RoomState, enemy: EnemyState, piece: PieceView) -> void:
 	elif absi(away.x) + absi(away.y) == 1:
 		hero_facing = away
 		_hero.turn(hero_facing, _tween)
-		var run_up := STEP_TIME if not _hero.position.is_equal_approx(_to_world(state.hero)) else 0.0
+		var run_up := STEP_TIME if not _hero.position.is_equal_approx(to_world(state.hero)) else 0.0
 		impact = _hero.strike(run_up)
 		_hero.stab(run_up)
 	var stumbles := enemy.kind == EnemyState.Kind.RINGER
-	_tween.tween_property(piece, "position", _to_world(enemy.pos), STEP_TIME * (2.0 if stumbles else 1.0)) \
+	_tween.tween_property(piece, "position", to_world(enemy.pos), STEP_TIME * (2.0 if stumbles else 1.0)) \
 		.set_delay(impact if stumbles else STEP_TIME)
 	if stumbles and enemy.mode == EnemyState.Mode.CHASING:
 		_ring(piece, impact + STEP_TIME * 2.5)
-	_burst(_to_world(state.hurt[enemy.id]), impact)
+	_burst(to_world(state.hurt[enemy.id]), impact)
 	_shake(impact, 1.6 if by_gate else 1.0)
 	_tween.tween_callback(piece.show_hits.bind(enemy.hits)).set_delay(impact)
 	piece.turn(enemy.facing, _tween, impact + STEP_TIME * 1.5)
@@ -822,21 +835,36 @@ func _vanish(piece: PieceView, delay: float) -> void:
 	fade.tween_callback(piece.queue_free)
 
 
+## Everything the look of a dungeon depends on.
+static func _plan_of(state: RoomState, down: bool, from: Variant, own_look: Variant, cut: Array) -> Array:
+	return [state.size, state.walls.duplicate(), state.spikes.duplicate(), state.plates.duplicate(),
+		state.gates.duplicate(), state.exit, down, from, own_look, cut]
+
+
+## Tells which room comes after this one. It is built bit by bit while nothing moves, so that it is
+## there when it is needed.
+func prepare(state: RoomState, down: bool, cut: Array) -> void:
+	_coming_plan = _plan_of(state, down, null, null, cut)
+	_coming = DungeonArt.begin(state, down, null, null, cut)
+
+
 ## Building it takes a moment, so undo and retry keep the one that is there.
 func _build_dungeon(state: RoomState) -> void:
-	var plan := [state.size, state.walls.duplicate(), state.spikes.duplicate(), state.plates.duplicate(),
-		state.gates.duplicate(), state.exit, stairs_down, start, look]
+	var plan := _plan_of(state, stairs_down, start, look, engravings)
 	if _dungeon == null or plan != _dungeon_plan:
 		if _dungeon != null:
 			_dungeon.free()
 		if look == null:
 			_dungeon_pieces.clear()
-		_dungeon = DungeonArt.build(state, stairs_down, look, null if look == null else _dungeon_pieces)
+		if _coming == null or plan != _coming_plan:
+			_coming = DungeonArt.begin(state, stairs_down, look, null if look == null else _dungeon_pieces, engravings)
+		_dungeon = _coming.finish()
+		_coming = null
 		_dungeon_plan = plan
 		add_child(_dungeon)
 	for tile: Vector2i in state.spikes:
 		var spike := DungeonArt.make_spikes()
-		spike.position = _to_world(tile) + Vector3(0, SPIKE_HEIGHTS[state.spike_phase()], 0)
+		spike.position = to_world(tile) + Vector3(0, SPIKE_HEIGHTS[state.spike_phase()], 0)
 		_pieces.add_child(spike)
 		_spikes.append(spike)
 	for tile: Vector2i in state.plates.keys() + state.gates.keys():
@@ -850,7 +878,7 @@ func _build_dungeon(state: RoomState) -> void:
 			lid = DungeonArt.make_broken_gate()
 		else:
 			lid = DungeonArt.make_gate()
-		lid.position = _to_world(tile) + Vector3(0, _lid_height(state, tile), 0)
+		lid.position = to_world(tile) + Vector3(0, _lid_height(state, tile), 0)
 		_pieces.add_child(lid)
 		if state.plates.has(tile):
 			(lid as MeshInstance3D).material_override.albedo_color = _plate_color(lid.position.y)
@@ -858,7 +886,7 @@ func _build_dungeon(state: RoomState) -> void:
 	if Rules.is_exit_shut(state):
 		# The bars stand on the line between the exit and the tile before it, clear of the stairs.
 		var side := DungeonArt.gate_side(state, state.exit)
-		var line := _to_world(state.exit) + Vector3(side.x, 0, side.y) * 0.5
+		var line := to_world(state.exit) + Vector3(side.x, 0, side.y) * 0.5
 		var bars := DungeonArt.make_bars(side)
 		bars.position = line - Vector3(side.x, 0, side.y) * DungeonArt.BARS_OUT + Vector3(0, _lid_height(state, state.exit), 0)
 		var slot := DungeonArt.make_bars_slot()
@@ -880,7 +908,7 @@ func _things_that_rise() -> Array[Node3D]:
 ## A divider lies on the line between its two tiles. The low walls are built as whole runs, so
 ## they go round corners and end against the walls; every edge of a run names the same node.
 func _build_fences(state: RoomState) -> void:
-	var corner := _to_world(Vector2i.ZERO) - Vector3(0.5, 0, 0.5)
+	var corner := to_world(Vector2i.ZERO) - Vector3(0.5, 0, 0.5)
 	for run in DungeonArt.fence_runs(state):
 		var length := run.edges.size()
 		var wall := DungeonArt.make_fence_wall(length, run.start, run.end, run.shift != 0.0, run.start_more, run.end_more)
@@ -896,7 +924,7 @@ func _build_fences(state: RoomState) -> void:
 		var fence := DungeonArt.make_fence_gate()
 		var tile := Vector2i(edge.x, edge.y)
 		var other := tile + (Vector2i.RIGHT if edge.z == 0 else Vector2i.DOWN)
-		fence.position = (_to_world(tile) + _to_world(other)) / 2
+		fence.position = (to_world(tile) + to_world(other)) / 2
 		fence.rotation.y = PI / 2 if edge.z == 0 else 0.0
 		_pieces.add_child(fence)
 		_fences[edge] = fence
@@ -1045,7 +1073,7 @@ func _make_marker(tile: Vector2i, mark: Mark, height: float) -> MeshInstance3D:
 	marker.material_override = _mark_material(mark)
 	marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# On top of a plate, not hidden under it.
-	marker.position = _to_world(tile) + Vector3(0, height + (PLATE_UP if _plates.has(tile) else 0.0), 0)
+	marker.position = to_world(tile) + Vector3(0, height + (PLATE_UP if _plates.has(tile) else 0.0), 0)
 	return marker
 
 
@@ -1076,7 +1104,8 @@ static func _mark_material(mark: Mark) -> ShaderMaterial:
 	return _mark_materials[mark]
 
 
-func _to_world(pos: Vector2i) -> Vector3:
+## Where a place counted in tiles is, also one between tiles.
+func to_world(pos: Vector2) -> Vector3:
 	return Vector3(pos.x - (_size.x - 1) / 2.0, 0, pos.y - (_size.y - 1) / 2.0)
 
 
