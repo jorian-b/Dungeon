@@ -497,7 +497,7 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(560, 140)
 layout_mode = 2
 focus_mode = 0
-text = "Main menu"
+text = "Quit to main menu"
 
 [node name="Rooms" type="VBoxContainer" parent="UI/Menu/Center/Panel/Options"]
 unique_name_in_owner = true
