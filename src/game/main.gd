@@ -641,7 +641,7 @@ func _refresh(undone := false) -> void:
 
 
 func _count_turns() -> void:
-	turn_counter.text = "Turn %d / %s" % [session.turns(), _fewest_turns]
+	turn_counter.text = "Turn %d" % session.turns()
 
 
 func _show_message(text: String) -> void:

@@ -542,22 +542,21 @@ func test_the_gate_of_a_boss_is_its_own(t) -> void:
 func test_the_turn_counter(t) -> void:
 	var game := await open(t)
 	game.load_room(1)
-	var best := BestTurns.tell(game.session.state)
-	t.check(best.is_valid_int(), "it knows the fewest turns")
-	t.check(game.turn_counter.is_visible_in_tree() and game.turn_counter.text == "Turn 0 / " + best, "at the start")
+	t.check(BestTurns.tell(game.session.state).is_valid_int(), "it knows the fewest turns")
+	t.check(game.turn_counter.is_visible_in_tree() and game.turn_counter.text == "Turn 0", "at the start")
 	await game.act(Vector2i.UP)
-	t.check(game.turn_counter.text == "Turn 1 / " + best, "one turn later")
+	t.check(game.turn_counter.text == "Turn 1", "one turn later")
 	game.undo()
-	t.check(game.turn_counter.text == "Turn 0 / " + best, "undo takes it back")
+	t.check(game.turn_counter.text == "Turn 0", "undo takes it back")
 	# Without a number, so it stays in this room after winning.
 	game._room_number = 0
 	game.start_room(RoomParser.parse("S.R.E" + KIT))
 	await game.perform(HeroAction.shadow_step(0))
-	t.check(game.turn_counter.text == "Turn 0 / ?", "a shadow step takes no turn, and this room is unknown")
+	t.check(game.turn_counter.text == "Turn 0", "a shadow step takes no turn")
 	await game.act(Vector2i.RIGHT)
 	await game.act(Vector2i.RIGHT)
 	await game.act(Vector2i.RIGHT)
-	t.check(game.session.state.status == RoomState.Status.WON and game.turn_counter.text == "Turn 3 / ?", "winning takes one too")
+	t.check(game.session.state.status == RoomState.Status.WON and game.turn_counter.text == "Turn 3", "winning takes one too")
 	game.free()
 
 
