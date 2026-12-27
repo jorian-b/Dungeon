@@ -4,8 +4,8 @@ extends ColorRect
 ## All of it may only be passed on together with those texts. The engine knows its own.
 
 const FONT := "res://src/art/fonts/OFL.txt"
-const GODOT := "Godot Engine"
-const LIBRARIES := "Libraries in Godot"
+const GODOT := "Godot"
+const ENGINE := "Godot Engine"
 const CINZEL := "Cinzel, the font"
 const ANDROID := "Kotlin and AndroidX"
 const GOLD := Color(1, 0.776, 0.24, 1)
@@ -17,7 +17,7 @@ var close_button := Button.new()
 var buttons: Dictionary[String, Button] = {}
 var short := VBoxContainer.new()
 var _heading := Label.new()
-var scroll := ScrollContainer.new()
+var scroll := DragScroll.new()
 var _texts := VBoxContainer.new()
 ## What still has to be added: [title, text]. All at once would take seconds on a phone.
 var _waiting: Array[PackedStringArray] = []
@@ -42,7 +42,7 @@ func _init() -> void:
 	short.alignment = BoxContainer.ALIGNMENT_CENTER
 	rows.add_child(short)
 	short.add_theme_constant_override("separation", 30)
-	for part: String in [GODOT, LIBRARIES, CINZEL, ANDROID]:
+	for part: String in [GODOT, CINZEL, ANDROID]:
 		var button := Button.new()
 		Buttons.plain(button, part, Vector2(760, 130))
 		button.theme_type_variation = &"QuietButton"
@@ -51,7 +51,6 @@ func _init() -> void:
 		short.add_child(button)
 		buttons[part] = button
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	rows.add_child(scroll)
 	_texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_texts.add_theme_constant_override("separation", 24)
@@ -78,15 +77,14 @@ func read(part: String) -> void:
 	_heading.text = part
 	short.hide()
 	scroll.show()
-	scroll.scroll_vertical = 0
+	scroll.to_top()
 	for old in _texts.get_children():
 		_texts.remove_child(old)
 		old.queue_free()
 	_waiting.clear()
 	match part:
 		GODOT:
-			_add("", _flowing(Engine.get_license_text()))
-		LIBRARIES:
+			_add(ENGINE, _flowing(Engine.get_license_text()))
 			_collect_libraries()
 		CINZEL:
 			_add("", _flowing(FileAccess.get_file_as_string(FONT)))
@@ -108,8 +106,8 @@ func _process(_delta: float) -> void:
 
 func _collect_libraries() -> void:
 	for component: Dictionary in Engine.get_copyright_info():
-		# The engine itself has its own button.
-		if component.name == GODOT:
+		# The engine itself is at the top.
+		if component.name == ENGINE:
 			continue
 		var lines := PackedStringArray()
 		for part: Dictionary in component.parts:

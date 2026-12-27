@@ -1565,8 +1565,7 @@ func test_the_licences(t) -> void:
 	var licences: Licences = game.licences
 	t.check(licences.is_visible_in_tree() and licences.short.visible and not licences.scroll.visible, "the start screen leads to a short list")
 	var needed := {
-		Licences.GODOT: ["Godot Engine contributors", "Permission is hereby granted, free of charge, to any person obtaining a copy of this software"],
-		Licences.LIBRARIES: ["FreeType", "License: Zlib"],
+		Licences.GODOT: ["Godot Engine contributors", "Permission is hereby granted, free of charge, to any person obtaining a copy of this software", "FreeType", "License: Zlib"],
 		Licences.CINZEL: ["Copyright 2020 The Cinzel Project Authors", "SIL OPEN FONT LICENSE"],
 		Licences.ANDROID: ["JetBrains", "Apache License"],
 	}
@@ -1577,6 +1576,9 @@ func test_the_licences(t) -> void:
 		var all := "\n".join(licences._texts.get_children().map(func(label: Label) -> String: return label.text))
 		for text: String in needed[part]:
 			t.check(licences.scroll.visible and text in all, "%s opens: %s" % [part, text.left(40)])
+		var from := center_of(licences.scroll)
+		drag(t, from, from - Vector2(0, 300))
+		t.check(part != Licences.GODOT or licences.scroll.scroll_vertical >= 250, "a finger on the text drags it along: %d" % licences.scroll.scroll_vertical)
 		tap(t, center_of(licences.close_button))
 		await t.process_frame
 		t.check(licences.visible and licences.short.visible, "and back to the list")
