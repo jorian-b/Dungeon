@@ -281,7 +281,9 @@ func _make_bull() -> void:
 	kit.cone(0.07, 0.07, 0.03, GOLD, Vector3(0, -0.06, 0), Vector3(PI / 2, 0, 0), 0.0)
 	kit.cone(0.04, 0.04, 0.034, SOCKET, Vector3(0, -0.06, 0), Vector3(PI / 2, 0, 0), 0.0)
 	dangle = kit.build()
-	dangle_at = Vector3(0, 0.62, 0.42)
+	# It hangs from the end of the muzzle and goes where the head goes.
+	dangle_on_head = true
+	dangle_at = Vector3(0, 0.04, 0.355)
 	neck = 0.58
 	eye_color = Color("ff7a3c")
 	eye = Vector3(0.11, 0.24, 0.23)
