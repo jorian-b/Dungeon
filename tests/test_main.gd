@@ -527,26 +527,25 @@ func test_the_bull_takes_a_hit(t) -> void:
 	game.free()
 
 
-func test_the_bell_ringer_stumbles_and_rings(t) -> void:
-	var game := await open(t, "ST...\n.##.E\n.#...\n.#.U.\n\ndistract 1\nshadow_step 1")
+func test_the_bell_ringer_spins_round_and_rings(t) -> void:
+	var game := await open(t, "ST...\n.##.E\n.#...\nU#...\n\nnoise 1")
 	var view: RoomView = game.view
 	var state: RoomState = game.session.state
 	state.enemies[0].facing = Vector2i.RIGHT
-	state.distracts = 0
+	state.noises = 0
 	view.show_room(state)
+	t.check(view._enemies[0]._mark.text == "4", "over him stands how long until his bell tolls")
 	await game.act(Vector2i.RIGHT)
-	t.check(game.distract_button.is_regaining(), "lights bring distract back")
-	t.check(not game.shadow_button.is_regaining(), "but not what you had left")
 	await settle(t, game)
-	t.check(view._enemies[0].position.is_equal_approx(view.to_world(Vector2i(4, 0))), "to the next wall")
+	t.check(view._enemies[0].position.is_equal_approx(view.to_world(Vector2i(1, 0))), "he stays where he is")
 	t.check(view._enemies[0]._armour[0].visible and not view._enemies[0]._armour[1].visible, "without one of his small bells")
 	t.check(view._enemies[0]._swing > 0.0, "his bell swings")
-	t.check(view._enemies[1]._mark.text == "?", "the guard comes to look")
-	t.check(game.session.state.distracts == 1 and not game.distract_button.spent, "and your abilities are back")
+	t.check(view._enemies[0]._mark.text == "3", "and tolls sooner from now on")
+	t.check(view._enemies[1]._mark.text == "!", "the guard that sees you comes")
+	t.check(game.session.state.noises == 0 and game.noise_button.spent, "and you get nothing back")
 	game.undo()
-	t.check(not game.distract_button.is_regaining(), "undo stops the lights")
 	await settle(t, game)
-	t.check(view._enemies[0].position.is_equal_approx(view.to_world(Vector2i(1, 0))), "undo brings him back")
+	t.check(view._enemies[0]._armour[1].visible and view._enemies[0]._mark.text == "4", "undo gives him his bell back")
 	game.free()
 
 

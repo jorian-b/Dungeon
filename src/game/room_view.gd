@@ -236,8 +236,8 @@ func animate_to(state: RoomState, thrown := Vector2i.ZERO) -> void:
 			continue
 		if enemy.kind == EnemyState.Kind.BULL and enemy.stuck == Rules.STUCK:
 			_shake(STEP_TIME * 2, 0.7)
-		if enemy.kind == EnemyState.Kind.RINGER and enemy.mode == EnemyState.Mode.CHASING:
-			_ring(piece, STEP_TIME)
+		if _tolled(enemy):
+			_ring(piece, STEP_TIME * 2)
 		if not piece.position.is_equal_approx(to_world(enemy.pos)):
 			_touch_down(piece, STEP_TIME * 2)
 		_tween.tween_property(piece, "position", to_world(enemy.pos), STEP_TIME).set_delay(STEP_TIME)
@@ -744,6 +744,11 @@ func _beat_enemy(piece: PieceView, tile: Vector2i, stabbed: bool, extra := 0.0) 
 	_vanish(piece, impact + 0.6)
 
 
+## Whether the Bell Ringer's bell tolled in the turn that led here: its count has started again.
+static func _tolled(enemy: EnemyState) -> bool:
+	return enemy.kind == EnemyState.Kind.RINGER and enemy.stuck == Rules.toll_every(enemy)
+
+
 ## The bell swings and its sound spreads over the floor.
 func _ring(piece: PieceView, delay: float) -> void:
 	_tween.tween_callback(piece.ring).set_delay(delay)
@@ -811,11 +816,9 @@ func _hurt(state: RoomState, enemy: EnemyState, piece: PieceView) -> void:
 		var run_up := STEP_TIME if not _hero.position.is_equal_approx(to_world(state.hero)) else 0.0
 		impact = _hero.strike(run_up)
 		_hero.stab(run_up)
-	var stumbles := enemy.kind == EnemyState.Kind.RINGER
-	_tween.tween_property(piece, "position", to_world(enemy.pos), STEP_TIME * (2.0 if stumbles else 1.0)) \
-		.set_delay(impact if stumbles else STEP_TIME)
-	if stumbles and enemy.mode == EnemyState.Mode.CHASING:
-		_ring(piece, impact + STEP_TIME * 2.5)
+	_tween.tween_property(piece, "position", to_world(enemy.pos), STEP_TIME).set_delay(STEP_TIME)
+	if _tolled(enemy):
+		_ring(piece, impact + STEP_TIME * 1.5)
 	_burst(to_world(state.hurt[enemy.id]), impact)
 	_shake(impact, 1.6 if by_gate else 1.0)
 	piece.room = Vector2(_size) / 2.0

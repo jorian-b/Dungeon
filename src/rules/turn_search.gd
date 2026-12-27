@@ -190,9 +190,7 @@ func _world(state: RoomState) -> int:
 			state.hero = Rules.NOWHERE
 			_shut[number] = int(Rules.gates_closed(state))
 			state.hero = hero
-		# Hitting the Bell Ringer gives the shadow steps back.
-		_can_jump.append(int(state.status == RoomState.Status.WON or state.shadow_steps > 0 or (state.kit.x > 0
-			and state.enemies.any(func(enemy: EnemyState) -> bool: return enemy.kind == EnemyState.Kind.RINGER))))
+		_can_jump.append(int(state.status == RoomState.Status.WON or state.shadow_steps > 0))
 	return number
 
 

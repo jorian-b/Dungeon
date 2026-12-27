@@ -280,6 +280,10 @@ func set_mark(enemy: EnemyState, distracted: int) -> void:
 		_show_stars(enemy.stuck)
 	# A chase has the same mark as a fading distraction, so it gets the colour of danger.
 	_mark.modulate = Color("ff5a4a") if enemy.mode == EnemyState.Mode.CHASING else Color("ffd24a")
+	# Over the Bell Ringer stands how many turns it is until his bell tolls, red when it is the next.
+	if enemy.kind == EnemyState.Kind.RINGER and _mark.text == "":
+		_mark.text = str(enemy.stuck)
+		_mark.modulate = Color("ff5a4a") if enemy.stuck == 1 else Color("ffd24a")
 
 
 ## Shows this many stars, spread evenly round the ring.
