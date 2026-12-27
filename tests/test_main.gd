@@ -1536,3 +1536,27 @@ func test_the_corners(t) -> void:
 	t.check(game.undo_button.global_position.x <= 20 and wide - game.settings_button.get_global_rect().end.x <= 20, "undo and settings are in the corners")
 	t.check(game.fps_counter.get_global_rect().end.x > wide - 40, "the frame counter is at the other side")
 	game.free()
+
+
+func test_holding_an_ability_explains_it(t) -> void:
+	var game := await open_room(t, 13)
+	await t.process_frame
+	for usable: bool in [true, false]:
+		game.shadow_button.disabled = not usable
+		var at := center_of(game.shadow_button)
+		mouse(t, at)
+		mouse(t, at, true)
+		await t.create_timer(AbilityButton.HOLD_TIME + 0.1).timeout
+		t.check(game.learned.visible and game.get_node("%LearnedName").text == "Shadow step", "a long press explains it, usable or not")
+		t.check(game.shadow_button.disabled != usable, "and leaves the button as it was")
+		mouse(t, at, false)
+		await t.process_frame
+		t.check(game.learned.visible and game._aiming == HeroAction.Kind.MOVE, "lifting the finger does not use it")
+		tap(t, Vector2(300, 200))
+		await t.process_frame
+		t.check(not game.learned.visible and game.session.turns() == 0, "a tap next to it closes it")
+	game.shadow_button.disabled = false
+	tap(t, center_of(game.shadow_button))
+	await t.create_timer(AbilityButton.HOLD_TIME + 0.1).timeout
+	t.check(game._aiming == HeroAction.Kind.SHADOW_STEP and not game.learned.visible, "a short tap still aims")
+	game.free()
