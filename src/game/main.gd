@@ -129,6 +129,10 @@ func _ready() -> void:
 	view.introduced.connect(func() -> void:
 		if %BossIcon.is_held():
 			%BossIcon.release())
+	# The dark bar of the show lies over the top of the screen: the skulls are drawn over it
+	# until it is gone, and not over a dialog after that.
+	boss_intro.visibility_changed.connect(func() -> void:
+		%BossIcon.z_index = boss_intro.z_index - _screen.z_index + 1 if boss_intro.visible else 0)
 	floor_map.theme = menu.theme
 	menu.add_sibling(floor_map)
 	floor_map.picked.connect(load_room)

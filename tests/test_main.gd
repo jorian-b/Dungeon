@@ -969,6 +969,7 @@ func test_a_boss_is_shown_as_you_come_in(t) -> void:
 		t.check(shadows.size() == 1, "but its shadow is")
 		var skulls: BossSkulls = game.get_node("%BossIcon")
 		t.check(skulls.is_held() and skulls.get_child(0).modulate.a == 0.0, "and neither are its skulls")
+		t.check(skulls.z_index > game.boss_intro.z_index, "which are drawn over the dark bars")
 		var popped := false
 		var highest := 0.0
 		var closest := view._camera.size
