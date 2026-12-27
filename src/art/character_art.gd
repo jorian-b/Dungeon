@@ -136,9 +136,10 @@ func _make_rogue() -> void:
 
 func _make_guard() -> void:
 	var kit := MeshKit.new()
-	_add_legs(kit)
-	# A bag like the others, in worn leather: next to it the skull reads as bone.
-	kit.cone(0.22, 0.15, 0.32, LEATHER, Vector3(0, 0.32, 0), Vector3.ZERO, 0.35)
+	# A bag like the others, down to the floor and without legs, in worn leather: next to it the
+	# skull reads as bone.
+	kit.ball(Vector3(0.25, 0.07, 0.25), LEATHER.darkened(0.3), Vector3(0, 0.07, 0))
+	kit.cone(0.25, 0.15, 0.42, LEATHER, Vector3(0, 0.27, 0), Vector3.ZERO, 0.35)
 	kit.cone(0.215, 0.205, 0.06, ARMOR, Vector3(0, 0.27, 0))
 	kit.cone(0.18, 0.18, 0.05, ARMOR, Vector3(-0.19, 0.32, 0.23), Vector3(PI / 2 - 0.25, -0.2, 0), 0.1)
 	kit.ball(Vector3(0.06, 0.06, 0.05), GOLD, Vector3(-0.195, 0.33, 0.26))
@@ -157,10 +158,10 @@ func _make_guard() -> void:
 
 	kit = MeshKit.new()
 	_add_skull(kit)
-	# A small cap pushed back, so the skull shows from above.
-	kit.ball(Vector3(0.225, 0.14, 0.2), ARMOR, Vector3(0, 0.35, -0.07))
-	kit.cone(0.245, 0.235, 0.04, ARMOR.lightened(0.15), Vector3(0, 0.345, -0.07), Vector3(-0.2, 0, 0))
-	kit.ball(Vector3(0.04, 0.05, 0.04), ARMOR.lightened(0.25), Vector3(0, 0.49, -0.08))
+	# A cap straight on the skull and shaped like it, with its rim just above the eyes.
+	kit.ball(Vector3(0.25, 0.16, 0.23), ARMOR, Vector3(0, 0.3, 0))
+	kit.cone(0.275, 0.255, 0.045, ARMOR.lightened(0.15), Vector3(0, 0.305, 0))
+	kit.ball(Vector3(0.04, 0.05, 0.04), ARMOR.lightened(0.25), Vector3(0, 0.46, 0))
 	head = kit.build()
 	sway = 0.5
 
@@ -174,8 +175,9 @@ func _make_patrol() -> void:
 	const PIKE := 1.25
 	const PIKE_TILT := 0.16
 	var kit := MeshKit.new()
-	_add_legs(kit)
-	kit.cone(0.26, 0.15, 0.37, NIGHT, Vector3(0, 0.31, 0), Vector3.ZERO, 0.4)
+	# A bag down to the floor, like the others: no legs under it.
+	kit.ball(Vector3(0.28, 0.08, 0.28), NIGHT.darkened(0.35), Vector3(0, 0.08, 0))
+	kit.cone(0.28, 0.15, 0.44, NIGHT, Vector3(0, 0.275, 0), Vector3.ZERO, 0.4)
 	kit.cone(0.225, 0.21, 0.05, GOLD, Vector3(0, 0.26, 0))
 	# A short cape over the shoulders.
 	kit.cone(0.23, 0.13, 0.13, NIGHT.darkened(0.25), Vector3(0, 0.46, 0), Vector3.ZERO, 0.2)
@@ -459,89 +461,63 @@ func _add_lip(kit: MeshKit, up: Vector3, size: float, quarter: int, color: Color
 		kit.ball(Vector3.ONE * 0.06 * size, color.lightened(0.16), end, Vector3.ZERO, 0.25, 8)
 
 
-## Huge and square, in plates of iron that two gates knock off him. They come from below, so first
-## the skirt goes, then all round his chest and shoulders. Under them he is only ribs. His keys hang from his belt.
+## A lump of iron, coated in plates of steel that two gates knock off him. They come from below, so
+## first the band round his foot goes, then the shell over his shoulders and chest. Under them he
+## is dark, pitted iron with the glow of a forge in its cracks. No arms, no weapon and no keys: he
+## is no jailer, and he strikes with his whole weight.
 func _make_warden() -> void:
-	const CLOTH := Color("3d4a63")
-	const PLATE := Color("717d94")
+	const IRON := Color("33343f")
+	const PLATE := Color("8591a8")
+	const EMBER := Color("ff8a3c")
 	var kit := MeshKit.new()
-	kit.ball(Vector3(0.36, 0.09, 0.34), CLOTH.darkened(0.45), Vector3(0, 0.09, 0))
-	kit.cone(0.35, 0.24, 0.34, CLOTH, Vector3(0, 0.27, 0), Vector3.ZERO, 0.4)
-	kit.ball(Vector3(0.27, 0.05, 0.25), LEATHER, Vector3(0, 0.43, 0))
-	# The spine and the ribs, which you only see once the plates are off.
-	kit.cone(0.06, 0.06, 0.34, BONE.darkened(0.12), Vector3(0, 0.58, -0.06))
-	for i in 3:
-		kit.ball(Vector3(0.2 + 0.025 * i, 0.032, 0.17 + 0.015 * i), BONE, Vector3(0, 0.52 + 0.095 * i, 0))
-	for side: float in [-1.0, 1.0]:
-		kit.cone(0.05, 0.045, 0.3, BONE, Vector3(side * 0.31, 0.6, 0.04), Vector3(-0.35, 0, side * 0.35))
-		kit.ball(Vector3.ONE * 0.075, BONE, Vector3(side * 0.37, 0.45, 0.12))
-	# A mace like a piece of his own gates.
-	kit.cone(0.03, 0.03, 0.5, WOOD, Vector3(0.37, 0.5, 0.2), Vector3(0.9, 0, 0), 0.0)
-	kit.ball(Vector3.ONE * 0.1, PLATE.darkened(0.2), Vector3(0.37, 0.66, 0.4))
-	for i in 5:
-		var out := Vector3(0, 0.12, 0).rotated(Vector3.BACK, TAU * i / 5)
-		kit.cone(0.035, 0.0, 0.09, STEEL, Vector3(0.37, 0.66, 0.4) + out, Vector3(0, 0, TAU * i / 5), 0.0)
+	# The lump itself: one big mass with smaller ones grown onto it.
+	kit.ball(Vector3(0.36, 0.33, 0.34), IRON, Vector3(0, 0.34, 0), Vector3.ZERO, 0.45)
+	for lump: Array in [[Vector3(0.17, 0.47, 0.15), 0.15], [Vector3(-0.18, 0.43, 0.13), 0.14], [Vector3(0.14, 0.5, -0.16), 0.16],
+			[Vector3(-0.16, 0.52, -0.13), 0.15], [Vector3(0.22, 0.24, -0.05), 0.14], [Vector3(-0.23, 0.22, 0.02), 0.13], [Vector3(0.02, 0.58, 0.02), 0.18]]:
+		kit.ball(Vector3.ONE * lump[1], IRON.lightened(0.05), lump[0], Vector3.ZERO, 0.4, 12)
+	# The cracks it glows through.
+	for crack: Array in [[Vector3(0.1, 0.36, 0.325), 0.5], [Vector3(-0.12, 0.27, 0.315), -0.7], [Vector3(0.33, 0.38, 0.08), 0.3], [Vector3(-0.34, 0.36, -0.04), -0.4],
+			[Vector3(0.05, 0.4, -0.33), 0.8], [Vector3(-0.15, 0.3, -0.3), -0.3]]:
+		var at: Vector3 = crack[0]
+		kit.box(Vector3(0.035, 0.17, 0.035), 0.012, EMBER, at, Vector3(0, atan2(at.x, at.z), crack[1]), 0.0)
 	body = kit.build()
 
-	# The last to go: the plates round his chest and back, and those on his shoulders.
+	# The last to go: the shell over his chest and back, with a great plate on each shoulder.
 	kit = MeshKit.new()
-	kit.cone(0.31, 0.3, 0.32, PLATE, Vector3(0, 0.6, 0), Vector3.ZERO, 0.35)
-	kit.box(Vector3(0.1, 0.28, 0.04), 0.015, GOLD.darkened(0.1), Vector3(0, 0.6, 0.3))
-	kit.box(Vector3(0.36, 0.26, 0.05), 0.02, PLATE.darkened(0.2), Vector3(0, 0.61, -0.29))
+	kit.ball(Vector3(0.41, 0.25, 0.39), PLATE, Vector3(0, 0.52, 0), Vector3.ZERO, 0.35)
+	kit.cone(0.42, 0.415, 0.035, GOLD.darkened(0.1), Vector3(0, 0.44, 0), Vector3.ZERO, 0.1)
 	for side: float in [-1.0, 1.0]:
-		for high: float in [0.5, 0.7]:
-			kit.ball(Vector3.ONE * 0.026, STEEL, Vector3(side * 0.17, high, 0.26), Vector3.ZERO, 0.0)
-	for side: float in [-1.0, 1.0]:
-		kit.ball(Vector3(0.2, 0.15, 0.22), PLATE.lightened(0.1), Vector3(side * 0.35, 0.76, 0), Vector3(0, 0, -side * 0.4))
-		kit.ball(Vector3(0.21, 0.04, 0.23), GOLD.darkened(0.1), Vector3(side * 0.36, 0.69, 0), Vector3(0, 0, -side * 0.4))
-		kit.cone(0.05, 0.0, 0.15, STEEL, Vector3(side * 0.42, 0.93, 0), Vector3(0, 0, -side * 0.4), 0.1)
+		kit.ball(Vector3(0.22, 0.15, 0.25), PLATE.lightened(0.12), Vector3(side * 0.34, 0.66, 0), Vector3(0, 0, -side * 0.45), 0.25, 14)
+		kit.ball(Vector3(0.23, 0.035, 0.26), GOLD.darkened(0.1), Vector3(side * 0.36, 0.6, 0), Vector3(0, 0, -side * 0.45), 0.25, 14)
+		for high: float in [0.5, 0.62]:
+			kit.ball(Vector3.ONE * 0.028, STEEL, Vector3(side * 0.12, high, 0.375 - (high - 0.5) * 0.25), Vector3.ZERO, 0.0, 8)
 	armour.append(kit.build())
 
-	# The first to go: a skirt of iron hoops, one over the other.
+	# The first to go: a band of steel round his foot.
 	kit = MeshKit.new()
-	kit.cone(0.42, 0.36, 0.15, PLATE.darkened(0.08), Vector3(0, 0.13, 0), Vector3.ZERO, 0.3)
-	kit.cone(0.425, 0.42, 0.035, GOLD.darkened(0.1), Vector3(0, 0.05, 0), Vector3.ZERO, 0.0)
-	kit.cone(0.375, 0.3, 0.17, PLATE.lightened(0.06), Vector3(0, 0.27, 0), Vector3.ZERO, 0.3)
+	kit.cone(0.4, 0.43, 0.3, PLATE.darkened(0.1), Vector3(0, 0.22, 0), Vector3.ZERO, 0.3)
+	kit.cone(0.405, 0.4, 0.035, GOLD.darkened(0.1), Vector3(0, 0.07, 0), Vector3.ZERO, 0.0)
+	for i in 8:
+		var way := TAU * (i + 0.5) / 8.0
+		kit.ball(Vector3.ONE * 0.03, STEEL, Vector3(sin(way) * 0.418, 0.24, cos(way) * 0.418), Vector3.ZERO, 0.0, 8)
 	armour.append(kit.build())
 
-	# A helmet like a bucket, with the bars of a cell before his face.
+	# A skull like everyone's here, under a plain round helmet of the same iron with a bar
+	# down over its nose. No brow and no lumps on it: those made him a bear in goggles.
 	kit = MeshKit.new()
 	_add_skull(kit)
-	kit.cone(0.26, 0.25, 0.14, PLATE, Vector3(0, 0.36, -0.01), Vector3.ZERO, 0.3)
-	kit.ball(Vector3(0.25, 0.07, 0.25), PLATE.lightened(0.08), Vector3(0, 0.43, -0.01))
-	kit.box(Vector3(0.44, 0.36, 0.14), 0.05, PLATE.darkened(0.12), Vector3(0, 0.2, -0.17))
-	for side: float in [-1.0, 1.0]:
-		kit.box(Vector3(0.07, 0.36, 0.28), 0.03, PLATE, Vector3(side * 0.24, 0.19, -0.04))
-	for i: int in [-1, 0, 1]:
-		kit.cone(0.017, 0.017, 0.33, PLATE.darkened(0.35), Vector3(i * 0.17, 0.18, 0.26), Vector3.ZERO, 0.0)
-	kit.box(Vector3(0.42, 0.035, 0.035), 0.01, PLATE.darkened(0.25), Vector3(0, 0.02, 0.26))
+	# The dome is round, so that the rim lies against it all the way, at its widest.
+	# The dome is shaped like the skull and only just larger where the rim sits. Below the rim it
+	# is narrower than the skull, so none of it shows there: a dark edge under the rim looked like hair.
+	kit.ball(Vector3(0.232, 0.22, 0.214), IRON.lightened(0.14), Vector3(0, 0.27, 0), Vector3.ZERO, 0.4)
+	kit.cone(0.28, 0.255, 0.075, PLATE.darkened(0.1), Vector3(0, 0.295, 0), Vector3.ZERO, 0.1)
+	kit.box(Vector3(0.045, 0.17, 0.035), 0.012, PLATE.darkened(0.1), Vector3(0, 0.195, 0.255), Vector3(-0.12, 0, 0))
 	head = kit.build()
-
-	# A ring with three keys.
-	kit = MeshKit.new()
-	var ring := PackedVector3Array()
-	var thick := PackedFloat32Array()
-	for i in 11:
-		ring.append(Vector3(0, -0.08, 0) + Vector3(0, 0.08, 0).rotated(Vector3.BACK, TAU * i / 10))
-		thick.append(0.014)
-	kit.tube(ring, thick, GOLD, GOLD, 6)
-	for i: int in [-1, 0, 1]:
-		var way := Vector3(0, -1, 0).rotated(Vector3.BACK, i * 0.45)
-		kit.box(Vector3(0.028, 0.15, 0.02), 0.006, GOLD.lightened(0.1 * (i + 1)), Vector3(0, -0.13, 0) + way * 0.11, Vector3(0, 0, i * 0.45))
-		kit.box(Vector3(0.06, 0.03, 0.02), 0.006, GOLD.lightened(0.1 * (i + 1)), Vector3(0.02, -0.13, 0) + way * 0.17, Vector3(0, 0, i * 0.45))
-	dangle = kit.build()
-	dangle_at = Vector3(-0.2, 0.42, 0.32)
-	dangle_lean = -0.12
-	neck = 0.76
-	eye_color = Color("8fe3ff")
-	eye_size = Vector3(0.04, 0.045, 0.022)
+	neck = 0.66
+	eye_color = EMBER
+	eye_size = Vector3(0.034, 0.04, 0.02)
 	sway = 0.5
 	blinks = false
-
-
-func _add_legs(kit: MeshKit) -> void:
-	for side in [-1, 1]:
-		kit.box(Vector3(0.11, 0.2, 0.14), 0.04, BONE, Vector3(side * 0.09, 0.1, 0.01))
 
 
 func _add_skull(kit: MeshKit) -> void:

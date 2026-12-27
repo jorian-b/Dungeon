@@ -540,25 +540,29 @@ func test_a_gate_breaks_on_the_warden(t) -> void:
 	game.load_room(103)
 	game.view.skip_intro()
 	var view: RoomView = game.view
-	var gate := Vector2i(2, 1)
 	var exit: Vector2i = game.session.state.exit
-	var whole: Mesh = view._lids[gate].mesh
+	var whole := {}
+	for gate: Vector2i in game.session.state.gates:
+		whole[gate] = view._lids[gate].mesh
 	t.check(is_zero_approx(view._lids[exit].position.y), "bars before the way out")
 	for action: HeroAction in Solver.solve(game.session.state):
-		if game.session.state.enemies.size() == 1 or not game.session.state.enemies[0].kind == EnemyState.Kind.WARDEN:
+		if game.session.state.enemies.is_empty():
 			break
 		await game.perform(action)
 		await settle(t, game)
-		if game.session.state.enemies[0].hits == Rules.WARDEN_HITS - 1 and view._lids[gate].mesh != whole and not game.has_meta("seen"):
-			game.set_meta("seen", true)
-			t.check(is_zero_approx(view._lids[gate].position.y), "stumps where the gate was")
-			t.check(view._enemies[0]._armour[0].visible and not view._enemies[0]._armour[1].visible, "and the skirt is off him")
-			t.check(is_zero_approx(view._enemies[0].position.y), "back on his feet")
-			game.undo()
-			await settle(t, game)
-			t.check(view._enemies[0]._armour[1].visible and game.session.state.broken.is_empty(), "undo mends both")
-			await game.perform(action)
-			await settle(t, game)
+		if game.has_meta("seen") or game.session.state.broken.is_empty():
+			continue
+		game.set_meta("seen", true)
+		var gate: Vector2i = game.session.state.broken.keys()[0]
+		t.check(view._lids[gate].mesh != whole[gate], "the gate that shut on him is broken")
+		t.check(is_zero_approx(view._lids[gate].position.y), "stumps where the gate was")
+		t.check(view._enemies[0]._armour[0].visible and not view._enemies[0]._armour[1].visible, "and the band round his foot is off him")
+		t.check(is_zero_approx(view._enemies[0].position.y), "back on his feet")
+		game.undo()
+		await settle(t, game)
+		t.check(view._enemies[0]._armour[1].visible and game.session.state.broken.is_empty(), "undo mends both")
+		await game.perform(action)
+		await settle(t, game)
 	t.check(game.has_meta("seen"), "a gate broke")
 	t.check(view._lids[exit].position.y < -0.4, "with him down, the bars are gone")
 	game.free()
@@ -929,6 +933,29 @@ func test_a_noise_is_a_thrown_pebble(t) -> void:
 		return node.name == "Pebble" or (node is MeshInstance3D and node.mesh is TorusMesh))
 	t.check(left.is_empty(), "nothing is left lying around")
 	game.free()
+
+
+func test_a_lured_enemy_turns_to_all_sides(t) -> void:
+	# Out of its sight, and in the line behind it.
+	for case: Array in [[Vector2i.RIGHT, 4, "all the way round"], [Vector2i.ZERO, 3, "until it spots you"]]:
+		var game := await open(t, "S....\n.....\n.....\n.....\n..U.E\n\nnoise 1")
+		await game.perform(HeroAction.noise(Vector2i.DOWN))
+		await settle(t, game)
+		for move: Vector2i in [case[0], Vector2i.ZERO]:
+			await game.act(move)
+			await settle(t, game)
+		var piece: PieceView = game.view._enemies[0]
+		game.act(Vector2i.ZERO)
+		t.check(game.session.state.looked.has(0), "it arrives and looks")
+		var ways := {}
+		while game.view.busy:
+			for way in Rules.LOOK_ORDER:
+				if absf(angle_difference(piece.rotation.y, atan2(way.x, way.y))) < 0.5:
+					ways[way] = true
+			await t.process_frame
+		t.check(ways.size() >= 2 and (case[1] < 4 or ways.size() == 4), "%s: %s" % [case[2], ways.keys()])
+		t.check(looks(piece, game.session.state.enemies[0].facing), "and ends up as the rules have it")
+		game.free()
 
 
 func test_a_boss_is_shown_as_you_come_in(t) -> void:

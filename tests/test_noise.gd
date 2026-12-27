@@ -89,6 +89,29 @@ func test_one_that_comes_to_check_chases_you(t) -> void:
 	t.check(s.enemies[0].mode == CHASING, "it sees you from there")
 
 
+## Wherever the hero stands as it arrives: on a yellow tile it is spotted, on any other it is not.
+func test_the_tiles_it_looks_at_on_arrival_are_yellow(t) -> void:
+	var room := "S....\n.....\n.#...\n.....\n..U.E"
+	var s := throw(room, Vector2i.DOWN)
+	s = wait(s, 2)
+	var guard := s.enemies[0]
+	t.check(guard.mode == CALLED and guard.pos != guard.target, "it is one step away")
+	var watched := Rules.next_watch(s, guard)
+	var seen := 0
+	for y in s.size.y:
+		for x in s.size.x:
+			var tile := Vector2i(x, y)
+			if s.walls.has(tile) or tile in [s.exit, guard.pos, guard.target]:
+				continue
+			var here := s.copy()
+			here.hero = tile
+			here = Rules.step(here, Rules.WAIT)
+			var spotted := here.status == RoomState.Status.DEAD or here.enemies[0].mode == CHASING
+			seen += int(spotted)
+			t.check(spotted == (tile in watched), "%s" % tile)
+	t.check(seen > 3, "in more than one direction")
+
+
 func test_the_bell_ringer_only_looks(t) -> void:
 	var s := throw("..T..\n.....\nS...E", Vector2i.UP)
 	t.check(s.enemies[0].facing == Vector2i.LEFT, "at the noise")

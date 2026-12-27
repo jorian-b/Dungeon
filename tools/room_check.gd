@@ -444,7 +444,8 @@ static func can_be_doomed(room: RoomState, known := {}) -> bool:
 		if (wasted != null and wasted.status == RoomState.Status.PLAYING
 				and best(wasted, Callable(), MOST_STATES, known).length == 0):
 			return true
-	return false
+	# The first throw may happen to be the right one. Then: can you get stuck some other way?
+	return Solver.can_get_stuck(room, MOST_STATES)
 
 
 static func without(room: RoomState, id: int) -> RoomState:

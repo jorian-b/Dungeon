@@ -32,10 +32,9 @@ func is_boss() -> bool:
 	return kind == Kind.BULL or kind == Kind.RINGER or kind == Kind.WARDEN
 
 
-## No dagger and no spike gets through the Warden's armour. Only a gate does, and with his last hit
-## left there is none of it on him.
+## No dagger and no spike gets through the Warden's iron. Only a gate does, every time.
 func is_armoured() -> bool:
-	return kind == Kind.WARDEN and hits > 1
+	return kind == Kind.WARDEN
 
 
 func copy() -> EnemyState:
