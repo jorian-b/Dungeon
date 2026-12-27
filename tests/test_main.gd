@@ -278,6 +278,45 @@ func test_the_map_of_a_floor(t) -> void:
 	map.free()
 
 
+## [the room that was finished, the rooms finished before it, the floor of the map then, the room that moves (0 for none),
+## the room you are in when you open the game again].
+func test_the_map_only_shows_what_you_opened(t) -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
+	var game := await start(t)
+	var floor_1: Array[int] = [1, 2, 3, 25, 4, 26, 5, 6, 27, 28]
+	for one: Array in [
+		[3, [1, 2], 1, 25, 25],
+		[3, floor_1 + [101, 7], 1, 0, 8],
+		[101, floor_1, 2, 7, 7],
+		[101, floor_1 + [101, 7], 1, 0, 8],
+		[42, floor_1 + [101, 7], 1, 0, 8],
+		[27, [1, 2, 3, 25, 4, 5, 6, 28], 1, 101, 101],
+		[28, Floors.order(), 1, 0, 28],
+	]:
+		Progress.wipe("rogue")
+		for room: int in one[1]:
+			Progress.add_stars("rogue", room, Stars.FINISH)
+		var before := Progress.stars("rogue")
+		game.load_room(one[0])
+		Progress.add_stars("rogue", one[0], Stars.FINISH)
+		game._open_map_after(before)
+		var map: FloorMap = game.floor_map
+		var rolled := false
+		for i in 400:
+			await t.process_frame
+			rolled = rolled or not map._balls.is_empty()
+			if map._invite != null and map._invite.is_valid():
+				break
+		var name := "room %d after %s: " % [one[0], one[1]]
+		t.check(map.visible and map.number == one[2], name + "the map shows floor %d" % map.number)
+		var moves: bool = map._invite != null and map._invite.is_valid()
+		t.check(moves == (one[3] != 0) and rolled == moves, name + "a ball only for what is new")
+		t.check(one[3] == 0 or not before.has(one[3]) and Floors.is_open(one[3], Progress.stars("rogue")), name + "which is open now")
+		t.check(Progress.room("rogue") == one[4], name + "goes on in room %d" % Progress.room("rogue"))
+	game.free()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
+
+
 func test_stairs_only_after_a_boss(t) -> void:
 	var game := await open(t, "SE")
 	var view: RoomView = game.view

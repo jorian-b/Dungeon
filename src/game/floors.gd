@@ -116,6 +116,14 @@ static func total(stars: Dictionary[int, int]) -> int:
 	return all
 
 
+## How far you got: the first room or boss on the main path that you did not finish, or 0 if there is none left.
+static func reached(stars: Dictionary[int, int]) -> int:
+	for room in order():
+		if not SIDE.has(room) and not stars.has(room):
+			return room
+	return 0
+
+
 ## Where the game goes on after a room. After a side room that is where you had got to.
 static func onward(room: int, stars: Dictionary[int, int]) -> int:
 	var to := next(room)
