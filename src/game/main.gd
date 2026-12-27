@@ -142,7 +142,7 @@ func wanted_fps() -> int:
 	return 0 if Time.get_ticks_msec() < _lively_until else IDLE_FPS
 
 
-## The settings only choose the floor. Its rooms are on the map.
+## The settings only choose the floor. Its rooms are on the map. Only for testing, for now.
 func _add_floor_buttons() -> void:
 	var group := ButtonGroup.new()
 	var grid := add_floor("Floor")
