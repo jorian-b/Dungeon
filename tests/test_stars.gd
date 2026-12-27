@@ -2,53 +2,6 @@ extends "res://tests/helper.gd"
 ## The stars of a room, and which rooms they open.
 
 
-func test_goals(t) -> void:
-	for number: int in Stars.GOALS:
-		var start := load_room(number)
-		for goal: RoomGoal.Kind in Stars.GOALS[number]:
-			var name := "room %d, %s: " % [number, Stars.NAMES[goal]]
-			var found := _fewest(start, goal)
-			t.check(found[0] > 0, name + "it can be done")
-			t.check(found[1] > 0, name + "you can also miss it")
-
-
-## The fewest turns to get out with the goal met, and with it missed. 0 if that can't be done.
-func _fewest(start: RoomState, goal: RoomGoal.Kind) -> Array[int]:
-	var found: Array[int] = [0, 0]
-	var ways := {}
-	var level: Array = [[start, start.key(), 0]]
-	var seen := {[start.key(), 0]: true}
-	var turn := 1
-	while not level.is_empty() and found.has(0):
-		var later := []
-		var i := 0
-		while i < level.size():
-			var from: Array = level[i]
-			i += 1
-			if not ways.has(from[1]):
-				ways[from[1]] = Solver.ways_on(from[0])
-			for way: Array in ways[from[1]]:
-				var to: RoomState = way[1]
-				var missed := int(from[2] == 1 or RoomGoal.breaks(goal, from[0], to))
-				if to.status == RoomState.Status.WON:
-					if found[missed] == 0:
-						found[missed] = turn
-				elif way[0].kind == HeroAction.Kind.SHADOW_STEP:
-					# Takes no turn.
-					if not seen.has([way[2], missed]):
-						seen[[way[2], missed]] = true
-						level.append([to, way[2], missed])
-				else:
-					later.append([to, way[2], missed])
-		level = []
-		for one: Array in later:
-			if not seen.has([one[1], one[2]]):
-				seen[[one[1], one[2]]] = true
-				level.append(one)
-		turn += 1
-	return found
-
-
 ## Stars are kept per room number, so this needs a room of the game: 27, where killing both takes
 ## longer than getting out. How many turns either takes is the room's business, not this test's.
 func test_only_the_shortest_way_is_the_fastest(t) -> void:

@@ -2,8 +2,9 @@ extends "res://tests/helper.gd"
 ## Rooms as text again, and the search that stops when a room is too big for it.
 
 
+## A room check: it looks at every room of the game.
 func test_every_room_survives(t) -> void:
-	for folder: String in ["res://rooms", "res://rooms/two_tiles"]:
+	for folder: String in [Floors.FOLDER, Floors.FOLDER + "/two_tiles"]:
 		for file in DirAccess.get_files_at(folder):
 			var room := RoomParser.parse(FileAccess.get_file_as_string(folder + "/" + file))
 			var text := RoomWriter.write(room)
@@ -43,10 +44,10 @@ func test_a_search_can_be_called_off(t) -> void:
 
 func test_fewest_turns_counts_as_the_game_does(t) -> void:
 	var with_shadow_steps := 0
-	for file in DirAccess.get_files_at("res://rooms"):
+	for file in DirAccess.get_files_at(Floors.FOLDER):
 		if not file.ends_with(".txt"):
 			continue
-		var room := RoomParser.parse(FileAccess.get_file_as_string("res://rooms/" + file))
+		var room := RoomParser.parse(FileAccess.get_file_as_string(Floors.FOLDER + "/" + file))
 		Heroes.enter(room, "rogue")
 		Heroes.equip(room, "rogue")
 		with_shadow_steps += int(room.shadow_steps > 0)
@@ -84,9 +85,9 @@ func test_a_state_as_numbers_tells_the_same_states_apart(t) -> void:
 
 func test_the_quick_search_finds_what_the_rules_find(t) -> void:
 	var rooms: Array[RoomState] = []
-	for file in DirAccess.get_files_at("res://rooms"):
+	for file in DirAccess.get_files_at(Floors.FOLDER):
 		if file.ends_with(".txt"):
-			rooms.append(RoomParser.parse(FileAccess.get_file_as_string("res://rooms/" + file)))
+			rooms.append(RoomParser.parse(FileAccess.get_file_as_string(Floors.FOLDER + "/" + file)))
 	for text: String in [
 		"....E.....\nDDDDDDDDDD\n.r......#.\n..........\n....#.....\n...S..d...\n",
 		"..E...\n.v..x.\n.r....\n...d..\nx...<.\n..S...\n",

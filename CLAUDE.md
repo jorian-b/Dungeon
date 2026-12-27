@@ -19,7 +19,7 @@ $godot = "C:\Apps\Godot_v4.8-stable_mono_win64\Godot_v4.8-stable_mono_win64_cons
 & $godot --path .                                           # play the game
 ```
 
-The quick run leaves out the tests in `SLOW` at the top of `tests/run_tests.gd`. They are part of the release check, not of a merge. When you change what one of them covers, which is noted there, run that one by name. Neither the quick run nor `-- all` runs the `ROOM_CHECKS` in that file, which solve every room: they can only start to fail when a room, a goal, a rule or the solver changes, so run them (`-- rooms`) after such a change.
+The quick run leaves out the tests in `SLOW` at the top of `tests/run_tests.gd`. They are part of the release check, not of a merge. When you change what one of them covers, which is noted there, run that one by name. Neither the quick run nor `-- all` runs the `ROOM_CHECKS` in that file, which ask of every room of the game whether it is valid and solve each one: they can only start to fail when a room, a rule or the solver changes, so run them (`-- rooms`) after such a change.
 
 The release check updates the turn counter, runs all tests and room checks, and lists what could be better about the rooms and goals. It is not for every commit or merge. With `TEST_TIMES` set in the environment the runner prints how long each test took. It exits 1 if a check fails, a script crashes, or a test makes no checks. The number it prints counts checks, not tests.
 
@@ -30,7 +30,7 @@ The tools, each run with `& $godot --headless --path . -s tools/<name>.gd`:
 | Tool | What it does |
 |---|---|
 | `count_turns.gd` | Works out the fewest turns for every room and character, and writes `src/rules/best_turns.gd` and `src/game/ability_moments.gd`. Run it after changing a room, a character or a rule. |
-| `check_rooms.gd` | Tells what every numbered room asks of the player, and which level rules it breaks. Room numbers after `--` check only those. |
+| `check_rooms.gd` | Tells what every numbered room and boss asks of the player, which level rules it breaks, whether it needs its abilities and whether it is forgiving. Room numbers after `--` check only those. |
 | `check_goals.gd` | Tells for every goal whether it is worth a star, or whether you get it without trying. Run it after changing a goal, or a room that has one. |
 | `make_rooms.gd` | Looks for new rooms that keep to the level rules in the design. Its arguments are at the top of the file. |
 | `make_skull_rooms.gd` | Looks for side rooms with two goals that each take another plan than getting out. Its arguments are at the top of the file. |
@@ -63,7 +63,7 @@ One export at a time: two at once break each other. `build/` is not in git. adb 
 - `rooms/NN.txt`: the rooms of the rogue. `rooms/two_tiles/` holds those of the second character.
 - `tools/`: scripts for making and checking rooms. Not part of the game.
 - `tests/test_*.gd`: every `test_*(t)` method runs automatically and reports with `t.check(condition, message)`.
-  A test plays in a room it writes itself, or in one of the `EXAMPLES` in `tests/helper.gd`, so that changing a room of the game breaks no test. It loads a numbered room only when it is about that room (the tutorial, the room checks) or about what the game keeps per room number (stars, progress), and then asserts nothing about its layout or its turns.
+  No test knows the game's rooms, their numbers, their order or what is in them, and none judges a room: tests are about how the code behaves. A test plays in a room it writes itself, in one of the `EXAMPLES` in `tests/helper.gd`, or in the tests' own floors and rooms (`tests/campaign.gd` and `tests/rooms/`), which the runner puts in place of the game's before every test. Only the room checks look at the game's rooms, and they ask the same of every room without knowing any of them.
 
 Two things in `src/rules/` look alike and are not:
 
@@ -101,7 +101,7 @@ After an empty line, a room can list:
 
 Enemies act in reading order: left to right, top to bottom.
 
-To add a room, create the file with the next free number and put that number in `ROOMS` in `src/game/floors.gd`, at the place where it is played. A room keeps the number of its file, so the order of play is not the order of the numbers. The bosses are rooms 101 and 102. Then run `tools/count_turns.gd`, which updates the turn counter. The tests in `tests/test_rooms.gd` pick the room up by themselves and use the solver to check that it can be won, that each ability is needed, and that a bad plan can doom you. If the room needs a certain trick, add it to `NEEDS` there; if you can always still win, add it to `FORGIVING`. Those tests are among the room checks, so run them with `-- rooms`.
+To add a room, create the file with the next free number and put that number in `ROOMS` in `src/game/floors.gd`, at the place where it is played. A room keeps the number of its file, so the order of play is not the order of the numbers. The bosses are rooms 101 and up. Then run `tools/count_turns.gd`, which updates the turn counter, and `-- rooms`, which checks that every room file is valid: it reads, it can be won, and the game gets to it. What a room asks of the player (the tricks it needs, whether each ability is needed, whether a bad plan can doom you) is not a test: `tools/check_rooms.gd` tells it, and the release check lists it.
 
 ## The level builder
 

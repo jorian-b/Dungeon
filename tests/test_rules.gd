@@ -191,9 +191,9 @@ func test_the_turn_without_the_hero_is_the_turn_wherever_nobody_asked(t) -> void
 		".E....\n..d.v.\n.r....\n....l.\n..S...\n\nshadow_step 1\nnoise 1\ndistract 1\n",
 		"E....\n.B...\n...#.\n..T.S\n\nnoise 1\n",
 	]
-	for file in DirAccess.get_files_at("res://rooms"):
+	for file in DirAccess.get_files_at(Floors.FOLDER):
 		if file.ends_with(".txt"):
-			texts.append(FileAccess.get_file_as_string("res://rooms/" + file))
+			texts.append(FileAccess.get_file_as_string(Floors.FOLDER + "/" + file))
 	var same := 0
 	var caught := 0
 	var rooms_with_some := 0
