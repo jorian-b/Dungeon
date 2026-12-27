@@ -97,6 +97,10 @@ func test_the_lessons_fit_their_rooms(t) -> void:
 		var taken := {}
 		for engraving: Dictionary in Tutorial.ENGRAVINGS[number]:
 			var tiles := DungeonArt.engraved_tiles(engraving)
+			if engraving.has("icon"):
+				t.check(room.walls.has(tiles[0]) and not taken.has(tiles[0]), name + "the icon has a wall tile of its own")
+				taken[tiles[0]] = true
+				continue
 			if not engraving.has("lines"):
 				t.check(not room.walls.has(tiles[0]), name + "the dagger lies on the floor")
 				continue

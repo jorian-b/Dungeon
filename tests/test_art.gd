@@ -346,11 +346,9 @@ func test_a_room_built_bit_by_bit_is_the_same_room(t) -> void:
 
 
 func test_an_engraving_shows_the_icon_it_is_given(t) -> void:
-	var words := {"at": Vector2.ZERO, "size": Vector2(2, 1), "lines": [["Noise", true]], "letters": 0.38, "spacing": 0.42}
-	var plain := Engraving.new(words)
-	t.check(plain.icon == null, "words alone have no icon")
-	words.icon = "noise"
-	var with_icon := Engraving.new(words)
-	t.check(with_icon.icon != null, "the icon of an ability is cut in with the words")
-	plain.free()
-	with_icon.free()
+	var words := Engraving.new({"at": Vector2.ZERO, "size": Vector2(2, 1), "lines": [["Noise", true]], "letters": 0.38, "spacing": 0.42})
+	t.check(words.icon == null, "words have no icon")
+	var icon := Engraving.new({"at": Vector2.ZERO, "size": Vector2(0.9, 0.9), "icon": "noise"})
+	t.check(icon.icon != null and icon.lines.is_empty(), "the icon of an ability is cut in on its own")
+	words.free()
+	icon.free()

@@ -11,7 +11,7 @@ const LAY := preload("res://src/art/engraving.gdshader")
 ## Pixels of the picture for each tile, and how many times larger the words are written.
 const TILE := 320
 const FINER := 2
-const WEIGHT := 540
+const WEIGHT := 720
 ## The camera looks down at a slant, which squashes what lies flat. This makes up for it.
 const TALL := 1.2
 const GOLD := Color(1, 0, 0)
@@ -24,13 +24,12 @@ const DAGGER: Array[Array] = [
 	[8, 130, 20, 114, 31, 130, 20, 146],
 ]
 
-## How large the icon before the first line is, and how far from the words, in letters.
-const ICON_SIZE := 1.55
-const ICON_GAP := 0.15
+## How much of its tile an icon fills.
+const ICON_SIZE := 0.96
 
-## Lines of text, each with whether gold is laid in. None for the dagger.
+## Lines of text, each with whether gold is laid in. None for the dagger or an icon.
 var lines: Array = []
-## The icon of an ability, cut in before the first line, or null.
+## The icon of an ability, on a tile of its own, or null.
 var icon: Texture2D
 var _letters: float
 var _spacing: float
@@ -81,7 +80,10 @@ func _carve() -> void:
 	var written := _viewport(FINER)
 	_carved.add_child(written)
 	var writing := Control.new()
-	writing.draw.connect(_draw_dagger.bind(writing) if lines.is_empty() else _draw_lines.bind(writing))
+	if icon != null:
+		writing.draw.connect(_draw_icon.bind(writing))
+	else:
+		writing.draw.connect(_draw_dagger.bind(writing) if lines.is_empty() else _draw_lines.bind(writing))
 	written.add_child(writing)
 	var stone := ColorRect.new()
 	stone.size = _carved.size
@@ -115,19 +117,14 @@ func _draw_lines(on: Control) -> void:
 	var size := int(_letters * unit)
 	var written := words()
 	for i in lines.size():
-		var before := size * (ICON_SIZE + ICON_GAP) if i == 0 and icon != null else 0.0
-		var wide := before + font.get_string_size(written[i], HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+		var wide := font.get_string_size(written[i], HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 		# Never wider than the stone.
 		var fits := minf(1.0, (_tiles.x - 0.14) * unit / wide)
 		# The middle of a capital, which is about 0.7 of the size of the letters.
 		var middle := _tiles.y / 2 + (i - (lines.size() - 1) / 2.0) * _spacing
 		on.draw_set_transform(Vector2(_tiles.x * unit / 2 - wide * fits / 2, middle * unit + size * 0.35 * TALL * fits),
 			0.0, Vector2(fits, fits * TALL))
-		var color := GOLD if lines[i][1] else STONE
-		if before > 0:
-			# Its middle at the middle of the capitals.
-			on.draw_texture_rect(icon, Rect2(0, -size * (0.35 + ICON_SIZE / 2), size * ICON_SIZE, size * ICON_SIZE), false, color)
-		on.draw_string(font, Vector2(before, 0), written[i], HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
+		on.draw_string(font, Vector2.ZERO, written[i], HORIZONTAL_ALIGNMENT_LEFT, -1, size, GOLD if lines[i][1] else STONE)
 
 
 func _draw_dagger(on: Control) -> void:
@@ -136,3 +133,9 @@ func _draw_dagger(on: Control) -> void:
 		for i in range(0, shape.size(), 2):
 			points.append(Vector2(shape[i], shape[i + 1]) / 256.0 * TILE * FINER)
 		on.draw_colored_polygon(points, GOLD)
+
+
+func _draw_icon(on: Control) -> void:
+	var unit := float(TILE * FINER)
+	var size := Vector2(ICON_SIZE, ICON_SIZE * TALL) * unit
+	on.draw_texture_rect(icon, Rect2((Vector2(unit, unit) - size) / 2, size), false, GOLD)
