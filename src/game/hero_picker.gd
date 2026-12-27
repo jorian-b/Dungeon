@@ -45,6 +45,8 @@ var build_square: Button
 ## Only for testing, under the character.
 var unlock_button := Button.new()
 var wipe_button := Button.new()
+## Opens the licences of what the game is made with.
+var licences_button := Button.new()
 var _testing := HBoxContainer.new()
 var _building := false
 var _index := 0
@@ -73,7 +75,7 @@ func _ready() -> void:
 	var group := ButtonGroup.new()
 	for i in SQUARES:
 		var square := Button.new()
-		square.custom_minimum_size = Vector2(200, 200)
+		square.custom_minimum_size = Vector2(190, 190)
 		square.focus_mode = Control.FOCUS_NONE
 		%HeroSquares.add_child(square)
 		if i == SQUARES - 1:
@@ -97,6 +99,11 @@ func _ready() -> void:
 		squares.append(square)
 	%HeroPortrait.texture = _portrait.get_texture()
 	play_button.pressed.connect(pick)
+	Buttons.plain(licences_button, "Licences", Vector2(300, 80))
+	licences_button.theme_type_variation = &"QuietButton"
+	licences_button.add_theme_font_size_override("font_size", 32)
+	licences_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	play_button.add_sibling(licences_button)
 	_make_testing()
 	visibility_changed.connect(_rest)
 	_rest()

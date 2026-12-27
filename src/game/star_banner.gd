@@ -4,6 +4,9 @@ extends Control
 ## it. Those you have are golden, the others are only cut out.
 ## What stands right under it hangs from the ribbon: its top is behind the front.
 
+## Someone tapped a skull, and this is how to get it.
+signal asked(how: String)
+
 const PICTURE := preload("res://src/art/icons/boss.svg")
 const GOLD := Color(0.96, 0.72, 0.3)
 ## One that you still miss.
@@ -39,6 +42,11 @@ const DUST := Color("d9c7a6")
 var _age: Array[float] = []
 var _have: Array[bool] = []
 var _texts: Array[Label] = []
+## What feels a tap on a skull.
+var taps: Array[Button] = []
+## Where to put them, if a tap on a skull has to tell how to get it. It has to lie over what hangs from the ribbon,
+## for that covers the lower half of the skulls and would catch the tap.
+var taps_on: Control
 var _tails := Control.new()
 
 
@@ -53,6 +61,7 @@ func _init() -> void:
 	_tails.draw.connect(_draw_tails)
 	add_child(_tails)
 	set_process(false)
+	set_notify_transform(true)
 
 
 ## One small star, for the map.
@@ -73,6 +82,10 @@ func fill(stars: Array[Array], have: int, fresh := 0) -> void:
 		remove_child(text)
 		text.queue_free()
 	_texts.clear()
+	for tap in taps:
+		tap.get_parent().remove_child(tap)
+		tap.queue_free()
+	taps.clear()
 	_have.clear()
 	_age.clear()
 	var wait := 0.2
@@ -96,10 +109,29 @@ func fill(stars: Array[Array], have: int, fresh := 0) -> void:
 		text.modulate.a = 1.0 if _have[i] else 0.75
 		text.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(text)
+		if taps_on != null:
+			var tap := Buttons.unseen()
+			tap.size = Vector2(_apart(stars.size()) - 10, 200)
+			tap.pressed.connect(asked.emit.bind(stars[i][2]))
+			taps_on.add_child(tap)
+			taps.append(tap)
 		_texts.append(text)
+	_place_taps()
 	_tails.position.y = 0.0
 	set_process(fresh != 0)
 	queue_redraw()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSFORM_CHANGED or what == NOTIFICATION_VISIBILITY_CHANGED:
+		_place_taps()
+
+
+## They do not move along or hide by themselves.
+func _place_taps() -> void:
+	for i in taps.size():
+		taps[i].visible = visible
+		taps[i].global_position = global_position + middle_of(i) - Vector2(taps[i].size.x / 2, 128)
 
 
 func _process(delta: float) -> void:
@@ -143,6 +175,11 @@ static func _drop(across: float) -> float:
 	return across * across * CURVE
 
 
+func middle_of(i: int) -> Vector2:
+	var across := _across(i, _have.size())
+	return Vector2(SIZE.x / 2 + across, TOP + HEIGHT / 2 + _drop(across) - 4)
+
+
 func _draw_tails() -> void:
 	for side: float in [-1.0, 1.0]:
 		_draw_tail(side)
@@ -157,7 +194,7 @@ func _draw() -> void:
 	_draw_cloth(self, front, RIBBON)
 	for i in _have.size():
 		var across := _across(i, _have.size())
-		var at := Vector2(SIZE.x / 2 + across, TOP + HEIGHT / 2 + _drop(across) - 4) + dip
+		var at := middle_of(i) + dip
 		# It leans with the ribbon.
 		var lean := atan(2 * across * CURVE)
 		_draw_skull(at, lean, Vector2.ONE, EMPTY)

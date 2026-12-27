@@ -739,10 +739,20 @@ func _beat_enemy(piece: PieceView, tile: Vector2i, stabbed: bool, extra := 0.0) 
 		return
 	_tween.tween_property(piece, "position", to_world(tile), STEP_TIME).set_delay(STEP_TIME)
 	var impact := STEP_TIME * 1.6 + extra
+	var step := to_world(tile) - piece.position
+	if extra > 0.0:
+		# Turned to the hero, to strike.
+		step = _hero.position - to_world(tile)
+	elif step.length() > 0.01:
+		# It has to face that way before the spikes hit it.
+		var turned := piece.rotation.y + angle_difference(piece.rotation.y, atan2(step.x, step.z))
+		_tween.tween_property(piece, "rotation:y", turned, STEP_TIME * 0.5).set_delay(STEP_TIME)
+	else:
+		step = piece.basis.z
 	if _lids.has(tile):
 		impact = STEP_TIME * 2
 		_lift(piece, impact)
-	piece.impale(impact)
+	piece.impale(impact, Vector2(step.x, step.z))
 	_vanish(piece, impact + 0.6)
 
 

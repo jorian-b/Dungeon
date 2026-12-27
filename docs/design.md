@@ -32,8 +32,8 @@ Four heroes deal with enemies differently, so the same room reads differently de
 
 | Floor | Rooms | Brings |
 |---|---|---|
-| 1 | 1, 2, 3, 25, 4, 26, 5, 6, 27, 28, 42 | The tutorial: moving, backstabs, spikes, luring |
-| 2 | 7 to 12, 29, 13, 14, 35, 31, 15, 32 | Noise and shadow step |
+| 1 | 1, 2, 3, 25, 4, 26, 5, 6, 27, 28, 42, 45 | The tutorial: moving, backstabs, spikes, luring |
+| 2 | 7 to 12, 43, 29, 13, 14, 44, 35, 31, 15, 32 | Noise and shadow step |
 | 3 | 16, 17, 18, 33, 36, 19, 37, 34, 20, 38, 40, 39, 41, 21 | The pressure plate and its gate, later with the abilities |
 
 The floor stands above the room title. Back to map in the menu opens the map of the floor you are on, a screen of its own where you choose the room. The map is a plan of the floor: a corridor that winds across the screen, differently on every floor, with the rooms along it as numbered chambers in the order you play them, a few dead ends, stairs coming in at the first room and stairs down after a boss. Stairs up get wider away from the room, stairs down narrower. (Decided) The boss is a skull instead of a number. Arrows turn to the other floors. All rooms of a floor lie next to each other, so only the boss has stairs: down, at its exit. No other room has stairs, in or out (decided). On screen, every floor starts again at room 1 (Decided). This document, the room files and the code use the number of the file instead: room 16 here is room 1 of floor 3 on screen. That number says nothing about the order, so a new room can go in between without renaming the others. The order is in `src/game/floors.gd`.
@@ -122,7 +122,7 @@ Each level gives you one hero. Later levels add shrine tiles where you swap to a
 
 **Fixed kit:** each room decides which hero and abilities you have. Unlocking an ability opens new rooms built around it, and never changes the old ones. So old rooms can be replayed without becoming easier.
 
-**Decided:** each character has its own floors. Everything there is now belongs to the rogue: rooms 1 to 21, 25 to 29, 31 to 42 and the bosses. Each room decides which of the character's abilities you have there: none on floor 1, in rooms 16 to 20, 33 and 34 and against the bull, noise in 7 to 10, 32, 35, 36, 38 and 40, shadow step in 29 and 37, and both in 11 to 15, 21, 31, 39, 41 and against the Warden. Against the Bell Ringer you have both. In room 11 the path along the bottom and up the right side is a trap: a patrol walks the first part and a hunter looks down the second. So you lure the hunter away from its post with a noise and shadow step to it. Without shadow step the rogue can't win it. Room 10 is about luring a hunter away from its post, around a pillar, and running past. Room 29 introduces the shadow step onto spikes, and in room 13 you have to turn the guard with a noise first. In room 14 you have to lure the guard there first, and the finale in room 15 turns it around: you shadow step first to get across, throw the noise onto the spikes so the hunter dies checking it, and let the guard at the exit chase you over the same spikes. Rooms 30 and 31 practise that: in 30 a noise and a chase each bring a hunter onto the spikes, in 31 you shadow step first and save the noise. Three rooms build up to beating an enemy with a noise on the spikes (Decided): in room 35 nothing else works, because the spikes lie in a dead end where you can't lead the guard yourself; in room 31 it is only the fastest way; in room 15 you need it again, together with the rest. Four rooms practise the abilities with the plate and the gate, because room 21 was the first to combine them (first version, Proposed): in room 36 a noise puts a guard on the plate, in room 37 you shadow step into the gate while a hunter holds it, in room 38 a guard that chases you holds it while another one dies in it, and room 39 is room 21 in small: shadow step first, then a noise, then a guard on the plate. Room 40 practises the trick with the guard in room 21, without the hunter that is a red herring there (Decided; this layout is a first version, Proposed): a noise draws the guard from its post, you step into its sight, and it chases you over the plate. Room 41 is the step between that and room 21 (Decided; layout Proposed): the same challenge with both abilities, but without a red herring. You shadow step past the first guard, and then draw the second one out. Room 32 comes right before the Bell Ringer and shows that a guard hides you from whoever is behind it. You never start a room on a square an enemy is watching.
+**Decided:** each character has its own floors. Everything there is now belongs to the rogue: rooms 1 to 21, 25 to 29, 31 to 45 and the bosses. Each room decides which of the character's abilities you have there: none on floor 1, in rooms 16 to 20, 33 and 34 and against the bull, noise in 7 to 10, 32, 43, 35, 36, 38 and 40, shadow step in 29 and 37, and both in 11 to 15, 21, 31, 39, 41, 44 and against the Bell Ringer and the Warden. In room 11 the path along the bottom and up the right side is a trap: a patrol walks the first part and a hunter looks down the second. So you lure the hunter away from its post with a noise and shadow step to it. Without shadow step the rogue can't win it. Room 10 is about luring a hunter away from its post, around a pillar, and running past. Room 29 introduces the shadow step onto spikes, and in room 13 you have to turn the guard with a noise first. In room 14 you have to lure the guard there first, and the finale in room 15 turns it around: you shadow step first to get across, throw the noise onto the spikes so the hunter dies checking it, and let the guard at the exit chase you over the same spikes. Rooms 30 and 31 practise that: in 30 a noise and a chase each bring a hunter onto the spikes, in 31 you shadow step first and save the noise. Three rooms build up to beating an enemy with a noise on the spikes (Decided): in room 35 nothing else works, because the spikes lie in a dead end where you can't lead the guard yourself; in room 31 it is only the fastest way; in room 15 you need it again, together with the rest. Four rooms practise the abilities with the plate and the gate, because room 21 was the first to combine them (first version, Proposed): in room 36 a noise puts a guard on the plate, in room 37 you shadow step into the gate while a hunter holds it, in room 38 a guard that chases you holds it while another one dies in it, and room 39 is room 21 in small: shadow step first, then a noise, then a guard on the plate. Room 40 practises the trick with the guard in room 21, without the hunter that is a red herring there (Decided; this layout is a first version, Proposed): a noise draws the guard from its post, you step into its sight, and it chases you over the plate. Room 41 is the step between that and room 21 (Decided; layout Proposed): the same challenge with both abilities, but without a red herring. You shadow step past the first guard, and then draw the second one out. Room 32 comes right before the Bell Ringer and shows that a guard hides you from whoever is behind it. You never start a room on a square an enemy is watching.
 
 | Hero | Basic rule | Abilities |
 |---|---|---|
@@ -344,6 +344,14 @@ Checked on 2026-12-22, rooms 12, 21 and 25 to 34 on 2026-12-26 ("moves" is the s
 | 42 | 16 | Hunter (3, 3) | Has to be led onto the spikes, or stabbed on the way back | As long, 55 solutions instead of 1 |
 | 42 | 16 | Hunter (3, 5) | Watches the way out of the start | As long, two solutions instead of 1 |
 | 42 | 16 | Hunter (4, 6) | Watches the other side of the start | 13 moves |
+| 43 | 10 | Hunter (2, 3) | Watches the way to the exit, until a noise draws it off | 7 moves |
+| 43 | 10 | Guard (1, 6) | Only matters to whoever kills everyone, or lets everyone live | As long |
+| 44 | 10 | Hunter (4, 2) | Watches the way below the exit | 6 moves |
+| 44 | 10 | Hunter (5, 2) | Looks at the hunter by the exit | 8 moves |
+| 44 | 10 | Hunter (3, 5) | The way in: shadow step behind it, after a noise turned it | Can't be solved |
+| 45 | 13 | Hunter (2, 3) | Watches the way to the exit | 7 moves |
+| 45 | 13 | Guard (2, 6) | Has to be stabbed on the way | 9 moves |
+| 45 | 13 | Guard (5, 5) | Only matters to the backstabber | As long |
 
 Room 4 has only spikes.
 
@@ -374,7 +382,7 @@ A room needs a principle if you can't win without it. New principles so far:
 | Shadow step into a gate that is held open | Room 37 |
 | Draw a guard from its post with a noise, so that it chases you | Room 40 |
 
-Room 1 teaches moving and staying off the red squares. Rooms 6, 8, 10, 15, 18, 20, 25, 27, 31, 34, 38, 39, 41 and 42 combine earlier principles. In room 20 the obvious way is exactly one turn too slow.
+Room 1 teaches moving and staying off the red squares. Rooms 6, 8, 10, 15, 18, 20, 25, 27, 31, 34, 38, 39 and 41 to 45 combine earlier principles. In room 20 the obvious way is exactly one turn too slow.
 
 Rooms with both abilities also need their own trick: what you do with the abilities, in order. "Noise, then shadow step onto the spikes" is the trick of rooms 13 and 14. Room 15 had it too, and the user called it the same level again: a third room with it feels like the same room, whatever it looks like.
 
@@ -388,6 +396,7 @@ Floor 1 is the tutorial and may be easier than the generator allows.
 - `check_goals.gd` tells for every goal whether it is worth a star, or whether you get it without trying. It is no test, because it is slow: run it after changing a goal, or a room that has one.
 - `release_check.gd` does all of these checks and every test in one go, and updates the turn counter. Only before a release or when asked, not for every change.
 - `make_rooms.gd` looks for new rooms that keep to all the rules, for a place in the order and with the principles you ask for.
+- `make_skull_rooms.gd` looks for side rooms with two goals, where the way out and the way to each goal are different plans: they go over other tiles. The way out may be easy there, for the goals are what is hard. It goes on from the rooms that came close, so a second run with those does better.
 - `play_room.gd` plays one of the rooms it found.
 
 The generator only changes tiles and enemies; the abilities follow from the place. It mixes the walls of two rooms, or random tiles, puts everything else in new places, and then improves the room bit by bit. Give it at least five minutes. It never overwrites rooms it found earlier. With `hard=1` it looks for difficult rooms without abilities, and with `gate=1` for rooms where an enemy has to hold a gate open, or has to be beaten with the gate if you add `needs="gate trap"`.
@@ -410,8 +419,8 @@ Decided on 2026-12-27, except what is marked Proposed.
 
 Every room has two to four stars, but the first two have one:
 
-1. **Complete:** you got out. (Decided)
-2. **Fastest:** you did it in the fewest turns there are, without any margin. `BestTurns` knows them. Only the shortest way of all earns it: a goal that takes longer does not count as fastest. The ribbon does not say "Fastest" but the number itself: "12 turns". The menu says "? turns" until you completed the room once. (Decided)
+1. **Solved:** you got out. (Decided)
+2. **Fastest:** you did it in the fewest turns there are, without any margin. `BestTurns` knows them. Only the shortest way of all earns it: a goal that takes longer does not count as fastest. The ribbon does not say "Fastest" but the number itself: "12 turns". The menu says "? turns" until you solved the room once. (Decided)
 3. **The goal of the room**, only where there is a good one. A room without one has two stars. Some side rooms have a second goal, and so a fourth star: an easy goal and a harder one next to it. Never a room on the main path, because four stars mean a harder room. (Decided)
 
 - You may need several runs to get all stars of a room: a goal can take longer than the shortest way, and two goals can shut each other out. (Decided, after it was one run at first) A goal is only worth a star if you can also finish without meeting it. No treasure off to the side: it was turned down.
@@ -420,17 +429,18 @@ Every room has two to four stars, but the first two have one:
 - The turns are shown only after you finish, next to the fewest: "24 turns, shortest is 21". With the stars, over the room while the rogue walks out. It goes away by itself, and sooner if you tap.
 - A tap next to the menu in a room closes it, like Resume. (Decided)
 - The menu in a room shows its stars on a curved ribbon that the menu panel hangs from, in the colours of the UI, with what each is for in small text above it. The stars are drawn as skulls, leaning with the ribbon. Those you have are golden, the others only cut out of the ribbon. The same ribbon shows at the end of a room, where new skulls fall onto it one by one: the ribbon dips and dust flies up. That screen stays until you choose: **Reset** to play the room again, or **Continue**. A tap anywhere else continues too. You keep the skulls either way. (Decided)
+- A tap on a skull in the menu tells how to get it, at the top of the screen for a few seconds: "Solve the room in 12 turns." or "Kill all the enemies by backstabbing them." Before you solved the room, the one for the turns says "Solve the room to reveal the fewest turns." (Decided)
 - Bosses have the first two stars. (Proposed)
 
 Goals that fit now, checked with the solver. Rooms as on screen, with the number of the file in brackets, and the turns where the goal takes longer than the shortest way:
 
 | Goal | Rooms |
 |---|---|
-| Massacre | F1-9 (27, 18 turns instead of 12), F1-11 (42, 19 instead of 16), F2-1 (7, 15 instead of 13), F2-3 (9), F2-5 (11, 17 instead of 15), F2-12 (15, 18 instead of 15) |
-| Pacifist (no kills) | F1-8 (6, 20 instead of 14), F3-1 (16, 15 instead of 14), F3-9 (20, 20 instead of 18), F3-13 (41, 12 instead of 11) |
-| Undetected | F2-2 (8, 21 instead of 19) |
-| Clean hands (no kill with the dagger) | F2-3 (9), F2-12 (15), F3-14 (21, 18 instead of 16) |
-| Backstabber (kill everyone, each with the dagger; Decided) | F1-11 (42, 22 instead of 16) |
+| Massacre | F1-9 (27, 18 turns instead of 12), F1-11 (42, 19 instead of 16), F2-1 (7, 15 instead of 13), F2-3 (9), F2-5 (11, 17 instead of 15), F2-14 (15, 18 instead of 15), F2-7 (43, 19 instead of 10), F2-11 (44, 17 instead of 10) |
+| Pacifist (no kills) | F1-8 (6, 20 instead of 14), F3-1 (16, 15 instead of 14), F3-9 (20, 20 instead of 18), F3-13 (41, 12 instead of 11), F2-7 (43, 17 instead of 10), F2-11 (44, 14 instead of 10) |
+| Undetected | F2-2 (8, 21 instead of 19), F1-12 (45, 14 instead of 13) |
+| Clean hands (no kill with the dagger) | F2-3 (9), F2-14 (15), F3-14 (21, 18 instead of 16) |
+| Backstabber (kill everyone, each with the dagger; Decided) | F1-11 (42, 22 instead of 16), F1-12 (45, 20 instead of 13) |
 
 Backstabber only goes in a room where something else can kill too. With only the dagger it is the same as Massacre, so there it is called Massacre. (Decided)
 
@@ -441,7 +451,7 @@ Backstabber only goes in a room where something else can kill too. With only the
 - Finishing a room on the main path opens the next one, and the side rooms that branch off there. The rooms that teach something are always on it. Someone who can't beat a main room is stuck there: it is what it is.
 - Most side rooms need nothing else. A few need a number of stars in all. You never spend stars, so you can't choose wrong.
 - A boss also wants one side room of its floor done, whichever you like.
-- Side rooms look different on the map. They keep their number, and you enter them from there. After every room the map opens. A golden ball rolls along the corridor from that room to each room it opened, which pops up in its own colour with its empty skulls under it, in a small burst of dust and golden sparks. After a boss the ball goes down the stairs and the map turns to the next floor. Then the next room moves a little, and you tap where you want to go. If the run opened nothing new, such as when you play a finished room again, no ball rolls and the map stays on its floor. The game still remembers how far you had got. A room you finished always stays open. **Back** is only there when a room is still being played. (Decided)
+- Side rooms look different on the map. They keep their number, and you enter them from there. After every room the map opens. A golden ball rolls along the corridor from that room to each room it opened, which pops up in its own colour with its empty skulls under it, in a small burst of dust and golden sparks. After a boss the ball goes down the stairs and the map turns to the next floor. Then the next room moves a little, and you tap where you want to go. If the run opened nothing new, such as when you play a finished room again, no ball rolls and the map stays on its floor. The game still remembers how far you had got. A room you finished always stays open. **Resume** is only there when a room is still being played. Under it is Quit to main menu, as quiet as in the menu of a room. (Decided)
 - At the top the map shows on one line all your skulls, golden, and how many this floor still has for you, grey, down to 0. (Decided)
 - A tap on the stairs turns to the floor they lead to, if there is one. The rooms come first: the stairs only take a tap where they are drawn. (Decided)
 - For testing, the frames per second are tiny at the bottom right of every screen. While nothing happens the game itself goes down to 30, to save the battery. Not in the released game.
@@ -452,7 +462,8 @@ Backstabber only goes in a room where something else can kill too. With only the
 | F1-6 (26), F1-9 (27) | combine what came before | |
 | F1-11 (42) | killing everyone with the dagger, where spikes are the easy way (Decided) | |
 | F2-3 (9), F2-4 (10) | long, 21 and 20 turns, and nothing later needs them | |
-| F2-12 (15) | the hardest of the floor | 30 |
+| F2-7 (43), F2-11 (44), F1-12 (45) | getting out, killing everyone and letting everyone live, or not being seen, each take another plan | |
+| F2-14 (15) | the hardest of the floor | 30 |
 | F3-6 (19) | long, 21 turns, and a steep step | |
 | F3-9 (20) | the obvious way is one turn short | |
 | F3-14 (21) | the hardest of the floor | 50 |
@@ -541,6 +552,7 @@ Proposed:
 - Room 1: "Swipe to move". The hand swipes up until the player moves. Red squares and the exit are not explained: the skull and the arch speak for themselves.
 - Room 2: "Strike from behind". A golden dagger is cut into the tile behind the guard and points at its back. Standing there, the hand swipes into the guard's back.
 - Room 3: "Tap to wait". The hand taps next to the hero and goes along with the hero until the player has tapped once. You can move right away: being made to tap first felt wrong. Moves are refused only while a new ability is pointed out.
+- **Licences**, a small button under Play on the start screen, shows what the game is made with: Godot with the libraries in it, the font and the Android parts. Each is a button that opens its licence, because those texts have to come with the game. The engine knows its own. Whatever else comes from someone else has to be added in `src/game/licences.gd`.
 - The look of the UI is that of a crest (the user's pick, after rounds of mock-ups): buttons are oxblood red with cut corners, a bone-white outline and a hard dark shadow under them; panels (settings, the cards, the builder's) are a very dark wine red with a bone-white edge (a light parchment panel was built and turned down); text on the dark of the room is bone-white. The font is Cinzel, engraved Roman capitals with small capitals for small letters, under the SIL Open Font License (`src/art/fonts/`, with its licence text). In the icons hard things are cut like the buttons, with straight edges and sharp corners (the arrow, the cog, the stone, the exclamation mark, the skull), and soft things stay round (smoke, sound waves, eyes). A small button that stands in a row with text (the minus and plus of a number, the switch between tiles and dividers in the builder) is only a thin outline with no fill and no shadow, so it does not weigh as much as the buttons that do something big. The shadow step icon shows the rogue as in the game (round hood, face, scarf) with the ragged tail of the stealth form, between banks of smoke; where smoke lies over the rogue it is cut away, so nothing shows through the smoke.
 - In the level builder the first tile you paint with is an eraser, in both rows: on tiles it makes a tile floor again, between tiles it takes the wall or gate away. Floor is therefore not among the pieces to choose from, and the eraser cannot be filled with anything else. You start with the wall in your hand. The exit can only stand in the back row, where its arch is in the back wall: anywhere else it is refused, and a room that has it somewhere else gets it moved there. The tiles you paint with are not buttons to look at: only the picture, as large as it fits. The one in your hand has a golden edge and the others are a little faint. (Decided)
 - Every button stands over its shadow. Under a mouse pointer it gets a little lighter, and while it is pressed its face sinks onto the base, with what is on it. Whatever is chosen stays down and turns golden: an ability while you aim it, the room you are in on the map, a floor, a hero. (Decided)

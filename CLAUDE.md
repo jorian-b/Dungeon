@@ -11,15 +11,15 @@ Godot is not on PATH. In PowerShell:
 ```powershell
 $godot = "C:\Apps\Godot_v4.8-stable_mono_win64\Godot_v4.8-stable_mono_win64_console.exe"
 & $godot --headless --path . --import                       # needed after adding a class_name or an asset
-& $godot --headless --path . -s tests/run_tests.gd          # the quick tests, about 13 seconds
-& $godot --headless --path . -s tests/run_tests.gd -- all   # the slow tests too, about 30 seconds: before a merge into main
+& $godot --headless --path . -s tests/run_tests.gd          # the quick tests, 15 to 45 seconds, by how busy the computer is: while you work and before a merge
+& $godot --headless --path . -s tests/run_tests.gd -- all   # the slow tests too, about a minute: part of the release check
 & $godot --headless --path . -s tests/run_tests.gd -- test_rules.gd:test_backstab   # one file or one test, whichever it is
 & $godot --headless --path . -s tests/run_tests.gd -- rooms # solves every room, about a minute: after changing a room, a goal or a rule
 & $godot --headless --path . -s tools/release_check.gd      # everything, about six minutes: before a release, or when asked
 & $godot --path .                                           # play the game
 ```
 
-The quick run leaves out the tests in `SLOW` at the top of `tests/run_tests.gd`. When you change what one of them covers, run that one by name. Neither the quick run nor `-- all` runs the `ROOM_CHECKS` in that file, which solve every room: they can only start to fail when a room, a goal, a rule or the solver changes, so run them (`-- rooms`) after such a change.
+The quick run leaves out the tests in `SLOW` at the top of `tests/run_tests.gd`. They are part of the release check, not of a merge. When you change what one of them covers, which is noted there, run that one by name. Neither the quick run nor `-- all` runs the `ROOM_CHECKS` in that file, which solve every room: they can only start to fail when a room, a goal, a rule or the solver changes, so run them (`-- rooms`) after such a change.
 
 The release check updates the turn counter, runs all tests and room checks, and lists what could be better about the rooms and goals. It is not for every commit or merge. With `TEST_TIMES` set in the environment the runner prints how long each test took. It exits 1 if a check fails, a script crashes, or a test makes no checks. The number it prints counts checks, not tests.
 
@@ -33,6 +33,7 @@ The tools, each run with `& $godot --headless --path . -s tools/<name>.gd`:
 | `check_rooms.gd` | Tells what every numbered room asks of the player, and which level rules it breaks. Room numbers after `--` check only those. |
 | `check_goals.gd` | Tells for every goal whether it is worth a star, or whether you get it without trying. Run it after changing a goal, or a room that has one. |
 | `make_rooms.gd` | Looks for new rooms that keep to the level rules in the design. Its arguments are at the top of the file. |
+| `make_skull_rooms.gd` | Looks for side rooms with two goals that each take another plan than getting out. Its arguments are at the top of the file. |
 | `play_room.gd` | Plays a room that `make_rooms.gd` found: add its file after `--`. Not headless. |
 | `make_piece_pictures.gd` | Makes the pictures in `src/art/pieces/` that the builder shows. Run it after changing how a piece looks. Not headless. |
 
@@ -49,7 +50,7 @@ One export at a time: two at once break each other. `build/` is not in git. adb 
 ## Git workflow
 
 - Start every piece of work (a feature, fix, set of rooms or art pass) on its own new branch from `main`, with a short name such as `slime-enemy`. Don't commit directly to `main`.
-- When the work is done and every test passes (`-- all`, not only the quick run), commit it and merge the branch into `main`. If `main` has moved on, merge it into the branch first and test that.
+- When the work is done and the quick tests pass, and any slow test or room check that covers what you changed, commit it and merge the branch into `main`. If `main` has moved on, merge it into the branch first and test that.
 - Don't merge unfinished work or failing tests. If the merge conflicts and the right answer isn't clear, ask.
 - The remote is `origin` on GitHub. Push `main` only when asked.
 - Before switching branches, check `git status`. If there are changes you didn't make, another session may be using this folder: leave them alone and work in a separate git worktree.

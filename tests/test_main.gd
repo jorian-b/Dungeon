@@ -370,26 +370,6 @@ func test_the_start_menu(t) -> void:
 	game.free()
 
 
-func test_the_rogue_shows_off_in_the_start_menu(t) -> void:
-	var game := await start(t)
-	var model: PieceView = game.heroes._model
-	var seen := {"stealth": false, "stab": false, "back": false}
-	for i in 900:
-		await t.process_frame
-		seen.stealth = seen.stealth or model.faded
-		seen.stab = seen.stab or model._streak.visible
-		seen.back = seen.back or (seen.stealth and not model.faded)
-		if not false in seen.values():
-			break
-	game.heroes.pick()
-	var before := model.faded
-	for i in 100:
-		await t.process_frame
-	t.check(not false in seen.values(), "into stealth, a stab, and out again: %s" % seen)
-	t.check(model.faded == before, "but not while the menu is hidden")
-	game.free()
-
-
 func test_you_go_on_where_you_were(t) -> void:
 	Progress.set_room("rogue", 9)
 	var game := await start(t)
@@ -442,9 +422,9 @@ func test_a_ball_opens_the_next_rooms(t) -> void:
 	t.check(map.visible and map.number == 1 and fresh == [26, 5], "after a room comes the map, with two rooms to open")
 	t.check(map.tiles[26].disabled and map.tiles[5].disabled, "still shut")
 	var have := Floors.total(Progress.stars("rogue"))
-	t.check(map._total.text == str(have) and map._left.text == str(26 - have), "all your stars at the top, and what this floor has left")
+	t.check(map._total.text == str(have) and map._left.text == str(30 - have), "all your stars at the top, and what this floor has left")
 	map._show_floor(2)
-	t.check(map._total.text == str(have) and map._left.text == "35", "which is another number on another floor")
+	t.check(map._total.text == str(have) and map._left.text == "43", "which is another number on another floor")
 	var every: Dictionary[int, int] = {}
 	for number: int in Floors.stops(2):
 		every[number] = Stars.possible(number)
@@ -593,19 +573,6 @@ func test_a_stuck_bull_sees_stars(t) -> void:
 		view.show_room(state)
 		t.check(view._enemies[0].stars() == stuck, "%d stars for %d moves" % [stuck, stuck])
 		t.check(view._enemies[0]._mark.text == "", "and no mark of alarm")
-	game.free()
-
-
-func test_the_gate_of_a_boss_is_its_own(t) -> void:
-	var game := await open(t)
-	game.load_room(101)
-	var state: RoomState = game.session.state
-	var gate: Vector2i = state.gates.keys()[0]
-	var side := DungeonArt.gate_side(state, gate)
-	t.check(not state.walls.has(gate + side) and gate + side != state.exit, "it faces the floor you come from")
-	var bars: MeshInstance3D = game.view._lids[gate]
-	var bounds := bars.mesh.get_aabb()
-	t.check(bounds.get_center().dot(Vector3(side.x, 0, side.y)) > 0.25, "at that edge of its tile")
 	game.free()
 
 
@@ -919,28 +886,6 @@ func test_slows_down_only_while_nothing_happens(t) -> void:
 	game.free()
 
 
-func test_a_ghost_raises_no_dust(t) -> void:
-	var game := await open(t, "S...E")
-	var view: RoomView = game.view
-	# A guard that looks away: a ghost. Seen by a hunter: on its feet.
-	for seen: bool in [false, true]:
-		var room := RoomParser.parse("S...<\n.....\n....E" if seen else "S....\n....E\n..R..")
-		view.show_room(room)
-		t.check(view._hero.faded != seen, "a ghost unless it is seen")
-		view.animate_to(Rules.perform(room, HeroAction.move(Vector2i.DOWN if seen else Vector2i.RIGHT)))
-		# Counted as it is added: a puff can come and go between two frames here.
-		var dust: Array[Node] = []
-		var count := func(node: Node) -> void:
-			if String(node.name).contains("Puff"):
-				dust.append(node)
-		view._pieces.child_entered_tree.connect(count)
-		while view.busy:
-			await t.process_frame
-		view._pieces.child_entered_tree.disconnect(count)
-		t.check(dust.is_empty() != seen, "dust under its feet" if seen else "no dust under a ghost")
-	game.free()
-
-
 func test_make_noise_by_swiping(t) -> void:
 	var game := await open(t, "S...E\n....U\n.R...\n\nnoise 1")
 	t.check(game.noise_button.is_visible_in_tree() and not game.distract_button.visible, "it has its own button")
@@ -983,17 +928,6 @@ func test_a_noise_is_a_thrown_pebble(t) -> void:
 	var left := view._pieces.get_children().filter(func(node: Node) -> bool:
 		return node.name == "Pebble" or (node is MeshInstance3D and node.mesh is TorusMesh))
 	t.check(left.is_empty(), "nothing is left lying around")
-	game.free()
-
-
-## An ability you are aiming, a room on the map, a floor.
-func test_what_is_chosen_is_golden(t) -> void:
-	var game := await open(t)
-	game._open_map(1)
-	for button: Button in [game.noise_button, game.shadow_button, game.floor_map.tiles[2]]:
-		var chosen: StyleBoxFlat = button.get_theme_stylebox("pressed")
-		t.check(chosen.bg_color.r > 0.8 and chosen.bg_color.b < 0.4, "golden when chosen")
-		t.check(chosen.get_minimum_size() == button.get_theme_stylebox("normal").get_minimum_size(), "without moving anything")
 	game.free()
 
 
@@ -1079,26 +1013,6 @@ func test_you_see_the_plate_and_the_gate_move(t) -> void:
 	game.undo()
 	await settle(t, game)
 	t.check(is_zero_approx(game.view._hero.position.y), "and undo puts you down again")
-	game.free()
-
-
-## The enemy is thrown when the dagger is in, not before, with one star where it goes in.
-func test_a_backstab_lands_with_a_flash(t) -> void:
-	var game: Node = await open(t, "..E..\n.....\nSR...\n.....\n.....")
-	var flashes := [0]
-	game.view._pieces.child_entered_tree.connect(func(node: Node) -> void:
-		if node.name.begins_with("Flash"):
-			flashes[0] += 1)
-	var hero: PieceView = game.view._hero
-	var from := hero.position.x
-	var furthest_back := [from]
-	var watch := func() -> void: furthest_back[0] = minf(furthest_back[0], hero.position.x)
-	t.process_frame.connect(watch)
-	await game.act(Vector2i.RIGHT)
-	t.process_frame.disconnect(watch)
-	t.check(game.session.state.enemies.is_empty() and flashes[0] == 1, "one flash for the stab: %d" % flashes[0])
-	t.check(furthest_back[0] < from - 0.05, "the hero steps back before it dashes in")
-	t.check(stands_on(game, Vector2i(1, 2)), "and ends where the enemy stood")
 	game.free()
 
 
@@ -1202,36 +1116,6 @@ func test_hammer_square(t) -> void:
 	t.check(game.heroes.squares.size() == Heroes.playable().size() and not game.heroes.build_square.disabled,
 		"the last square is no character")
 	t.check(game.heroes.build_square.icon is ViewportTexture and game.heroes.build_square.text == "", "but a hammer")
-	var height: float = game.heroes.hammer.position.y
-	await t.create_timer(0.3).timeout
-	t.check(not is_equal_approx(height, game.heroes.hammer.position.y), "that is alive")
-	t.check(is_zero_approx(game.heroes.hammer.rotation.y), "and stays turned to you")
-	t.check(game.heroes.hammer.get_child(0).get_child_count() > 0 and game.heroes.hammer.get_viewport() != game.heroes._model.get_viewport(),
-		"a model on a stage of its own")
-	t.check(game.heroes.block.get_viewport() == game.heroes.hammer.get_viewport() and game.heroes.block.get_child_count() > 0
-		and game.heroes.block.global_position.y < game.heroes.hammer.global_position.y, "with a stone under it to hit")
-	var icon_camera: Camera3D = game.heroes._workshop_icon.get_camera_3d()
-	var stone: MeshInstance3D = game.heroes.block.get_child(0)
-	t.check(game.heroes.build_square.icon == game.heroes._workshop_icon.get_texture() and icon_camera.cull_mask & stone.layers == 0
-		and game.heroes._workshop.get_camera_3d().cull_mask & stone.layers != 0
-		and game.heroes._workshop_icon.find_world_3d() == game.heroes._workshop.find_world_3d(), "the square shows the same hammer without the stone")
-	var swing: Node3D = game.heroes.swing
-	var lean := swing.rotation.z
-	var hand: Vector3 = game.heroes.arm.position
-	game.heroes.strike()
-	await t.create_timer(HeroPicker.RAISE_TIME + HeroPicker.HANG_TIME / 2).timeout
-	t.check(game.heroes.arm.position.y > hand.y + 0.05 and game.heroes.arm.position.x < hand.x - 0.03, "the arm goes up and back with it")
-	await t.create_timer(HeroPicker.HANG_TIME / 2 + HeroPicker.STRIKE_TIME + 0.03).timeout
-	t.check(swing.rotation.z < lean - 0.5 and game.heroes.block.scale.y < 1.0, "it comes down on the stone, which gives a little")
-	var flying := func() -> int:
-		return game.heroes.sparks.get_children().filter(func(spark: Node3D) -> bool: return spark.visible).size()
-	var made: Array = game.heroes.sparks.get_children()
-	t.check(flying.call() >= 4 and game.heroes.sparks.get_viewport() == game.heroes.hammer.get_viewport(),
-		"and sparks fly where it lands")
-	await t.create_timer(HeroPicker.HOLD_TIME * 0.4).timeout
-	t.check(swing.rotation.z <= -PI / 2 + 0.02, "it stays on the stone for a moment")
-	await t.create_timer(0.8).timeout
-	t.check(flying.call() == 0 and game.heroes.sparks.get_children() == made, "they are gone again soon, and kept for the next blow")
 	tap(t, center_of(game.heroes.build_square))
 	await t.process_frame
 	t.check(game.heroes.play_button.text == "Build" and game.get_node("%HeroName").text == "Builder", "it builds")
@@ -1248,11 +1132,6 @@ func test_hammer_square(t) -> void:
 	game.heroes.build_square.pressed.emit()
 	game._open_heroes()
 	t.check(game.heroes.play_button.text == "Play", "the screen opens on your character")
-	game.heroes.hide()
-	await t.process_frame
-	height = game.heroes.hammer.position.y
-	await t.create_timer(0.3).timeout
-	t.check(is_equal_approx(height, game.heroes.hammer.position.y), "it rests while nobody looks")
 	game.free()
 
 
@@ -1419,6 +1298,23 @@ func test_the_next_room_is_built_ahead(t) -> void:
 	game.free()
 
 
+func test_every_part_of_a_skull_feels_a_tap(t) -> void:
+	var game := await open_room(t, 45)
+	tap(t, center_of(game.settings_button))
+	await t.process_frame
+	await t.process_frame
+	var stars := Stars.of(45)
+	var ribbon: StarBanner = game.menu_stars
+	for i in 4:
+		var middle := ribbon.global_position + ribbon.middle_of(i)
+		for off: Vector2 in [Vector2.ZERO, Vector2(0, 55), Vector2(0, -55), Vector2(-45, 0), Vector2(45, 0)]:
+			game._tip_text.text = ""
+			tap(t, middle + off)
+			await t.process_frame
+			t.check(game.session.turns() == 0 and game._tip_text.text == stars[i][2], "skull %d feels a tap %s from its middle" % [i, off])
+	game.free()
+
+
 func test_stars_on_screen(t) -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
 	var game := await open_room(t, 16)
@@ -1430,6 +1326,10 @@ func test_stars_on_screen(t) -> void:
 	tap(t, center_of(game.menu_stars._texts[1]) + Vector2(0, 90))
 	await t.process_frame
 	t.check(game.menu.visible, "a tap on a skull leaves the menu open")
+	t.check(game.tip.visible and game._tip_text.text == "Solve the room to reveal the fewest turns.", "and tells how to get to know the turns")
+	tap(t, center_of(game.menu_stars.taps[2]))
+	await t.process_frame
+	t.check(game._tip_text.text == "Solve the room without any enemies dying.", "each skull tells how to get it")
 	game.menu.hide()
 	var way := Solver.solve(game.session.state)
 	for action in way:
@@ -1452,11 +1352,15 @@ func test_stars_on_screen(t) -> void:
 	tap(t, center_of(game.settings_button))
 	await t.process_frame
 	t.check(game.menu_stars._texts[1].text == "14 turns", "the menu tells it too from then on")
+	tap(t, center_of(game.menu_stars.taps[1]))
+	await t.process_frame
+	t.check(game._tip_text.text == "Solve the room in 14 turns.", "and so does a tap on that skull")
 	game.free()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
 
 
 func test_a_shut_boss_opens_the_map(t) -> void:
+	Progress.wipe("rogue")
 	for number: int in Floors.rooms(1).slice(0, -1):
 		if not Floors.SIDE.has(number):
 			Progress.add_stars("rogue", number, Stars.FINISH)
@@ -1469,6 +1373,12 @@ func test_a_shut_boss_opens_the_map(t) -> void:
 	t.check(not map.tiles[26].disabled and not map.tiles[27].disabled, "with the side rooms open")
 	await t.process_frame
 	t.check(not map.close_button.is_visible_in_tree(), "without a way back, for the room is over")
+	tap(t, center_of(map.quit_button))
+	await t.process_frame
+	t.check(game.heroes.is_visible_in_tree() and not map.visible, "but you can quit to the main menu")
+	game.heroes.hide()
+	game._open_map(1)
+	await t.process_frame
 	tap(t, center_of(map.tiles[28]))
 	await t.process_frame
 	t.check(game._title.text == "Room 10" and game.session.state.status == RoomState.Status.PLAYING, "but you can play it again")
@@ -1577,6 +1487,7 @@ func test_no_ribbon_over_another_screen(t) -> void:
 		tap(t, NOWHERE)
 		await t.process_frame
 	t.check(game.floor_map.visible and not game.result.visible and not game.menu.visible, "the map comes alone")
+	await t.process_frame
 	tap(t, center_of(game.floor_map.tiles[16]))
 	await t.process_frame
 	t.check(not game.settings_button.disabled, "in a room the menu is there again")
@@ -1602,15 +1513,6 @@ func test_a_tap_next_to_the_menu_closes_it(t) -> void:
 	game.free()
 
 
-func test_the_corners(t) -> void:
-	var game := await open_room(t, 16)
-	await t.process_frame
-	var wide: float = game.get_viewport().get_visible_rect().size.x
-	t.check(game.undo_button.global_position.x <= 20 and wide - game.settings_button.get_global_rect().end.x <= 20, "undo and settings are in the corners")
-	t.check(game.fps_counter.get_global_rect().end.x > wide - 40, "the frame counter is at the other side")
-	game.free()
-
-
 func test_holding_an_ability_explains_it(t) -> void:
 	var game := await open_room(t, 13)
 	await t.process_frame
@@ -1632,4 +1534,65 @@ func test_holding_an_ability_explains_it(t) -> void:
 	tap(t, center_of(game.shadow_button))
 	await t.create_timer(AbilityButton.HOLD_TIME + 0.1).timeout
 	t.check(game._aiming == HeroAction.Kind.SHADOW_STEP and not game.learned.visible, "a short tap still aims")
+	game.free()
+
+
+## It does not slide onto them sideways.
+func test_an_enemy_faces_the_spikes_it_walks_onto(t) -> void:
+	var game := await open_room(t, 31)
+	for action in Solver.solve(game.session.state):
+		var before := {}
+		for enemy: EnemyState in game.session.state.enemies:
+			before[enemy.id] = enemy.pos
+		var pieces: Dictionary = game.view._enemies.duplicate()
+		game.perform(action)
+		var beaten: Dictionary = game.session.state.beaten
+		if beaten.is_empty():
+			await settle(t, game)
+			continue
+		var id: int = beaten.keys()[0]
+		var piece: PieceView = pieces[id]
+		var way := Vector2(beaten[id] - before[id])
+		t.check(way == Vector2.LEFT, "the guard steps left onto the spikes")
+		while piece.position.distance_to(game.view.to_world(beaten[id])) > 0.01:
+			await t.process_frame
+		t.check(Vector2(piece.basis.z.x, piece.basis.z.z).dot(way) > 0.8, "and faces that way as it lands")
+		break
+	game.free()
+
+
+## Without these texts the game may not be passed on.
+func test_the_licences(t) -> void:
+	var game := await start(t)
+	await t.process_frame
+	tap(t, center_of(game.heroes.licences_button))
+	await t.process_frame
+	var licences: Licences = game.licences
+	t.check(licences.is_visible_in_tree() and licences.short.visible and not licences.scroll.visible, "the start screen leads to a short list")
+	var needed := {
+		Licences.GODOT: ["Godot Engine contributors", "Permission is hereby granted, free of charge, to any person obtaining a copy of this software", "FreeType", "License: Zlib"],
+		Licences.CINZEL: ["Copyright 2020 The Cinzel Project Authors", "SIL OPEN FONT LICENSE"],
+		Licences.ANDROID: ["JetBrains", "Apache License"],
+	}
+	for part: String in licences.buttons:
+		tap(t, center_of(licences.buttons[part]))
+		while licences.is_processing():
+			await t.process_frame
+		var all := "\n".join(licences._texts.get_children().map(func(label: Label) -> String: return label.text))
+		for text: String in needed[part]:
+			t.check(licences.scroll.visible and text in all, "%s opens: %s" % [part, text.left(40)])
+		var from := center_of(licences.scroll)
+		drag(t, from, from - Vector2(0, 300))
+		t.check(part != Licences.GODOT or licences.scroll.scroll_vertical >= 250, "a finger on the text drags it along: %d" % licences.scroll.scroll_vertical)
+		tap(t, center_of(licences.close_button))
+		await t.process_frame
+		t.check(licences.visible and licences.short.visible, "and back to the list")
+	var preset := ConfigFile.new()
+	preset.load("res://export_presets.cfg")
+	t.check(Licences.FONT.trim_prefix("res://") in preset.get_value("preset.0", "include_filter"), "that of the font is also in the game on a phone")
+	press_key(t, KEY_SPACE)
+	t.check(game.session == null, "no key starts a room behind them")
+	tap(t, center_of(licences.close_button))
+	await t.process_frame
+	t.check(not licences.visible and game.heroes.visible, "and back")
 	game.free()

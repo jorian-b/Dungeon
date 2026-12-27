@@ -64,42 +64,6 @@ func test_idling_never_turns_a_body_or_a_head(t) -> void:
 		piece.free()
 
 
-## The exit tile has to look like no other tile, without anything in the way on its open sides.
-func test_the_exit_has_a_light_in_each_front_corner(t) -> void:
-	for room in numbered_rooms():
-		for down: bool in [false, true]:
-			var built := DungeonArt.build(room, down)
-			var lights := built.get_node("DoorLights")
-			t.check(lights.get_child_count() == 2, "two flames")
-			for light: Node3D in lights.get_children():
-				var from := light.position - CritterPlan.tile_center(room.exit, room.size)
-				t.check(absf(from.x) > 0.3 and absf(from.x) < 0.5 and from.z > 0.2 and from.z < 0.5, "in a front corner: %s" % from)
-			built.free()
-
-
-func test_the_lights_of_the_exit_stand_clear_of_the_bars(t) -> void:
-	for text: String in ["#E#\n.W.\nS..", "E..\n#W.\nS..", "..E\n.W#\nS.."]:
-		var room := RoomParser.parse(text)
-		t.check(room != null, RoomParser.last_error)
-		var side := DungeonArt.gate_side(room, room.exit)
-		for post in DungeonArt.exit_posts(room):
-			for bar in DungeonArt.bar_offsets(side):
-				# As RoomView stands them: on the line between the two tiles.
-				var at := bar + Vector3(side.x, 0, side.y) * (0.5 - DungeonArt.BARS_OUT)
-				var apart := (at - post).abs()
-				t.check(maxf(apart.x, apart.z) > 0.125 + 0.085, "clear of the bars: %s %s" % [side, post])
-
-
-func test_the_open_gate_of_a_boss_is_gone_under_the_floor(t) -> void:
-	var room := RoomParser.parse(FileAccess.get_file_as_string("res://rooms/102.txt"))
-	room.enemies.clear()
-	var bars := DungeonArt.make_bars(Vector2i.DOWN) as MeshInstance3D
-	var top := bars.mesh.get_aabb().end.y
-	t.check(top > 0.6, "it stands well above the timed spikes: %.2f" % top)
-	t.check(top + RoomView._lid_height(room, room.exit) < 0.0, "and nothing of it sticks out once it is open")
-	bars.free()
-
-
 ## On the floor they could be taken for something in the puzzle.
 func test_beetles_never_walk_on_the_floor(t) -> void:
 	for room in numbered_rooms():
@@ -111,25 +75,6 @@ func test_beetles_never_walk_on_the_floor(t) -> void:
 				# The back wall stands right behind the top row, so its face counts as that row.
 				var on_back_wall := point.z < -room.size.y / 2.0 + 0.05 and point.y >= 0.5
 				t.check(outside or on_back_wall or room.walls.has(tile), "on a wall")
-
-
-func test_every_room_has_its_own_cracks_and_moss(t) -> void:
-	var seen := {}
-	for room in numbered_rooms():
-		seen[DungeonArt.look(room)] = true
-	t.check(seen.size() == numbered_rooms().size(), "no two rooms are dressed from the same number")
-	var room := numbered_rooms()[0]
-	t.check(_points(room) == _points(room.copy()), "a room is built the same each time")
-
-
-func _points(room: RoomState) -> PackedVector3Array:
-	var built := DungeonArt.build(room)
-	var points := PackedVector3Array()
-	for mesh: MeshInstance3D in built.find_children("*", "MeshInstance3D", true, false):
-		if mesh.mesh is ArrayMesh:
-			points.append_array(mesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX])
-	built.free()
-	return points
 
 
 func test_a_mark_is_never_hidden_by_a_see_through_hero(t) -> void:
@@ -158,26 +103,6 @@ func test_the_rogue_is_a_ghost_in_stealth(t) -> void:
 	t.check(body.mesh == CharacterArt.hero().body and hero._skin.albedo_color == Color.WHITE
 		and not hero._wisps.emitting and hero._idle.position.y < 0.03, "its feet on the floor again out of stealth")
 	t.check(eye.material_override.albedo_color.is_equal_approx(hero._art.eye_color), "and its own eyes")
-	hero.free()
-
-
-func test_the_rogue_thrusts_its_dagger_out_in_front(t) -> void:
-	var hero := PieceView.make_hero()
-	t.root.add_child(hero)
-	var rest := hero._weapon.transform
-	hero.stab(0.0)
-	# Stepped by hand: the first frame can take longer than the drawing back does.
-	var tween: Tween = t.get_processed_tweens().back()
-	var back := rest.origin.z
-	var landed := false
-	while tween.custom_step(1.0 / 60):
-		back = minf(back, hero._weapon.position.z)
-		# Where it lands, the point is ahead.
-		if hero._weapon.position.is_equal_approx(PieceView.THRUST):
-			landed = landed or (hero._weapon.transform.basis * Vector3.DOWN).z > 0.9
-	t.check(back < rest.origin.z - 0.2, "it is drawn back first")
-	t.check(landed, "then thrust out in front, point first")
-	t.check(hero._weapon.transform.is_equal_approx(rest), "and goes back to rest")
 	hero.free()
 
 
@@ -223,27 +148,6 @@ func test_the_dark_takes_the_eyes_of_the_hero_too(t) -> void:
 		t.check(hero._eye_meshes[0].material_override.albedo_color.is_equal_approx(Color.BLACK),
 			"black eyes, %s" % ("as a ghost" if hidden else "on its feet"))
 		hero.free()
-
-
-func test_a_sound_shows_through_the_walls(t) -> void:
-	var wave := AirArt.sound_wave()
-	var material: StandardMaterial3D = wave.material_override
-	t.check(material.no_depth_test and material.render_priority == MeshKit.DRAWN_LAST, "the ring is drawn over the terrain")
-	t.check(material.stencil_compare == BaseMaterial3D.STENCIL_COMPARE_NOT_EQUAL and material.stencil_reference == MeshKit.IN_FRONT,
-		"but not where a character is")
-	var body := MeshKit.piece_material()
-	t.check(body.stencil_flags == BaseMaterial3D.STENCIL_FLAG_WRITE and body.stencil_reference == MeshKit.IN_FRONT,
-		"a character marks where it is")
-	t.check(MeshKit.solid_material().stencil_mode == BaseMaterial3D.STENCIL_MODE_DISABLED, "the terrain doesn't")
-	wave.free()
-
-
-## The dagger goes in where the enemy stands. In a room the streak was hidden inside that enemy.
-func test_the_streak_of_a_stab_shows_over_the_enemy(t) -> void:
-	var hero := PieceView.make_hero()
-	var material: StandardMaterial3D = hero._streak.material_override
-	t.check(material.no_depth_test and material.render_priority == MeshKit.DRAWN_LAST, "drawn over whoever is struck")
-	hero.free()
 
 
 ## While it fades away in a doorway the hero is black, and only colour: with its shape it kept

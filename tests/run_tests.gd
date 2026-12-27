@@ -1,9 +1,9 @@
 extends SceneTree
 ## Runs the test_* methods in tests/test_*.gd. Exits 1 if anything failed.
 ##
-## - No arguments: all but the SLOW ones. This is the run for while you work.
-## - `-- all`: the slow ones too. This is the run before a merge into main.
-## - `-- rooms`: only the ROOM_CHECKS, which the others leave out. tools/release_check.gd runs them.
+## - No arguments: all but the SLOW ones and the ROOM_CHECKS. This is the run for while you work and before a merge.
+## - `-- all`: the slow ones too. tools/release_check.gd runs them.
+## - `-- rooms`: only the ROOM_CHECKS, which the others leave out. The release check runs these as well.
 ## - `-- file.gd` or `-- file.gd:test_name`, as many as you like: just those, slow or not.
 ##
 ## With TEST_TIMES set in the environment it prints how long each test took, to see which
@@ -20,11 +20,19 @@ const ROOM_CHECKS: Array[String] = [
 	"test_rooms.gd:test_the_warden", "test_rooms.gd:test_floor_1", "test_rooms.gd:test_what_the_rooms_of_floor_1_need",
 	"test_rooms.gd:test_the_bone_bull", "test_tutorial.gd:test_the_moments_to_point_out_an_ability_are_up_to_date",
 ]
-## Each of these takes seconds, so they only run when asked for. They are dealt out first, each to another process.
+## Each of these takes seconds, so they are part of the release check too. Run one by name after a change to what it
+## covers. They are dealt out first, each to another process.
 const SLOW: Array[String] = [
-	"test_room_writer.gd:test_the_quick_search_finds_what_the_rules_find", "test_art.gd:test_rooms_are_cheap_to_draw",
-	"test_rules.gd:test_the_turn_without_the_hero_is_the_turn_wherever_nobody_asked",
-	"test_room_writer.gd:test_fewest_turns", "test_main.gd:test_stairs_only_after_a_boss",
+	# The rules, the solver and the turn search.
+	"test_room_writer.gd:test_the_quick_search_finds_what_the_rules_find",
+	"test_rules.gd:test_the_turn_without_the_hero_is_the_turn_wherever_nobody_asked", "test_room_writer.gd:test_fewest_turns",
+	# The goals and the skulls they give.
+	"test_stars.gd:test_two_goals",
+	# How the rooms are drawn.
+	"test_art.gd:test_rooms_are_cheap_to_draw",
+	# Going from room to room, and the stairs.
+	"test_main.gd:test_stairs_only_after_a_boss",
+	# The boss of floor 3 and gates.
 	"test_main.gd:test_a_gate_breaks_on_the_warden",
 ]
 
@@ -77,7 +85,7 @@ func _share_out(which: String) -> void:
 	elif which == "all":
 		work = SLOW + work
 	else:
-		print("%d slow tests left out. Before a merge into main, run them too: -- all" % SLOW.size())
+		print("%d slow tests left out. The release check runs them" % SLOW.size())
 	var jobs: Array[PackedStringArray] = []
 	for i in mini(Workers.how_many(), work.size()):
 		jobs.append(PackedStringArray())

@@ -2,6 +2,8 @@ class_name PieceView
 extends Node3D
 ## The hero or an enemy. Its front points along +Z.
 
+## How far from the camera someone on spikes can face.
+const MOST_ASIDE := 1.1
 const CROSS_COLOR := Color("fff0c8")
 const STAR_COLOR := Color("ffd24a")
 ## How far the stars of a stun circle from the middle.
@@ -425,11 +427,13 @@ func _fume(delay: float, time: float) -> void:
 	tween.tween_callback(mark.queue_free)
 
 
-## Speared from below: jolts up, then sinks and stays stuck.
-func impale(delay: float) -> void:
+## Speared from below: jolts up, then sinks and stays stuck. It ends up facing `way`, but always far enough to the
+## camera to see the crosses.
+func impale(delay: float, way := Vector2.DOWN) -> void:
+	var facing := clampf(atan2(way.x, way.y), -MOST_ASIDE, MOST_ASIDE)
 	var tween := create_tween().set_parallel()
 	tween.tween_callback(_show_crosses).set_delay(delay)
-	tween.tween_property(self, "rotation:y", 0.0, 0.08).set_delay(delay)
+	tween.tween_property(self, "rotation:y", rotation.y + angle_difference(rotation.y, facing), 0.08).set_delay(delay)
 	tween.tween_property(_body, "rotation:x", -0.4, 0.1).set_delay(delay)
 	_hop(tween, delay, 0.6, 0.16, 0.24)
 	for i in 5:
