@@ -32,7 +32,9 @@ const PALM_X := 0.004
 const PALM_FRONT := Vector3(-0.158, 0.26, 1.8)
 const FRONT_TIGHT := 1.8
 ## How much the back of the hand drops towards the thumb and towards the little finger.
-const PALM_ARCH := Vector2(0.6, 3.0)
+const PALM_ARCH := Vector2(0.3, 3.0)
+## How much higher the back of the hand is at the knuckles, so that no knuckle stands out above it.
+const PALM_LIFT := 0.007
 ## How much thinner the palm gets towards its sides, from below.
 const PALM_THIN := 0.8
 
@@ -46,15 +48,15 @@ const INDEX: Array[Vector4] = [Vector4(-0.098, -0.009, -0.15, 0.033), Vector4(-0
 ## The other fingers, from the middle finger on: down from the knuckle and back into the palm, and
 ## towards each other at the tips, so that they touch all the way.
 const CURLED: Array[Array] = [
-	[Vector4(-0.014, -0.004, -0.145, 0.031), Vector4(-0.014, -0.1, -0.19, 0.03), Vector4(-0.014, -0.158, -0.128, 0.027), Vector4(-0.014, -0.129, -0.06, 0.024)],
-	[Vector4(0.051, -0.007, -0.122, 0.029), Vector4(0.048, -0.102, -0.158, 0.028), Vector4(0.042, -0.153, -0.1, 0.0255), Vector4(0.036, -0.124, -0.038, 0.023)],
-	[Vector4(0.105, -0.026, -0.092, 0.026), Vector4(0.102, -0.104, -0.122, 0.025), Vector4(0.092, -0.145, -0.072, 0.023), Vector4(0.081, -0.116, -0.02, 0.02)],
+	[Vector4(-0.014, -0.011, -0.145, 0.031), Vector4(-0.014, -0.1, -0.19, 0.03), Vector4(-0.014, -0.158, -0.128, 0.027), Vector4(-0.014, -0.129, -0.06, 0.024)],
+	[Vector4(0.051, -0.014, -0.122, 0.029), Vector4(0.048, -0.102, -0.158, 0.028), Vector4(0.042, -0.153, -0.1, 0.0255), Vector4(0.036, -0.124, -0.038, 0.023)],
+	[Vector4(0.099, -0.034, -0.092, 0.026), Vector4(0.098, -0.104, -0.122, 0.025), Vector4(0.092, -0.145, -0.072, 0.023), Vector4(0.081, -0.116, -0.02, 0.02)],
 ]
 ## They are this much wider than thick.
 const WIDE := 1.15
 ## A ridge through the knuckles, so that the back of the hand ends in one round edge.
-const KNUCKLES: Array[Vector4] = [Vector4(-0.098, -0.012, -0.148, 0.029), Vector4(-0.014, -0.008, -0.145, 0.028),
-	Vector4(0.051, -0.012, -0.122, 0.026), Vector4(0.105, -0.03, -0.092, 0.023)]
+const KNUCKLES: Array[Vector4] = [Vector4(-0.098, -0.014, -0.148, 0.029), Vector4(-0.014, -0.015, -0.145, 0.028),
+	Vector4(0.051, -0.019, -0.122, 0.026), Vector4(0.099, -0.038, -0.092, 0.023)]
 ## The flesh between the thumb and the index finger.
 const WEB: Array[Vector4] = [Vector4(-0.106, -0.022, -0.145, 0.03), Vector4(-0.112, -0.045, -0.05, 0.034),
 	Vector4(-0.09, -0.04, 0.06, 0.03)]
@@ -69,6 +71,9 @@ const PADS: Array[Vector4] = [Vector4(-0.03, -0.085, -0.105, 0.03), Vector4(0.05
 const SOFT_FINGERS := 0.014
 const SOFT_PALM := 0.03
 const SOFT_THENAR := 0.05
+## On the back of the hand the join gets this hard, from so far to so far behind the palm's end.
+const SOFT_BACK := 0.006
+const BACK_FROM := Vector2(0.0, 0.04)
 ## How many degrees more than pressing each joint of the index finger bends to hang in a loose
 ## curve, from the knuckle on.
 const BENDS: Array[float] = [2, 9, 5]
@@ -121,9 +126,13 @@ func _away(at: Vector3) -> float:
 	for finger: Array in CURLED:
 		fingers = _melt(fingers, _limb(at, finger, WIDE), SOFT_FINGERS)
 	var flesh := minf(minf(_limb(at, KNUCKLES), _limb(at, WEB)), _limb(at, PADS))
-	var palm := _melt(_palm(at), flesh, SOFT_PALM)
+	# Behind the knuckles the back of the hand lies over the roots of the fingers, and a soft join
+	# would swell there into a ridge with a shadow behind it. So there the join is hard.
+	var back := smoothstep(BACK_FROM.x, BACK_FROM.y, at.z - _palm_front(at.x)) * smoothstep(-0.03, 0.0, at.y)
+	var palm := _melt(_palm(at), flesh, lerpf(SOFT_PALM, SOFT_BACK, back))
 	# The fingertips lie low, the knuckles high.
-	var hand := _melt(palm, fingers, lerpf(SOFT_FINGERS, SOFT_PALM, smoothstep(-0.09, -0.03, at.y)))
+	var soft := lerpf(SOFT_FINGERS, SOFT_PALM, smoothstep(-0.09, -0.03, at.y))
+	var hand := _melt(palm, fingers, lerpf(soft, SOFT_BACK, back))
 	# The thumb is free from where it leaves the palm.
 	return _melt(hand, _limb(at, THUMB), lerpf(SOFT_THENAR, SOFT_FINGERS, smoothstep(0.03, -0.06, at.z)))
 
@@ -132,17 +141,22 @@ func _away(at: Vector3) -> float:
 ## far the skin is, but near enough.
 func _palm(at: Vector3) -> float:
 	var half_width := lerpf(0.137, 0.097, smoothstep(-0.04, 0.22, at.z))
-	var top := 0.032 + (at.z + 0.15) * 0.115
+	var top := 0.032 + (at.z + 0.15) * 0.115 + PALM_LIFT * smoothstep(0.0, -0.12, at.z)
 	var bottom := lerpf(-0.1, -0.04, smoothstep(0.02, 0.24, at.z)) - 0.012 * smoothstep(-0.12, 0.0, at.z)
 	var x := at.x - PALM_X
 	top -= x * x * (PALM_ARCH.y if x > 0.0 else PALM_ARCH.x)
 	bottom += x * x * PALM_THIN
-	var across := clampf(at.x, -0.1, 0.11)
-	var front := PALM_FRONT.x + PALM_FRONT.y * across + PALM_FRONT.z * across * across
+	var front := _palm_front(at.x)
 	var out := Vector3(absf(x) - half_width, absf(at.y - (top + bottom) / 2) - (top - bottom) / 2,
 		(front - at.z) * FRONT_TIGHT) + Vector3.ONE * PALM_ROUND
 	return Vector3(maxf(out.x, 0.0), maxf(out.y, 0.0), maxf(out.z, 0.0)).length() \
 		+ minf(maxf(out.x, maxf(out.y, out.z)), 0.0) - PALM_ROUND
+
+
+## Where the palm ends at the knuckles.
+func _palm_front(x: float) -> float:
+	var across := clampf(x, -0.1, 0.11)
+	return PALM_FRONT.x + PALM_FRONT.y * across + PALM_FRONT.z * across * across
 
 
 ## How far a point is from a limb: a row of round, tapered parts. `wide` makes it wider than thick.
