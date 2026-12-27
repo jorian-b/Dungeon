@@ -361,7 +361,16 @@ func _make_ringer() -> void:
 		kit.tube(PackedVector3Array([foot, HOLD + Vector3(side * POST, 0, 0), top]),
 			PackedFloat32Array([0.045, 0.045, 0.045]), WOOD.darkened(0.1), WOOD, 6)
 		kit.cone(0.065, 0.06, 0.09, GOLD.darkened(0.05), HOLD + Vector3(side * POST, 0, 0), Vector3(-atan(LEAN), 0, 0))
+		# What holds the post to him: a strut from under the bell to his shoulder, so that
+		# the posts don't float behind him.
+		var grip := HOLD + Vector3(side * POST, -0.2, 0.2 * LEAN)
+		kit.tube(PackedVector3Array([grip, Vector3(side * 0.24, 0.5, -0.02)]), PackedFloat32Array([0.035, 0.035]), WOOD.darkened(0.15), WOOD.darkened(0.05), 6)
+		kit.cone(0.055, 0.05, 0.06, GOLD.darkened(0.05), grip, Vector3(-atan(LEAN), 0, 0))
 		kit.cone(0.07, 0.0, 0.14, GOLD, top + Vector3(0, 0.09, -0.045), Vector3(-atan(LEAN), 0, 0))
+	# The rack on his back that the posts stand in: a bar across their feet, strapped to him.
+	var feet := HOLD + Vector3(0, -0.58, 0.58 * LEAN)
+	kit.box(Vector3(POST * 2 + 0.14, 0.09, 0.09), 0.02, WOOD.darkened(0.12), feet)
+	kit.box(Vector3(0.5, 0.07, 0.05), 0.02, LEATHER, Vector3(0, feet.y + 0.02, feet.z + 0.03))
 	# The lantern hangs from a curled iron hook on one post, beside his head.
 	var hook := HOLD + Vector3(POST, 0.42, -0.42 * LEAN)
 	kit.tube(PackedVector3Array([hook, hook + Vector3(0.05, 0.14, 0.16), hook + Vector3(0.12, 0.13, 0.4), hook + Vector3(0.14, 0.03, 0.48), hook + Vector3(0.12, -0.02, 0.42)]),
@@ -410,7 +419,7 @@ func _make_ringer() -> void:
 	kit.cone(0.335 * SIZE, 0.315 * SIZE, 0.06 * SIZE, BRONZE.lightened(0.14), up + Vector3(0, -0.3, 0) * SIZE, Vector3.ZERO, 0.2)
 	for stud in 10:
 		var way := TAU * stud / 10.0
-		kit.ball(Vector3.ONE * 0.026 * SIZE, BRONZE.lightened(0.3), up + Vector3(sin(way) * 0.335, -0.3, cos(way) * 0.335) * SIZE)
+		kit.ball(Vector3.ONE * 0.026 * SIZE, BRONZE.lightened(0.3), up + Vector3(sin(way) * 0.335, -0.3, cos(way) * 0.335) * SIZE, Vector3.ZERO, 0.25, 8)
 	kit.cone(0.52 * SIZE, 0.46 * SIZE, 0.1 * SIZE, BRONZE.lightened(0.07), up + Vector3(0, -0.72, 0) * SIZE)
 	kit.cone(0.55 * SIZE, 0.52 * SIZE, 0.1 * SIZE, BRONZE.lightened(0.04), up + Vector3(0, -0.82, 0) * SIZE)
 	kit.ball(Vector3.ONE * 0.13 * SIZE, BRONZE.darkened(0.25), up + Vector3(0, -0.95, 0) * SIZE)
@@ -447,7 +456,7 @@ func _add_lip(kit: MeshKit, up: Vector3, size: float, quarter: int, color: Color
 		widths.append(0.06 * size)
 	kit.tube(path, widths, color.lightened(0.1), color.lightened(0.22), 6)
 	for end: Vector3 in [path[0], path[6]]:
-		kit.ball(Vector3.ONE * 0.06 * size, color.lightened(0.16), end)
+		kit.ball(Vector3.ONE * 0.06 * size, color.lightened(0.16), end, Vector3.ZERO, 0.25, 8)
 
 
 ## Huge and square, in plates of iron that two gates knock off him. They come from below, so first
