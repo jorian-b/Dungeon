@@ -7,6 +7,14 @@ const FLOOR_DARK := Color("9297b8")
 const WALL := Color("3f4468")
 const CAP := Color("585f88")
 const STONE := Color("a0a4b8")
+## The floor of the exit tile and the posts on it, paler than any other floor.
+const DOORSTEP := Color("b4b7c6")
+## How high the round doorstep of a level exit lies, and how far it reaches from the doorway.
+const DOORSTEP_TOP := 0.066
+const DOORSTEP_REACH := 0.36
+## How far the posts of the exit stand from the middle of its tile: in its two front corners.
+const POST_OUT := Vector2(0.41, 0.4)
+const POST_TOP := 0.415
 const MOSS := Color("5fa58c")
 const PIT := Color("2c2f55")
 ## The outer wall at the sides and the front: how far it stands from the tiles and how thick it
@@ -533,6 +541,11 @@ func finish() -> Node3D:
 		step()
 	var root := Node3D.new()
 	_add_fog(root, CritterPlan.tile_center(_room.exit, _room.size))
+	var lights := DoorLights.new()
+	lights.name = "DoorLights"
+	for post in exit_posts(_room):
+		lights.add_flame(CritterPlan.tile_center(_room.exit, _room.size) + post + Vector3(0, POST_TOP + 0.01, 0))
+	root.add_child(lights)
 	if _pieces == null:
 		var stone := _stonework.build_node()
 		stone.material_override = _stone_material()
@@ -591,7 +604,7 @@ func _add_pieces(root: Node3D) -> void:
 	for known: Variant in _pieces.keys():
 		if known is Vector2i and (known == _room.exit or not Rect2i(Vector2i.ZERO, _room.size).has_point(known)):
 			_pieces.erase(known)
-	_add_piece(root, "around", [_look, _room.size, _room.exit, _room.hero, _stairs_down, _stairs_in, exit_turn(_room), cobweb_spots(_room, _look),
+	_add_piece(root, "around", [_look, _room.size, _room.exit, _room.hero, _stairs_down, _stairs_in, exit_turn(_room), exit_posts(_room), cobweb_spots(_room, _look),
 			high_at_side(_room, -1), high_at_side(_room, 1)], func() -> void:
 		_add_surroundings()
 		_add_tile(_room.exit)
@@ -1126,17 +1139,25 @@ func _add_bricks(at: Vector3, width: float, top: float) -> void:
 
 ## The way out on the exit tile. To the next floor it is a stairwell: every step is lower and
 ## darker than the last. To the next room it is a level passage into the dark.
+## The whole tile is paler than the floor, with a post in each front corner, so you see that it is
+## no tile to shadow step onto. The three open sides stay free.
 func _add_stairs(at: Vector3) -> void:
-	var stone := FLOOR.darkened(0.04)
+	var stone := DOORSTEP.darkened(0.06)
+	for post in exit_posts(_room):
+		_add_post(at + post)
 	var top := 0.3
 	if not _stairs_down:
-		# A tile of floor like any other, up to the arch. Only behind the arch does it darken, in
+		# Level up to the arch, with a low round doorstep before it. Only behind the arch does it darken, in
 		# thin strips without a gap, so nothing in it looks like a step or a ramp.
 		_kit.box(Vector3(0.95, 0.24, 0.475 - DOOR_FRONT), 0.04, stone, at + Vector3(0, -0.12, (0.475 + DOOR_FRONT) / 2))
 		var deep := (DOOR_FRONT - DOOR_BACK) / PASSAGE_FLAGS
 		for i in PASSAGE_FLAGS:
 			_kit.box(Vector3(STAIR_HALF * 2, 0.24, deep + 0.002), 0.0, stone.darkened(0.1 + 0.5 * i / (PASSAGE_FLAGS - 1.0)),
 				at + Vector3(0, -0.12, DOOR_FRONT - deep * (i + 0.5)), Vector3.ZERO, 0.0)
+		# Its shadow on the floor, its edge and its top.
+		_add_half_round(at, DOORSTEP_REACH + 0.04, 0.004, DOORSTEP.darkened(0.3))
+		_add_half_round(at, DOORSTEP_REACH, DOORSTEP_TOP - 0.006, DOORSTEP.darkened(0.12))
+		_add_half_round(at, DOORSTEP_REACH - 0.03, DOORSTEP_TOP, DOORSTEP.lightened(0.3))
 		return
 	_kit.box(Vector3(0.95, 0.24, 0.475 - top + 0.03), 0.04, stone, at + Vector3(0, -0.12, (0.475 + top) / 2))
 	for side in [-1, 1]:
@@ -1176,6 +1197,36 @@ func _add_stairs(at: Vector3) -> void:
 	var straight := STEPS - wedges.size()
 	for i in straight:
 		_add_step(at, -half, (-half - DOOR_BACK) / straight, i, i + wedges.size())
+
+
+## Half a round slab against the doorway of the exit.
+func _add_half_round(at: Vector3, radius: float, top: float, color: Color) -> void:
+	var outline := PackedVector2Array()
+	for i in 25:
+		outline.append(Vector2(0, DOOR_FRONT) + Vector2.from_angle(PI * i / 24) * radius)
+	_kit.prism(outline, top, -0.05, color, at, 0.35)
+
+
+## Where the posts with a flame stand on the exit tile, from its middle. The bars of the Warden
+## stand on an edge of the tile: there the posts move in, clear of them.
+static func exit_posts(room: RoomState) -> Array[Vector3]:
+	var bars := gate_side(room, room.exit) if Rules.is_exit_shut(room) else Vector2i.ZERO
+	var posts: Array[Vector3] = []
+	for side: int in [-1, 1]:
+		var post := Vector3(side * POST_OUT.x, 0, POST_OUT.y)
+		if bars == Vector2i.DOWN:
+			post.z -= 0.15
+		elif bars.x == side:
+			post.x -= side * 0.15
+		posts.append(post)
+	return posts
+
+
+## One of them, without its flame. Low, so it hides nothing.
+func _add_post(at: Vector3) -> void:
+	_kit.box(Vector3(0.17, 0.1, 0.17), 0.03, DOORSTEP.darkened(0.15), at + Vector3(0, 0.05, 0))
+	_kit.box(Vector3(0.12, 0.34, 0.12), 0.03, DOORSTEP, at + Vector3(0, 0.2, 0))
+	_kit.box(Vector3(0.17, 0.07, 0.17), 0.03, DOORSTEP.lightened(0.2), at + Vector3(0, POST_TOP - 0.035, 0))
 
 
 ## One straight step of the exit stairs. `index` counts along the run that starts at `from`, and

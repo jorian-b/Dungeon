@@ -12,17 +12,7 @@ func _init() -> void:
 	kit.cone(0.03, 0.045, 0.26, CharacterArt.WOOD, Vector3(0, -0.1, 0.03), Vector3(0.25, 0, 0))
 	kit.cone(0.05, 0.065, 0.06, CharacterArt.ARMOR, Vector3(0, 0.03, 0.06), Vector3(0.25, 0, 0))
 	add_child(kit.build_node())
-	_flame = MeshInstance3D.new()
-	kit = MeshKit.new()
-	kit.ball(Vector3(0.085, 0.09, 0.085), Color("ff8a2a"), Vector3(0, 0.07, 0), Vector3.ZERO, 0.0)
-	kit.cone(0.08, 0.0, 0.2, Color("ff9d35"), Vector3(0, 0.19, 0), Vector3.ZERO, 0.0)
-	kit.ball(Vector3(0.05, 0.07, 0.05), Color("ffe9a0"), Vector3(0, 0.08, 0.06), Vector3.ZERO, 0.0)
-	_flame.mesh = kit.build()
-	var material := MeshKit.flat_material(Color.WHITE)
-	material.vertex_color_use_as_albedo = true
-	material.vertex_color_is_srgb = true
-	_flame.material_override = material
-	_flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_flame = make_flame()
 	_flame.position = Vector3(0, 0.06, 0.07)
 	add_child(_flame)
 	_light.light_color = Color("ffb45e")
@@ -35,6 +25,22 @@ func _init() -> void:
 	add_child(embers)
 
 
+## Only the flame. It glows, but gives no light.
+static func make_flame() -> MeshInstance3D:
+	var flame := MeshInstance3D.new()
+	var kit := MeshKit.new()
+	kit.ball(Vector3(0.085, 0.09, 0.085), Color("ff8a2a"), Vector3(0, 0.07, 0), Vector3.ZERO, 0.0)
+	kit.cone(0.08, 0.0, 0.2, Color("ff9d35"), Vector3(0, 0.19, 0), Vector3.ZERO, 0.0)
+	kit.ball(Vector3(0.05, 0.07, 0.05), Color("ffe9a0"), Vector3(0, 0.08, 0.06), Vector3.ZERO, 0.0)
+	flame.mesh = kit.build()
+	var material := MeshKit.flat_material(Color.WHITE)
+	material.vertex_color_use_as_albedo = true
+	material.vertex_color_is_srgb = true
+	flame.material_override = material
+	flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return flame
+
+
 ## How bright the torch burns. Never quite repeats, and now and then a draught pulls it down.
 static func energy_at(time: float) -> float:
 	var flicker := sin(time * 9.0) * 0.35 + sin(time * 14.3) * 0.3 + sin(time * 23.7) * 0.2
@@ -45,6 +51,11 @@ static func energy_at(time: float) -> float:
 func _process(delta: float) -> void:
 	_time += delta
 	_light.light_energy = energy_at(_time)
-	var flicker := (_light.light_energy - 1.05) / 0.14
-	_flame.scale = Vector3(1.0 - flicker * 0.05, 1.0 + flicker * 0.12, 1.0)
-	_flame.rotation.z = sin(_time * 3.1) * 0.06
+	dance(_flame, _time)
+
+
+## Makes a flame dance, as large as `size`.
+static func dance(flame: MeshInstance3D, time: float, size := 1.0) -> void:
+	var up := (energy_at(time) - 1.05) / 0.14
+	flame.scale = Vector3(1.0 - up * 0.05, 1.0 + up * 0.12, 1.0) * size
+	flame.rotation.z = sin(time * 3.1) * 0.06
