@@ -15,9 +15,11 @@ const FROM := Vector3(-0.205, -0.215, -0.478)
 const TILL := Vector3(0.175, 0.1, 0.33)
 ## Cells are first looked at in blocks of this many each way: far from the skin, one look is enough.
 const BLOCK := 4
-## The most triangles the hand may have. The fine skin is thinned out by halves until it has no
-## more, so with a smaller cell it can suddenly have half as many.
-const MOST := 2600
+const MeshThinner := preload("mesh_thinner.gd")
+## The fine skin is first thinned out by halves until it has no more triangles than this. That is
+## quick. Then it goes down to this part of them, which was picked by eye.
+const MOST := 5200
+const KEPT := 0.14
 ## What lies behind this is never seen.
 const WRIST_END := 0.31
 ## How far the hand is tilted when it presses.
@@ -312,6 +314,10 @@ func _thin_out(surface: Array) -> Array:
 		if order.size() / 3 <= MOST:
 			break
 		order = fine.get_surface_lod_indices(0, i)
+	arrays[Mesh.ARRAY_INDEX] = order
+	var halved := ArrayMesh.new()
+	halved.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	order = MeshThinner.new(halved).thinned(KEPT).surface_get_arrays(0)[Mesh.ARRAY_INDEX]
 	# Only the points that are still used.
 	var new_number := {}
 	var kept := PackedVector3Array()
