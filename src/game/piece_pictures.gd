@@ -95,6 +95,7 @@ static func _make_tile(symbol: String) -> Node3D:
 			arch.position.z = -DungeonArt.DOOR_FRONT + 0.15
 			tile.add_child(arch)
 		"x":
+			tile.add_child(DungeonArt.make_sample("."))
 			tile.add_child(DungeonArt.make_sample(symbol))
 			tile.add_child(DungeonArt.make_spikes())
 		"o":
@@ -103,6 +104,8 @@ static func _make_tile(symbol: String) -> Node3D:
 			plate.position.y = 0.14
 			tile.add_child(plate)
 		"=":
+			# On a tile of floor, as in a room: on its own the slab it sinks into is a thin dark sheet.
+			tile.add_child(DungeonArt.make_sample("."))
 			tile.add_child(DungeonArt.make_sample(symbol))
 			tile.add_child(DungeonArt.make_gate())
 		"S":
