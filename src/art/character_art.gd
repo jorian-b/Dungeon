@@ -505,10 +505,11 @@ func _make_warden() -> void:
 	kit = MeshKit.new()
 	_add_skull(kit)
 	# The dome is round, so that the rim lies against it all the way, at its widest.
-	# Hardly wider than the skull, or its lower half would show under the rim.
-	kit.ball(Vector3(0.246, 0.2, 0.246), IRON.lightened(0.14), Vector3(0, 0.3, -0.01), Vector3.ZERO, 0.4)
-	kit.cone(0.285, 0.262, 0.06, PLATE.darkened(0.1), Vector3(0, 0.3, -0.01), Vector3.ZERO, 0.1)
-	kit.box(Vector3(0.045, 0.17, 0.035), 0.012, PLATE.darkened(0.1), Vector3(0, 0.2, 0.25), Vector3(-0.12, 0, 0))
+	# The dome is shaped like the skull and only just larger where the rim sits. Below the rim it
+	# is narrower than the skull, so none of it shows there: a dark edge under the rim looked like hair.
+	kit.ball(Vector3(0.232, 0.22, 0.214), IRON.lightened(0.14), Vector3(0, 0.27, 0), Vector3.ZERO, 0.4)
+	kit.cone(0.28, 0.255, 0.075, PLATE.darkened(0.1), Vector3(0, 0.295, 0), Vector3.ZERO, 0.1)
+	kit.box(Vector3(0.045, 0.17, 0.035), 0.012, PLATE.darkened(0.1), Vector3(0, 0.195, 0.255), Vector3(-0.12, 0, 0))
 	head = kit.build()
 	neck = 0.66
 	eye_color = EMBER
