@@ -11,7 +11,7 @@ func test_only_the_shortest_way_is_the_fastest(t) -> void:
 		session.perform(action)
 	var fewest := session.turns()
 	t.check(Stars.earned(27, session) == Stars.FINISH | Stars.SHORTEST, "the fastest way out misses the goal")
-	t.check(not RoomGoal.is_met(RoomGoal.Kind.ONLY_DAGGER, session.run()), "a backstabber leaves nobody alive")
+	t.check(not RoomGoal.is_met(RoomGoal.Kind.ONLY_DAGGER, session.run()), "an assassin leaves nobody alive")
 	var way := _way_with(start, RoomGoal.Kind.KILL_ALL)
 	session = RoomSession.new(start)
 	for action in way:

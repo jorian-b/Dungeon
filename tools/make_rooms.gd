@@ -12,9 +12,10 @@ extends SceneTree
 ## only     with just this ability, such as only=noise.
 ## hero     who it is for, by the name in Heroes, such as hero=two_tiles. The rogue if you leave it out.
 ## luck     how likely it may be to get out of a hard room by luck, 0.001 if you leave it out
+## situations  the fewest situations a room may have, 500 if you leave it out. An easy room can do with 150.
 ## gate     gate=1 puts a pressure plate and a gate in the room, and you need an enemy to hold it open.
 ##          With needs="gate trap" you need the gate to knock out an enemy instead.
-## backstabber  backstabber=1 looks for a room where killing everyone with the dagger takes longer than getting out,
+## assassin  assassin=1 looks for a room where killing everyone with the dagger takes longer than getting out,
 ##          and longer than killing them all in any way.
 ## hard     hard=1 looks for a difficult room without abilities, with up to six enemies
 ##
@@ -51,7 +52,7 @@ const MOST_SHARED := 2
 const LEAST_DISTANCE := 2
 ## Try another start after this many changes in a row that did not help.
 const PATIENCE := 200
-## How many moves longer the way of the backstabber has to be than the way out.
+## How many moves longer the way of the assassin has to be than the way out.
 const LEAST_DETOUR := 2
 const ENEMIES := "URDLurdl^>v<"
 
@@ -63,7 +64,7 @@ var count := 5
 var worker := false
 var hard := false
 var gate := false
-var backstabber := false
+var assassin := false
 var only := ""
 ## Without abilities.
 var bare := false
@@ -98,8 +99,8 @@ func _initialize() -> void:
 				replace = parts[1].to_int()
 			"gate":
 				gate = true
-			"backstabber":
-				backstabber = true
+			"assassin":
+				assassin = true
 			"only":
 				only = parts[1]
 			"bare":
@@ -113,6 +114,8 @@ func _initialize() -> void:
 				most_situations = 12000
 			"luck":
 				most_luck = parts[1].to_float()
+			"situations":
+				least_situations = parts[1].to_int()
 			"hero":
 				hero = parts[1]
 			"count":
@@ -188,7 +191,7 @@ func _report() -> void:
 		print("\n%s: %d moves, %d shortest solutions, %d situations\n%s" % [
 			path, one.whole.length, one.whole.count, one.whole.states, one.grid])
 		print("Needs: ", ", ".join(one.needs))
-		if backstabber:
+		if assassin:
 			for goal: RoomGoal.Kind in [RoomGoal.Kind.KILL_ALL, RoomGoal.Kind.ONLY_DAGGER]:
 				var way := _best_with(room, goal, {})
 				print("%s: %d moves, %d solutions: %s" % [Stars.NAMES[goal], way.length, way.count, RoomCheck.tell(room, way.actions)])
@@ -409,7 +412,7 @@ func _judge(grid: String, least := -INF) -> Dictionary:
 	faults += 5.0 * maxf(0.0, log(float(least_situations) / whole.states))
 	if room.noises > 0:
 		faults += 3.0 * maxi(0, LEAST_OPENING - pace.opening)
-	if backstabber:
+	if assassin:
 		# Someone to stab, and something else that kills.
 		faults += 8.0 * maxi(0, 2 - room.enemies.size()) + (8.0 if room.spikes.is_empty() and room.gates.is_empty() else 0.0)
 	if -faults < least:
@@ -437,7 +440,7 @@ func _judge(grid: String, least := -INF) -> Dictionary:
 	if faults == 0.0 and not Floors.is_before(place, 5) and not RoomCheck.can_be_doomed(room, known):
 		faults = 1.0
 	var detour := 0
-	if backstabber:
+	if assassin:
 		var stabs := _best_with(room, RoomGoal.Kind.ONLY_DAGGER, known)
 		detour = stabs.length - whole.length
 		if stabs.length == 0:
