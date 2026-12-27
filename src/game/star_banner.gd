@@ -105,11 +105,7 @@ func fill(stars: Array[Array], have: int, fresh := 0) -> void:
 		text.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(text)
 		if can_ask:
-			var tap := Button.new()
-			tap.flat = true
-			tap.focus_mode = Control.FOCUS_NONE
-			for look: String in ["normal", "hover", "pressed"]:
-				tap.add_theme_stylebox_override(look, StyleBoxEmpty.new())
+			var tap := Buttons.unseen()
 			tap.size = Vector2(APART - 40, 200)
 			tap.position = Vector2(_across(i, stars.size()) + SIZE.x / 2 - tap.size.x / 2, TOP - 80 + _drop(_across(i, stars.size())))
 			tap.pressed.connect(asked.emit)

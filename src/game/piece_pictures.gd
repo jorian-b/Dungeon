@@ -51,19 +51,24 @@ func make_stage(symbol: String, times := 1) -> SubViewport:
 	camera.size = frame.x
 	camera.rotation_degrees = Vector3(-55, 0, 0)
 	camera.position = Vector3(0, frame.y, 0) + DungeonArt.TO_CAMERA * 6.0
+	light(stage, camera)
+	stage.add_child(_make_tile(symbol))
+	return stage
+
+
+## Puts the camera in a small stage of its own, with the light that every model on a screen gets.
+static func light(stage: SubViewport, camera: Camera3D) -> void:
 	camera.environment = Environment.new()
 	camera.environment.background_mode = Environment.BG_COLOR
 	camera.environment.background_color = Color(0, 0, 0, 0)
 	camera.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	camera.environment.ambient_light_color = Color(0.86, 0.86, 1)
-	camera.environment.ambient_light_energy = 0.62
+	camera.environment.ambient_light_color = StoneLight.AMBIENT
+	camera.environment.ambient_light_energy = StoneLight.AMBIENT_ENERGY
 	stage.add_child(camera)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-45, -35, 0)
 	sun.light_energy = 0.75
 	stage.add_child(sun)
-	stage.add_child(_make_tile(symbol))
-	return stage
 
 
 ## What was drawn, cut to the piece itself with a narrow edge around it, at the size a picture is kept:

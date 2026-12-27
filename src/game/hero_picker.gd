@@ -30,7 +30,6 @@ const STONE_LAYER := 2
 const BENCH_AT := Vector3(0.22, 0.02, 0)
 const SPARKS := 8
 
-const CHOSEN := preload("res://scenes/chosen_button.tres")
 const SQUARES := 6
 const GOLD := Color("ffc63d")
 ## How far the rogue in the picture is turned, at rest and for a stab: straight at you.
@@ -82,7 +81,7 @@ func _ready() -> void:
 			square.icon = _workshop_icon.get_texture()
 			square.expand_icon = true
 			square.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			_make_choosable(square, group)
+			Buttons.choosable(square, group)
 			square.pressed.connect(_show_builder)
 			continue
 		if i >= Heroes.playable().size():
@@ -93,7 +92,7 @@ func _ready() -> void:
 		square.icon = _portrait.get_texture()
 		square.expand_icon = true
 		square.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_make_choosable(square, group)
+		Buttons.choosable(square, group)
 		square.pressed.connect(_show_hero.bind(i))
 		squares.append(square)
 	%HeroPortrait.texture = _portrait.get_texture()
@@ -101,13 +100,6 @@ func _ready() -> void:
 	_make_testing()
 	visibility_changed.connect(_rest)
 	_rest()
-
-
-static func _make_choosable(square: Button, group: ButtonGroup) -> void:
-	square.toggle_mode = true
-	square.button_group = group
-	square.add_theme_stylebox_override("pressed", CHOSEN)
-	square.add_theme_stylebox_override("hover_pressed", CHOSEN)
 
 
 ## Two buttons at the bottom, to open every room or to start all over. Not in the released game.
@@ -197,12 +189,8 @@ func _set_building(on: bool) -> void:
 
 func _add_ability(ability: String) -> void:
 	var button := Button.new()
-	button.icon = load("res://src/art/icons/%s.svg" % ability)
-	button.expand_icon = true
-	button.add_theme_constant_override("icon_max_width", 104)
-	button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	button.custom_minimum_size = Vector2(140, 140)
-	button.focus_mode = Control.FOCUS_NONE
+	Buttons.plain(button, "", Vector2(140, 140))
+	Buttons.picture(button, load("res://src/art/icons/%s.svg" % ability), 104)
 	button.pressed.connect(asked.emit.bind(ability))
 	%HeroAbilities.add_child(button)
 
@@ -267,17 +255,7 @@ func _make_stage(stage: SubViewport, model: Node3D) -> void:
 	camera.fov = 31
 	var from := Vector3(0, 1.3, 2.6)
 	camera.transform = Transform3D(Basis.looking_at(Vector3(0, 0.53, 0) - from), from)
-	camera.environment = Environment.new()
-	camera.environment.background_mode = Environment.BG_COLOR
-	camera.environment.background_color = Color(0, 0, 0, 0)
-	camera.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	camera.environment.ambient_light_color = Color(0.86, 0.86, 1)
-	camera.environment.ambient_light_energy = 0.62
-	stage.add_child(camera)
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-45, -35, 0)
-	sun.light_energy = 0.75
-	stage.add_child(sun)
+	PiecePictures.light(stage, camera)
 	stage.add_child(model)
 
 
@@ -370,9 +348,7 @@ func _land() -> void:
 ## The sparks and chips of every blow, made once: making them as the hammer lands held the game
 ## up for a moment on a phone.
 func _make_sparks() -> void:
-	var glow := StandardMaterial3D.new()
-	glow.albedo_color = Color("ffd27a")
-	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var glow := MeshKit.flat_material(Color("ffd27a"))
 	var grit := StandardMaterial3D.new()
 	grit.albedo_color = Color("8f94b0")
 	grit.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX

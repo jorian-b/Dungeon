@@ -383,7 +383,7 @@ func test_stairs_on_the_map_lead_to_the_other_floor(t) -> void:
 		t.check(map.visible and map.number == step[2], "from floor %d to floor %d" % [step[0], step[2]])
 	for number in map.stairs:
 		for button: Button in map.stairs[number].filter(func(one: Variant) -> bool: return one != null):
-			for room: int in FloorMap.stops(number, true):
+			for room: int in Floors.stops(number):
 				t.check(not button.get_rect().intersects(map.tiles[room].get_rect()), "floor %d: the stairs keep clear of room %d" % [number, room])
 	game.free()
 
@@ -407,7 +407,7 @@ func test_a_ball_opens_the_next_rooms(t) -> void:
 	map._show_floor(2)
 	t.check(map._total.text == str(have) and map._left.text == "38", "which is another number on another floor")
 	var every: Dictionary[int, int] = {}
-	for number: int in FloorMap.stops(2, true):
+	for number: int in Floors.stops(2):
 		every[number] = Stars.possible(number)
 	map.show_stars(every, false)
 	t.check(map._left.text == "All skulls earned" and not map._left_icon.visible, "or that there is nothing left")

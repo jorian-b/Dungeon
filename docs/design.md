@@ -383,7 +383,7 @@ Floor 1 is the tutorial and may be easier than the generator allows.
 - `check_goals.gd` tells for every goal whether it is worth a star, or whether you get it without trying. It is no test, because it is slow: run it after changing a goal, or a room that has one.
 - `release_check.gd` does all of these checks and every test in one go, and updates the turn counter. Only before a release or when asked, not for every change.
 - `make_rooms.gd` looks for new rooms that keep to all the rules, for a place in the order and with the principles you ask for.
-- `play_room.gd` starts the game with the rooms it found added to the room list.
+- `play_room.gd` plays one of the rooms it found.
 
 The generator only changes tiles and enemies; the abilities follow from the place. It mixes the walls of two rooms, or random tiles, puts everything else in new places, and then improves the room bit by bit. Give it at least five minutes. It never overwrites rooms it found earlier. With `hard=1` it looks for difficult rooms without abilities, and with `gate=1` for rooms where an enemy has to hold a gate open, or has to be beaten with the gate if you add `needs="gate trap"`.
 

@@ -6,11 +6,10 @@ extends ColorRect
 signal picked(room: int)
 signal closed
 
-const CHOSEN := preload("res://scenes/chosen_button.tres")
 const BOSS := preload("res://src/art/icons/boss.svg")
-## The plan is a grid of places. A corridor winds through it, and the rooms lie along it.
 const SIDE := preload("res://scenes/side_button.tres")
 const SHUT := preload("res://scenes/shut_button.tres")
+## The plan is a grid of places. A corridor winds through it, and the rooms lie along it.
 const GRID := Vector2i(4, 6)
 const PLACE := Vector2(200, 200)
 const CHAMBER := Vector2(124, 124)
@@ -55,15 +54,6 @@ var _balls: Array[Ball] = []
 ## Goes up when something else is shown, which ends what was moving.
 var _turn := 0
 var _invite: Tween
-
-
-## What is on a floor, in the order you play it: its rooms, then its boss if it has one.
-static func stops(floor_number: int, with_boss: bool) -> Array[int]:
-	var all: Array[int] = []
-	all.assign(Floors.rooms(floor_number))
-	if with_boss:
-		all.append(100 + floor_number)
-	return all
 
 
 ## The places the corridor of a floor passes, from its first room to its last. It wanders, so no
@@ -115,11 +105,7 @@ static func _wander(path: Array[Vector2i], length: int, random: RandomNumberGene
 	if path.size() == length:
 		return true
 	var ways: Array[Vector2i] = [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]
-	for i in range(ways.size() - 1, 0, -1):
-		var other := random.randi_range(0, i)
-		var kept := ways[i]
-		ways[i] = ways[other]
-		ways[other] = kept
+	CritterPlan.shuffle(ways, random)
 	for way in ways:
 		var to := path[-1] + way
 		if Rect2i(Vector2i.ZERO, GRID).has_point(to) and not to in path:
@@ -167,10 +153,7 @@ func _init() -> void:
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_title.add_theme_font_size_override("font_size", 64)
 	for button: Button in [previous_button, next_button]:
-		button.custom_minimum_size = Vector2(150, 130)
-		button.focus_mode = Control.FOCUS_NONE
-	previous_button.text = "<"
-	next_button.text = ">"
+		Buttons.plain(button, "<" if button == previous_button else ">", Vector2(150, 130))
 	previous_button.pressed.connect(func() -> void: open(number - 1))
 	next_button.pressed.connect(func() -> void: open(number + 1))
 	top.add_child(previous_button)
@@ -183,10 +166,8 @@ func _init() -> void:
 		var plan := _make_plan(floor_number)
 		_plans[floor_number] = plan
 		middle.add_child(plan)
-	close_button.text = "Back"
-	close_button.custom_minimum_size = Vector2(560, 150)
+	Buttons.plain(close_button, "Back", Vector2(560, 150))
 	close_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	close_button.focus_mode = Control.FOCUS_NONE
 	close_button.pressed.connect(func() -> void:
 		hide()
 		closed.emit())
@@ -221,23 +202,27 @@ func show_stars(stars: Dictionary[int, int], all_open: bool) -> void:
 	_all_open = all_open
 	_count_floor()
 	for room in tiles:
-		var shut := room in _held or not all_open and not Floors.is_open(room, stars)
-		tiles[room].disabled = shut
-		var row := _under[room]
-		for child in row.get_children():
-			row.remove_child(child)
-			child.queue_free()
-		var passed := Floors.before(room) == 0 or stars.has(Floors.before(room))
-		if not shut:
-			for i in Stars.how_many(room):
-				row.add_child(StarBanner.icon(stars.get(room, 0) >> i & 1 == 1, 34))
-		elif room in _held:
-			pass
-		elif Floors.is_boss(room) and passed:
-			row.add_child(_small("Do a side room"))
-		elif Floors.SIDE.get(room, 0) > 0:
-			row.add_child(_small(str(Floors.SIDE[room])))
-			row.add_child(StarBanner.icon(true, 34))
+		_show_room(room)
+
+
+## Whether a room is shut, and what is under it.
+func _show_room(room: int) -> void:
+	var shut := room in _held or not _all_open and not Floors.is_open(room, _stars)
+	tiles[room].disabled = shut
+	var row := _under[room]
+	for child in row.get_children():
+		row.remove_child(child)
+		child.queue_free()
+	if not shut:
+		for i in Stars.how_many(room):
+			row.add_child(StarBanner.icon(_stars.get(room, 0) >> i & 1 == 1, 34))
+	elif room in _held:
+		pass
+	elif Floors.is_boss(room) and _stars.has(Floors.before(room)):
+		row.add_child(_small("Do a side room"))
+	elif Floors.SIDE.get(room, 0) > 0:
+		row.add_child(_small(str(Floors.SIDE[room])))
+		row.add_child(StarBanner.icon(true, 34))
 
 
 ## After a room: a ball rolls from it to each of the `fresh` rooms, which are shut until it gets there. After a boss it
@@ -245,7 +230,8 @@ func show_stars(stars: Dictionary[int, int], all_open: bool) -> void:
 func reveal(from: int, fresh: Array[int], next: int) -> void:
 	var turn := _turn
 	_held = fresh.duplicate()
-	show_stars(_stars, _all_open)
+	for room in fresh:
+		_show_room(room)
 	var plan: Plan = _plans[number]
 	var routes: Array[PackedVector2Array] = []
 	var here: Array[int] = []
@@ -303,7 +289,7 @@ func _roll(plan: Plan, routes: Array[PackedVector2Array], rooms: Array[int], tur
 ## The room pops up in its own colour, and then its stars under it.
 func _unlock(room: int) -> void:
 	_held.erase(room)
-	show_stars(_stars, _all_open)
+	_show_room(room)
 	var tile := tiles[room]
 	tile.scale = Vector2.ONE * 0.5
 	tile.modulate = Color(2.2, 2.0, 1.7)
@@ -339,16 +325,17 @@ func _stop_moving() -> void:
 		_invite = null
 		for room in tiles:
 			tiles[room].scale = Vector2.ONE
-	if not _held.is_empty():
-		_held.clear()
-		show_stars(_stars, _all_open)
+	var held := _held
+	_held = []
+	for room in held:
+		_show_room(room)
 
 
 ## All your stars, and how many there are left to get on this floor.
 func _count_floor() -> void:
 	_total.text = str(Floors.total(_stars))
 	var left := 0
-	for room in stops(number, Floors.is_boss(100 + number)):
+	for room in Floors.stops(number):
 		left += Stars.how_many(room) - Stars.count(_stars.get(room, 0))
 	_left.text = str(left) if left > 0 else "All skulls earned"
 	_left_icon.visible = left > 0
@@ -369,7 +356,7 @@ func mark(room: int) -> void:
 
 func _make_plan(floor_number: int) -> Control:
 	var boss := 100 + floor_number
-	var all := stops(floor_number, Floors.is_boss(boss))
+	var all := Floors.stops(floor_number)
 	var main: Array[int] = all.filter(func(room: int) -> bool: return not Floors.SIDE.has(room))
 	var plan := Plan.new()
 	plan.custom_minimum_size = Vector2(GRID) * PLACE
@@ -411,38 +398,33 @@ func _make_plan(floor_number: int) -> Control:
 	stairs[floor_number] = [
 		_make_stairs(plan, plan.path[0], Vector2.UP, floor_number - 1) if floor_number > 1 else null,
 		_make_stairs(plan, plan.path[-1], plan.onward, floor_number + 1) if plan.stairs and floor_number < Floors.ROOMS.size() else null]
-	for i in all.size():
+	for room in all:
+		var side := sides.has(room)
+		var stop: int = path.find(sides[room][1]) if side else at[main.find(room)]
+		var middle := _middle(sides[room][0]) if side else plan.path[stop]
+		plan.stop[room] = stop
 		var tile := Button.new()
-		var side := sides.has(all[i])
 		# A boss has a skull instead of a number.
-		if all[i] == boss:
+		if room == boss:
 			tile.icon = BOSS
 			tile.expand_icon = true
 			tile.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		else:
-			tile.text = str(Floors.number_on_floor(all[i]))
-		tile.size = BOSS_CHAMBER if all[i] == boss else SIDE_CHAMBER if side else CHAMBER
-		var middle := _middle(sides[all[i]][0]) if side else plan.path[at[main.find(all[i])]]
+			tile.text = str(Floors.number_on_floor(room))
+		tile.size = BOSS_CHAMBER if room == boss else SIDE_CHAMBER if side else CHAMBER
 		tile.position = middle - tile.size / 2
 		tile.pivot_offset = tile.size / 2
-		if side:
-			plan.beside[all[i]] = middle
-			plan.stop[all[i]] = path.find(sides[all[i]][1])
-		else:
-			plan.stop[all[i]] = at[main.find(all[i])]
 		tile.add_theme_stylebox_override("disabled", SHUT)
 		if side:
+			plan.beside[room] = middle
 			for look: String in ["normal", "hover"]:
 				tile.add_theme_stylebox_override(look, SIDE)
 		tile.focus_mode = Control.FOCUS_NONE
-		tile.toggle_mode = true
-		tile.button_group = _group
 		tile.add_theme_font_size_override("font_size", 56)
-		tile.add_theme_stylebox_override("pressed", CHOSEN)
-		tile.add_theme_stylebox_override("hover_pressed", CHOSEN)
-		tile.pressed.connect(func() -> void: picked.emit(all[i]))
+		Buttons.choosable(tile, _group)
+		tile.pressed.connect(func() -> void: picked.emit(room))
 		plan.add_child(tile)
-		tiles[all[i]] = tile
+		tiles[room] = tile
 		var under := HBoxContainer.new()
 		under.alignment = BoxContainer.ALIGNMENT_CENTER
 		under.add_theme_constant_override("separation", 2)
@@ -450,17 +432,13 @@ func _make_plan(floor_number: int) -> Control:
 		under.size = Vector2(PLACE.x, 40)
 		under.position = middle + Vector2(-PLACE.x / 2, tile.size.y / 2 + 6)
 		plan.add_child(under)
-		_under[all[i]] = under
+		_under[room] = under
 	return plan
 
 
 ## An unseen button, no larger than the stairs that are drawn there.
 func _make_stairs(plan: Plan, chamber: Vector2, way: Vector2, to: int) -> Button:
-	var button := Button.new()
-	button.flat = true
-	button.focus_mode = Control.FOCUS_NONE
-	for look: String in ["normal", "hover", "pressed"]:
-		button.add_theme_stylebox_override(look, StyleBoxEmpty.new())
+	var button := Buttons.unseen()
 	button.size = Vector2(110, 74) if way.x == 0 else Vector2(74, 110)
 	button.position = chamber + way * 116 - button.size / 2
 	button.pressed.connect(func() -> void: open(to))
@@ -527,7 +505,6 @@ class Plan:
 			draw_line(at - half, at + half, color, 10.0)
 
 
-## Rolls along a route, with a tail of smaller ones.
 ## Dust and golden sparks that shoot out from behind a room as it opens.
 class Burst:
 	extends Control
@@ -569,6 +546,7 @@ class Burst:
 		return way * (45.0 + far * out) + Vector2(0, FALLING * age * age / 2)
 
 
+## Rolls along a route, with a tail of smaller ones.
 class Ball:
 	extends Control
 

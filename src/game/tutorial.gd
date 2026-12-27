@@ -58,7 +58,6 @@ const LEARNED := {
 }
 
 var room: int
-var _moves := 0
 var _waited := false
 var _used: Dictionary[HeroAction.Kind, bool] = {}
 
@@ -81,7 +80,6 @@ static func teaches(number: int) -> bool:
 
 ## Tell it everything the player does. Undo does not take a lesson back.
 func saw(action: HeroAction) -> void:
-	_moves += 1
 	_used[action.kind] = true
 	if action.kind == HeroAction.Kind.MOVE and action.direction == Rules.WAIT:
 		_waited = true
@@ -117,7 +115,7 @@ func cue(state: RoomState, aiming: HeroAction.Kind) -> Cue:
 
 
 func _move(now: Cue) -> void:
-	if _moves == 0:
+	if _used.is_empty():
 		_swipe(now, Vector2(3.3, 5.75), Vector2i.UP)
 
 

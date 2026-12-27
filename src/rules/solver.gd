@@ -33,10 +33,6 @@ static func fewest_turns(start: RoomState, most_states: int, stop: Array = []) -
 static func ways_on(from: RoomState) -> Array[Array]:
 	var ways: Array[Array] = []
 	for action in _actions(from):
-		# Rules says no to this too, but only after copying the whole room.
-		if action.kind == HeroAction.Kind.MOVE and action.direction != Rules.WAIT \
-				and Rules._is_wall(from, from.hero + action.direction, from.hero):
-			continue
 		var to := Rules.perform(from, action)
 		if to != null and to.status != RoomState.Status.DEAD:
 			ways.append([action, to, to.key()])
@@ -121,15 +117,12 @@ static func _explore(start: RoomState, stop_at_win: bool, most_states := 0) -> D
 		if state.status != RoomState.Status.PLAYING:
 			continue
 		playing.append(key)
-		for action in _actions(state):
-			var next := Rules.perform(state, action)
-			if next == null or next.status == RoomState.Status.DEAD:
-				continue
-			var next_key := next.key()
+		for way in ways_on(state):
+			var next_key: String = way[2]
 			parents.get_or_add(next_key, []).append(key)
 			if not came_from.has(next_key):
-				came_from[next_key] = [key, action]
-				queue.append(next)
+				came_from[next_key] = [key, way[0]]
+				queue.append(way[1])
 				keys.append(next_key)
 	return {
 		"came_from": came_from, "parents": parents, "playing": playing, "wins": wins,

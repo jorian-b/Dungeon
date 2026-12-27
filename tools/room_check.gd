@@ -346,20 +346,22 @@ static func odd_guards(room: RoomState) -> Array[String]:
 ## walk where it was looking.
 static func watches_the_way(room: RoomState, enemy: EnemyState, watched: Dictionary) -> bool:
 	var other := without(room, enemy.id)
-	var free := best(other)
+	var known := {}
+	var free := best(other, Callable(), MOST_STATES, known)
 	if free.length == 0:
 		return true
 	var around := best(other, func(_from: RoomState, _action: HeroAction, to: RoomState) -> bool:
-		return watched.has(to.hero))
+		return watched.has(to.hero), MOST_STATES, known)
 	return around.length != free.length or around.count != free.count
 
 
 ## Without it the room gets shorter, has clearly more shortest solutions, can't be won, or asks less.
 static func matters(whole: Dictionary, needed: Array[String], less_room: RoomState) -> bool:
-	var less := best(less_room)
+	var known := {}
+	var less := best(less_room, Callable(), MOST_STATES, known)
 	if less.length != whole.length or less.count >= whole.count * 2:
 		return true
-	return needs(less_room, less, needed).size() < needed.size()
+	return needs(less_room, less, needed, known).size() < needed.size()
 
 
 ## The names of the principles without which the room can't be won, out of `names`.

@@ -28,12 +28,12 @@ static func make(room: RoomState, taken := {}) -> CritterPlan:
 	var facing_floor := walls.filter(func(tile: Vector2i) -> bool:
 		var below := tile + Vector2i.DOWN
 		return below.y < room.size.y and not room.walls.has(below) and below != room.exit)
-	_shuffle(facing_floor, random)
+	shuffle(facing_floor, random)
 	plan.crevices.assign(facing_floor.slice(0, clampi(ceili(facing_floor.size() / 3.0), 0, MOST_CREVICES)))
 	plan.crevices.sort()
 
 	var tops := walls.filter(func(tile: Vector2i) -> bool: return not taken.has(tile))
-	_shuffle(tops, random)
+	shuffle(tops, random)
 	for tile: Vector2i in tops.slice(0, MOST_WALL_BEETLES):
 		var at := tile_center(tile, room.size) + Vector3(0, DungeonArt.wall_top(room, tile) + 0.085, 0)
 		plan._add_route(at, Vector3(0.3, 0, 0), Vector3(0, 0, 0.3), Vector3.UP)
@@ -48,7 +48,7 @@ static func make(room: RoomState, taken := {}) -> CritterPlan:
 		var covered := room.walls.has(Vector2i(x, 0))
 		if absi(x - room.exit.x) >= 2 and not by_torch and not covered:
 			columns.append(x)
-	_shuffle(columns, random)
+	shuffle(columns, random)
 	var face := -room.size.y / 2.0 + 0.012
 	if columns.size() > 0:
 		var x := tile_center(Vector2i(columns[0], 0), room.size).x
@@ -75,7 +75,7 @@ func _add_route(middle: Vector3, right: Vector3, forward: Vector3, up: Vector3) 
 	beetle_ups.append(up)
 
 
-static func _shuffle(items: Array, random: RandomNumberGenerator) -> void:
+static func shuffle(items: Array, random: RandomNumberGenerator) -> void:
 	for i in range(items.size() - 1, 0, -1):
 		var j := random.randi_range(0, i)
 		var kept: Variant = items[i]

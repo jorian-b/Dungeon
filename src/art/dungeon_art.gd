@@ -17,10 +17,10 @@ const POST_OUT := Vector2(0.41, 0.4)
 const POST_TOP := 0.415
 const MOSS := Color("5fa58c")
 const PIT := Color("2c2f55")
-## The outer wall at the sides and the front: how far it stands from the tiles and how thick it
-## is. And how far a wall tile next to an outer wall reaches into it.
 ## The lighter slab that lies on every capstone.
 const SLAB := Color(CAP.r * 0.925 + 0.075, CAP.g * 0.925 + 0.075, CAP.b * 0.925 + 0.075)
+## The outer wall at the sides and the front: how far it stands from the tiles and how thick it
+## is. And how far a wall tile next to an outer wall reaches into it.
 const RIM_IN := 0.03
 const RIM_WIDE := 0.22
 const WALL_INTO := 0.06
@@ -206,11 +206,22 @@ const FENCE_SHIFT := FENCE_CAP_HALF + 0.005
 enum FenceEnd { FREE, JOINED, BUTTED, CORNER_FRONT, CORNER_BACK }
 
 
+## The meshes of what a room has several of. They never change, so every room shows the same ones.
+static var _made: Dictionary[Array, Mesh] = {}
+
+
+static func _made_once(key: Array, kit: MeshKit) -> Mesh:
+	_made[key] = kit.build()
+	return _made[key]
+
+
 ## The dark slot in the floor that a gate between two tiles comes out of.
 static func make_fence_slot() -> Node3D:
+	if _made.has(["fence slot"]):
+		return MeshKit.node_of(_made[["fence slot"]])
 	var kit := MeshKit.new()
 	kit.box(Vector3(0.96, 0.02, 0.16), 0.01, PIT, Vector3(0, 0.012, 0), Vector3.ZERO, 0.0)
-	return kit.build_node()
+	return MeshKit.node_of(_made_once(["fence slot"], kit))
 
 
 ## A straight row of low walls between tiles, drawn as one wall.
@@ -325,6 +336,9 @@ static func _is_open(room: RoomState, tile: Vector2i) -> bool:
 ## `start_more` and `end_more` how much further it runs to meet a low wall across it.
 static func make_fence_wall(length := 1, start := FenceEnd.FREE, end := FenceEnd.FREE, lined := false,
 		start_more := 0.0, end_more := 0.0) -> Node3D:
+	var key := ["fence", length, start, end, lined, start_more, end_more]
+	if _made.has(key):
+		return MeshKit.node_of(_made[key])
 	var art := DungeonArt.new()
 	art._random.seed = hash(["fence", length])
 	# Where a layer lies along the wall, as its width and its middle: `half` as thick, and `short`
@@ -337,7 +351,7 @@ static func make_fence_wall(length := 1, start := FenceEnd.FREE, end := FenceEnd
 			# Moved aside it stands wholly against the wall tile, and goes into it.
 			if finish == FenceEnd.BUTTED or (lined and finish in corners):
 				return deep
-			return _fence_reach(finish, half, short)
+			return -short if finish == FenceEnd.FREE else FENCE_BUTT
 		var left: float = length / 2.0 + reach.call(start, start_more)
 		var right: float = length / 2.0 + reach.call(end, end_more)
 		return Vector2(left + right, (right - left) / 2)
@@ -359,35 +373,29 @@ static func make_fence_wall(length := 1, start := FenceEnd.FREE, end := FenceEnd
 				var x := (i * 2 - 1) * (length / 2.0 + FENCE_INTO / 2)
 				var z := 0.065 if ends[i] == FenceEnd.CORNER_FRONT else -0.065
 				art._kit.box(Vector3(FENCE_INTO + 0.04, 0.04, 0.13), 0.018, SLAB, Vector3(x, LOW_TOP + 0.06, z), Vector3.ZERO, 0.2)
-	return art._kit.build_node()
-
-
-## How far past its last corner a layer of a low wall goes.
-static func _fence_reach(finish: FenceEnd, half: float, short: float) -> float:
-	match finish:
-		FenceEnd.JOINED:
-			return half
-		FenceEnd.BUTTED, FenceEnd.CORNER_FRONT, FenceEnd.CORNER_BACK:
-			return FENCE_BUTT
-	return -short
+	return MeshKit.node_of(_made_once(key, art._kit))
 
 
 ## A row of spikes between two tiles, that sinks away like a gate. It runs from left to right, for
 ## the edge between a tile and the one below it.
 static func make_fence_gate() -> Node3D:
+	if _made.has(["fence gate"]):
+		return MeshKit.node_of(_made[["fence gate"]])
 	var kit := MeshKit.new()
 	for i in 4:
 		var along := -0.36 + i * 0.24
 		kit.cone(0.07, 0.055, GATE_TOP - 0.24, IRON, Vector3(along, (GATE_TOP - 0.24) / 2, 0), Vector3.ZERO, 0.45)
 		kit.cone(0.055, 0.0, 0.2, CharacterArt.STEEL, Vector3(along, GATE_TOP - 0.14, 0), Vector3.ZERO, 0.2)
-	return kit.build_node()
+	return MeshKit.node_of(_made_once(["fence gate"], kit))
 
 
 static func make_spikes() -> Node3D:
+	if _made.has(["spikes"]):
+		return MeshKit.node_of(_made[["spikes"]])
 	var kit := MeshKit.new()
 	for offset in _spike_offsets():
 		kit.cone(0.085, 0.0, 0.4, CharacterArt.STEEL, Vector3(offset.x, 0.18, offset.y), Vector3.ZERO, 0.35)
-	return kit.build_node()
+	return MeshKit.node_of(_made_once(["spikes"], kit))
 
 
 ## A stone panel that stands a little above the floor, until someone steps on it.
@@ -402,16 +410,20 @@ static func make_plate() -> Node3D:
 
 ## Tall spikes, close together, that shut the tile until they sink into the floor.
 static func make_gate() -> Node3D:
+	if _made.has(["gate"]):
+		return MeshKit.node_of(_made[["gate"]])
 	var kit := MeshKit.new()
 	for offset in _gate_offsets():
 		kit.cone(0.1, 0.075, GATE_TOP - 0.24, IRON, Vector3(offset.x, (GATE_TOP - 0.24) / 2, offset.y), Vector3.ZERO, 0.45)
 		kit.cone(0.075, 0.0, 0.24, CharacterArt.STEEL, Vector3(offset.x, GATE_TOP - 0.12, offset.y), Vector3.ZERO, 0.2)
-	return kit.build_node()
+	return MeshKit.node_of(_made_once(["gate"], kit))
 
 
 ## What is left of a gate that came up under the Warden: stumps, bent and snapped, too low to stop
 ## anyone.
 static func make_broken_gate() -> Node3D:
+	if _made.has(["broken gate"]):
+		return MeshKit.node_of(_made[["broken gate"]])
 	var kit := MeshKit.new()
 	var offsets := _gate_offsets()
 	for i in offsets.size():
@@ -420,7 +432,7 @@ static func make_broken_gate() -> Node3D:
 		kit.cone(0.1, 0.06, high, IRON, Vector3(offsets[i].x, high / 2, offsets[i].y), lean, 0.3)
 	for tip: Array in [[Vector3(-0.17, 0.06, 0.4), 0.6], [Vector3(0.38, 0.06, -0.16), 2.2], [Vector3(0.24, 0.06, 0.38), -1.1], [Vector3(-0.4, 0.06, -0.1), 0.2]]:
 		kit.cone(0.07, 0.0, 0.24, CharacterArt.STEEL, tip[0], Vector3(PI / 2, tip[1], 0), 0.2)
-	return kit.build_node()
+	return MeshKit.node_of(_made_once(["broken gate"], kit))
 
 
 ## The holes that the bars before the way out sink into, on the line between two tiles.
@@ -721,7 +733,6 @@ func _add_back() -> void:
 		_add_cobweb(Vector3(web.x, web.y, web.z), web.w)
 
 
-## A quarter web in a top corner of the back wall, opening towards the middle of the room.
 ## Where the cobwebs of a room hang, each as the corner it is spun in and, in `w`, which way it
 ## opens: 1 to the right, -1 to the left. A few, in the upper corners of the back wall and of the
 ## faces of high wall tiles, picked by the look of the room: away from the doorway and the torches.
@@ -767,6 +778,7 @@ static func cobweb_spots(room: RoomState, room_look: Variant = null) -> Array[Ve
 
 
 ## Each is its own: bigger or smaller, with more or fewer spokes and rings.
+## A quarter web in a top corner of the back wall, opening towards the middle of the room.
 func _add_cobweb(corner: Vector3, inward: float) -> void:
 	var dice := RandomNumberGenerator.new()
 	dice.seed = hash([_look, corner, "cobweb"])

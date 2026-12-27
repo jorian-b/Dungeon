@@ -42,14 +42,26 @@ static func number_on_floor(room: int) -> int:
 	return rooms(of(room)).find(room) + 1
 
 
+## What is on a floor, in the order you play it: its rooms, then its boss if it has one.
+static func stops(number: int) -> Array[int]:
+	var all: Array[int] = []
+	all.assign(rooms(number))
+	if is_boss(100 + number):
+		all.append(100 + number)
+	return all
+
+
 ## Every room and boss, in the order you play them.
 static func order() -> Array[int]:
 	var all: Array[int] = []
 	for number in range(1, ROOMS.size() + 1):
-		all.append_array(rooms(number))
-		if 100 + number in BOSSES:
-			all.append(100 + number)
+		all.append_array(stops(number))
 	return all
+
+
+## The file of a room.
+static func path_of(room: int) -> String:
+	return "res://rooms/%02d.txt" % room
 
 
 ## The rooms made for this character. Only the rogue has any yet.
