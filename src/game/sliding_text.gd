@@ -35,6 +35,10 @@ func _get_minimum_size() -> Vector2:
 
 
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_ENTER_TREE or what == NOTIFICATION_THEME_CHANGED:
+		# On a button it has the colour of that button's text, whatever it stands on.
+		if get_parent() is Button:
+			_label.add_theme_color_override("font_color", get_parent().get_theme_color("font_color"))
 	if what == NOTIFICATION_VISIBILITY_CHANGED:
 		_place()
 
