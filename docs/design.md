@@ -227,7 +227,7 @@ Still open: whether fireball stays next to these spells, and what breaks a ward.
 - Shadow step goes over lava. The crust you vanish from counts it as a step.
 - Enemies don't mind the crust: they walk over it as over any floor.
 - The builder does not have it yet.
-- The boss would be so heavy that crust breaks right under him. You lure him onto three tiles of it, and the lava stays open.
+- The boss of floor 4 will be some sort of dragon or lizard that spews fire (the user's idea, for later). How it fights is still open. An earlier idea that could go with it: crust breaks right under a heavy boss, so you lure it onto that.
 - The rooms, as played: a dog stops at the edge (52), one strands itself on the plate (51), you leave one on a corner with whole crust (50), the same after a shadow step (53), a long way around with one left behind and one on your heels (55), and the short way breaks if you use it to lure (54).
 
 **The heat (the user's idea):** floor 3 already hints at the lava: scorch marks, a few cracks that glow a little, thin smoke and the odd spark. Floor 4 doubles down: warmer, darker stone, bright fiery cracks in the floor, on top of the walls, in their bricks and up the back wall, more smoke and sparks, and no moss. Floors 1 and 2 stay cool (`Floors.heat`). The glowing cracks are thin and lie in pale stone, so that they are not taken for cracked crust, which is dark.
