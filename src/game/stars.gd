@@ -19,8 +19,8 @@ const GOALS: Dictionary[int, Array] = {
 	21: [RoomGoal.Kind.NO_DAGGER],
 }
 const NAMES: Dictionary[RoomGoal.Kind, String] = {
-	RoomGoal.Kind.KILL_ALL: "Massacre", RoomGoal.Kind.KILL_NONE: "No kills",
-	RoomGoal.Kind.NEVER_CHASED: "Undetected", RoomGoal.Kind.NO_DAGGER: "Pacifist",
+	RoomGoal.Kind.KILL_ALL: "Massacre", RoomGoal.Kind.KILL_NONE: "Pacifist",
+	RoomGoal.Kind.NEVER_CHASED: "Undetected", RoomGoal.Kind.NO_DAGGER: "Clean hands",
 	RoomGoal.Kind.ONLY_DAGGER: "Backstabber",
 }
 ## The first rooms, where you still learn to play, only have a star for finishing.
