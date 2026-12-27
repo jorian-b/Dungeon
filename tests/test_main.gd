@@ -280,13 +280,18 @@ func test_stairs_only_after_a_boss(t) -> void:
 			await t.process_frame
 		t.check((view._hero.position.y < -0.5) == down, "walks %s" % ("down the stairs" if down else "out on the level"))
 	var room := RoomParser.parse(".....\n....E\nS....")
+	view.stairs_in = false
 	view.show_room(room)
 	view.enter(room)
 	t.check(view.is_entering() and view._hero.position.y < 0.2, "comes in on the level")
-	game.load_room(1)
-	t.check(not view.stairs_down, "no stairs in room 1")
-	game.load_room(101)
-	t.check(view.stairs_down, "the boss has stairs down")
+	view.stairs_in = true
+	view.show_room(room)
+	view.enter(room)
+	t.check(view.is_entering() and view._hero.position.y > 0.3, "or down the stairs, from another floor")
+	for number: int in Floors.order():
+		game.load_room(number)
+		t.check(view.stairs_down == Floors.is_boss(number), "only a boss has stairs down: room %d" % number)
+		t.check(view.stairs_in == (number in [1, 7, 16]), "only the first room of a floor has stairs in: room %d" % number)
 	game.free()
 
 
