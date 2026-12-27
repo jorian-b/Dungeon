@@ -1427,7 +1427,7 @@ func test_every_part_of_a_skull_feels_a_tap(t) -> void:
 			game._tip_text.text = ""
 			tap(t, middle + off)
 			await t.process_frame
-			t.check(game._tip_text.text == stars[i][2], "skull %d feels a tap %s from its middle" % [i, off])
+			t.check(game.session.turns() == 0 and game._tip_text.text == stars[i][2], "skull %d feels a tap %s from its middle" % [i, off])
 	game.free()
 
 
@@ -1476,6 +1476,7 @@ func test_stars_on_screen(t) -> void:
 
 
 func test_a_shut_boss_opens_the_map(t) -> void:
+	Progress.wipe("rogue")
 	for number: int in Floors.rooms(1).slice(0, -1):
 		if not Floors.SIDE.has(number):
 			Progress.add_stars("rogue", number, Stars.FINISH)

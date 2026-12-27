@@ -44,8 +44,9 @@ var _have: Array[bool] = []
 var _texts: Array[Label] = []
 ## What feels a tap on a skull.
 var taps: Array[Button] = []
-## Whether a tap on a skull tells how to get it.
-var can_ask := false
+## Where to put them, if a tap on a skull has to tell how to get it. It has to lie over what hangs from the ribbon,
+## for that covers the lower half of the skulls and would catch the tap.
+var taps_on: Control
 var _tails := Control.new()
 
 
@@ -82,7 +83,7 @@ func fill(stars: Array[Array], have: int, fresh := 0) -> void:
 		text.queue_free()
 	_texts.clear()
 	for tap in taps:
-		remove_child(tap)
+		tap.get_parent().remove_child(tap)
 		tap.queue_free()
 	taps.clear()
 	_have.clear()
@@ -108,13 +109,11 @@ func fill(stars: Array[Array], have: int, fresh := 0) -> void:
 		text.modulate.a = 1.0 if _have[i] else 0.75
 		text.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(text)
-		if can_ask:
+		if taps_on != null:
 			var tap := Buttons.unseen()
 			tap.size = Vector2(_apart(stars.size()) - 10, 200)
-			# What hangs from the ribbon lies over the lower half of the skulls and would catch the tap.
-			tap.top_level = true
 			tap.pressed.connect(asked.emit.bind(stars[i][2]))
-			add_child(tap)
+			taps_on.add_child(tap)
 			taps.append(tap)
 		_texts.append(text)
 	_place_taps()
@@ -124,13 +123,14 @@ func fill(stars: Array[Array], have: int, fresh := 0) -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_TRANSFORM_CHANGED:
+	if what == NOTIFICATION_TRANSFORM_CHANGED or what == NOTIFICATION_VISIBILITY_CHANGED:
 		_place_taps()
 
 
-## They do not move along by themselves.
+## They do not move along or hide by themselves.
 func _place_taps() -> void:
 	for i in taps.size():
+		taps[i].visible = visible
 		taps[i].global_position = global_position + middle_of(i) - Vector2(taps[i].size.x / 2, 128)
 
 
