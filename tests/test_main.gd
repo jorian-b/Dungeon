@@ -931,6 +931,29 @@ func test_a_noise_is_a_thrown_pebble(t) -> void:
 	game.free()
 
 
+func test_a_lured_enemy_turns_to_all_sides(t) -> void:
+	# Out of its sight, and in the line behind it.
+	for case: Array in [[Vector2i.RIGHT, 4, "all the way round"], [Vector2i.ZERO, 3, "until it spots you"]]:
+		var game := await open(t, "S....\n.....\n.....\n.....\n..U.E\n\nnoise 1")
+		await game.perform(HeroAction.noise(Vector2i.DOWN))
+		await settle(t, game)
+		for move: Vector2i in [case[0], Vector2i.ZERO]:
+			await game.act(move)
+			await settle(t, game)
+		var piece: PieceView = game.view._enemies[0]
+		game.act(Vector2i.ZERO)
+		t.check(game.session.state.looked.has(0), "it arrives and looks")
+		var ways := {}
+		while game.view.busy:
+			for way in Rules.LOOK_ORDER:
+				if absf(angle_difference(piece.rotation.y, atan2(way.x, way.y))) < 0.5:
+					ways[way] = true
+			await t.process_frame
+		t.check(ways.size() >= 2 and (case[1] < 4 or ways.size() == 4), "%s: %s" % [case[2], ways.keys()])
+		t.check(looks(piece, game.session.state.enemies[0].facing), "and ends up as the rules have it")
+		game.free()
+
+
 func test_a_boss_is_shown_as_you_come_in(t) -> void:
 	var game := await open(t)
 	var view: RoomView = game.view
