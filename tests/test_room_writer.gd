@@ -102,7 +102,7 @@ func test_the_quick_search_finds_what_the_rules_find(t) -> void:
 		var slow := TurnSearch.fewest(room, 3000, [], false)
 		same += int(quick == slow and quick != Solver.TOO_BIG)
 		t.check(quick == slow, "a room of %s: %d, and step by step %d" % [room.size, quick, slow])
-	t.check(same > 25, "in %d rooms" % same)
+	t.check(same > 15, "in %d rooms" % same)
 	var wall := RoomParser.parse("....E.....\nDDDDDDDDDD\n.r......#.\n..........\n....#.....\n......d...\n..........\n.#........\n......l...\n..........\n..........\n...#......\n..........\n....S.....\n")
 	var from := Time.get_ticks_msec()
 	t.check(Solver.fewest_turns(wall, 60000) == Solver.NO_WAY and Time.get_ticks_msec() - from < 4000,

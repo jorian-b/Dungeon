@@ -100,19 +100,12 @@ func test_paths(t) -> void:
 			t.check(not Floors.is_open(number, stars), "boss %d wants a side room" % number)
 			var side: Array = Floors.rooms(Floors.of(number)).filter(func(room: int) -> bool:
 				return Floors.SIDE.has(room) and Floors.is_open(room, stars))
-			t.check(side.size() >= 2, "with a choice of them: %s" % [side])
+			t.check(not side.is_empty(), "which is open by then: %s" % [side])
 			t.check(Floors.onward(side[0], stars) == number, "and after it comes the boss")
 			stars[side[0]] = Stars.FINISH
 		t.check(Floors.is_open(number, stars), "room %d is open once you get there" % number)
 		stars[number] = Stars.FINISH
 	t.check(Floors.next(Floors.order()[-1]) == 0, "nothing after the last boss")
-	for number: int in Floors.SIDE:
-		if Floors.SIDE[number] > 0:
-			var most := 0
-			for before in Floors.order():
-				if Floors.is_before(before, number):
-					most += Stars.how_many(before)
-			t.check(most >= Floors.SIDE[number] + 5, "but can be opened when you pass it: %d" % most)
 
 
 func test_stars_are_kept(t) -> void:

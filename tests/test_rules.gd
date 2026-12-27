@@ -107,8 +107,8 @@ func test_where_a_patrol_strikes_next(t) -> void:
 	t.check(Rules.next_danger(room, room.enemies[0]) == room.hero, "the skull is under the hero")
 	t.check(Rules.step(room, Rules.WAIT).status == DEAD, "and it is right")
 	# Every skull in every room, a while long: true for whoever would stand there.
-	for number in range(1, 16):
-		var state := load_room(number)
+	for file in DirAccess.get_files_at(Floors.FOLDER):
+		var state := RoomParser.parse(FileAccess.get_file_as_string(Floors.FOLDER + "/" + file))
 		for turn in 24:
 			for enemy in state.enemies:
 				var danger: Variant = Rules.next_danger(state, enemy)
@@ -116,7 +116,7 @@ func test_where_a_patrol_strikes_next(t) -> void:
 					var there := state.copy()
 					there.hero = danger
 					var after := Rules.step(there, Rules.WAIT)
-					t.check(after.status == DEAD, "room %d, turn %d: caught on the skull" % [number, turn])
+					t.check(after.status == DEAD, "%s, turn %d: caught on the skull" % [file, turn])
 			state.hero = Vector2i(-9, -9)
 			state = Rules.step(state, Rules.WAIT)
 

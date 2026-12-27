@@ -286,7 +286,7 @@ func test_the_map_of_a_floor(t) -> void:
 		t.check(not plan.stairs or not plan.path.any(func(place: Vector2) -> bool: return place.is_equal_approx(beyond)),
 			"the stairs of floor %d lead to an empty place" % floor_number)
 	t.check(map.tiles[101].icon == FloorMap.BOSS and map.tiles[101].text == "", "the boss is a skull")
-	t.check(map.tiles[7].text == "1" and map.tiles[21].text == "14", "that start again on every floor")
+	t.check(map.tiles[7].text == "1" and map.tiles[21].text == "4", "that start again on every floor")
 	map.free()
 
 
@@ -295,14 +295,14 @@ func test_the_map_of_a_floor(t) -> void:
 func test_the_map_only_shows_what_you_opened(t) -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
 	var game := await start(t)
-	var floor_1: Array[int] = [1, 2, 3, 25, 4, 26, 5, 6, 27, 28]
+	var floor_1: Array[int] = [1, 2, 3, 4, 26, 5, 27, 28]
 	for one: Array in [
-		[3, [1, 2], 1, 25, 25],
+		[3, [1, 2], 1, 4, 4],
 		[3, floor_1 + [101, 7], 1, 0, 8],
 		[101, floor_1, 2, 7, 7],
 		[101, floor_1 + [101, 7], 1, 0, 8],
-		[42, floor_1 + [101, 7], 1, 0, 8],
-		[27, [1, 2, 3, 25, 4, 5, 6, 28], 1, 101, 101],
+		[26, floor_1 + [101, 7], 1, 0, 8],
+		[27, [1, 2, 3, 4, 5, 28], 1, 101, 101],
 		[28, Floors.order(), 1, 0, 28],
 	]:
 		Progress.wipe("rogue")
@@ -421,7 +421,7 @@ func test_stairs_on_the_map_lead_to_the_other_floor(t) -> void:
 
 func test_a_ball_opens_the_next_rooms(t) -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
-	for number: int in [1, 2, 3, 25]:
+	for number: int in [1, 2, 3]:
 		Progress.add_stars("rogue", number, Stars.FINISH)
 	var game := await open(t, "SE")
 	game._room_number = 4
@@ -434,9 +434,15 @@ func test_a_ball_opens_the_next_rooms(t) -> void:
 	t.check(map.visible and map.number == 1 and fresh == [26, 5], "after a room comes the map, with two rooms to open")
 	t.check(map.tiles[26].disabled and map.tiles[5].disabled, "still shut")
 	var have := Floors.total(Progress.stars("rogue"))
-	t.check(map._total.text == str(have) and map._left.text == str(30 - have), "all your stars at the top, and what this floor has left")
+	var on_floor := func(floor_number: int) -> int:
+		var all := 0
+		for number: int in Floors.stops(floor_number):
+			all += Stars.how_many(number)
+		return all
+	t.check(map._total.text == str(have) and map._left.text == str(on_floor.call(1) - have), "all your stars at the top, and what this floor has left")
 	map._show_floor(2)
-	t.check(map._total.text == str(have) and map._left.text == "43", "which is another number on another floor")
+	t.check(on_floor.call(2) != on_floor.call(1) - have and map._total.text == str(have) and map._left.text == str(on_floor.call(2)),
+		"which is another number on another floor")
 	var every: Dictionary[int, int] = {}
 	for number: int in Floors.stops(2):
 		every[number] = Stars.possible(number)
@@ -458,7 +464,7 @@ func test_a_ball_opens_the_next_rooms(t) -> void:
 	await finish(t, game)
 	map.open(2)
 	map.open(1)
-	t.check(not map.tiles[6].disabled, "looking elsewhere does not keep it shut")
+	t.check(not map.tiles[28].disabled, "looking elsewhere does not keep it shut")
 	game.free()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
 
@@ -1336,11 +1342,11 @@ func test_the_next_room_is_built_ahead(t) -> void:
 
 
 func test_every_part_of_a_skull_feels_a_tap(t) -> void:
-	var game := await open_room(t, 45)
+	var game := await open_room(t, 9)
 	tap(t, center_of(game.settings_button))
 	await t.process_frame
 	await t.process_frame
-	var stars := Stars.of(45)
+	var stars := Stars.of(9)
 	var ribbon: StarBanner = game.menu_stars
 	for i in 4:
 		var middle := ribbon.global_position + ribbon.middle_of(i)
@@ -1420,7 +1426,7 @@ func test_a_shut_boss_opens_the_map(t) -> void:
 	await t.process_frame
 	tap(t, center_of(map.tiles[28]))
 	await t.process_frame
-	t.check(game._title.text == "Room 10" and game.session.state.status == RoomState.Status.PLAYING, "but you can play it again")
+	t.check(game._title.text == "Room 8" and game.session.state.status == RoomState.Status.PLAYING, "but you can play it again")
 	Progress.add_stars("rogue", 27, Stars.FINISH)
 	game._open_map(1)
 	t.check(not map.tiles[101].disabled, "a side room opens the boss")
@@ -1578,7 +1584,7 @@ func test_holding_an_ability_explains_it(t) -> void:
 
 ## It does not slide onto them sideways.
 func test_an_enemy_faces_the_spikes_it_walks_onto(t) -> void:
-	var game := await open_room(t, 31)
+	var game := await open(t, EXAMPLES["guard_onto_spikes"])
 	for action in Solver.solve(game.session.state):
 		var before := {}
 		for enemy: EnemyState in game.session.state.enemies:

@@ -24,6 +24,7 @@ const EXAMPLES: Dictionary[String, String] = {
 	"bell_ringer": "##E##\n##=##\n....D\n.#.#.\n..T..\n.#.#.\nS....\n\nshadow_step 1\nnoise 1",
 	"warden": "##E##\n..W..\n.#=#.\n...#.\n=.o.=\n.#...\n..S..\n\nshadow_step 1\nnoise 1",
 	"two_hunters_and_a_gate": "#..E#\n.....\n.##=#\n#...S\n.....\n>..o#\n#.#^#",
+	"guard_onto_spikes": ".E###\nxD###\nx...#\n###.#\n.<..#\n.####\n...S#\n\nshadow_step 1\nnoise 1",
 	"guard": "E#...\n...#.\n.....\n###..\n..R..\n..#.#\n#..S.",
 }
 
