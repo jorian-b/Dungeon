@@ -421,7 +421,7 @@ Goals that fit now, checked with the solver. Rooms as on screen, with the number
 |---|---|
 | Kill all | F1-9 (27, 18 turns instead of 12), F2-3 (9), F2-5 (11, 17 instead of 15), F2-10 (30), F3-1 (16) |
 | No kills | F1-8 (6, 20 instead of 14), F2-1 (7), F2-2 (8), F2-6 (12), F3-9 (20, 20 instead of 18) |
-| No chase | F2-8 (13), F2-12 (31) |
+| Undetected | F2-8 (13), F2-12 (31) |
 | No dagger | F2-13 (15), F3-14 (21, 18 instead of 16) |
 | Dagger only | F3-13 (41) |
 

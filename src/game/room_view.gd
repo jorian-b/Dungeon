@@ -49,6 +49,7 @@ const PRESSED_COLOR := Color(0.74, 0.74, 0.8)
 ## How much more of the screen the room takes at the back than at the front, in tiles.
 const BACK_WALL := 0.7
 const MARKER := preload("res://src/art/marker.gdshader")
+const SKULL := preload("res://src/art/icons/boss.svg")
 
 enum Mark {CAUGHT, WARNING, SEEN, LANDING, TARGET}
 
@@ -1100,6 +1101,7 @@ static func _mark_material(mark: Mark) -> ShaderMaterial:
 		material.set_shader_parameter("fill", colors[0])
 		material.set_shader_parameter("edge", colors[1])
 		material.set_shader_parameter("skull", mark in [Mark.CAUGHT, Mark.WARNING])
+		material.set_shader_parameter("skull_picture", SKULL)
 		material.set_shader_parameter("dashed", mark in [Mark.SEEN, Mark.WARNING])
 		material.set_shader_parameter("throb", 0.12 if mark == Mark.CAUGHT else 0.0)
 		_mark_materials[mark] = material
