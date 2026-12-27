@@ -771,7 +771,8 @@ func _throw(state: RoomState, thrown: Vector2i) -> void:
 	var pebble := AirArt.pebble()
 	pebble.position = from
 	_pieces.add_child(pebble)
-	_hero.toss(way)
+	hero_facing = thrown
+	_hero.toss(thrown)
 	_tween.tween_method(func(along: float) -> void:
 		pebble.position = from.lerp(to, along) + Vector3(0, PEBBLE_ARC * 4.0 * along * (1.0 - along), 0)
 		pebble.rotation.x = along * 9.0, 0.0, 1.0, PEBBLE_TIME)

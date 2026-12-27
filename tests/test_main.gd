@@ -904,6 +904,7 @@ func test_a_noise_is_a_thrown_pebble(t) -> void:
 	await game.perform(HeroAction.noise(Vector2i.RIGHT))
 	await settle(t, game)
 	t.check(seen.get("Pebble") == 1, "one pebble")
+	t.check(view.hero_facing == Vector2i.RIGHT and absf(angle_difference(view._hero.rotation.y, PI / 2)) < 0.01, "the rogue faces the way it threw")
 	t.check(seen.get("Wave") == 2, "and the sound of it in two rings")
 	await game.act(Vector2i.DOWN)
 	await settle(t, game)
