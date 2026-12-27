@@ -618,6 +618,21 @@ func test_the_turn_counter(t) -> void:
 	game.free()
 
 
+func test_a_one_off_room_can_be_restarted(t) -> void:
+	var game := await open(t)
+	game._room_number = 0
+	game.start_room(RoomParser.parse("S.E"))
+	await game.act(Vector2i.RIGHT)
+	t.check(not game.play_again_button.visible, "not while you play")
+	await game.act(Vector2i.RIGHT)
+	t.check(game.play_again_button.is_visible_in_tree() and game.play_again_button.text == "Restart", "once you are out")
+	await t.process_frame
+	tap(t, center_of(game.play_again_button))
+	t.check(game._room_number == 0 and game.session.state.status == RoomState.Status.PLAYING, "it starts the same room, not the first one")
+	t.check(not game.play_again_button.visible, "and is gone again")
+	game.free()
+
+
 func test_an_ability_icon_explains_itself(t) -> void:
 	var game := await open(t)
 	game._open_heroes()
