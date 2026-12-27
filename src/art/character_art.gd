@@ -330,7 +330,7 @@ func _make_bull() -> void:
 
 
 ## A small hooded hunchback, bent far forward under a great bell on its back, after a picture
-## the user brought: the bell is bigger than he is and lies back between two posts, held where
+## the user brought: a great bell hangs close over his back between two posts, held where
 ## their gold bands are, not hung from their tops. A lantern hangs from an iron hook on one post,
 ## and he wears a cape with a gold hem and straps with buckles. A piece breaks out of the bell
 ## with each of the first hits.
@@ -338,15 +338,16 @@ func _make_ringer() -> void:
 	const ROBE := Color("6d3b52")
 	const IRON := Color("4a4658")
 	const BRONZE := Color("c79a45")
-	const SIZE := 0.74
-	const POST := 0.31
-	## Where the posts hold the bell, and how far below its top that is, in bells.
-	const HOLD := Vector3(0, 0.8, -0.56)
+	const SIZE := 0.62
+	const POST := 0.33
+	## Where the posts hold the bell, and how far below its top that is, in bells. Further back or
+	## bigger, and it sticks into the hero who stands behind him to stab him.
+	const HOLD := Vector3(0, 0.92, -0.27)
 	const HELD := 0.38
 	## Which way the posts lean: this far back for every step up.
-	const LEAN := 0.5
+	const LEAN := 0.2
 	## How far his head hangs out in front of him.
-	const FORWARD := 0.27
+	const FORWARD := 0.32
 	var kit := MeshKit.new()
 	# An egg that leans forward, under a short cape with a gold hem, with a gold seam down
 	# his front. No hump on top of it: that was a lump that added nothing.
@@ -405,7 +406,7 @@ func _make_ringer() -> void:
 	kit.ball(Vector3(0.27, 0.12, 0.2), ROBE.darkened(0.08), front + Vector3(0, 0.45, 0.05))
 	head = kit.build()
 
-	# The bell lies back between the posts and swings on them when it rings. Where a piece
+	# The bell hangs between the posts and swings on them when it rings. Where a piece
 	# breaks out, the dark inside shows.
 	kit = MeshKit.new()
 	var up := Vector3(0, HELD * SIZE, 0)
@@ -432,7 +433,7 @@ func _make_ringer() -> void:
 		_add_lip(kit, up, SIZE, quarter, BRONZE)
 	dangle = kit.build()
 	dangle_at = HOLD
-	dangle_lean = 0.6
+	dangle_lean = 0.05
 	for quarter: int in [1, 3]:
 		kit = MeshKit.new()
 		_add_lip(kit, up, SIZE, quarter, BRONZE)

@@ -462,7 +462,7 @@ func _judge(grid: String, least := -INF) -> Dictionary:
 ## The shortest way out that meets the goal.
 func _best_with(room: RoomState, goal: RoomGoal.Kind, known: Dictionary) -> Dictionary:
 	return RoomCheck.best(room, func(from: RoomState, _action: HeroAction, to: RoomState) -> bool:
-		return RoomGoal.breaks(goal, from, to), most_situations * 2, known)
+		return RoomGoal.breaks(goal, room, from, to), most_situations * 2, known)
 
 
 ## How many of the start, the exit and the enemies are in the same place, also when one is mirrored.

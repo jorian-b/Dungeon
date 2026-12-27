@@ -67,6 +67,44 @@ func test_idling_never_turns_a_body_or_a_head(t) -> void:
 		piece.free()
 
 
+## How far a piece that faces down reaches ahead, or behind it, for every tenth of a tile of height. Over a while of standing still.
+func reach(piece: PieceView, ahead: bool) -> Dictionary[int, float]:
+	var furthest: Dictionary[int, float] = {}
+	for i in 25:
+		piece.idle(0.17)
+		for node: MeshInstance3D in piece.find_children("*", "MeshInstance3D", true, false):
+			if node == piece._weapon or node == piece._streak or not node.mesh is ArrayMesh or piece._stars.is_ancestor_of(node):
+				continue
+			var at := Transform3D.IDENTITY
+			var part: Node3D = node
+			while part != piece:
+				at = part.transform * at
+				part = part.get_parent()
+			for point: Vector3 in at * (node.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array):
+				var height := floori(point.y * 10)
+				furthest[height] = maxf(furthest.get(height, 0.0), point.z if ahead else -point.z)
+	return furthest
+
+
+## The hero stands on the tile behind an enemy to stab it, so nothing on its back may stick into them there.
+func test_the_hero_fits_behind_every_enemy(t) -> void:
+	var hero := PieceView.make_hero()
+	var ahead := reach(hero, true)
+	hero.free()
+	for kind: EnemyState.Kind in EnemyState.Kind.values():
+		var enemy := EnemyState.new()
+		enemy.kind = kind
+		enemy.hits = 3
+		var piece := PieceView.make_enemy(enemy)
+		var behind := reach(piece, false)
+		piece.free()
+		var overlap := -1.0
+		for height in behind:
+			if ahead.has(height):
+				overlap = maxf(overlap, ahead[height] + behind[height] - 1.0)
+		t.check(overlap < 0.03, "%s sticks %.2f tiles into the hero" % [EnemyState.Kind.keys()[kind], overlap])
+
+
 ## On the floor they could be taken for something in the puzzle.
 func test_beetles_never_walk_on_the_floor(t) -> void:
 	for room in numbered_rooms():
@@ -305,3 +343,12 @@ func test_a_room_built_bit_by_bit_is_the_same_room(t) -> void:
 	t.check(stones[0][Mesh.ARRAY_VERTEX].size() > 1000, "and there is stone")
 	for root in roots:
 		root.free()
+
+
+func test_an_engraving_shows_the_icon_it_is_given(t) -> void:
+	var words := Engraving.new({"at": Vector2.ZERO, "size": Vector2(2, 1), "lines": [["Noise", true]], "letters": 0.38, "spacing": 0.42})
+	t.check(words.icon == null, "words have no icon")
+	var icon := Engraving.new({"at": Vector2.ZERO, "size": Vector2(0.9, 0.9), "icon": "noise"})
+	t.check(icon.icon != null and icon.lines.is_empty(), "the icon of an ability is cut in on its own")
+	words.free()
+	icon.free()

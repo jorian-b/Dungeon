@@ -55,12 +55,13 @@ static var _game := []
 
 static func use() -> void:
 	if _game.is_empty():
-		_game = [Floors.ROOMS, Floors.BOSSES, Floors.SIDE, Floors.FOLDER, Stars.GOALS, BestTurns.TURNS, AbilityMoments.MOMENTS]
+		_game = [Floors.ROOMS, Floors.BOSSES, Floors.SIDE, Floors.FOLDER, Stars.GOALS, BestTurns.TURNS, AbilityMoments.MOMENTS, Stars.GONE]
 	Floors.ROOMS = ROOMS
 	Floors.BOSSES = BOSSES
 	Floors.SIDE = SIDE
 	Floors.FOLDER = FOLDER
 	Stars.GOALS = GOALS
+	Stars.GONE = {}
 	BestTurns.TURNS = TURNS
 	AbilityMoments.MOMENTS = MOMENTS
 
@@ -76,3 +77,4 @@ static func leave() -> void:
 	Stars.GOALS = _game[4]
 	BestTurns.TURNS = _game[5]
 	AbilityMoments.MOMENTS = _game[6]
+	Stars.GONE = _game[7]

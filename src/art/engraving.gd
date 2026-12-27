@@ -11,7 +11,7 @@ const LAY := preload("res://src/art/engraving.gdshader")
 ## Pixels of the picture for each tile, and how many times larger the words are written.
 const TILE := 320
 const FINER := 2
-const WEIGHT := 540
+const WEIGHT := 720
 ## The camera looks down at a slant, which squashes what lies flat. This makes up for it.
 const TALL := 1.2
 const GOLD := Color(1, 0, 0)
@@ -24,8 +24,13 @@ const DAGGER: Array[Array] = [
 	[8, 130, 20, 114, 31, 130, 20, 146],
 ]
 
-## Lines of text, each with whether gold is laid in. None for the dagger.
+## How much of its tile an icon fills.
+const ICON_SIZE := 0.96
+
+## Lines of text, each with whether gold is laid in. None for the dagger or an icon.
 var lines: Array = []
+## The icon of an ability, on a tile of its own, or null.
+var icon: Texture2D
 var _letters: float
 var _spacing: float
 ## How many tiles the picture is.
@@ -39,6 +44,8 @@ func _init(engraving: Dictionary) -> void:
 	_letters = engraving.get("letters", 0.0)
 	_spacing = engraving.get("spacing", 0.0)
 	_tiles = Vector2.ONE if lines.is_empty() else engraving.size
+	if engraving.has("icon"):
+		icon = load("res://src/art/icons/%s.svg" % engraving.icon)
 	mesh = PlaneMesh.new()
 	mesh.size = engraving.size
 	var material := ShaderMaterial.new()
@@ -73,7 +80,10 @@ func _carve() -> void:
 	var written := _viewport(FINER)
 	_carved.add_child(written)
 	var writing := Control.new()
-	writing.draw.connect(_draw_dagger.bind(writing) if lines.is_empty() else _draw_lines.bind(writing))
+	if icon != null:
+		writing.draw.connect(_draw_icon.bind(writing))
+	else:
+		writing.draw.connect(_draw_dagger.bind(writing) if lines.is_empty() else _draw_lines.bind(writing))
 	written.add_child(writing)
 	var stone := ColorRect.new()
 	stone.size = _carved.size
@@ -123,3 +133,9 @@ func _draw_dagger(on: Control) -> void:
 		for i in range(0, shape.size(), 2):
 			points.append(Vector2(shape[i], shape[i + 1]) / 256.0 * TILE * FINER)
 		on.draw_colored_polygon(points, GOLD)
+
+
+func _draw_icon(on: Control) -> void:
+	var unit := float(TILE * FINER)
+	var size := Vector2(ICON_SIZE, ICON_SIZE * TALL) * unit
+	on.draw_texture_rect(icon, Rect2((Vector2(unit, unit) - size) / 2, size), false, GOLD)

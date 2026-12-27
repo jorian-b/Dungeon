@@ -340,7 +340,6 @@ static func make_fence_wall(length := 1, start := FenceEnd.FREE, end := FenceEnd
 	if _made.has(key):
 		return MeshKit.node_of(_made[key])
 	var art := DungeonArt.new()
-	art._random.seed = hash(["fence", length])
 	# Where a layer lies along the wall, as its width and its middle: `half` as thick, and `short`
 	# of a free end.
 	var corners := [FenceEnd.CORNER_FRONT, FenceEnd.CORNER_BACK]
@@ -741,7 +740,7 @@ func _base_edge() -> Vector2:
 
 
 func _add_base() -> void:
-	# The bricks of all the walls around the room are shaded from here on.
+	# What is drawn around the room from here on is shaded the same every time.
 	_random.seed = hash([_look, "back wall"])
 	var exit := CritterPlan.tile_center(_room.exit, _room.size)
 	# The base has a hole for the stairs, which reach under the tile behind the exit.
@@ -1205,20 +1204,40 @@ func _add_litter(tile: Vector2i, at: Vector3) -> void:
 			Vector3(0, dice.randf() * PI, 0))
 
 
+## How long a brick is at least and at most.
+const BRICK_SHORT := 0.22
+const BRICK_LONG := 0.42
+const MORTAR := 0.025
+## Left of every wall of the largest room, and of a fence as long as that room: where each course
+## starts to count its bricks.
+const BRICK_START := -(RoomParser.LARGEST.y / 2.0 + 1.0)
+
+
+## Bricks on a face that looks to the front, `width` wide around `at`. No two are as long, so no
+## course repeats the one two below it. Where the joints of a course lie, and how pale each brick
+## is, goes by the room, by how far to the front the face stands, by the course and by the place
+## along it, not by where this stretch starts: two stretches next to each other, such as the faces
+## of two wall tiles or the wall on both sides of an arch, are one wall with courses that run on.
+## A fence is made apart from any room, so its courses count from its own middle.
 func _add_bricks(at: Vector3, width: float, top: float) -> void:
 	var rows := roundi(top / 0.17)
 	var high := top / rows
+	var from := at.x - width / 2
+	var to := at.x + width / 2
+	var dice := RandomNumberGenerator.new()
 	for row in rows:
-		var x := -width / 2 - (0.14 if row % 2 else 0.0)
-		while x < width / 2 - 0.02:
-			var left := maxf(x, -width / 2)
-			var right := minf(x + 0.3, width / 2)
-			x += 0.3
-			if right - left < 0.08:
-				continue
-			_kit.box(Vector3(right - left - 0.025, high - 0.025, 0.05), 0.0,
-				WALL.lightened(_random.randf_range(0.07, 0.15)),
-				at + Vector3((left + right) / 2, (row + 0.5) * high, 0))
+		dice.seed = hash([_look, roundi(at.z * 100), row])
+		var x := BRICK_START - BRICK_SHORT * dice.randf()
+		while x < to:
+			var end := x + dice.randf_range(BRICK_SHORT, BRICK_LONG)
+			var pale := dice.randf_range(0.07, 0.15)
+			# Mortar only at a real joint: where the stretch ends, the brick goes on in the next.
+			var left := x + MORTAR / 2 if x >= from else from
+			var right := end - MORTAR / 2 if end <= to else to
+			if right - left >= 0.02:
+				_kit.box(Vector3(right - left, high - MORTAR, 0.05), 0.0, WALL.lightened(pale),
+					Vector3((left + right) / 2, at.y + (row + 0.5) * high, at.z))
+			x = end
 
 
 ## The way out on the exit tile. To the next floor it is a stairwell: every step is lower and

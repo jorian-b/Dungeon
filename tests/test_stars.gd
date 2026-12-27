@@ -38,7 +38,7 @@ func _way_with(start: RoomState, goal: RoomGoal.Kind) -> Array[HeroAction]:
 		var from: Array = ways[i]
 		i += 1
 		for way: Array in Solver.ways_on(from[0]):
-			if RoomGoal.breaks(goal, from[0], way[1]) or seen.has(way[2]) and way[1].status != RoomState.Status.WON:
+			if RoomGoal.breaks(goal, start, from[0], way[1]) or seen.has(way[2]) and way[1].status != RoomState.Status.WON:
 				continue
 			var done: Array[HeroAction] = from[1].duplicate()
 			done.append(way[0])
@@ -85,6 +85,30 @@ func test_two_goals(t) -> void:
 		got |= run
 	t.check(got == Stars.possible(9), "together they earn them all")
 	t.check(Stars.of(9, "21")[1][1] == "21 turns", "and it says how few turns it takes")
+
+
+func test_mercy(t) -> void:
+	var all := RoomParser.parse("S.E\n###\nU#U\n###\nU##")
+	var one_less := all.copy()
+	one_less.enemies.pop_back()
+	var two_less := one_less.copy()
+	two_less.enemies.pop_back()
+	var mercy := RoomGoal.Kind.KILL_ONE
+	t.check(RoomGoal.is_met(mercy, [all, all] as Array[RoomState]), "nobody dying is fine")
+	t.check(RoomGoal.is_met(mercy, [all, one_less, one_less] as Array[RoomState]), "and so is one")
+	t.check(not RoomGoal.is_met(mercy, [all, one_less, two_less] as Array[RoomState]), "but not a second one later on")
+	t.check(not RoomGoal.is_met(mercy, [all, two_less] as Array[RoomState]), "or two at once")
+
+
+func test_a_new_goal_is_not_earned_by_an_old_one(t) -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
+	Progress.add_stars("rogue", 9, Stars.possible(9))
+	Stars.GONE = {9: 2}
+	t.check(Stars.how_many(9) == 4 and Stars.count(Stars.possible(9)) == 4, "it still has a star for each")
+	t.check(Progress.stars("rogue")[9] == Stars.FINISH | Stars.SHORTEST, "what the old goals earned is gone")
+	Progress.add_stars("rogue", 9, Stars.of(9)[2][0])
+	t.check(Stars.count(Progress.stars("rogue")[9]) == 3, "a new one counts")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
 
 
 func test_paths(t) -> void:
