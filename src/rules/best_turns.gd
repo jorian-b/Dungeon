@@ -19,7 +19,7 @@ static var TURNS: Dictionary[int, int] = {
 	797189830: 21, # rogue:101
 	4224201087: 36, # rogue:102
 	2640831353: 38, # rogue:103
-	985736423: 15, # rogue:11
+	3477701593: 14, # rogue:11
 	2204429002: 4, # rogue:12
 	1707932239: 5, # rogue:13
 	1720551935: 8, # rogue:14
@@ -45,7 +45,7 @@ static var TURNS: Dictionary[int, int] = {
 	3885281784: 10, # rogue:38
 	823935550: 10, # rogue:39
 	2637713901: 9, # rogue:40
-	359894978: 11, # rogue:41
+	3137499615: 11, # rogue:41
 	1764719475: 16, # rogue:42
 	2113001371: 10, # rogue:43
 	1266291696: 9, # rogue:44
@@ -67,7 +67,7 @@ static var TURNS: Dictionary[int, int] = {
 	3221700583: 18, # two_tiles:101
 	2910935006: -1, # two_tiles:102
 	3512089080: -1, # two_tiles:103
-	2449254086: 27, # two_tiles:11
+	646251960: 25, # two_tiles:11
 	3075686729: -1, # two_tiles:12
 	2291791566: -1, # two_tiles:13
 	2304411262: 5, # two_tiles:14
@@ -93,7 +93,7 @@ static var TURNS: Dictionary[int, int] = {
 	184118232: -1, # two_tiles:38
 	3393965405: -1, # two_tiles:39
 	1838002125: -1, # two_tiles:40
-	3040785153: -1, # two_tiles:41
+	1581334718: -1, # two_tiles:41
 	3118391284: 12, # two_tiles:42
 	4114027899: -1, # two_tiles:43
 	878183983: -1, # two_tiles:44
