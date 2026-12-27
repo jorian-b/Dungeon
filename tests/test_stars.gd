@@ -4,13 +4,12 @@ extends "res://tests/helper.gd"
 
 func test_goals(t) -> void:
 	for number: int in Stars.GOALS:
-		var goal: RoomGoal.Kind = Stars.GOALS[number]
 		var start := load_room(number)
-		var found := _fewest(start, goal)
-		var fewest := BestTurns.tell(start)
-		t.check(str(found[0]) == str(Stars.GOAL_TURNS.get(number, fewest)), "room %d: the fewest turns with the goal: %d" % [number, found[0]])
-		t.check(not Stars.GOAL_TURNS.has(number) or found[0] > int(fewest), "room %d: listed only if it takes longer" % number)
-		t.check(found[1] > 0, "room %d: you can also miss it" % number)
+		for goal: RoomGoal.Kind in Stars.GOALS[number]:
+			var name := "room %d, %s: " % [number, Stars.NAMES[goal]]
+			var found := _fewest(start, goal)
+			t.check(found[0] > 0, name + "it can be done")
+			t.check(found[1] > 0, name + "you can also miss it")
 
 
 ## The fewest turns to get out with the goal met, and with it missed. 0 if that can't be done.
@@ -51,7 +50,7 @@ func _fewest(start: RoomState, goal: RoomGoal.Kind) -> Array[int]:
 
 
 ## Room 27 can be left in 12 turns, but killing both takes 18.
-func test_a_goal_has_its_own_fastest(t) -> void:
+func test_only_the_shortest_way_is_the_fastest(t) -> void:
 	var start := load_room(27)
 	var session := RoomSession.new(start)
 	for action in Solver.solve(start):
@@ -61,8 +60,7 @@ func test_a_goal_has_its_own_fastest(t) -> void:
 	session = RoomSession.new(start)
 	for action in way:
 		session.perform(action)
-	t.check(session.turns() == 18 and Stars.earned(27, session) == 7, "the fastest way that kills all earns every star")
-	t.check(Stars.tell(27, "12") == "Fastest: 12 turns\nKill all: 18 turns", "and it tells both")
+	t.check(session.turns() == 18 and Stars.earned(27, session) == Stars.FINISH | Stars.GOAL, "the fastest way that kills all only earns the goal")
 	session = RoomSession.new(start)
 	session.act(Rules.WAIT)
 	for action in Solver.solve(session.state):
@@ -106,7 +104,24 @@ func test_what_a_run_earns(t) -> void:
 		slow.act(way)
 	t.check(Stars.earned(5, slow) == Stars.FINISH, "one for getting out")
 	t.check(Stars.earned(1, slow) == Stars.FINISH and Stars.of(1).size() == 1 and Stars.how_many(2) == 1, "the first two rooms have one star")
-	t.check(Stars.of(16).size() == 3 and Stars.of(5).size() == 2, "three only where there is a goal")
+	t.check(Stars.of(27).size() == 3 and Stars.of(5).size() == 2, "three only where there is a goal")
+
+
+func test_two_goals(t) -> void:
+	for number: int in Stars.GOALS:
+		t.check(Stars.GOALS[number].size() == 1 or Floors.SIDE.has(number), "room %d: four stars only in a side room" % number)
+	t.check(Stars.of(9).size() == 4 and Stars.possible(9) == 15 and Stars.count(15) == 4, "a star for each")
+	var start := load_room(9)
+	var got := 0
+	for goal: RoomGoal.Kind in Stars.GOALS[9]:
+		var session := RoomSession.new(start)
+		for action in _way_with(start, goal):
+			session.perform(action)
+		var run := Stars.earned(9, session)
+		t.check(Stars.count(run) >= 2, "one run earns at least one of them: %d" % run)
+		got |= run
+	t.check(got == Stars.possible(9), "together they earn them all")
+	t.check(Stars.of(9, "21")[1][1] == "21 turns", "and it says how few turns it takes")
 
 
 func test_paths(t) -> void:

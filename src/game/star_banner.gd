@@ -4,9 +4,6 @@ extends Control
 ## it. Those you have are golden, the others are only cut out.
 ## What stands right under it hangs from the ribbon: its top is behind the front.
 
-## Someone tapped one of the skulls.
-signal asked
-
 const PICTURE := preload("res://src/art/icons/boss.svg")
 const GOLD := Color(0.96, 0.72, 0.3)
 ## One that you still miss.
@@ -22,9 +19,11 @@ const HALF := 368.0
 const HEIGHT := 104.0
 const CURVE := 0.00042
 const TOP := 144.0
-## Between two stars.
+## Between two stars, and how large each is. Four are closer together and smaller, to fit the same ribbon.
 const APART := 236.0
 const SKULL := 150.0
+const APART_4 := 184.0
+const SKULL_4 := 128.0
 ## How far the stars and the sides of the ribbon come below its own height.
 const BELOW := 118.0
 ## A new one falls this long, from this much larger and higher, and shakes and throws up dust when it lands.
@@ -40,9 +39,6 @@ const DUST := Color("d9c7a6")
 var _age: Array[float] = []
 var _have: Array[bool] = []
 var _texts: Array[Label] = []
-var taps: Array[Button] = []
-## Whether a tap on a skull asks for more.
-var can_ask := false
 var _tails := Control.new()
 
 
@@ -77,10 +73,6 @@ func fill(stars: Array[Array], have: int, fresh := 0) -> void:
 		remove_child(text)
 		text.queue_free()
 	_texts.clear()
-	for tap in taps:
-		remove_child(tap)
-		tap.queue_free()
-	taps.clear()
 	_have.clear()
 	_age.clear()
 	var wait := 0.2
@@ -92,29 +84,18 @@ func fill(stars: Array[Array], have: int, fresh := 0) -> void:
 			wait += BETWEEN
 		var text := Label.new()
 		text.text = stars[i][1]
-		text.add_theme_font_size_override("font_size", 32)
+		text.add_theme_font_size_override("font_size", 32 if stars.size() < 4 else 26)
 		text.add_theme_color_override("font_outline_color", SHADOW)
 		text.add_theme_constant_override("outline_size", 10)
 		text.add_theme_constant_override("line_spacing", -6)
 		text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		text.autowrap_mode = TextServer.AUTOWRAP_WORD
-		text.size = Vector2(APART - 14, 90)
+		text.size = Vector2(_apart(stars.size()) - (14 if stars.size() < 4 else 2), 90)
 		text.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 		text.position = Vector2(_across(i, stars.size()) + SIZE.x / 2 - text.size.x / 2, TOP - 42 - text.size.y + _drop(_across(i, stars.size())))
 		text.modulate.a = 1.0 if _have[i] else 0.75
 		text.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(text)
-		if can_ask:
-			var tap := Button.new()
-			tap.flat = true
-			tap.focus_mode = Control.FOCUS_NONE
-			for look: String in ["normal", "hover", "pressed"]:
-				tap.add_theme_stylebox_override(look, StyleBoxEmpty.new())
-			tap.size = Vector2(APART - 40, 200)
-			tap.position = Vector2(_across(i, stars.size()) + SIZE.x / 2 - tap.size.x / 2, TOP - 80 + _drop(_across(i, stars.size())))
-			tap.pressed.connect(asked.emit)
-			add_child(tap)
-			taps.append(tap)
 		_texts.append(text)
 	_tails.position.y = 0.0
 	set_process(fresh != 0)
@@ -146,7 +127,15 @@ static func _shake(age: float) -> float:
 
 
 static func _across(i: int, count: int) -> float:
-	return (i - (count - 1) / 2.0) * APART
+	return (i - (count - 1) / 2.0) * _apart(count)
+
+
+static func _apart(count: int) -> float:
+	return APART if count < 4 else APART_4
+
+
+func _size_of_skull() -> float:
+	return SKULL if _have.size() < 4 else SKULL_4
 
 
 ## How much lower the ribbon hangs this far from its middle.
@@ -182,7 +171,7 @@ func _draw() -> void:
 		else:
 			draw_dust(self, at, lean, _age[i] - FALL, i)
 			var squash := 0.28 * _shake(_age[i])
-			_draw_skull(at + Vector2(0, SKULL * squash / 2), lean, Vector2(1.0 + squash, 1.0 - squash), GOLD)
+			_draw_skull(at + Vector2(0, _size_of_skull() * squash / 2), lean, Vector2(1.0 + squash, 1.0 - squash), GOLD)
 
 
 ## Puffs that shoot out to all sides from where it landed, mostly sideways, and drift up as they fade.
@@ -243,7 +232,7 @@ func _draw_tail(side: float) -> void:
 
 ## Flat, with a hard shadow, like the buttons.
 func _draw_skull(at: Vector2, lean: float, grown: Vector2, color: Color) -> void:
-	var size := SKULL * grown
+	var size := _size_of_skull() * grown
 	draw_set_transform(at + Vector2(0, 9), lean)
 	draw_texture_rect(PICTURE, Rect2(-size / 2, size), false, Color(SHADOW, SHADOW.a * color.a))
 	draw_set_transform(at, lean)

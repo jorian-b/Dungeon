@@ -90,6 +90,16 @@ func test_the_lights_of_the_exit_stand_clear_of_the_bars(t) -> void:
 				t.check(maxf(apart.x, apart.z) > 0.125 + 0.085, "clear of the bars: %s %s" % [side, post])
 
 
+func test_the_open_gate_of_a_boss_is_gone_under_the_floor(t) -> void:
+	var room := RoomParser.parse(FileAccess.get_file_as_string("res://rooms/102.txt"))
+	room.enemies.clear()
+	var bars := DungeonArt.make_bars(Vector2i.DOWN) as MeshInstance3D
+	var top := bars.mesh.get_aabb().end.y
+	t.check(top > 0.6, "it stands well above the timed spikes: %.2f" % top)
+	t.check(top + RoomView._lid_height(room, room.exit) < 0.0, "and nothing of it sticks out once it is open")
+	bars.free()
+
+
 ## On the floor they could be taken for something in the puzzle.
 func test_beetles_never_walk_on_the_floor(t) -> void:
 	for room in numbered_rooms():
@@ -156,16 +166,15 @@ func test_the_rogue_thrusts_its_dagger_out_in_front(t) -> void:
 	t.root.add_child(hero)
 	var rest := hero._weapon.transform
 	hero.stab(0.0)
+	# Stepped by hand: the first frame can take longer than the drawing back does.
+	var tween: Tween = t.get_processed_tweens().back()
 	var back := rest.origin.z
 	var landed := false
-	for i in 180:
-		await t.process_frame
+	while tween.custom_step(1.0 / 60):
 		back = minf(back, hero._weapon.position.z)
 		# Where it lands, the point is ahead.
 		if hero._weapon.position.is_equal_approx(PieceView.THRUST):
 			landed = landed or (hero._weapon.transform.basis * Vector3.DOWN).z > 0.9
-		if landed and hero._weapon.transform.is_equal_approx(rest):
-			break
 	t.check(back < rest.origin.z - 0.2, "it is drawn back first")
 	t.check(landed, "then thrust out in front, point first")
 	t.check(hero._weapon.transform.is_equal_approx(rest), "and goes back to rest")

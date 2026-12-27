@@ -13,20 +13,11 @@ func _initialize() -> void:
 		print(report(numbers[0].to_int()))
 		quit()
 		return
-	if numbers.is_empty():
-		for number in Floors.order():
-			if not Floors.is_boss(number):
-				numbers.append(str(number))
-	var jobs: Array[PackedStringArray] = []
-	for number in numbers:
-		jobs.append(PackedStringArray([number]))
+	var jobs := Workers.rooms(numbers)
 	# The slowest room comes last, so start there.
 	jobs.reverse()
-	var reports: Array[String] = []
-	while not jobs.is_empty():
-		var batch := jobs.slice(0, Workers.how_many())
-		jobs = jobs.slice(batch.size())
-		reports.append_array(Workers.run("res://tools/check_rooms.gd", batch))
+	var reports := Workers.run("res://tools/check_rooms.gd", jobs)
+	jobs.reverse()
 	reports.reverse()
 	var tricks: Dictionary[String, String] = {}
 	for i in reports.size():
@@ -35,19 +26,16 @@ func _initialize() -> void:
 		if tricks.has(trick):
 			text += "\n    ! the same trick as room " + tricks[trick]
 		elif trick != "":
-			tricks[trick] = numbers[i]
+			tricks[trick] = jobs[i][0]
 		print(text)
 	quit()
 
 
-static func path_of(number: int) -> String:
-	return "res://rooms/%02d.txt" % number
-
-
 static func report(number: int) -> String:
-	var room := RoomParser.parse(FileAccess.get_file_as_string(path_of(number)))
-	var whole := RoomCheck.best(room)
-	var needed := RoomCheck.needs(room, whole)
+	var room := RoomParser.parse(FileAccess.get_file_as_string(Floors.path_of(number)))
+	var known := {}
+	var whole := RoomCheck.best(room, Callable(), RoomCheck.MOST_STATES, known)
+	var needed := RoomCheck.needs(room, whole, RoomCheck.PRINCIPLES.keys(), known)
 	var text := "Room %d: %d moves, %d shortest solutions, %d situations. Needs: %s" % [
 		number, whole.length, whole.count, whole.states, ", ".join(needed) if needed else "nothing special"]
 	var trick := RoomCheck.trick(room, whole.actions)

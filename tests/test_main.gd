@@ -383,7 +383,7 @@ func test_stairs_on_the_map_lead_to_the_other_floor(t) -> void:
 		t.check(map.visible and map.number == step[2], "from floor %d to floor %d" % [step[0], step[2]])
 	for number in map.stairs:
 		for button: Button in map.stairs[number].filter(func(one: Variant) -> bool: return one != null):
-			for room: int in FloorMap.stops(number, true):
+			for room: int in Floors.stops(number):
 				t.check(not button.get_rect().intersects(map.tiles[room].get_rect()), "floor %d: the stairs keep clear of room %d" % [number, room])
 	game.free()
 
@@ -405,9 +405,9 @@ func test_a_ball_opens_the_next_rooms(t) -> void:
 	var have := Floors.total(Progress.stars("rogue"))
 	t.check(map._total.text == str(have) and map._left.text == str(22 - have) and map._left_icon.visible, "all your stars at the top, and what this floor has left")
 	map._show_floor(2)
-	t.check(map._total.text == str(have) and map._left.text == "38", "which is another number on another floor")
+	t.check(map._total.text == str(have) and map._left.text == "37", "which is another number on another floor")
 	var every: Dictionary[int, int] = {}
-	for number: int in FloorMap.stops(2, true):
+	for number: int in Floors.stops(2):
 		every[number] = Stars.possible(number)
 	map.show_stars(every, false)
 	t.check(map._left.text == "All skulls earned" and not map._left_icon.visible, "or that there is nothing left")
@@ -1358,11 +1358,10 @@ func test_stars_on_screen(t) -> void:
 	await t.process_frame
 	t.check(game.menu_stars._texts.size() == 3 and game.menu_stars.is_visible_in_tree(), "the menu shows the three stars of the room")
 	t.check(game.menu_stars.get_global_rect().end.y < game.get_node("%CloseMenu").global_position.y, "above its buttons")
-	t.check(game.menu_stars._texts[1].text == "Fastest", "with what they are for")
-	tap(t, center_of(game.menu_stars.taps[2]))
+	t.check(game.menu_stars._texts[1].text == "14 turns", "with in how few turns it can be done")
+	tap(t, center_of(game.menu_stars._texts[1]) + Vector2(0, 90))
 	await t.process_frame
-	t.check(game.tip.is_visible_in_tree() and game._tip_text.text == "14 turns", "a tap on a skull tells in how few turns")
-	t.check(game.menu.visible, "and the menu stays")
+	t.check(game.menu.visible, "a tap on a skull leaves the menu open")
 	game.menu.hide()
 	var way := Solver.solve(game.session.state)
 	for action in way:

@@ -183,8 +183,8 @@ func _make_top() -> void:
 	_rows.add_child(top)
 	# As in a room: undo on the left, settings on the right.
 	for corner: Array in [[undo_button, UNDO, undo], [settings_button, COG, settings.show]]:
-		_plain(corner[0], "", Vector2(140, 140))
-		_show_picture(corner[0], corner[1], 140)
+		Buttons.plain(corner[0], "", Vector2(140, 140))
+		Buttons.picture(corner[0], corner[1], 140)
 		corner[0].pressed.connect(corner[2])
 	top.add_child(undo_button)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -237,9 +237,9 @@ func _make_panel() -> void:
 		_fix(slot)
 		slot.tile.pressed.connect(_divide_with.bind(divider_slots.size()))
 		if kind == "":
-			_show_picture(slot.tile, ERASER, TILE - 56)
+			Buttons.picture(slot.tile, ERASER, TILE - 56)
 		else:
-			_show_picture(slot.tile, pictures.texture(kind + "_between"), TILE - 12)
+			Buttons.picture(slot.tile, pictures.texture(kind + "_between"), TILE - 12)
 		divider_slots.append(slot)
 
 
@@ -257,8 +257,8 @@ func _add_slot(row: HBoxContainer, group: ButtonGroup, holds: String) -> Slot:
 	column.add_theme_constant_override("separation", 8)
 	row.add_child(column)
 	_inline(slot.arrow, "", Vector2(TILE, 56))
-	_show_picture(slot.arrow, ARROW, 44)
-	_plain(slot.tile, "", Vector2(TILE, TILE))
+	Buttons.picture(slot.arrow, ARROW, 44)
+	Buttons.plain(slot.tile, "", Vector2(TILE, TILE))
 	slot.tile.toggle_mode = true
 	slot.tile.button_group = group
 	# No button around it, so the picture has all the room: the one in your hand has a golden edge
@@ -303,10 +303,9 @@ func _make_test_rows() -> void:
 	gap.custom_minimum_size = Vector2(0, 170)
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_test_rows.add_child(gap)
-	_plain(edit_button, "Edit", Vector2(200, 110))
+	Buttons.plain(edit_button, "Edit", Vector2(200, 110))
 	edit_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	edit_button.add_theme_font_size_override("font_size", 44)
-	edit_button.pressed.connect(resume)
 	_test_rows.add_child(edit_button)
 
 
@@ -385,7 +384,7 @@ func _make_overlay(overlay: ColorRect, heading: Label, title: String, separation
 
 ## One of the wide buttons at the foot of a box.
 func _add_wide(rows: Container, button: Button, text: String, action: Callable, high := 130) -> void:
-	_plain(button, text, Vector2(560, high))
+	Buttons.plain(button, text, Vector2(560, high))
 	button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	button.pressed.connect(action)
 	rows.add_child(button)
@@ -424,8 +423,8 @@ func _make_picker() -> void:
 		rows.add_child(grid)
 		for symbol: String in category[1]:
 			var button := Button.new()
-			_plain(button, RoomDraft.NAMES[symbol], Vector2(184, 230))
-			_show_picture(button, pictures.texture(symbol), 150)
+			Buttons.plain(button, RoomDraft.NAMES[symbol], Vector2(184, 230))
+			Buttons.picture(button, pictures.texture(symbol), 150)
 			button.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 			button.add_theme_font_size_override("font_size", 32)
 			button.pressed.connect(_fill.bind(symbol))
@@ -437,25 +436,9 @@ func _make_picker() -> void:
 	_add_wide(rows, picker_close, "Back", picker.hide)
 
 
-static func _show_picture(button: Button, picture: Texture2D, wide: int) -> void:
-	# Asked again with every change to the room, mostly for the picture that is there already.
-	if button.icon == picture:
-		return
-	button.icon = picture
-	button.expand_icon = true
-	button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	button.add_theme_constant_override("icon_max_width", wide)
-
-
-static func _plain(button: Button, text: String, least: Vector2) -> void:
-	button.text = text
-	button.custom_minimum_size = least
-	button.focus_mode = Control.FOCUS_NONE
-
-
 ## A light button for what stands in a row of text: an outline, and no face that sinks.
 static func _inline(button: Button, text: String, least: Vector2) -> void:
-	_plain(button, text, least)
+	Buttons.plain(button, text, least)
 	button.theme_type_variation = &"InlineButton"
 
 
@@ -591,15 +574,15 @@ func _show_panel() -> void:
 	undo_button.disabled = _history.is_empty()
 	_tile_row.visible = not between
 	_divider_row.visible = between
-	_show_picture(divider_button, BETWEEN if between else TILES, 72)
+	Buttons.picture(divider_button, BETWEEN if between else TILES, 72)
 	for i in divider_slots.size():
 		divider_slots[i].tile.set_pressed_no_signal(i == divider_painter)
 	for i in slots.size():
 		slots[i].tile.set_pressed_no_signal(i == painter)
 		if i == 0:
-			_show_picture(slots[i].tile, ERASER, TILE - 56)
+			Buttons.picture(slots[i].tile, ERASER, TILE - 56)
 		else:
-			_show_picture(slots[i].tile, pictures.texture(slots[i].piece), TILE - 12)
+			Buttons.picture(slots[i].tile, pictures.texture(slots[i].piece), TILE - 12)
 	var values := {"wide": draft.size.x, "high": draft.size.y, "shadow": draft.shadow_steps, "noise": draft.noises}
 	for what in steppers:
 		steppers[what].value.text = str(values[what])
@@ -710,6 +693,9 @@ func _test() -> void:
 
 
 func _close() -> void:
+	# Nobody waits for the answer any more. Opening the room again starts the search again.
+	_stop[0] = true
+	_checking = false
 	hide()
 	_leave_view()
 	closed.emit()
@@ -760,7 +746,7 @@ func _fill_list() -> void:
 		_list_box.add_child(row)
 		var buttons := {"id": room.id, "open": Button.new(), "name": SlidingText.new(44), "rename": Button.new(),
 			"delete": Button.new()}
-		_plain(buttons.open, "", Vector2(0, BUTTON_HEIGHT))
+		Buttons.plain(buttons.open, "", Vector2(0, BUTTON_HEIGHT))
 		buttons.open.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		# The name is on the button, not its text: a long one slides, so all of it can be read.
 		buttons.name.text = room.name
@@ -772,9 +758,9 @@ func _fill_list() -> void:
 			buttons.open.add_theme_stylebox_override("normal", CHOSEN)
 			buttons.open.add_theme_stylebox_override("hover", CHOSEN)
 		buttons.open.pressed.connect(_tapped.bind(_pick.bind(room.id)))
-		_plain(buttons.rename, "Rename", Vector2(190, BUTTON_HEIGHT))
+		Buttons.plain(buttons.rename, "Rename", Vector2(190, BUTTON_HEIGHT))
 		buttons.rename.pressed.connect(_tapped.bind(_ask_name.bind(row, buttons)))
-		_plain(buttons.delete, "Delete", Vector2(190, BUTTON_HEIGHT))
+		Buttons.plain(buttons.delete, "Delete", Vector2(190, BUTTON_HEIGHT))
 		buttons.delete.pressed.connect(_tapped.bind(_delete.bind(buttons)))
 		for button: Button in [buttons.rename, buttons.delete]:
 			button.add_theme_font_size_override("font_size", 36)
@@ -787,7 +773,7 @@ func _fill_list() -> void:
 func _fill_floors() -> void:
 	var reached := Progress.room("rogue")
 	for number in range(1, Floors.ROOMS.size() + 1):
-		var rooms := FloorMap.stops(number, Floors.is_boss(100 + number)).filter(func(room: int) -> bool: return room == reached or Floors.is_before(room, reached))
+		var rooms := Floors.stops(number).filter(func(room: int) -> bool: return room == reached or Floors.is_before(room, reached))
 		if rooms.is_empty():
 			continue
 		var heading := Label.new()
@@ -801,7 +787,7 @@ func _fill_floors() -> void:
 		_list_box.add_child(grid)
 		for room: int in rooms:
 			var button := Button.new()
-			_plain(button, "Boss" if Floors.is_boss(room) else str(Floors.number_on_floor(room)),
+			Buttons.plain(button, "Boss" if Floors.is_boss(room) else str(Floors.number_on_floor(room)),
 				Vector2(214 if Floors.is_boss(room) else 138, BUTTON_HEIGHT))
 			button.add_theme_font_size_override("font_size", 44)
 			button.pressed.connect(_tapped.bind(_copy_floor_room.bind(room)))
@@ -811,7 +797,7 @@ func _fill_floors() -> void:
 
 ## A room of your own that starts as this room of the game.
 func _copy_floor_room(room: int) -> void:
-	var text := FileAccess.get_file_as_string("res://rooms/%02d.txt" % room)
+	var text := FileAccess.get_file_as_string(Floors.path_of(room))
 	var id := BuiltRooms.add(text)
 	# The game knows in how few turns its own rooms can be won, for as long as the copy is the room.
 	var theirs := RoomParser.parse(text)

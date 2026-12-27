@@ -51,7 +51,7 @@ The floor stands above the room title. Back to map in the menu opens the map of 
 - Then it is stuck for three of your moves, with stars circling over its hanging head: three, two, one. Not the marks of a distracted enemy, because it is stunned and not alarmed. (Decided) It sees nothing. After that it looks around again from where it is.
 - It takes three hits. After each hit but the last it loses a shoulder plate, stays where it is, turns to you and lowers its head at once. You stay where you are too, so the next turn you have to step out of its way. It never leaps to another tile: that felt odd. (Decided)
 - Spikes that rise under it also take a hit, but the room of floor 1 has none: they added nothing there. (Decided)
-- The gate to the exit opens with the last hit. It is a row of three heavy spikes with gold bands and bone tips, across the edge of its tile that you come from: not the block of nine that a plate opens, so nobody looks for a plate. (Decided)
+- The gate to the exit opens with the last hit. It is a row of three iron spears with wide steel blades (the user's pick; gold bands and bone tips looked like flames next to the lights of the exit), across the edge of its tile that you come from: not the block of nine that a plate opens, so nobody looks for a plate. (Decided)
 - In a room file, `B` is the bull. A gate in a room without a plate opens when it is beaten.
 - You steer it with where you stand. The room asks for three hits from three different sides, each on another tile, and one of them takes two charges to line up.
 - After the boss you walk down the stairs into room 7, without a screen in between. (Decided)
@@ -377,12 +377,13 @@ Floor 1 is the tutorial and may be easier than the generator allows.
 
 ### Finding new rooms
 
-`tools/` has three scripts for this. They are not part of the game.
+`tools/` has these scripts for this. They are not part of the game.
 
 - `check_rooms.gd` tells for every room what it needs, and which rules it breaks.
 - `check_goals.gd` tells for every goal whether it is worth a star, or whether you get it without trying. It is no test, because it is slow: run it after changing a goal, or a room that has one.
+- `release_check.gd` does all of these checks and every test in one go, and updates the turn counter. Only before a release or when asked, not for every change.
 - `make_rooms.gd` looks for new rooms that keep to all the rules, for a place in the order and with the principles you ask for.
-- `play_room.gd` starts the game with the rooms it found added to the room list.
+- `play_room.gd` plays one of the rooms it found.
 
 The generator only changes tiles and enemies; the abilities follow from the place. It mixes the walls of two rooms, or random tiles, puts everything else in new places, and then improves the room bit by bit. Give it at least five minutes. It never overwrites rooms it found earlier. With `hard=1` it looks for difficult rooms without abilities, and with `gate=1` for rooms where an enemy has to hold a gate open, or has to be beaten with the gate if you add `needs="gate trap"`.
 
@@ -402,29 +403,29 @@ Decided on 2026-12-27, except what is marked Proposed.
 
 **Why:** a room you finish should give you something, a perfect run should be worth going back for, and nobody should be stuck for good behind one room.
 
-Every room has two or three stars, but the first two have one:
+Every room has two to four stars, but the first two have one:
 
 1. **Finished:** you got out.
-2. **Fastest:** you did it in the fewest turns there are, without any margin. `BestTurns` knows them. If you meet the goal of the room, the fewest turns with that goal count too: `Stars.GOAL_TURNS` has them where they are more. (Decided)
-3. **The goal of the room**, only where there is a good one. A room without one has two stars.
+2. **Fastest:** you did it in the fewest turns there are, without any margin. `BestTurns` knows them. Only the shortest way of all earns it: a goal that takes longer does not count as fastest. The ribbon does not say "Fastest" but the number itself: "12 turns". (Decided)
+3. **The goal of the room**, only where there is a good one. A room without one has two stars. Some side rooms have a second goal, and so a fourth star: an easy goal and a harder one next to it. Never a room on the main path, because four stars mean a harder room. (Decided)
 
-- All stars of a room can be had in one run. That is why a goal that takes longer, such as killing everyone, has its own fastest number. A goal is only worth a star if you can also finish without meeting it. No treasure off to the side: it was turned down.
+- You may need several runs to get all stars of a room: a goal can take longer than the shortest way, and two goals can shut each other out. (Decided, after it was one run at first) A goal is only worth a star if you can also finish without meeting it. No treasure off to the side: it was turned down.
 - The first two rooms of floor 1, where you learn to play, only have the star for finishing. (Decided)
 - Using undo never costs a star. The best of all your runs counts, and stars can come from different runs.
 - The turns are shown only after you finish, next to the fewest: "24 turns, shortest is 21". With the stars, over the room while the rogue walks out. It goes away by itself, and sooner if you tap.
 - A tap next to the menu in a room closes it, like Resume. (Decided)
-- The menu in a room shows its stars on a curved ribbon that the menu panel hangs from, in the colours of the UI, with what each is for in small text above it. The stars are drawn as skulls, leaning with the ribbon. Those you have are golden, the others only cut out of the ribbon. A tap on a skull shows at the top of the screen in how few turns it can be done, for a few seconds: "Fastest: 12 turns", and under it "Kill all: 18 turns". If the goal takes no longer, it only says "21 turns". The same ribbon shows at the end of a room, where new skulls fall onto it one by one: the ribbon dips and dust flies up. That screen stays until you choose: **Reset** to play the room again, or **Continue**. A tap anywhere else continues too. You keep the skulls either way. (Decided)
+- The menu in a room shows its stars on a curved ribbon that the menu panel hangs from, in the colours of the UI, with what each is for in small text above it. The stars are drawn as skulls, leaning with the ribbon. Those you have are golden, the others only cut out of the ribbon. The same ribbon shows at the end of a room, where new skulls fall onto it one by one: the ribbon dips and dust flies up. That screen stays until you choose: **Reset** to play the room again, or **Continue**. A tap anywhere else continues too. You keep the skulls either way. (Decided)
 - Bosses have the first two stars. (Proposed)
 
-Goals that fit now, checked with the solver. Rooms as on screen, with the number of the file in brackets:
+Goals that fit now, checked with the solver. Rooms as on screen, with the number of the file in brackets, and the turns where the goal takes longer than the shortest way:
 
 | Goal | Rooms |
 |---|---|
-| Kill all | F1-9 (27, 18 turns instead of 12), F2-3 (9), F2-5 (11, 17 instead of 15), F3-1 (16) |
-| No kills | F1-8 (6, 20 instead of 14), F2-1 (7), F2-2 (8), F2-6 (12), F3-9 (20, 20 instead of 18) |
-| Undetected | F2-8 (13), F2-12 (31) |
-| No dagger | F2-13 (15), F3-14 (21, 18 instead of 16) |
-| Dagger only | F3-13 (41) |
+| Massacre | F1-9 (27, 18 turns instead of 12), F2-1 (7, 15 instead of 13), F2-3 (9), F2-5 (11, 17 instead of 15), F2-13 (15, 18 instead of 15) |
+| No kills | F1-8 (6, 20 instead of 14), F3-1 (16, 15 instead of 14), F3-9 (20, 20 instead of 18), F3-13 (41, 12 instead of 11) |
+| Undetected | F2-2 (8, 21 instead of 19) |
+| Pacifist | F2-3 (9), F2-13 (15), F3-14 (21, 18 instead of 16) |
+| Backstabber (every kill with the dagger) | F3-13 (41) |
 
 "Never wait" fits most other rooms, but you get it by walking back and forth, so it is no goal.
 
@@ -437,7 +438,7 @@ Goals that fit now, checked with the solver. Rooms as on screen, with the number
 - At the top the map shows on one line all your skulls, golden, and how many this floor still has for you, grey: or "All skulls earned". (Decided)
 - A tap on the stairs turns to the floor they lead to, if there is one. The rooms come first: the stairs only take a tap where they are drawn. (Decided)
 - For testing, the frames per second are tiny at the bottom right of every screen. While nothing happens the game itself goes down to 30, to save the battery. Not in the released game.
-- For testing, the start screen has two buttons under the hero: Unlock all opens every room, Wipe progress takes all stars and shuts them again. They are not in the released game. (Decided)
+- For testing, the start screen has two buttons under the hero: Unlock all opens every room, Wipe progress takes all stars and shuts them again. Both look as quiet as Quit to main menu. They are not in the released game. (Decided)
 
 | Side room (Proposed) | Why | Stars needed |
 |---|---|---|
@@ -446,6 +447,7 @@ Goals that fit now, checked with the solver. Rooms as on screen, with the number
 | F2-13 (15) | the hardest of the floor | 30 |
 | F3-6 (19) | long, 21 turns, and a steep step | |
 | F3-9 (20) | the obvious way is one turn short | |
+| F3-13 (41) | four skulls (Decided) | |
 | F3-14 (21) | the hardest of the floor | 50 |
 
 You get to the map after every room, and with Back to map in the menu. (Decided)
@@ -508,9 +510,9 @@ Proposed:
 **Decided:** the torchlit crypt (mood B in `docs/art/concept.png`): soft, rounded shapes, cool stone and warm torches. The exit is a stone arch with a black doorway that the hero walks into.
 
 - Enemies are skeletons, told apart by shape as well as colour: guard with helmet, shield and a short sword with a slight point (it had a spear, and the patrol the sword: the user swapped them); hunter in red with the bare skull of a mastiff and nothing in its hands, because it bites (it had an axe, which the user dropped): wide and heavy, with a jaw that sticks out, fangs pointing up from it, small ears and a spiked collar (the user's pick, as the one that runs you down; a red hood over a hound's skull came before it, and whole dogs on four legs were tried and did not fit the hopping bags). The patrol walks its round with a candle stuck on its skull in its own wax, whose flame wavers and gives light, and a pike held upright (the user's pick; a night watchman with a wide hat and a lantern on a pole came before it, and the hat made no sense). (A shield-bearer for the guard and a bone hound on four legs for the hunter were tried and turned down by the user.)
-- Under the room title, a counter for whoever makes the game: the turns used, "Turn 0". Not in the released game. The fewest turns are behind the skulls in the menu. (Decided) Those numbers come from `tools/count_turns.gd`: run it again after changing a room, a character or a rule.
+- Under the room title, a counter for whoever makes the game: the turns used, "Turn 0". Not in the released game. The fewest turns stand over their skull in the menu. (Decided) Those numbers come from `tools/count_turns.gd`: run it again after changing a room, a character or a rule.
 - Floor markings differ in pattern as well as colour: red with a skull is caught, dashed orange is spotted, dashed orange with a skull is caught at the end of this turn (an enemy looks back there, or a patrol turns around or walks up to it, or it is right in front of an enemy that chases you or walks back to its post: move away and you are fine), plain green is where shadow step lands (red with a skull if that is deadly).
-- Undo is a return arrow at the top left, as in Snakebird. Reset is behind the settings cog at the top right. That menu has no title: Resume and Reset room, then under a line what leaves the room: Back to map and Quit to main menu, which is quieter than the others: only an outline. (Decided)
+- Undo is a return arrow at the top left, as in Snakebird. Reset is behind the settings cog at the top right. That menu has no title: Resume and Reset room, then under a line what leaves the room: Back to map and Quit to main menu, which is quieter than the others: lower, on a dark ground with a thinner outline, but its outline and text as bright as theirs, or it looks as if it can't be pressed. (Decided)
 - A finger that rests on an ability in a room opens its explanation, the same as on the start screen, also when the ability is used up. Lifting the finger then does not use it. A tap next to the explanation closes it. (Decided)
 - The room is alive while you think: everyone breathes and blinks, the patrol's candle flame wavers, dust drifts and the torches flicker. Standing still never turns a body, because facing is part of the puzzle. Only a hunter that lost you looks around, and only with its head.
 - Small creatures live in the walls: mice peek out of crevices and hide when someone stands in front, beetles walk the walls, a spider hangs from the back wall. They never come onto the floor, so nothing there can be taken for a piece.
