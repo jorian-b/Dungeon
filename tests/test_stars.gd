@@ -8,7 +8,8 @@ func test_goals(t) -> void:
 		var start := load_room(number)
 		var found := _fewest(start, goal)
 		var fewest := BestTurns.tell(start)
-		t.check(str(found[0]) == fewest, "room %d: a shortest way meets the goal: %d of %s" % [number, found[0], fewest])
+		t.check(str(found[0]) == str(Stars.GOAL_TURNS.get(number, fewest)), "room %d: the fewest turns with the goal: %d" % [number, found[0]])
+		t.check(not Stars.GOAL_TURNS.has(number) or found[0] > int(fewest), "room %d: listed only if it takes longer" % number)
 		t.check(found[1] > 0, "room %d: you can also miss it" % number)
 
 
@@ -49,6 +50,46 @@ func _fewest(start: RoomState, goal: RoomGoal.Kind) -> Array[int]:
 	return found
 
 
+## Room 27 can be left in 12 turns, but killing both takes 18.
+func test_a_goal_has_its_own_fastest(t) -> void:
+	var start := load_room(27)
+	var session := RoomSession.new(start)
+	for action in Solver.solve(start):
+		session.perform(action)
+	t.check(session.turns() == 12 and Stars.earned(27, session) == Stars.FINISH | Stars.SHORTEST, "the fastest way out misses the goal")
+	var way := _way_with(start, RoomGoal.Kind.KILL_ALL)
+	session = RoomSession.new(start)
+	for action in way:
+		session.perform(action)
+	t.check(session.turns() == 18 and Stars.earned(27, session) == 7, "the fastest way that kills all earns every star")
+	t.check(Stars.tell(27, "12") == "Fastest: 12 turns\nKill all: 18 turns", "and it tells both")
+	session = RoomSession.new(start)
+	session.act(Rules.WAIT)
+	for action in Solver.solve(session.state):
+		session.perform(action)
+	t.check(Stars.earned(27, session) == Stars.FINISH, "a slower one only the first")
+
+
+## A shortest way out that meets the goal, for a room without shadow steps.
+func _way_with(start: RoomState, goal: RoomGoal.Kind) -> Array[HeroAction]:
+	var ways: Array = [[start, [] as Array[HeroAction]]]
+	var seen := {start.key(): true}
+	var i := 0
+	while i < ways.size():
+		var from: Array = ways[i]
+		i += 1
+		for way: Array in Solver.ways_on(from[0]):
+			if RoomGoal.breaks(goal, from[0], way[1]) or seen.has(way[2]) and way[1].status != RoomState.Status.WON:
+				continue
+			var done: Array[HeroAction] = from[1].duplicate()
+			done.append(way[0])
+			if way[1].status == RoomState.Status.WON:
+				return done
+			seen[way[2]] = true
+			ways.append([way[1], done])
+	return []
+
+
 func test_what_a_run_earns(t) -> void:
 	var start := load_room(16)
 	var session := RoomSession.new(start)
@@ -65,7 +106,7 @@ func test_what_a_run_earns(t) -> void:
 		slow.act(way)
 	t.check(Stars.earned(5, slow) == Stars.FINISH, "one for getting out")
 	t.check(Stars.earned(1, slow) == Stars.FINISH | Stars.SHORTEST, "the first rooms give both")
-	t.check(Stars.of(16, "14").size() == 3 and Stars.of(5, "14").size() == 2, "three only where there is a goal")
+	t.check(Stars.of(16).size() == 3 and Stars.of(5).size() == 2, "three only where there is a goal")
 
 
 func test_paths(t) -> void:

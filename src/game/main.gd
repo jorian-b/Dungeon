@@ -35,6 +35,10 @@ var boss_intro := BossIntro.new()
 ## The stars of this room, above the menu.
 var menu_stars := StarBanner.new()
 var _under_ribbon := Control.new()
+## What comes up at the top of the screen when you tap a skull in the menu.
+var tip := MarginContainer.new()
+var _tip_text := Label.new()
+var _tip_fade: Tween
 ## What you see when you are out: the turns, and the stars it gave.
 var result := ColorRect.new()
 var result_stars := StarBanner.new()
@@ -126,6 +130,9 @@ func _ready() -> void:
 	menu.add_sibling(floor_map)
 	floor_map.picked.connect(load_room)
 	floor_map.closed.connect(_stay_in_room)
+	menu_stars.can_ask = true
+	menu_stars.asked.connect(_show_tip)
+	_make_tip()
 	%Column.add_child(menu_stars)
 	%Column.move_child(menu_stars, 0)
 	# The menu hangs from the ribbon, so its first button starts lower.
@@ -219,12 +226,41 @@ func _stay_in_room() -> void:
 		load_room(_room_number)
 
 
+func _make_tip() -> void:
+	tip.set_anchors_preset(Control.PRESET_FULL_RECT)
+	tip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var panel := PanelContainer.new()
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_tip_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_tip_text.add_theme_font_size_override("font_size", 46)
+	panel.add_child(_tip_text)
+	tip.add_child(panel)
+	tip.hide()
+	menu.add_child(tip)
+
+
+## In how few turns this room can be done, for a few seconds.
+func _show_tip() -> void:
+	_tip_text.text = Stars.tell(_room_number, _fewest_turns)
+	tip.show()
+	tip.modulate.a = 0.0
+	if _tip_fade != null:
+		_tip_fade.kill()
+	_tip_fade = create_tween()
+	_tip_fade.tween_property(tip, "modulate:a", 1.0, 0.12)
+	_tip_fade.tween_property(tip, "modulate:a", 0.0, 0.4).set_delay(3.5)
+	_tip_fade.tween_callback(tip.hide)
+
+
 func _show_menu_stars() -> void:
+	tip.hide()
 	menu_stars.visible = _has_stars()
 	_under_ribbon.visible = _has_stars()
 	map_button.visible = _has_stars()
 	if menu.visible and _has_stars():
-		menu_stars.fill(Stars.of(_room_number, _fewest_turns), Progress.stars(_hero_id).get(_room_number, 0))
+		menu_stars.fill(Stars.of(_room_number), Progress.stars(_hero_id).get(_room_number, 0))
 
 
 ## Not in a room from the builder.
@@ -260,7 +296,7 @@ func _show_result() -> void:
 	var turns := session.turns()
 	_result_turns.text = "1 turn" if turns == 1 else "%d turns" % turns
 	result.show()
-	result_stars.fill(Stars.of(_room_number, _fewest_turns), had | got, got & ~had)
+	result_stars.fill(Stars.of(_room_number), had | got, got & ~had)
 	_skip_result = false
 	var showing := _shown
 	var left := RESULT_TIME
@@ -724,6 +760,6 @@ func _avoid_cutout() -> void:
 		var scale_y := get_viewport().get_visible_rect().size.y / window.y
 		top = safe.position.y * scale_y
 		bottom = maxf(0.0, window.y - safe.end.y) * scale_y
-	for screen: MarginContainer in [_screen, %HeroScreen, floor_map.screen, builder.screen]:
+	for screen: MarginContainer in [_screen, %HeroScreen, floor_map.screen, builder.screen, tip]:
 		screen.add_theme_constant_override("margin_top", int(top) + 50)
 		screen.add_theme_constant_override("margin_bottom", int(bottom) + 60)

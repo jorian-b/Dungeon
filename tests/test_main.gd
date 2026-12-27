@@ -214,7 +214,7 @@ func test_settings_menu(t) -> void:
 	drag(t, NOWHERE, NOWHERE + Vector2(300, 0))
 	press_key(t, KEY_RIGHT)
 	t.check(game.session.state.turn == 1, "no moves behind the menu")
-	var options: Array = game.menu.find_children("*", "Button", true, false).filter(func(button: Button) -> bool: return button.is_visible_in_tree())
+	var options: Array = game.menu.find_children("*", "Button", true, false).filter(func(button: Button) -> bool: return button.is_visible_in_tree() and button.text != "")
 	options.sort_custom(func(a: Button, b: Button) -> bool: return center_of(a).y < center_of(b).y)
 	t.check(options.map(func(button: Button) -> String: return button.text) == ["Resume", "Reset room", "Back to map", "Quit to main menu"],
 		"what you can do")
@@ -1326,7 +1326,11 @@ func test_stars_on_screen(t) -> void:
 	await t.process_frame
 	t.check(game.menu_stars._texts.size() == 3 and game.menu_stars.is_visible_in_tree(), "the menu shows the three stars of the room")
 	t.check(game.menu_stars.get_global_rect().end.y < game.get_node("%CloseMenu").global_position.y, "above its buttons")
-	t.check(game.menu_stars._texts[1].text == "14 turns", "with what they are for")
+	t.check(game.menu_stars._texts[1].text == "Fastest", "with what they are for")
+	tap(t, center_of(game.menu_stars.taps[2]))
+	await t.process_frame
+	t.check(game.tip.is_visible_in_tree() and game._tip_text.text == "Fastest: 14 turns\nKill all: 14 turns", "a tap on a skull tells in how few turns")
+	t.check(game.menu.visible, "and the menu stays")
 	game.menu.hide()
 	var way := Solver.solve(game.session.state)
 	for action in way:

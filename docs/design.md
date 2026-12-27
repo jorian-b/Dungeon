@@ -404,24 +404,24 @@ Decided on 2026-12-27, except what is marked Proposed.
 Every room has two or three stars:
 
 1. **Finished:** you got out.
-2. **Shortest:** you did it in the fewest turns there are, without any margin. `BestTurns` knows them.
+2. **Fastest:** you did it in the fewest turns there are, without any margin. `BestTurns` knows them. If you meet the goal of the room, the fewest turns with that goal count too: `Stars.GOAL_TURNS` has them where they are more. (Decided)
 3. **The goal of the room**, only where there is a good one. A room without one has two stars.
 
-- All stars of a room can be had in one run. So a goal only counts if one of the shortest ways meets it, and it is only worth a star if you can also finish without meeting it. That rules out a treasure off to the side: fetching it takes turns.
+- All stars of a room can be had in one run. That is why a goal that takes longer, such as killing everyone, has its own fastest number. A goal is only worth a star if you can also finish without meeting it. No treasure off to the side: it was turned down.
 - The first few rooms give all their stars for finishing. (Proposed: floor 1 rooms 1 to 3.)
 - Using undo never costs a star. The best of all your runs counts, and stars can come from different runs.
 - The turns are shown only after you finish, next to the fewest: "24 turns, shortest is 21". With the stars, over the room while the rogue walks out. It goes away by itself, and sooner if you tap.
-- The menu in a room shows its stars on a curved ribbon that the menu panel hangs from, in the colours of the UI, with what each is for in small text above it. The stars are drawn as skulls, leaning with the ribbon. Those you have are golden, the others only cut out of the ribbon. You cannot click it. The same ribbon shows at the end of a room, where new skulls fall onto it one by one: the ribbon dips and dust flies up. (Decided)
+- The menu in a room shows its stars on a curved ribbon that the menu panel hangs from, in the colours of the UI, with what each is for in small text above it. The stars are drawn as skulls, leaning with the ribbon. Those you have are golden, the others only cut out of the ribbon. A tap on a skull shows at the top of the screen in how few turns it can be done, for a few seconds: "Fastest: 12 turns", and under it "Kill all: 18 turns". The same ribbon shows at the end of a room, where new skulls fall onto it one by one: the ribbon dips and dust flies up. (Decided)
 - Bosses have the first two stars. (Proposed)
 
 Goals that fit now, checked with the solver. Rooms as on screen, with the number of the file in brackets:
 
 | Goal | Rooms |
 |---|---|
-| Kill all | F2-3 (9), F2-10 (30), F3-1 (16) |
-| No kills | F2-1 (7), F2-2 (8), F2-6 (12) |
+| Kill all | F1-9 (27, 18 turns instead of 12), F2-3 (9), F2-5 (11, 17 instead of 15), F2-10 (30), F3-1 (16) |
+| No kills | F1-8 (6, 20 instead of 14), F2-1 (7), F2-2 (8), F2-6 (12), F3-9 (20, 20 instead of 18) |
 | No chase | F2-8 (13), F2-12 (31) |
-| No dagger | F2-13 (15) |
+| No dagger | F2-13 (15), F3-14 (21, 18 instead of 16) |
 | Dagger only | F3-13 (41) |
 
 "Never wait" fits most other rooms, but you get it by walking back and forth, so it is no goal.
