@@ -36,7 +36,7 @@ const ENGRAVINGS := {
 	3: [{"at": Vector2(1.5, 3), "size": Vector2(2, 1),
 		"lines": [["Tap", true], ["to wait", false]], "letters": 0.38, "spacing": 0.42}],
 	7: [{"at": Vector2(2.5, 5), "size": Vector2(2, 1),
-		"lines": [["Noise", true], ["draws eyes", false]], "letters": 0.38, "spacing": 0.42}],
+		"lines": [["Noise", true], ["distracts", false]], "letters": 0.38, "spacing": 0.42}],
 	11: [{"at": Vector2(1.5, 3.5), "size": Vector2(4, 2),
 		"lines": [["Shadow step", true], ["behind an enemy", false]], "letters": 0.52, "spacing": 0.62}],
 }
