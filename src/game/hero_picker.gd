@@ -111,6 +111,7 @@ func _make_testing() -> void:
 		button.custom_minimum_size = Vector2(0, 110)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.focus_mode = Control.FOCUS_NONE
+		button.theme_type_variation = &"QuietButton"
 		button.add_theme_font_size_override("font_size", 36)
 		_testing.add_child(button)
 	unlock_button.text = "Unlock all"

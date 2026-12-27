@@ -18,42 +18,24 @@ const GOALS: Dictionary[int, Array] = {
 	20: [RoomGoal.Kind.KILL_NONE], 41: [RoomGoal.Kind.ONLY_DAGGER, RoomGoal.Kind.KILL_NONE],
 	21: [RoomGoal.Kind.NO_DAGGER],
 }
-## The fewest turns with a goal, where it takes longer than just getting out.
-const GOAL_TURNS: Dictionary[int, Dictionary] = {
-	6: {RoomGoal.Kind.KILL_NONE: 20}, 27: {RoomGoal.Kind.KILL_ALL: 18}, 7: {RoomGoal.Kind.KILL_ALL: 15},
-	8: {RoomGoal.Kind.NEVER_CHASED: 21}, 11: {RoomGoal.Kind.KILL_ALL: 17}, 15: {RoomGoal.Kind.KILL_ALL: 18},
-	16: {RoomGoal.Kind.KILL_NONE: 15}, 20: {RoomGoal.Kind.KILL_NONE: 20}, 41: {RoomGoal.Kind.KILL_NONE: 12},
-	21: {RoomGoal.Kind.NO_DAGGER: 18},
-}
 const NAMES: Dictionary[RoomGoal.Kind, String] = {
 	RoomGoal.Kind.KILL_ALL: "Massacre", RoomGoal.Kind.KILL_NONE: "No kills",
 	RoomGoal.Kind.NEVER_CHASED: "Undetected", RoomGoal.Kind.NO_DAGGER: "Pacifist",
-	RoomGoal.Kind.ONLY_DAGGER: "Dagger only",
+	RoomGoal.Kind.ONLY_DAGGER: "Backstabber",
 }
 ## The first rooms, where you still learn to play, only have a star for finishing.
 const ONLY_FINISH: Array[int] = [1, 2]
 
 
-## Each star of a room: [its bit, what it is for].
-static func of(room: int) -> Array[Array]:
+## Each star of a room: [its bit, what it is for]. `fewest` is in how few turns it can be done, as text.
+static func of(room: int, fewest := "?") -> Array[Array]:
 	var all: Array[Array] = [[FINISH, "Finish"]]
 	if not room in ONLY_FINISH:
-		all.append([SHORTEST, "Fastest"])
+		all.append([SHORTEST, "%s turns" % fewest])
 	var goals: Array = GOALS.get(room, [])
 	for i in goals.size():
 		all.append([GOAL << i, NAMES[goals[i]]])
 	return all
-
-
-## In how few turns it can be done. `fewest` is the number for just getting out, as text. A goal that takes longer is
-## told too.
-static func tell(room: int, fewest: String) -> String:
-	if not GOAL_TURNS.has(room):
-		return "%s turns" % fewest
-	var text := "Fastest: %s turns" % fewest
-	for goal: RoomGoal.Kind in GOAL_TURNS[room]:
-		text += "\n%s: %d turns" % [NAMES[goal], GOAL_TURNS[room][goal]]
-	return text
 
 
 static func how_many(room: int) -> int:
@@ -68,8 +50,7 @@ static func possible(room: int) -> int:
 	return all
 
 
-## What a run that got out earns. A run that met a goal is also the fastest if that goal can't be met faster, so a
-## goal never costs you the star for the fewest turns.
+## What a run that got out earns.
 static func earned(room: int, session: RoomSession) -> int:
 	var got := FINISH
 	if str(session.turns()) == BestTurns.tell(session.start()):
@@ -78,8 +59,6 @@ static func earned(room: int, session: RoomSession) -> int:
 	for i in goals.size():
 		if RoomGoal.is_met(goals[i], session.run()):
 			got |= GOAL << i
-			if session.turns() == GOAL_TURNS.get(room, {}).get(goals[i], -1):
-				got |= SHORTEST
 	return got & possible(room)
 
 
