@@ -320,7 +320,7 @@ func _make_list() -> void:
 	_add_wide(rows, floors_button, "From a floor", func() -> void:
 		_floors_shown = not _floors_shown
 		_fill_list())
-	_add_wide(rows, Button.new(), "Close", list.hide)
+	_add_wide(rows, Button.new(), "Back", list.hide)
 
 
 ## As the settings of a room: what you can do apart from building.
@@ -330,7 +330,7 @@ func _make_settings() -> void:
 			[back_button, "Main menu", _close]]:
 		_add_wide(rows, option[0], option[1], settings.hide, 140)
 		option[0].pressed.connect(option[2])
-	_add_wide(rows, Button.new(), "Close", settings.hide, 140)
+	_add_wide(rows, Button.new(), "Back", settings.hide, 140)
 
 
 ## What whoever starts in the room has: for now the abilities of the rogue. It opens with a
@@ -348,7 +348,7 @@ func _make_start_options() -> void:
 		row.alignment = BoxContainer.ALIGNMENT_CENTER
 		rows.add_child(row)
 		_add_stepper(row, what)
-	_add_wide(rows, start_close, "Close", start_options.hide)
+	_add_wide(rows, start_close, "Back", start_options.hide)
 
 
 ## Dims the builder and puts a box in the middle, under a heading. Hidden until it is asked
@@ -425,7 +425,7 @@ func _make_picker() -> void:
 	var gap := Control.new()
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	rows.add_child(gap)
-	_add_wide(rows, picker_close, "Close", picker.hide)
+	_add_wide(rows, picker_close, "Back", picker.hide)
 
 
 static func _show_picture(button: Button, picture: Texture2D, wide: int) -> void:

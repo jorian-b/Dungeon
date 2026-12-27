@@ -112,7 +112,7 @@ func _init() -> void:
 		var plan := _make_plan(floor_number)
 		_plans[floor_number] = plan
 		middle.add_child(plan)
-	close_button.text = "Close"
+	close_button.text = "Back"
 	close_button.custom_minimum_size = Vector2(560, 150)
 	close_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	close_button.focus_mode = Control.FOCUS_NONE
