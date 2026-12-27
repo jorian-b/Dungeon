@@ -142,7 +142,9 @@ func _ready() -> void:
 	floor_map.picked.connect(load_room)
 	floor_map.closed.connect(_stay_in_room)
 	floor_map.quit_button.pressed.connect(_open_heroes)
-	menu_stars.can_ask = true
+	menu_stars.taps_on = Control.new()
+	menu_stars.taps_on.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	menu.add_child(menu_stars.taps_on)
 	menu_stars.asked.connect(_show_tip)
 	_make_tip()
 	# Just missing a skull does not close the menu.
