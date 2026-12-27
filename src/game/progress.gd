@@ -30,7 +30,8 @@ static func stars(hero_id: String) -> Dictionary[int, int]:
 	for number in Floors.of_hero(hero_id):
 		var got: Variant = file.get_value("stars", "%s_%d" % [hero_id, number], 0)
 		if got is int and got > 0:
-			all[number] = got
+			# A room may have had more stars before.
+			all[number] = got & Stars.possible(number)
 	return all
 
 

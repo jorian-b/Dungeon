@@ -402,9 +402,15 @@ func test_a_ball_opens_the_next_rooms(t) -> void:
 	t.check(map.visible and map.number == 1 and fresh == [26, 5], "after a room comes the map, with two rooms to open")
 	t.check(map.tiles[26].disabled and map.tiles[5].disabled, "still shut")
 	var have := Floors.total(Progress.stars("rogue"))
-	t.check(map._total.text == str(have) and map._left.text == "%d left on this floor" % (24 - have), "all your stars at the top, and what this floor has left")
+	t.check(map._total.text == str(have) and map._left.text == str(22 - have) and map._left_icon.visible, "all your stars at the top, and what this floor has left")
 	map._show_floor(2)
-	t.check(map._total.text == str(have) and map._left.text == "39 left on this floor", "which is another number on another floor")
+	t.check(map._total.text == str(have) and map._left.text == "39", "which is another number on another floor")
+	var every: Dictionary[int, int] = {}
+	for number: int in FloorMap.stops(2, true):
+		every[number] = Stars.possible(number)
+	map.show_stars(every, false)
+	t.check(map._left.text == "All skulls earned" and not map._left_icon.visible, "or that there is nothing left")
+	map.show_stars(Progress.stars("rogue"), false)
 	map._show_floor(1)
 	await rolled(t, game)
 	t.check(not map.tiles[26].disabled and not map.tiles[5].disabled, "until the ball gets there")

@@ -401,14 +401,14 @@ Decided on 2026-12-27, except what is marked Proposed.
 
 **Why:** a room you finish should give you something, a perfect run should be worth going back for, and nobody should be stuck for good behind one room.
 
-Every room has two or three stars:
+Every room has two or three stars, but the first two have one:
 
 1. **Finished:** you got out.
 2. **Fastest:** you did it in the fewest turns there are, without any margin. `BestTurns` knows them. If you meet the goal of the room, the fewest turns with that goal count too: `Stars.GOAL_TURNS` has them where they are more. (Decided)
 3. **The goal of the room**, only where there is a good one. A room without one has two stars.
 
 - All stars of a room can be had in one run. That is why a goal that takes longer, such as killing everyone, has its own fastest number. A goal is only worth a star if you can also finish without meeting it. No treasure off to the side: it was turned down.
-- The first few rooms give all their stars for finishing. (Proposed: floor 1 rooms 1 to 3.)
+- The first two rooms of floor 1, where you learn to play, only have the star for finishing. (Decided)
 - Using undo never costs a star. The best of all your runs counts, and stars can come from different runs.
 - The turns are shown only after you finish, next to the fewest: "24 turns, shortest is 21". With the stars, over the room while the rogue walks out. It goes away by itself, and sooner if you tap.
 - The menu in a room shows its stars on a curved ribbon that the menu panel hangs from, in the colours of the UI, with what each is for in small text above it. The stars are drawn as skulls, leaning with the ribbon. Those you have are golden, the others only cut out of the ribbon. A tap on a skull shows at the top of the screen in how few turns it can be done, for a few seconds: "Fastest: 12 turns", and under it "Kill all: 18 turns". If the goal takes no longer, it only says "21 turns". The same ribbon shows at the end of a room, where new skulls fall onto it one by one: the ribbon dips and dust flies up. (Decided)
@@ -432,7 +432,7 @@ Goals that fit now, checked with the solver. Rooms as on screen, with the number
 - Most side rooms need nothing else. A few need a number of stars in all. You never spend stars, so you can't choose wrong.
 - A boss also wants one side room of its floor done, whichever you like.
 - Side rooms look different on the map. They keep their number, and you enter them from there. After every room the map opens. A golden ball rolls along the corridor from that room to each room it opened, which pops up in its own colour with its empty skulls under it. After a boss the ball goes down the stairs and the map turns to the next floor. Then the next room moves a little, and you tap where you want to go. (Decided)
-- At the top the map shows how many skulls this floor still has for you, "10 left on this floor" or "All skulls earned", and on the line under that all your skulls together. (Decided)
+- At the top the map shows on one line all your skulls, golden, and how many this floor still has for you, grey: or "All skulls earned". (Decided)
 - A tap on the stairs turns to the floor they lead to, if there is one. The rooms come first: the stairs only take a tap where they are drawn. (Decided)
 - For testing, the start screen has two buttons under the hero: Unlock all opens every room, Wipe progress takes all stars and shuts them again. They are not in the released game. (Decided)
 

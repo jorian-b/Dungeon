@@ -20,6 +20,8 @@ const CORRIDOR := Color("585f88")
 ## Side passages that lead nowhere.
 const DEAD_END := Color("353a5e")
 const SIDE_PASSAGE := Color("4c7078")
+## The stars that are left to get.
+const GREY := Color("8d8c9c")
 ## How fast the ball rolls to a new room, and how long it takes at most.
 const ROLL_SPEED := 560.0
 const ROLL_TIME := 1.2
@@ -40,6 +42,7 @@ var _title := Label.new()
 var _total := Label.new()
 ## How many stars this floor still has for you.
 var _left := Label.new()
+var _left_icon := StarBanner.icon(false, 44)
 ## Under each room: its stars, or what it takes to open it.
 var _under: Dictionary[int, HBoxContainer] = {}
 var _plans: Dictionary[int, Control] = {}
@@ -152,9 +155,14 @@ func _init() -> void:
 	sum.alignment = BoxContainer.ALIGNMENT_CENTER
 	sum.add_child(_total)
 	sum.add_child(StarBanner.icon(true, 44))
-	_left.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_left.add_theme_font_size_override("font_size", 32)
-	titles.add_child(_left)
+	var gap := Control.new()
+	gap.custom_minimum_size.x = 28
+	sum.add_child(gap)
+	_left.add_theme_font_size_override("font_size", 42)
+	_left.add_theme_color_override("font_color", GREY)
+	_left_icon.modulate = GREY
+	sum.add_child(_left)
+	sum.add_child(_left_icon)
 	titles.add_child(sum)
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_title.add_theme_font_size_override("font_size", 64)
@@ -326,7 +334,8 @@ func _count_floor() -> void:
 	var left := 0
 	for room in stops(number, Floors.is_boss(100 + number)):
 		left += Stars.how_many(room) - Stars.count(_stars.get(room, 0))
-	_left.text = "%d left on this floor" % left if left > 0 else "All skulls earned"
+	_left.text = str(left) if left > 0 else "All skulls earned"
+	_left_icon.visible = left > 0
 
 
 static func _small(text: String) -> Label:

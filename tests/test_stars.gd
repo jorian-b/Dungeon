@@ -105,7 +105,7 @@ func test_what_a_run_earns(t) -> void:
 	for way in [Rules.WAIT, Vector2i.RIGHT, Vector2i.RIGHT]:
 		slow.act(way)
 	t.check(Stars.earned(5, slow) == Stars.FINISH, "one for getting out")
-	t.check(Stars.earned(1, slow) == Stars.FINISH | Stars.SHORTEST, "the first rooms give both")
+	t.check(Stars.earned(1, slow) == Stars.FINISH and Stars.of(1).size() == 1 and Stars.how_many(2) == 1, "the first two rooms have one star")
 	t.check(Stars.of(16).size() == 3 and Stars.of(5).size() == 2, "three only where there is a goal")
 
 

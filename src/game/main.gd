@@ -243,6 +243,8 @@ func _make_tip() -> void:
 
 ## In how few turns this room can be done, for a few seconds.
 func _show_tip() -> void:
+	if _room_number in Stars.ONLY_FINISH:
+		return
 	_tip_text.text = Stars.tell(_room_number, _fewest_turns)
 	tip.show()
 	tip.modulate.a = 0.0
