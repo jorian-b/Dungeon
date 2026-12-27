@@ -14,15 +14,21 @@ const SUN := Color(1, 0.96, 0.9)
 const SUN_ENERGY := 0.75
 const SUN_TURN := Vector3(-55, -35, 0)
 
-var _stone: ShaderMaterial
+var _stone: Array[ShaderMaterial]
 
 
-func _init(stone: ShaderMaterial) -> void:
+## Every material here is of the stone shader, or of one made from it.
+func _init(stone: Array[ShaderMaterial]) -> void:
 	_stone = stone
-	_stone.set_shader_parameter("ambient", _bright(AMBIENT, AMBIENT_ENERGY))
-	_stone.set_shader_parameter("sun", _bright(SUN, SUN_ENERGY))
+	_tell("ambient", _bright(AMBIENT, AMBIENT_ENERGY))
+	_tell("sun", _bright(SUN, SUN_ENERGY))
 	var turn := Basis.from_euler(SUN_TURN * PI / 180.0)
-	_stone.set_shader_parameter("sun_way", turn.z)
+	_tell("sun_way", turn.z)
+
+
+func _tell(what: String, value: Variant) -> void:
+	for material in _stone:
+		material.set_shader_parameter(what, value)
 
 
 func _process(_delta: float) -> void:
@@ -37,11 +43,11 @@ func _process(_delta: float) -> void:
 		var at := lamp.global_position
 		places.append(Vector4(at.x, at.y, at.z, 1.0 / (lamp.omni_range * lamp.omni_range)))
 		colors.append(_bright(lamp.light_color, lamp.light_energy))
-	_stone.set_shader_parameter("lamps", places.size())
+	_tell("lamps", places.size())
 	places.resize(MOST)
 	colors.resize(MOST)
-	_stone.set_shader_parameter("lamp_at", places)
-	_stone.set_shader_parameter("lamp_color", colors)
+	_tell("lamp_at", places)
+	_tell("lamp_color", colors)
 
 
 static func _bright(color: Color, energy: float) -> Vector3:
