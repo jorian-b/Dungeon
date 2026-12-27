@@ -264,6 +264,27 @@ func prism(outline: PackedVector2Array, top: float, bottom: float, color: Color,
 	_add(points, normals, indices, color, at, Vector3.ZERO, shade)
 
 
+## A flat patch that runs from one colour in the middle to another at its outline, which goes round once.
+func stain(middle: Vector2, outline: PackedVector2Array, inside: Color, edge: Color, at := Vector3.ZERO) -> void:
+	var first := _points.size()
+	_points.append(at + Vector3(middle.x, 0, middle.y))
+	_colors.append(inside)
+	for reach: float in [0.5, 1.0]:
+		for corner in outline:
+			var point := middle.lerp(corner, reach)
+			_points.append(at + Vector3(point.x, 0, point.y))
+			_colors.append(inside.lerp(edge, 0.35 if reach < 1.0 else 1.0))
+	for i in outline.size() * 2 + 1:
+		_normals.append(Vector3.UP)
+	var around := outline.size()
+	for i in around:
+		var a := first + 1 + i
+		var b := first + 1 + (i + 1) % around
+		_wind(first, a, b)
+		_wind(a, b, b + around)
+		_wind(a, b + around, a + around)
+
+
 ## One flat triangle, wound so that it is seen from the side its normal points to.
 static func _face(points: PackedVector3Array, normals: PackedVector3Array, indices: PackedInt32Array,
 		corners: Array[Vector3], normal: Vector3) -> void:
@@ -276,6 +297,8 @@ static func _face(points: PackedVector3Array, normals: PackedVector3Array, indic
 
 
 func build() -> ArrayMesh:
+	if _points.is_empty():
+		return ArrayMesh.new()
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = _points

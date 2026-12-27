@@ -94,7 +94,7 @@ static func step(state: RoomState, action: Vector2i) -> RoomState:
 ## The enemies' turn as it goes when the hero has nothing to do with it, played with the hero out
 ## of the room. `asked` of what it returns tells where that holds: a hero who takes a single step
 ## onto a tile that is not marked there, or waits on one, gets this very turn. Null if no turn is
-## the same for that many tiles. A hero who steps off planks changes the room, so for
+## the same for that many tiles. A hero who steps off crust changes the room, so for
 ## them it does not hold. The search for the fewest turns plays a turn once this way,
 ## where it would play it for every tile.
 static func turn_without_hero(state: RoomState) -> RoomState:
@@ -158,7 +158,7 @@ static func _shadow_step(state: RoomState, enemy_id: int) -> RoomState:
 			if to == null:
 				return null
 			var next := state.copy()
-			_crumble(next, next.hero)
+			_wear_down(next, next.hero)
 			next.hero = to
 			next.shadow_steps -= 1
 			if next.spikes_up() and next.spikes.has(to):
@@ -384,7 +384,7 @@ static func _line(room: RoomState, from: Vector2i, direction: Vector2i, far := t
 	var tiles: Array[Vector2i] = []
 	var pos := from + direction
 	while not _is_wall(room, pos, pos - direction) and _enemy_at(room, pos) == null:
-		if pos != room.exit and not room.fallen.has(pos):
+		if pos != room.exit and not room.molten.has(pos):
 			tiles.append(pos)
 		if not far:
 			break
@@ -402,7 +402,7 @@ static func _tiles_of_bull(room: RoomState, bull: EnemyState) -> Array[Vector2i]
 			continue
 		var pos := bull.pos + direction
 		while not _is_wall(room, pos, pos - direction) and _enemy_at(room, pos) == null and pos != room.exit:
-			if not room.fallen.has(pos):
+			if not room.molten.has(pos):
 				tiles.append(pos)
 			pos += direction
 	return tiles
@@ -422,7 +422,7 @@ static func _move_hero(room: RoomState, direction: Vector2i) -> void:
 			if enemy.kind == EnemyState.Kind.RINGER:
 				_startle(room, enemy)
 			return
-	_crumble(room, room.hero)
+	_wear_down(room, room.hero)
 	room.hero = to
 
 
@@ -679,7 +679,7 @@ static func _hunt(room: RoomState, enemy: EnemyState) -> void:
 		return
 	# The target was seen straight ahead, so walking forward always leads to it.
 	var ahead := enemy.pos + enemy.facing
-	if not _advance(room, enemy) and (room.fallen.has(ahead) or _gate_ahead(room, enemy.pos, ahead)):
+	if not _advance(room, enemy) and (room.molten.has(ahead) or _gate_ahead(room, enemy.pos, ahead)):
 		# A gate closed in front of it, or the floor is gone, so it gives up here.
 		enemy.target = enemy.pos
 		_look_around(room, enemy)
@@ -805,7 +805,7 @@ static func _advance(room: RoomState, enemy: EnemyState) -> bool:
 	var to := enemy.pos + enemy.facing
 	if _is_shut(room, to, enemy.pos) or to == room.exit or _enemy_at(room, to) != null:
 		return false
-	_crumble(room, enemy.pos)
+	_wear_down(room, enemy.pos)
 	enemy.pos = to
 	return true
 
@@ -880,20 +880,20 @@ static func gates_closed(room: RoomState) -> bool:
 
 
 ## Whether nobody can go from one tile to the one next to it: they can't look there either, or it
-## is a hole.
+## is open lava.
 static func _is_shut(room: RoomState, pos: Vector2i, from: Vector2i) -> bool:
-	return room.fallen.has(pos) or _is_wall(room, pos, from)
+	return room.molten.has(pos) or _is_wall(room, pos, from)
 
 
-## Someone steps off this tile. If it is planks, they get loose, or fall if they were loose already.
-static func _crumble(room: RoomState, tile: Vector2i) -> void:
-	if not room.planks.has(tile):
+## Someone steps off this tile. If it is crust, it cracks, or melts away if it was cracked already.
+static func _wear_down(room: RoomState, tile: Vector2i) -> void:
+	if not room.crust.has(tile):
 		return
 	# Earlier states share the sets, so they are never changed themselves.
-	if room.planks[tile] == 2 and not room.worn.has(tile):
-		room.worn = room.worn.merged({tile: true})
+	if room.crust[tile] == 2 and not room.cracked.has(tile):
+		room.cracked = room.cracked.merged({tile: true})
 	else:
-		room.fallen = room.fallen.merged({tile: true})
+		room.molten = room.molten.merged({tile: true})
 
 
 ## Whether nobody can go or look from one tile to the one next to it: because that one is a wall,

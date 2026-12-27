@@ -12,7 +12,7 @@ static var ROOMS: Array[Array] = [
 	[1, 2, 3, 25, 4, 26, 5, 6, 27, 28, 42, 45],
 	[7, 8, 9, 10, 11, 12, 43, 29, 13, 14, 44, 35, 31, 15, 32],
 	[16, 17, 18, 46, 33, 36, 47, 19, 37, 34, 20, 38, 48, 40, 49, 39, 41, 21],
-	# A trial of planks over holes.
+	# A trial of crust over lava.
 	[52, 51, 50, 53, 55, 54],
 ]
 ## The boss after the last room of a floor. Bosses have numbers of their own, which only the code uses:
@@ -42,6 +42,11 @@ static func of(room: int) -> int:
 	if room in BOSSES:
 		return room - 100
 	return ROOMS.find_custom(func(on_floor: Array) -> bool: return room in on_floor) + 1
+
+
+## How close the lava is: it shows itself on the third floor, and the one after that burns.
+static func heat(room: int) -> int:
+	return clampi(of(room) - 2, 0, 2)
 
 
 ## The number the player sees: every floor starts again at 1. Bosses have a skull instead.

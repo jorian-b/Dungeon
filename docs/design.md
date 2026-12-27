@@ -35,7 +35,7 @@ Four heroes deal with enemies differently, so the same room reads differently de
 | 1 | 1, 2, 3, 25, 4, 26, 5, 6, 27, 28, 42, 45 | The tutorial: moving, backstabs, spikes, luring |
 | 2 | 7 to 12, 43, 29, 13, 14, 44, 35, 31, 15, 32 | Noise and shadow step |
 | 3 | 16, 17, 18, 33, 36, 19, 37, 34, 20, 38, 40, 39, 41, 21 | The pressure plate and its gate, later with the abilities |
-| 4 (trial) | 52, 51, 50, 53, 55, 54 | Planks over holes. The last floor of the rogue for now; its boss is still to be made |
+| 4 (trial) | 52, 51, 50, 53, 55, 54 | Crust on lava. The last floor of the rogue for now; its boss is still to be made |
 
 The floor stands above the room title. Back to map in the menu opens the map of the floor you are on, a screen of its own where you choose the room. The map is a plan of the floor: a corridor that winds across the screen, differently on every floor, with the rooms along it as numbered chambers in the order you play them, a few dead ends, stairs coming in at the first room and stairs down after a boss. Stairs up get wider away from the room, stairs down narrower. (Decided) The boss is a skull instead of a number. Arrows turn to the other floors. All rooms of a floor lie next to each other, so only the boss has stairs: down, at its exit. No other room has stairs, in or out (decided). On screen, every floor starts again at room 1 (Decided). This document, the room files and the code use the number of the file instead: room 16 here is room 1 of floor 3 on screen. That number says nothing about the order, so a new room can go in between without renaming the others. The order is in `src/game/floors.gd`.
 
@@ -218,17 +218,19 @@ Still open: whether fireball stays next to these spells, and what breaks a ward.
 
 **What you see of it (Decided):** two enemies that are in each other's way on the walk back squabble: they belly bump, every turn it lasts: both duck, jump at each other belly first at the same moment, meet in the middle and bounce back, twice, each with a small red anger mark (four hooks around a gap, with a white edge) throbbing on its head. It is a detail, not a sign to read. A gate that knocks someone out and is open again by the end of the same turn, because one enemy stepped off the plate and another onto it, still shows what it did: its spikes stab up and sink back.
 
-**Planks, floor 4 (a trial; the user chose the idea, the look, that an enemy stops at the edge, and that there are two stages. The rest is proposed):**
+**Lava, floor 4 (a trial; the user chose the idea, the look, that an enemy stops at the edge, and that there are two stages. The rest is proposed):**
 
-- Four planks lie over a hole. When someone steps off them, you or an enemy, one snaps in the middle and the others crack: they are loose. When someone steps off loose planks, they fall. So you can cross planks twice, and ones that start loose once. You can stand on either for as long as you like.
+- Lava with a crust on it. When someone steps off whole crust, you or an enemy, it cracks: the plates come apart and the lava shows between them. When someone steps off cracked crust, the plates go under and only flowing lava is left. So you can cross whole crust twice, and crust that starts cracked once. You can stand on either for as long as you like. (Broken tiles over a hole looked as if nothing held them, and wooden planks came after that; the user then chose lava.)
 - That second crossing gives you time to set something up: go in over it with an enemy behind you, and leave it on an island.
-- A hole stops everyone, but nobody falls in: an enemy that chases you stops at the edge. It is not a wall, so everyone sees across it, and a pebble flies over it.
+- Open lava stops everyone, but nobody walks into it: an enemy that chases you stops at the edge. It is not a wall, so everyone sees across it, and a pebble flies over it.
 - An enemy that broke the way back to its post stays where it is.
-- Shadow step goes over holes. The planks you vanish from count it as a step.
-- Enemies don't mind the planks: they walk over them as over any floor.
-- The builder does not have them yet.
-- The boss would be so heavy that planks break right under him. You lure him onto three of them, and the holes stay.
-- The rooms, as played: a dog stops at the edge (52), one strands itself on the plate (51), you leave one on a corner with whole planks (50), the same after a shadow step (53), a long way around with one left behind and one on your heels (55), and the short way breaks if you use it to lure (54).
+- Shadow step goes over lava. The crust you vanish from counts it as a step.
+- Enemies don't mind the crust: they walk over it as over any floor.
+- The builder does not have it yet.
+- The boss would be so heavy that crust breaks right under him. You lure him onto three tiles of it, and the lava stays open.
+- The rooms, as played: a dog stops at the edge (52), one strands itself on the plate (51), you leave one on a corner with whole crust (50), the same after a shadow step (53), a long way around with one left behind and one on your heels (55), and the short way breaks if you use it to lure (54).
+
+**The heat (the user's idea):** floor 3 already hints at the lava: scorch marks, a few cracks that glow a little, thin smoke and the odd spark. Floor 4 doubles down: warmer, darker stone, bright fiery cracks in the floor, on top of the walls, in their bricks and up the back wall, more smoke and sparks, and no moss. Floors 1 and 2 stay cool (`Floors.heat`). The glowing cracks are thin and lie in pale stone, so that they are not taken for cracked crust, which is dark.
 
 **Plate and gate, details (Proposed):**
 

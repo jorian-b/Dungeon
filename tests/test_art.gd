@@ -20,7 +20,8 @@ func triangles(model: Node) -> int:
 ## A phone has to draw all of this 60 times a second. A room check: it looks at every room of the game.
 func test_rooms_are_cheap_to_draw(t) -> void:
 	for room in numbered_rooms():
-		var art := DungeonArt.build(room)
+		# As hot as a room can be: that has the most in it.
+		var art := DungeonArt.build(room, false, null, null, false, [], 2)
 		t.check(triangles(art) < 50000, "%d triangles" % triangles(art))
 		art.free()
 
@@ -352,3 +353,29 @@ func test_an_engraving_shows_the_icon_it_is_given(t) -> void:
 	t.check(icon.icon != null and icon.lines.is_empty(), "the icon of an ability is cut in on its own")
 	words.free()
 	icon.free()
+
+
+## Hot stone glows: more of it on a hotter floor, and none on a cool one.
+func test_heat_shows_in_the_stone(t) -> void:
+	var room := RoomParser.parse("..E..\n.....\n#.C.#\n.....\n..S..")
+	var glowing: Array[int] = []
+	for heat in 3:
+		var art := DungeonArt.build(room, false, null, null, false, [], heat)
+		var stone := DungeonArt.stone_material(DungeonArt.look(room), room.size)
+		var count := 0
+		for node: MeshInstance3D in art.find_children("*", "MeshInstance3D", true, false):
+			if node.material_override == stone:
+				for color in node.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR] as PackedColorArray:
+					count += 1 if color.a < 0.99 else 0
+		glowing.append(count)
+		art.free()
+	t.check(glowing[0] == 0 and glowing[1] > 0 and glowing[2] > glowing[1], "the hotter, the more of it glows: %s" % [glowing])
+
+
+## A gap in whole crust would look like a crack.
+func test_whole_crust_has_no_gaps(t) -> void:
+	var area := 0.0
+	for plate in DungeonArt._crust_plates():
+		for i in plate.size():
+			area += plate[i].cross(plate[(i + 1) % plate.size()]) / 2.0
+	t.check(absf(absf(area) - pow(DungeonArt.CRUST_HALF * 2, 2)) < 0.001, "the plates fill the tile: %f" % area)

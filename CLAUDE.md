@@ -87,7 +87,7 @@ The numbered rooms are all exactly 5 wide and 7 high. A room that a player built
 |---|---|
 | `#` `.` `x` | wall, floor, spikes |
 | `o` `=` | pressure plate, gate (open while someone stands on a plate; without a plate, once the boss is beaten) |
-| `C` `c` | planks over a hole: whole, loose. Whole ones get loose once someone steps off them, loose ones fall, and then nobody can go there |
+| `C` `c` | crust on lava: whole, cracked. Whole crust cracks once someone steps off it, cracked crust melts away, and then nobody can go there |
 | `S` `E` | hero, exit (exactly one of each) |
 | `U R D L` | guard facing up, right, down, left |
 | `u r d l` | patrol |

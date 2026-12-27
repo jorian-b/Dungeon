@@ -397,6 +397,7 @@ func _show_result() -> void:
 func _open_builder() -> void:
 	_stop_playing()
 	view.engravings = []
+	view.heat = 0
 	builder.open()
 
 
@@ -443,6 +444,7 @@ func load_room(number: int) -> void:
 	view.start = null
 	view.look = null
 	view.engravings = _engravings_of(number)
+	view.heat = Floors.heat(number)
 	var path := Floors.path_of(number)
 	var room := RoomParser.parse(FileAccess.get_file_as_string(path))
 	if room == null:
@@ -463,7 +465,7 @@ func load_room(number: int) -> void:
 	var next := Floors.onward(number, Progress.stars(_hero_id))
 	if next != 0:
 		view.prepare(RoomParser.parse(FileAccess.get_file_as_string(Floors.path_of(next))),
-			Floors.is_boss(next), _starts_floor(next), _engravings_of(next))
+			Floors.is_boss(next), _starts_floor(next), _engravings_of(next), Floors.heat(next))
 
 
 ## Whether you come down into this room from another floor, or from outside.

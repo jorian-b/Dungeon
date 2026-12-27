@@ -25,8 +25,8 @@ static func write(room: RoomState) -> String:
 				text += "x"
 			elif room.plates.has(pos):
 				text += "o"
-			elif room.planks.has(pos):
-				text += "C" if room.planks[pos] == 2 else "c"
+			elif room.crust.has(pos):
+				text += "C" if room.crust[pos] == 2 else "c"
 			elif room.gates.has(pos):
 				text += "="
 			else:

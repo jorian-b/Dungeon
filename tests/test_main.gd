@@ -1656,3 +1656,24 @@ func test_the_licences(t) -> void:
 	await t.process_frame
 	t.check(not licences.visible and game.heroes.visible, "and back")
 	game.free()
+
+
+## What you see of the crust has to be what the rules say, after a move and after undo.
+func test_the_crust_on_screen(t) -> void:
+	var game := await open(t, "SCcE\n....")
+	var view: RoomView = game.view
+	var states: Array[RoomState] = [game.session.state]
+	view.show_room(states[0])
+	for way: Vector2i in [Vector2i.RIGHT, Vector2i.RIGHT, Vector2i.DOWN]:
+		states.append(Rules.perform(states[-1], HeroAction.move(way)))
+		view.animate_to(states[-1])
+		while view.busy:
+			await t.process_frame
+	t.check(view._crust[Vector2i(1, 0)].get_child(0).scale.x < 0.9, "it cracks once you are off it")
+	t.check(view._crust[Vector2i(2, 0)].get_children().all(func(plate: Node3D) -> bool:
+		return plate.position.y < DungeonArt.LAVA_TOP - 0.05), "cracked crust goes under")
+	view.rewind(states[2], Vector2i.RIGHT)
+	while view.is_rewinding():
+		await t.process_frame
+	t.check(is_zero_approx(view._crust[Vector2i(2, 0)].position.y), "undo brings it back up")
+	game.free()

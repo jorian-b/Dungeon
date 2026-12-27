@@ -4,6 +4,8 @@ extends RefCounted
 
 const ANGER_COLOR := Color("f0392b")
 
+static var _puff_mesh: QuadMesh
+
 
 ## Slow motes all through the room. They are there from the first frame.
 static func dust(size: Vector2i) -> CPUParticles3D:
@@ -27,6 +29,85 @@ static func embers() -> CPUParticles3D:
 	sparks.initial_velocity_max = 0.5
 	sparks.randomness = 1.0
 	return sparks
+
+
+## Thin smoke that keeps rising from the cracks in the floor. It stays low and pale: the game goes on behind it.
+static func fumes(from: PackedVector3Array, heat: int) -> CPUParticles3D:
+	var color := Color("8d8488", 0.34 if heat > 1 else 0.26)
+	var cloud := _make("Fumes", mini(from.size() * 6, 60), 3.2, 0.12, color)
+	cloud.preprocess = 3.2
+	cloud.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
+	cloud.emission_points = from
+	cloud.direction = Vector3.UP
+	cloud.spread = 12.0
+	cloud.initial_velocity_min = 0.2
+	cloud.initial_velocity_max = 0.36
+	cloud.randomness = 1.0
+	cloud.scale_amount_min = 0.6
+	cloud.scale_amount_max = 1.2
+	var swell := Curve.new()
+	swell.add_point(Vector2(0.0, 0.3))
+	swell.add_point(Vector2(1.0, 1.0))
+	cloud.scale_amount_curve = swell
+	cloud.mesh = _soft_puff()
+	return cloud
+
+
+## A round puff with no edge, that always faces the camera.
+static func _soft_puff() -> QuadMesh:
+	if _puff_mesh != null:
+		return _puff_mesh
+	var round := GradientTexture2D.new()
+	round.width = 64
+	round.height = 64
+	round.fill = GradientTexture2D.FILL_RADIAL
+	round.fill_from = Vector2(0.5, 0.5)
+	round.fill_to = Vector2(0.5, 0.0)
+	round.gradient = Gradient.new()
+	round.gradient.offsets = PackedFloat32Array([0.0, 0.4, 1.0])
+	round.gradient.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0.6), Color(1, 1, 1, 0)])
+	var material := MeshKit.flat_material(Color(1, 1, 1, 0.99))
+	material.albedo_texture = round
+	material.vertex_color_use_as_albedo = true
+	material.vertex_color_is_srgb = true
+	material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	material.render_priority = MeshKit.DRAWN_LAST
+	_puff_mesh = QuadMesh.new()
+	_puff_mesh.size = Vector2.ONE * 0.5
+	_puff_mesh.material = material
+	return _puff_mesh
+
+
+## Sparks that float up from the fire under the floor.
+static func sparks(from: PackedVector3Array, heat: int) -> CPUParticles3D:
+	var specks := _make("Sparks", mini(from.size() * (4 if heat > 1 else 1), 32), 2.4, 0.014, Color("ffa040"))
+	specks.preprocess = 2.4
+	specks.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
+	specks.emission_points = from
+	specks.direction = Vector3.UP
+	specks.spread = 35.0
+	specks.initial_velocity_min = 0.25
+	specks.initial_velocity_max = 0.55
+	specks.randomness = 1.0
+	return specks
+
+
+## What flies up where crust goes under in the lava. Goes away by itself.
+static func splash() -> CPUParticles3D:
+	var drops := _make("Splash", 14, 0.6, 0.03, Color("ff9a30"))
+	drops.one_shot = true
+	drops.explosiveness = 0.8
+	drops.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	drops.emission_box_extents = Vector3(0.35, 0.0, 0.35)
+	drops.direction = Vector3.UP
+	drops.spread = 25.0
+	drops.gravity = Vector3(0, -5.0, 0)
+	drops.initial_velocity_min = 1.0
+	drops.initial_velocity_max = 2.0
+	drops.scale_amount_min = 0.5
+	drops.scale_amount_max = 1.2
+	drops.finished.connect(drops.queue_free)
+	return drops
 
 
 ## A faint ring of dust that spreads over the floor where a step starts. Goes away by itself.

@@ -62,9 +62,9 @@ static func parse(text: String) -> RoomState:
 				"o":
 					room.plates[pos] = true
 				"c":
-					room.planks[pos] = 1
+					room.crust[pos] = 1
 				"C":
-					room.planks[pos] = 2
+					room.crust[pos] = 2
 				"=":
 					room.gates[pos] = true
 				"S":

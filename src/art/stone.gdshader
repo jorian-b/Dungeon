@@ -25,6 +25,11 @@ uniform vec3 sun = vec3(0.0);
 uniform int lamps = 0;
 uniform vec4 lamp_at[12];
 uniform vec3 lamp_color[12];
+// What the heat of the floor does to the colour of all stone.
+uniform vec3 heat = vec3(1.0);
+// A colour in the mesh with an alpha under 1 glows by itself: at 0 it takes no light at all.
+// Set to 0 where the alpha means something else.
+uniform float glowing = 1.0;
 
 varying vec3 place;
 varying vec3 up;
@@ -57,6 +62,9 @@ void fragment() {
 		color.b *= 1.0 - warmth * tint * wall;
 	}
 	vec3 lit = base;
+	float glow = (1.0 - COLOR.a) * glowing;
+	// Embers breathe, each at its own moment.
+	vec3 ember = COLOR.rgb * (0.86 + 0.14 * sin(TIME * 1.6 + place.x * 2.3 + place.z * 1.7 + place.y * 3.0));
 	vec3 normal = normalize(up);
 	for (int i = 0; i < lamps; i++) {
 		vec3 way = lamp_at[i].xyz - place;
@@ -69,6 +77,7 @@ void fragment() {
 		float closeness = inversesqrt(square + 0.0001);
 		lit += lamp_color[i] * (near * near * closeness * (dot(normal, way) * closeness + 1.0) * 0.25);
 	}
+	lit *= heat;
 	if (OUTPUT_IS_SRGB) {
 		// Colours are as the screen shows them here, and light has to be counted as it really is.
 		color *= color * (color * 0.305306011 + 0.682171111) + 0.012522878;
@@ -76,4 +85,5 @@ void fragment() {
 	} else {
 		ALBEDO = color * lit;
 	}
+	ALBEDO = mix(ALBEDO, ember, glow);
 }

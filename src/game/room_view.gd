@@ -49,8 +49,10 @@ const PLATE_UP := 0.14
 const PLATE_DOWN := 0.012
 ## Where a gate is when it is open: under the floor.
 const GATE_DOWN := -0.05 - DungeonArt.GATE_TOP
-## How far planks fall: out of sight under the dark of the hole.
-const FALLEN := -0.5
+## How far crust sinks: out of sight under the lava.
+const SUNK := -0.25
+## How brightly the lava of a tile shines on the floor around it: under whole crust, cracked crust, and none.
+const SHINE: Array[float] = [0.1, 0.32, 0.6]
 const PRESSED_COLOR := Color(0.74, 0.74, 0.8)
 ## How much more of the screen the room takes at the back than at the front, in tiles.
 const BACK_WALL := 0.7
@@ -75,10 +77,11 @@ var _spikes: Array[Node3D] = []
 ## The plates and gates, by tile. They go up and down.
 var _lids: Dictionary[Vector2i, Node3D] = {}
 var _plates: Dictionary = {}
-## The planks over holes, by tile, and which are shown loose or fallen.
-var _planks: Dictionary[Vector2i, Node3D] = {}
-var _fallen: Dictionary = {}
-var _worn: Dictionary = {}
+## The crust on the lava, by tile, the light of the lava under it, and which tiles are shown cracked or molten.
+var _crust: Dictionary[Vector2i, Node3D] = {}
+var _shine: Dictionary[Vector2i, ShaderMaterial] = {}
+var _cracked: Dictionary = {}
+var _molten: Dictionary = {}
 ## The gates that are shown broken.
 var _broken: Dictionary = {}
 ## What stands between two tiles, by edge. The gates among them sink away when they open.
@@ -93,6 +96,8 @@ var look: Variant = null
 var _dungeon_pieces := {}
 ## What is cut into the stone of the room, as in Tutorial.ENGRAVINGS. Set it before showing the room.
 var engravings: Array = []
+## How close the lava is, as in Floors.heat. Set it before showing the room.
+var heat := 0
 ## Where the hero starts in the room that is shown, for whoever moves that tile about: the way
 ## in is built there. Leave it alone in a game, where the hero walks on and the way in stays.
 var start: Variant = null
@@ -162,9 +167,10 @@ func show_room(state: RoomState, facing := Vector2i.DOWN) -> void:
 	_lids.clear()
 	_fences.clear()
 	_fence_gates.clear()
-	_planks.clear()
-	_fallen = state.fallen
-	_worn = state.worn
+	_crust.clear()
+	_shine.clear()
+	_cracked = state.cracked
+	_molten = state.molten
 	_plates = state.plates
 	_broken = state.broken
 	_build_dungeon(state)
@@ -202,7 +208,7 @@ func animate_to(state: RoomState, thrown := Vector2i.ZERO) -> void:
 	_stop_entering()
 	_stop_intro()
 	_tween = create_tween().set_parallel()
-	_let_fall(state)
+	_wear_crust(state)
 	_show_watched(state, true)
 	_tell_critters(state)
 	var target := to_world(state.hero)
@@ -329,9 +335,9 @@ func rewind(state: RoomState, facing: Vector2i) -> void:
 	var before: Dictionary[int, Transform3D] = {}
 	for id in _enemies:
 		before[id] = Transform3D(Basis(Vector3.UP, _enemies[id].rotation.y), _enemies[id].position)
-	# Its pieces fell, not the tile, but it comes back up as one.
-	for tile: Vector2i in _fallen:
-		_planks[tile].position.y = FALLEN
+	# Its plates went under, not the tile, but it comes back up as one.
+	for tile: Vector2i in _molten:
+		_crust[tile].position.y = SUNK
 	var heights: Array[float] = []
 	for thing in _things_that_rise():
 		heights.append(thing.position.y)
@@ -891,28 +897,28 @@ func _vanish(piece: PieceView, delay: float) -> void:
 
 
 ## Everything the look of a dungeon depends on.
-static func _plan_of(state: RoomState, down: bool, up: bool, from: Variant, own_look: Variant, cut: Array) -> Array:
+static func _plan_of(state: RoomState, down: bool, up: bool, from: Variant, own_look: Variant, cut: Array, hot: int) -> Array:
 	return [state.size, state.walls.duplicate(), state.spikes.duplicate(), state.plates.duplicate(),
-		state.gates.duplicate(), state.planks.duplicate(), state.exit, down, up, from, own_look, cut]
+		state.gates.duplicate(), state.crust.duplicate(), state.exit, down, up, from, own_look, cut, hot]
 
 
 ## Tells which room comes after this one. It is built bit by bit while nothing moves, so that it is
 ## there when it is needed.
-func prepare(state: RoomState, down: bool, up: bool, cut: Array) -> void:
-	_coming_plan = _plan_of(state, down, up, null, null, cut)
-	_coming = DungeonArt.begin(state, down, null, null, up, cut)
+func prepare(state: RoomState, down: bool, up: bool, cut: Array, hot := 0) -> void:
+	_coming_plan = _plan_of(state, down, up, null, null, cut, hot)
+	_coming = DungeonArt.begin(state, down, null, null, up, cut, hot)
 
 
 ## Building it takes a moment, so undo and retry keep the one that is there.
 func _build_dungeon(state: RoomState) -> void:
-	var plan := _plan_of(state, stairs_down, stairs_in, start, look, engravings)
+	var plan := _plan_of(state, stairs_down, stairs_in, start, look, engravings, heat)
 	if _dungeon == null or plan != _dungeon_plan:
 		if _dungeon != null:
 			_dungeon.free()
 		if look == null:
 			_dungeon_pieces.clear()
 		if _coming == null or plan != _coming_plan:
-			_coming = DungeonArt.begin(state, stairs_down, look, null if look == null else _dungeon_pieces, stairs_in, engravings)
+			_coming = DungeonArt.begin(state, stairs_down, look, null if look == null else _dungeon_pieces, stairs_in, engravings, heat)
 		_dungeon = _coming.finish()
 		_coming = null
 		_dungeon_plan = plan
@@ -922,11 +928,17 @@ func _build_dungeon(state: RoomState) -> void:
 		spike.position = to_world(tile) + Vector3(0, SPIKE_HEIGHTS[state.spike_phase()], 0)
 		_pieces.add_child(spike)
 		_spikes.append(spike)
-	for tile: Vector2i in state.planks:
-		var planks := DungeonArt.make_planks(tile, state.planks[tile] == 1 or state.worn.has(tile))
-		planks.position = to_world(tile) + Vector3(0, FALLEN if state.fallen.has(tile) else 0.0, 0)
-		_pieces.add_child(planks)
-		_planks[tile] = planks
+	for tile: Vector2i in state.crust:
+		var stage := 2 if state.molten.has(tile) else 1 if state.crust[tile] == 1 or state.cracked.has(tile) else 0
+		var lava := DungeonArt.make_magma()
+		lava.position += to_world(tile)
+		_pieces.add_child(lava)
+		_shine[tile] = lava.get_child(0).material_override
+		_shine[tile].set_shader_parameter("strength", SHINE[stage])
+		var crust := DungeonArt.make_crust(tile, stage > 0, _stone(state))
+		crust.position = to_world(tile) + Vector3(0, SUNK if stage == 2 else 0.0, 0)
+		_pieces.add_child(crust)
+		_crust[tile] = crust
 	for tile: Vector2i in state.plates.keys() + state.gates.keys():
 		var lid: Node3D
 		if state.plates.has(tile):
@@ -957,33 +969,45 @@ func _build_dungeon(state: RoomState) -> void:
 		_lids[state.exit] = bars
 
 
-## Planks get loose or fall as soon as whoever stood on them is off them, piece by piece.
-func _let_fall(state: RoomState) -> void:
-	for tile: Vector2i in state.worn:
-		if _worn.has(tile):
-			continue
-		var pieces := _planks[tile].get_children()
-		var delay := _steps_off(tile)
-		for i in pieces.size():
-			var pose := DungeonArt.plank_pose(i, true)
-			_tween.tween_property(pieces[i], "position", pose[0], 0.2).set_delay(delay).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-			_tween.tween_property(pieces[i], "rotation", pose[1], 0.2).set_delay(delay)
-			for crack in pieces[i].get_children():
-				_tween.tween_property(crack, "visible", true, 0.0).set_delay(delay)
-	for tile: Vector2i in state.fallen:
-		if _fallen.has(tile):
+func _stone(state: RoomState) -> ShaderMaterial:
+	return DungeonArt.stone_material(DungeonArt.look(state) if look == null else look, state.size)
+
+
+## Crust cracks or melts away as soon as whoever stood on it is off it, plate by plate.
+func _wear_crust(state: RoomState) -> void:
+	for tile: Vector2i in state.cracked:
+		if _cracked.has(tile):
 			continue
 		var delay := _steps_off(tile)
-		var planks := _planks[tile].get_children()
-		for i in planks.size():
-			var plank := planks[i] as Node3D
-			var wait := delay + 0.03 * i
-			_tween.tween_property(plank, "position:y", FALLEN, 0.3).set_delay(wait) \
+		var plates := _crust[tile].get_children()
+		for i in plates.size():
+			var pose := DungeonArt.plate_pose(i, true)
+			for part: Array in [["position", pose[0]], ["rotation", pose[1]], ["scale", pose[2]]]:
+				_tween.tween_property(plates[i], part[0], part[1], 0.22).set_delay(delay) \
+					.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		_tween.tween_property(_shine[tile], "shader_parameter/strength", SHINE[1], 0.22).set_delay(delay)
+	for tile: Vector2i in state.molten:
+		if _molten.has(tile):
+			continue
+		var delay := _steps_off(tile)
+		var plates := _crust[tile].get_children()
+		for i in plates.size():
+			var wait := delay + 0.025 * i
+			_tween.tween_property(plates[i], "position:y", SUNK, 0.4).set_delay(wait) \
 				.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-			var lean := Vector3(0.5, 0, 0.4) if i % 2 else Vector3(-0.4, 0, 0.5)
-			_tween.tween_property(plank, "rotation", lean, 0.3).set_delay(wait)
-	_fallen = state.fallen
-	_worn = state.worn
+			_tween.tween_property(plates[i], "rotation", Vector3(0.5, 0, 0.4) if i % 2 else Vector3(-0.4, 0, 0.5), 0.4).set_delay(wait)
+			_tween.tween_property(plates[i], "scale", Vector3(0.55, 1, 0.55), 0.4).set_delay(wait)
+		_tween.tween_property(_shine[tile], "shader_parameter/strength", SHINE[2], 0.4).set_delay(delay)
+		_tween.tween_callback(_splash.bind(to_world(tile))).set_delay(delay + 0.15)
+	_molten = state.molten
+	_cracked = state.cracked
+
+
+func _splash(at: Vector3) -> void:
+	var drops := AirArt.splash()
+	drops.position = at
+	_pieces.add_child(drops)
+	drops.emitting = true
 
 
 ## When whoever stands on this tile is off it: the hero moves first.
@@ -997,7 +1021,7 @@ static func _plate_color(height: float) -> Color:
 
 
 func _things_that_rise() -> Array[Node3D]:
-	return _spikes + _lids.values() + _fence_gates + _planks.values()
+	return _spikes + _lids.values() + _fence_gates + _crust.values()
 
 
 ## A divider lies on the line between its two tiles. The low walls are built as whole runs, so
@@ -1007,7 +1031,7 @@ func _build_fences(state: RoomState) -> void:
 	for run in DungeonArt.fence_runs(state):
 		var length := run.edges.size()
 		var wall := DungeonArt.make_fence_wall(length, run.start, run.end, run.shift != 0.0, run.start_more, run.end_more)
-		(wall as MeshInstance3D).material_override = DungeonArt.stone_material(DungeonArt.look(state) if look == null else look, state.size)
+		(wall as MeshInstance3D).material_override = _stone(state)
 		# Turned so that its left end is still the start of the run.
 		wall.rotation.y = -PI / 2 if run.down else 0.0
 		wall.position = corner + Vector3(run.from.x, 0, run.from.y) + wall.basis.x * length / 2.0 \

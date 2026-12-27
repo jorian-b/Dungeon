@@ -126,8 +126,8 @@ func _search(start: RoomState, most_states: int, stop: Array, quick: bool) -> in
 		state.hero = _tile(at)
 		var after := _alone(world) if quick else NEVER
 		var shut := _gated and _shut[world] == 1 and _plates[at] == 0
-		# Stepping off planks makes another world, wherever the step goes.
-		var breaks := state.planks.has(state.hero)
+		# Stepping off crust makes another world, wherever the step goes.
+		var breaks := state.crust.has(state.hero)
 		for way in MOVES.size():
 			var to := at
 			if way < STAY:
@@ -135,7 +135,7 @@ func _search(start: RoomState, most_states: int, stop: Array, quick: bool) -> in
 				if shut and _gate_ahead[at * 4 + way] == 1 and not (to >= 0 and state.broken.has(_tile(to))
 						and not state.fence_gates.has(RoomState.between(_tile(at), _tile(to)))):
 					to = -1
-				if to >= 0 and not state.fallen.is_empty() and state.fallen.has(_tile(to)):
+				if to >= 0 and not state.molten.is_empty() and state.molten.has(_tile(to)):
 					to = -1
 			if to < 0:
 				continue
