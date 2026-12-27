@@ -42,7 +42,7 @@ const STEPS := 7
 const VOID := Color("1a1830")
 const ENTRANCE_STEPS := 5
 ## How much of the way in is seen before it is as dark as what lies around the room.
-const ENTRANCE_SHOWN := 0.6
+const ENTRANCE_SHOWN := 0.4
 ## How much higher each step of entrance stairs is than the one before it, away from the room.
 const ENTRANCE_RISE := 0.07
 ## The flagstones of a level way out.
@@ -75,6 +75,7 @@ var _engravings: Array = []
 ## The tiles they lie on.
 var _engraved := {}
 static var _stone: ShaderMaterial
+static var _fading_stone: ShaderMaterial
 static var _stone_look := 0
 static var _stone_size := Vector2i.ZERO
 
@@ -502,6 +503,20 @@ static func stone_material(room_look: int, size: Vector2i) -> ShaderMaterial:
 	return _stone
 
 
+## The stone of the room where it fades away: the same shader, but as see-through as the colours
+## in the mesh say. What is solid in it still hides what lies behind it, so its own inner faces
+## never show through. Only for something small: the stone itself has to stay cheap.
+static func fading_stone_material() -> ShaderMaterial:
+	if _fading_stone == null:
+		var shader := Shader.new()
+		var code := STONE_SHADER.code.replace("shadows_disabled;", "shadows_disabled, depth_prepass_alpha;")
+		var end := code.rfind("}")
+		shader.code = code.left(end) + "\tALPHA = COLOR.a;\n}\n"
+		_fading_stone = ShaderMaterial.new()
+		_fading_stone.shader = shader
+	return _fading_stone
+
+
 ## A number that belongs to this room's layout. Everything that is scattered by chance (cracks,
 ## moss, litter, shades of stone, critters) starts from it, so each room looks different and a
 ## room looks the same every time you come back to it.
@@ -523,8 +538,11 @@ func finish() -> Node3D:
 		root.add_child(stone)
 	else:
 		_add_pieces(root)
+	var way_in := _make_way_in()
+	if way_in != null:
+		root.add_child(way_in)
 	_add_torches(root)
-	root.add_child(StoneLight.new(_stone_material()))
+	root.add_child(StoneLight.new([_stone_material(), fading_stone_material()]))
 	for engraving: Dictionary in _engravings:
 		root.add_child(_make_engraving(engraving))
 	root.add_child(AirArt.dust(_room.size))
@@ -1173,20 +1191,25 @@ func _add_step(at: Vector3, from: float, deep: float, index: int, down: int) -> 
 		middle + Vector3(0, 0.001, -deep * 0.42), Vector3.ZERO, 0.0)
 
 
-## Where the hero came in: a path that leads to its tile from outside the room, and fades into the
-## dark. Level and plain between the rooms of a floor: stairs that come down only where the hero
-## came from another floor. Low near the room, so that it never hides the hero.
+## Where the hero came in through the back wall: an arch like the way out, dark against the bricks.
 func _add_entrance() -> void:
+	if entrance_side(_room) != Vector2i.UP:
+		return
+	var at := CritterPlan.tile_center(_room.hero, _room.size)
+	_add_doorway(at, false)
+	_kit.box(Vector3(0.62, SPRING + 0.3, 0.02), 0.001, Color.BLACK, at + Vector3(0, (SPRING + 0.3) / 2, -0.47),
+		Vector3.ZERO, 0.0)
+
+
+## Where the hero came in at a side or at the front: a path that leads to its tile from outside the
+## room, and fades away. Level and plain between the rooms of a floor: stairs that come down only
+## where the hero came from another floor. Low near the room, so that it never hides the hero.
+## A mesh of its own, because it is see-through where it fades. Null if there is none.
+func _make_way_in() -> MeshInstance3D:
 	var side := entrance_side(_room)
-	if side == Vector2i.ZERO:
-		return
-	if side == Vector2i.UP:
-		# Through the back wall: an arch like the way out, dark against the bricks.
-		var at := CritterPlan.tile_center(_room.hero, _room.size)
-		_add_doorway(at, false)
-		_kit.box(Vector3(0.62, SPRING + 0.3, 0.02), 0.001, Color.BLACK, at + Vector3(0, (SPRING + 0.3) / 2, -0.47),
-			Vector3.ZERO, 0.0)
-		return
+	if side == Vector2i.ZERO or side == Vector2i.UP:
+		return null
+	var kit := MeshKit.new()
 	var turn := Vector3(0, atan2(side.x, side.y), 0)
 	# Built as if the stairs lead towards the camera, then turned to the right side.
 	var place := Transform3D(Basis.from_euler(turn), CritterPlan.tile_center(_room.hero, _room.size))
@@ -1196,20 +1219,26 @@ func _add_entrance() -> void:
 	var deep := 0.17 * ENTRANCE_STEPS / count
 	for i in count:
 		var top := SILL + (ENTRANCE_RISE * (i + 1) if _stairs_in else 0.0)
-		# Gone into the dark a little over halfway, so that it does not reach far out of the room.
-		var fade := minf(0.08 + 0.92 * i / (count - 1.0) / ENTRANCE_SHOWN, 1.0)
+		# Gone a little over halfway, so that it does not reach far out of the room. It fades to
+		# nothing, not to a colour: whatever lies around the room shows through.
+		var fade := minf(i / (count - 1.0) / ENTRANCE_SHOWN, 1.0)
 		if fade >= 1.0:
 			break
 		var middle := Vector3(0, 0, 0.5 + deep * (i + 0.5))
-		_kit.box(Vector3(STAIR_HALF * 2, top + 0.3, deep), 0.012 if _stairs_in else 0.0, STONE.lerp(VOID, fade),
+		# The floor of the room, running on.
+		kit.box(Vector3(STAIR_HALF * 2, top + 0.3, deep), 0.012 if _stairs_in else 0.0, Color(FLOOR.lerp(FLOOR_DARK, 0.4), 1.0 - fade),
 			place * (middle + Vector3(0, (top - 0.3) / 2, 0)), turn, 0.0)
 		if _stairs_in:
 			# The front edge of every step catches the light. A level path has no steps to show.
-			_kit.box(Vector3(STAIR_HALF * 2, 0.014, deep * 0.16), 0.002, STONE.lightened(0.12).lerp(VOID, fade),
+			kit.box(Vector3(STAIR_HALF * 2, 0.014, deep * 0.16), 0.002, Color(FLOOR.lightened(0.12), 1.0 - fade),
 				place * (middle + Vector3(0, top + 0.001, -deep * 0.42)), turn, 0.0)
 		for flank in [-1, 1]:
-			_kit.box(Vector3(0.12, top + 0.4, deep + 0.01), 0.02 if _stairs_in else 0.0, WALL.lightened(0.1).lerp(VOID, fade),
+			kit.box(Vector3(0.12, top + 0.4, deep + 0.01), 0.02 if _stairs_in else 0.0, Color(WALL.lightened(0.1), 1.0 - fade),
 				place * (middle + Vector3(flank * (STAIR_HALF + 0.06), (top - 0.2) / 2, 0)), turn, 0.0)
+	var way_in := kit.build_node()
+	way_in.name = "WayIn"
+	way_in.material_override = fading_stone_material()
+	return way_in
 
 
 ## A stone arch over the stairs, open to the dark behind it.
