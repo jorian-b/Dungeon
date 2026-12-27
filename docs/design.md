@@ -437,12 +437,12 @@ Goals that fit now, checked with the solver. Rooms as on screen, with the number
 
 | Goal | Rooms |
 |---|---|
-| Massacre | F1-9 (27, 18 turns instead of 12), F1-11 (42, 19 instead of 16), F2-1 (7, 15 instead of 13), F2-7 (43, 19 instead of 10), F2-11 (44, 16 instead of 9), F1-12 (45, 17 instead of 13), F3-17 (41, 15 instead of 11) |
-| Pacifist (no kills) | F1-8 (6, 20 instead of 14), F3-11 (20, 20 instead of 18), F2-5 (11, 24 instead of 14), F2-7 (43, 17 instead of 10), F2-11 (44, 13 instead of 9) |
-| Undetected | F2-2 (8, 21 instead of 19), F1-12 (45, 14 instead of 13) |
+| Massacre | F1-9 (27, 18 turns instead of 12), F1-11 (42, 22 instead of 16), F2-1 (7, 15 instead of 13), F2-2 (8, 36 instead of 19), F2-7 (43, 19 instead of 10), F2-11 (44, 16 instead of 9), F1-12 (45, 17 instead of 13), F3-17 (41, 15 instead of 11) |
+| Pacifist (no kills) | F1-8 (6, 20 instead of 14), F3-11 (20, 20 instead of 18), F3-15 (49, 25 instead of 14), F2-4 (10, 26 instead of 20), F2-5 (11, 24 instead of 14), F2-7 (43, 17 instead of 10), F2-11 (44, 13 instead of 9) |
+| Undetected | None now: where it was, you got it nearly for free |
 | Clean hands (no kill with the dagger) | F3-18 (21, 18 instead of 16) |
-| Assassin (kill everyone, each with the dagger; Decided) | F1-11 (42, 22 instead of 16) |
-| Mercy (at most one enemy dies; Decided, the name is Proposed) | F2-3 (9, 24 instead of 21), F2-14 (15, 21 instead of 15) |
+| Assassin (kill everyone, each with the dagger; Decided) | F1-12 (45, 27 instead of 13) |
+| Mercy (at most one enemy dies; Decided, the name is Proposed) | F1-11 (42, 22 instead of 16), F2-3 (9, 24 instead of 21), F2-14 (15, 21 instead of 15) |
 
 Assassin only goes in a room where something else can kill too. With only the dagger it is the same as Massacre, so there it is called Massacre. (Decided)
 
@@ -462,9 +462,10 @@ Assassin only goes in a room where something else can kill too. With only the da
 | Side room (Proposed) | Why | Stars needed |
 |---|---|---|
 | F1-6 (26), F1-9 (27) | combine what came before | |
-| F1-11 (42) | killing everyone with the dagger, where spikes are the easy way (Decided) | |
+| F1-11 (42) | killing everyone and killing at most one each take another plan than getting out (Decided) | |
 | F2-3 (9), F2-4 (10) | long, 21 and 20 turns, and nothing later needs them | |
-| F2-7 (43), F2-11 (44), F1-12 (45) | getting out, killing everyone and letting everyone live, or not being seen, each take another plan | |
+| F2-7 (43), F2-11 (44) | getting out, killing everyone and letting everyone live each take another plan | |
+| F1-12 (45) | getting out, killing everyone, and doing that with only the dagger each take another plan (Decided) | |
 | F2-14 (15) | the hardest of the floor | 30 |
 | F3-8 (19) | long, 21 turns, and a steep step | |
 | F3-11 (20) | the obvious way is one turn short | |
