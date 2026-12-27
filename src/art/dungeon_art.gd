@@ -120,12 +120,14 @@ static func build(room: RoomState, stairs_down := false, own_look: Variant = nul
 static func make_sample(symbol: String) -> Node3D:
 	var art := DungeonArt.new()
 	art._room = RoomState.new()
-	art._room.size = Vector2i.ONE
+	# A tile in the middle of a room: at an edge a wall is as high as the back wall and has no front.
+	art._room.size = Vector2i(3, 3)
 	art._critters = CritterPlan.new()
 	art._random.seed = hash(["sample", symbol])
 	match symbol:
 		"#":
-			art._add_wall(Vector2i.ZERO, Vector3.ZERO)
+			art._room.walls[Vector2i.ONE] = true
+			art._add_wall(Vector2i.ONE, Vector3.ZERO)
 		"E":
 			art._add_doorway(Vector3.ZERO, false)
 		"x":
