@@ -13,7 +13,6 @@
 [ext_resource type="Script" path="res://src/game/ability_button.gd" id="11"]
 [ext_resource type="Texture2D" path="res://src/art/icons/noise.svg" id="12"]
 [ext_resource type="FontFile" path="res://src/art/fonts/Cinzel-wght.ttf" id="13"]
-[ext_resource type="Theme" path="res://scenes/on_parchment.tres" id="14"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
@@ -95,12 +94,12 @@ content_margin_left = 60.0
 content_margin_top = 50.0
 content_margin_right = 60.0
 content_margin_bottom = 60.0
-bg_color = Color(0.91, 0.863, 0.753, 1)
-border_width_left = 7
-border_width_top = 7
-border_width_right = 7
-border_width_bottom = 7
-border_color = Color(0.416, 0.075, 0.133, 1)
+bg_color = Color(0.165, 0.039, 0.071, 1)
+border_width_left = 6
+border_width_top = 6
+border_width_right = 6
+border_width_bottom = 6
+border_color = Color(0.91, 0.863, 0.753, 1)
 corner_radius_top_left = 34
 corner_radius_top_right = 34
 corner_radius_bottom_right = 34
@@ -321,7 +320,6 @@ anchor_bottom = 1.0
 mouse_filter = 2
 
 [node name="Panel" type="PanelContainer" parent="UI/Fallen/Center"]
-theme = ExtResource("14")
 layout_mode = 2
 
 [node name="Options" type="VBoxContainer" parent="UI/Fallen/Center/Panel"]
@@ -369,7 +367,6 @@ anchor_bottom = 1.0
 mouse_filter = 2
 
 [node name="Panel" type="PanelContainer" parent="UI/Menu/Center"]
-theme = ExtResource("14")
 layout_mode = 2
 
 [node name="Options" type="VBoxContainer" parent="UI/Menu/Center/Panel"]
@@ -523,7 +520,6 @@ anchor_bottom = 1.0
 mouse_filter = 2
 
 [node name="Panel" type="PanelContainer" parent="UI/Learned/Center"]
-theme = ExtResource("14")
 layout_mode = 2
 
 [node name="Options" type="VBoxContainer" parent="UI/Learned/Center/Panel"]
@@ -533,7 +529,7 @@ theme_override_constants/separation = 30
 [node name="LearnedHeading" type="Label" parent="UI/Learned/Center/Panel/Options"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.416, 0.075, 0.133, 1)
+theme_override_colors/font_color = Color(0.88, 0.62, 0.24, 1)
 theme_override_font_sizes/font_size = 44
 text = "New ability"
 horizontal_alignment = 1
