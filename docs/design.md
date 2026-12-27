@@ -437,10 +437,10 @@ Goals that fit now, checked with the solver. Rooms as on screen, with the number
 
 | Goal | Rooms |
 |---|---|
-| Massacre | F1-9 (27, 18 turns instead of 12), F1-11 (42, 22 instead of 16), F2-1 (7, 15 instead of 13), F2-2 (8, 36 instead of 19), F2-7 (43, 19 instead of 10), F2-11 (44, 16 instead of 9), F1-12 (45, 17 instead of 13), F3-17 (41, 15 instead of 11) |
-| Pacifist (no kills) | F1-8 (6, 20 instead of 14), F3-11 (20, 20 instead of 18), F3-15 (49, 25 instead of 14), F2-4 (10, 26 instead of 20), F2-5 (11, 24 instead of 14), F2-7 (43, 17 instead of 10), F2-11 (44, 13 instead of 9) |
+| Massacre | F1-9 (27, 18 turns instead of 12), F1-11 (42, 22 instead of 16), F2-1 (7, 15 instead of 13), F2-2 (8, 36 instead of 19), F2-6 (12, 19 instead of 4), F2-7 (43, 19 instead of 10), F2-11 (44, 16 instead of 9), F1-12 (45, 17 instead of 13), F3-9 (37, 22 instead of 9), F3-17 (41, 15 instead of 11) |
+| Pacifist (no kills) | F1-8 (6, 20 instead of 14), F3-11 (20, 20 instead of 18), F3-15 (49, 25 instead of 14), F2-4 (10, 26 instead of 20), F2-5 (11, 24 instead of 14), F2-7 (43, 17 instead of 10), F2-11 (44, 13 instead of 9), F2-12 (35, 18 instead of 9) |
 | Undetected | None now: where it was, you got it nearly for free |
-| Clean hands (no kill with the dagger) | F3-18 (21, 18 instead of 16) |
+| Clean hands (no kill with the dagger) | F3-4 (46, 19 instead of 11), F3-18 (21, 18 instead of 16) |
 | Assassin (kill everyone, each with the dagger; Decided) | F1-12 (45, 27 instead of 13) |
 | Mercy (at most one enemy dies; Decided, the name is Proposed) | F1-11 (42, 22 instead of 16), F2-3 (9, 24 instead of 21), F2-14 (15, 21 instead of 15) |
 
