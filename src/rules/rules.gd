@@ -269,8 +269,6 @@ static func is_away(enemy: EnemyState) -> bool:
 static func next_danger(room: RoomState, enemy: EnemyState) -> Variant:
 	if enemy.kind == EnemyState.Kind.PATROL and enemy.mode == EnemyState.Mode.CALM and room.distracted == 0:
 		return _patrol_danger(room, enemy)
-	if enemy.kind == EnemyState.Kind.RINGER and not is_dazed(room, enemy):
-		return _patrol_danger(room, enemy)
 	var tile := enemy.pos + enemy.facing_before
 	if (room.distracted != 1 or enemy.mode != EnemyState.Mode.CALM or enemy.facing == enemy.facing_before
 			or tile == room.exit or _is_wall(room, tile, enemy.pos)):
@@ -279,7 +277,7 @@ static func next_danger(room: RoomState, enemy: EnemyState) -> Variant:
 
 
 ## In front of a patrol once it has walked on, or turned around because it can't. The enemies before
-## it have their turn first. The same for the Bell Ringer, who walks like one in his own time.
+## it have their turn first.
 static func _patrol_danger(room: RoomState, patrol: EnemyState) -> Variant:
 	var next := room.copy()
 	# If the hero holds a gate open, it stays open.
@@ -291,9 +289,7 @@ static func _patrol_danger(room: RoomState, patrol: EnemyState) -> Variant:
 		if not enemy in next.enemies:
 			continue
 		if enemy.id == patrol.id:
-			if enemy.kind == EnemyState.Kind.RINGER:
-				_act_ringer(next, enemy)
-			elif not _advance(next, enemy):
+			if not _advance(next, enemy):
 				enemy.facing = -enemy.facing
 			var tile := enemy.pos + enemy.facing
 			var blocked := tile == next.exit or _is_wall(next, tile, enemy.pos) or _enemy_at(next, tile) != null
@@ -486,22 +482,43 @@ static func away_from_wall(room: RoomState, pos: Vector2i) -> Vector2i:
 	return best
 
 
-## Every how many turns the Bell Ringer's bell tolls: sooner with every hit he has taken.
-static func toll_every(ringer: EnemyState) -> int:
-	return ringer.hits + 1
-
-
-## A stab in the back makes the Bell Ringer spin round to the hero, and his bell tolls at once.
+## A stab in the back makes the Bell Ringer spin round to the hero and ring. A guard comes in by
+## the door, and everyone comes to where the hero stands.
 static func _startle(room: RoomState, ringer: EnemyState) -> void:
 	ringer.facing = -ringer.facing
 	ringer.facing_before = ringer.facing
-	ringer.rested = false
-	_toll(room, ringer)
+	_send_guard(room, 100 + RINGER_HITS - ringer.hits)
+	_ring(room, ringer)
 
 
-## He walks up and down his line like a patrol, bent under his bell: a step every other turn. The
-## bell counts down and tolls by itself. If he sees the hero down his line it tolls at once, and
-## whoever stands right in front of him is caught.
+## A guard comes in on the tile by the door, or as near to it as there is room. That tile is its post.
+static func _send_guard(room: RoomState, id: int) -> void:
+	var seen := {room.entry: true}
+	var queue: Array[Vector2i] = [room.entry]
+	var index := 0
+	while index < queue.size():
+		var tile := queue[index]
+		index += 1
+		if tile != room.hero and _enemy_at(room, tile) == null:
+			var guard := EnemyState.new()
+			guard.id = id
+			guard.kind = EnemyState.Kind.GUARD
+			guard.pos = tile
+			guard.facing = away_from_wall(room, tile)
+			guard.facing_before = guard.facing
+			guard.post = tile
+			guard.post_facing = guard.facing
+			room.enemies.append(guard)
+			return
+		for direction in LOOK_ORDER:
+			var to := tile + direction
+			if not seen.has(to) and not _is_wall(room, to, tile) and to != room.exit:
+				seen[to] = true
+				queue.append(to)
+
+
+## He never leaves his place. If he sees the hero down his line he rings, and everyone else comes
+## to that tile. Whoever stands right in front of him is caught.
 static func _act_ringer(room: RoomState, ringer: EnemyState) -> void:
 	# Right after a hit he still has to find his feet.
 	if room.hurt.has(ringer.id):
@@ -514,40 +531,18 @@ static func _act_ringer(room: RoomState, ringer: EnemyState) -> void:
 		_catch_hero(room, ringer)
 		return
 	ringer.mode = EnemyState.Mode.CALM
-	ringer.stuck -= 1
-	if ringer.stuck < 1:
-		# He stands still to ring.
-		_toll(room, ringer)
-		ringer.rested = true
-	elif ringer.rested:
-		ringer.rested = false
-		if not _advance(room, ringer):
-			ringer.facing = -ringer.facing
-		if _hero_at(room, ringer.pos + ringer.facing):
-			_catch_hero(room, ringer)
-			return
-	else:
-		ringer.rested = true
 	if _sees_hero(room, ringer, ringer.facing):
-		ringer.mode = EnemyState.Mode.CHASING
-		ringer.target = room.hero
-		ringer.heading = Vector2i.ZERO
-		if ringer.stuck != toll_every(ringer):
-			_toll(room, ringer)
+		_ring(room, ringer)
 
 
-## The bell tolls, and everyone but him looks round: whoever has the hero in a straight line, in
-## any direction, turns that way and comes. The count starts again.
-static func _toll(room: RoomState, ringer: EnemyState) -> void:
-	ringer.stuck = toll_every(ringer)
+## Everyone who is not chasing the hero already comes to where the hero is now.
+static func _ring(room: RoomState, ringer: EnemyState) -> void:
+	_start_chase(room, ringer)
 	for other in room.enemies:
-		if other == ringer or other.mode == EnemyState.Mode.CHASING or other.is_boss():
-			continue
-		for direction in LOOK_ORDER:
-			if _sees_hero(room, other, direction):
-				other.facing = direction
-				_start_chase(room, other)
-				break
+		if other != ringer and other.mode != EnemyState.Mode.CHASING:
+			other.mode = EnemyState.Mode.CALLED
+			other.target = room.hero
+			other.heading = Vector2i.ZERO
 
 
 ## On its way to where the bell or a noise sent it, by the shortest path. It chases the hero as soon as it

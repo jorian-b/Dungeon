@@ -181,9 +181,6 @@ func test_what_you_have_left_is_in_the_key(t) -> void:
 		var owner: Object = other if field in other else other.enemies[0]
 		owner.set(field, owner.get(field) + 1)
 		t.check(other.key() != room.key() and other.code() != room.code(), field)
-	var rested := room.copy()
-	rested.enemies[0].rested = true
-	t.check(rested.key() != room.key() and rested.code() != room.code(), "whether the Bell Ringer walks next")
 
 
 ## The search for the fewest turns plays this one turn for all the tiles the hero could step on,

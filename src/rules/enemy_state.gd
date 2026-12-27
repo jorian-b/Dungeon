@@ -4,7 +4,7 @@ extends RefCounted
 
 enum Kind { GUARD, PATROL, HUNTER, BULL, RINGER, WARDEN }
 ## For the bull, CHASING means that its head is down: it charges next turn.
-## For the Bell Ringer, that he sees the hero and rings. CALLED is on the way to where a noise sent it.
+## For the Bell Ringer, that he sees the hero and rings. CALLED is on the way to where the bell or a noise sent it.
 enum Mode { CALM, CHASING, LOST, CALLED }
 
 var id: int
@@ -23,11 +23,8 @@ var post: Vector2i
 var post_facing: Vector2i
 ## How many hits it still takes. Only a boss takes more than one.
 var hits: int = 1
-## How many more turns the bull is stuck after running into something. For the Bell Ringer, how
-## many turns until his bell tolls.
+## How many more turns the bull is stuck after running into something.
 var stuck: int = 0
-## The Bell Ringer walks every other turn: whether he stood still in his last one.
-var rested := false
 
 
 ## A boss takes several hits, and the gate without a plate opens when it is beaten.
@@ -55,5 +52,4 @@ func copy() -> EnemyState:
 	other.post_facing = post_facing
 	other.hits = hits
 	other.stuck = stuck
-	other.rested = rested
 	return other

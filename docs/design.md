@@ -58,20 +58,20 @@ The floor stands above the room title. Back to map in the menu opens the map of 
 - You steer it with where you stand. The room asks for three hits from three different sides, each on another tile, and one of them takes two charges to line up.
 - After the boss you walk down the stairs into room 7, without a screen in between. (Decided)
 
-**The Bell Ringer, floor 2 (second version, Proposed; the user chose "the toll" and wants to see how it feels):** a hooded skeleton bent under a great bell on its back. It looks the way a picture the user brought shows it: a plum bag with a short cape with a gold hem, leather straps with buckles, a round skull with wide glowing eyes deep in a hood, and on its back a wooden frame with gold points in which a great bronze bell hangs, with a lantern on an iron hook on one post and a small gold bell on each. The great bell swings when it tolls. The bull comes for you himself; this one sets the beat of the room.
+**The Bell Ringer, floor 2 (third version, Proposed; the user's idea, not played yet):** a hooded hunchback that carries a great bell in a wooden frame on its back. The bull comes for you himself; this one calls others in. It looks the way a picture the user brought shows it, but plain: a plum bag with a hump and a gold hem, a round skull with wide glowing eyes in a hood that hangs out in front, and behind it two posts with gold points and a beam from which the bronze bell hangs clear of him. No lantern, straps or small bells: that was too cluttered. (Decided)
 
-- He walks up and down a line like a patrol, slowed by his bell: one step every other turn. He sets out away from the wall at his back, or else the way he can walk furthest. He looks down the whole line in front of him and catches you only on the tile right in front of him.
-- His bell tolls by itself every fourth turn. A number over his head counts down to it, red when the next turn is the one. In the turn of a toll he stands still.
-- When it tolls, every other enemy looks round: whoever has you in a straight line, in any direction, with nothing in between, turns that way and comes for you. Nobody else changes. So you move freely between tolls and must be out of everyone's lines when it strikes.
-- If he sees you down his own line at the end of a turn, it tolls at once.
-- A noise makes him look at the pebble like everyone else. While that lasts he neither walks nor counts, so a noise also holds the bell back.
-- He takes three hits, each a stab in the back like any other enemy. A hit makes him spin round to you on the spot, and his bell tolls at once. He can't catch you in that turn, but you stand right in front of him, so you have to step out of his line. He loses one of his small bells, and from then on the bell tolls a turn sooner: every third turn after the first hit, every second after the next.
-- You get nothing back for a hit. The first version gave your abilities back after each one, the only place in the game that did, and that is gone. (Decided)
+- He stands with his back to a wall and never leaves his place. He looks down the whole line in front of him and catches you only on the tile right in front of him.
+- If he sees you down his line he rings, and every other enemy comes to the tile you stood on, like for a noise.
+- He takes three hits, each a stab in the back like any other enemy. A hit makes him spin round to you on the spot and ring. He can't catch you in that turn, but you stand right in front of him, so you have to step out of his line.
+- With every hit but the last, a guard comes in on the tile by the door you came in through (or the nearest free tile), which is its post from then on. The bell calls it to you at once. So the room starts empty and gets harder with every hit: once a guard chases you, you can't stab him any more, because it would catch you in the next turn.
+- A piece breaks out of his bell with each of the first two hits. The skulls at the top count his hits, so the model needn't be loud about it. (Decided)
+- A noise makes him look at the pebble like everyone else.
+- You get nothing back for a hit. The first version gave your abilities back after each one, the only place in the game that did. (Decided)
 - The gate opens with the last hit, like the bull's. In a room file, `T` is the Bell Ringer.
-- His room gives you one noise and needs it. It starts out of everyone's lines.
-- The first version stood with his back against a wall, rang when he saw you and sent the others to where you were; you hid behind a guard to get close, and a stab sent him stumbling to the next wall. Dropped: hiding behind a guard that ignores you made no sense. (Decided)
+- His room has only him in it at the start, and gives you one noise, which it needs.
+- Dropped before this: a first version where you hid behind a guard to get close and a stab sent him stumbling to the next wall (hiding behind a guard that ignores you made no sense), and a second where his bell tolled by itself every few turns and everyone looked round (too many rules, and guards you could ignore). (Decided)
 
-**The Warden, floor 3 (the idea Decided, details and layout Proposed):** a huge jailer in iron plates, with a helmet like a cell window, a mace and a ring of keys. The bull is beaten with walls and the Bell Ringer between the tolls of his bell; this one is beaten with the gates of floor 3.
+**The Warden, floor 3 (the idea Decided, details and layout Proposed):** a huge jailer in iron plates, with a helmet like a cell window, a mace and a ring of keys. The bull is beaten with walls and the Bell Ringer while his guards are away; this one is beaten with the gates of floor 3.
 
 - He sees and chases like a hunter: a whole line, at once, and back to his post when he loses you. He walks to a noise that lands close, like a guard.
 - He takes three hits. The first two must come from a gate that shuts on him. Each takes a piece of armour off him, first the iron skirt round his legs, because the spikes come from below, then the plates on his chest and shoulders, and breaks that gate: it stays open for good. He stays where he is, looks round for you and loses his turn.

@@ -22,6 +22,8 @@ var broken: Dictionary = {}
 var fences: Dictionary = {}
 var fence_gates: Dictionary = {}
 var exit: Vector2i
+## The tile the hero came in on, by the door. Others can come in there too.
+var entry: Vector2i
 var hero: Vector2i
 ## Who the hero is, from Heroes. What that changes is in the fields for its traits.
 var hero_id := "rogue"
@@ -98,6 +100,7 @@ func with_hero(tile: Vector2i) -> RoomState:
 	other.fences = fences
 	other.fence_gates = fence_gates
 	other.exit = exit
+	other.entry = entry
 	other.hero = tile
 	other.hero_id = hero_id
 	other.stride = stride
@@ -138,7 +141,7 @@ func code_of_world() -> PackedInt32Array:
 			parts.append(enemy.heading.x * 3 + enemy.heading.y)
 		if enemy.is_boss():
 			parts.append(enemy.hits)
-			parts.append(enemy.stuck * 2 + int(enemy.rested))
+			parts.append(enemy.stuck)
 			parts.append(enemy.post_facing.x * 3 + enemy.post_facing.y)
 		if distracted > 0:
 			parts.append(enemy.facing_before.x * 3 + enemy.facing_before.y)
@@ -170,7 +173,7 @@ func key() -> String:
 		if enemy.mode != EnemyState.Mode.CALM:
 			parts.append_array([enemy.target, enemy.heading])
 		if enemy.is_boss():
-			parts.append_array([enemy.hits, enemy.stuck, enemy.rested, enemy.post_facing])
+			parts.append_array([enemy.hits, enemy.stuck, enemy.post_facing])
 		if distracted > 0:
 			parts.append(enemy.facing_before)
 	return str(parts)

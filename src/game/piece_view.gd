@@ -280,10 +280,6 @@ func set_mark(enemy: EnemyState, distracted: int) -> void:
 		_show_stars(enemy.stuck)
 	# A chase has the same mark as a fading distraction, so it gets the colour of danger.
 	_mark.modulate = Color("ff5a4a") if enemy.mode == EnemyState.Mode.CHASING else Color("ffd24a")
-	# Over the Bell Ringer stands how many turns it is until his bell tolls, red when it is the next.
-	if enemy.kind == EnemyState.Kind.RINGER and _mark.text == "":
-		_mark.text = str(enemy.stuck)
-		_mark.modulate = Color("ff5a4a") if enemy.stuck == 1 else Color("ffd24a")
 
 
 ## Shows this many stars, spread evenly round the ring.
@@ -494,6 +490,10 @@ func _init(art: CharacterArt) -> void:
 		_add_mesh(_head if art.dangle_on_head else _body, art.dangle)
 		_dangle = _meshes.back()
 		_dangle.position = art.dangle_at
+		if art.armour_on_dangle:
+			for part in _armour:
+				part.get_parent().remove_child(part)
+				_dangle.add_child(part)
 		if art.glow.a > 0.0:
 			var light := OmniLight3D.new()
 			light.light_color = art.glow

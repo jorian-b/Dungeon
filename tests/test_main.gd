@@ -527,25 +527,25 @@ func test_the_bull_takes_a_hit(t) -> void:
 	game.free()
 
 
-func test_the_bell_ringer_spins_round_and_rings(t) -> void:
-	var game := await open(t, "ST...\n.##.E\n.#...\nU#...\n\nnoise 1")
+func test_the_bell_ringer_rings_and_a_guard_comes_in(t) -> void:
+	var game := await open(t, "ST...\n.##.E\n.#...\n.#...\n\nnoise 1")
 	var view: RoomView = game.view
 	var state: RoomState = game.session.state
 	state.enemies[0].facing = Vector2i.RIGHT
 	state.noises = 0
 	view.show_room(state)
-	t.check(view._enemies[0]._mark.text == "4", "over him stands how long until his bell tolls")
+	t.check(view._enemies[0]._mark.text == "", "nothing stands over him")
 	await game.act(Vector2i.RIGHT)
 	await settle(t, game)
 	t.check(view._enemies[0].position.is_equal_approx(view.to_world(Vector2i(1, 0))), "he stays where he is")
-	t.check(view._enemies[0]._armour[0].visible and not view._enemies[0]._armour[1].visible, "without one of his small bells")
+	t.check(view._enemies[0]._armour[0].visible and not view._enemies[0]._armour[1].visible, "a piece is out of his bell")
 	t.check(view._enemies[0]._swing > 0.0, "his bell swings")
-	t.check(view._enemies[0]._mark.text == "3", "and tolls sooner from now on")
-	t.check(view._enemies[1]._mark.text == "!", "the guard that sees you comes")
+	t.check(view._enemies.has(101) and view._enemies[101].scale.is_equal_approx(Vector3.ONE), "a guard has come in")
+	t.check(view._enemies[101]._mark.text == "!", "and comes for you")
 	t.check(game.session.state.noises == 0 and game.noise_button.spent, "and you get nothing back")
 	game.undo()
 	await settle(t, game)
-	t.check(view._enemies[0]._armour[1].visible and view._enemies[0]._mark.text == "4", "undo gives him his bell back")
+	t.check(view._enemies[0]._armour[1].visible and not view._enemies.has(101), "undo mends the bell and sends the guard away")
 	game.free()
 
 

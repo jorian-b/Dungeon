@@ -65,6 +65,7 @@ static func parse(text: String) -> RoomState:
 					room.gates[pos] = true
 				"S":
 					room.hero = pos
+					room.entry = pos
 					heroes += 1
 				"E":
 					room.exit = pos
@@ -82,9 +83,6 @@ static func parse(text: String) -> RoomState:
 			enemy.hits = Rules.RINGER_HITS if enemy.kind == EnemyState.Kind.RINGER else Rules.WARDEN_HITS
 			enemy.facing = Rules.away_from_wall(room, enemy.pos)
 			enemy.post_facing = enemy.facing
-			if enemy.kind == EnemyState.Kind.RINGER:
-				enemy.stuck = Rules.toll_every(enemy)
-				enemy.rested = true
 	if parts.size() > 1 and not _read_kit(room, parts[1]):
 		return null
 	room.kit = Vector3i(room.shadow_steps, room.distracts, room.noises)

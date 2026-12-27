@@ -4,9 +4,8 @@ extends "res://tests/helper.gd"
 
 const RoomCheck := preload("res://tools/room_check.gd")
 
-## In these rooms you can always still win. Against the Bell Ringer (102) you can waste your noise
-## and be lost, but not with the first throw, which is all that the check tries.
-const FORGIVING: Array[int] = [1, 2, 3, 4, 7, 25, 26, 102]
+## In these rooms you can always still win.
+const FORGIVING: Array[int] = [1, 2, 3, 4, 7, 25, 26]
 ## Room number: the principles from RoomCheck without which it can't be won.
 const NEEDS: Dictionary[int, Array] = {
 	2: ["backstab"], 4: ["cross spikes"], 5: ["lure"], 10: ["lure"],
