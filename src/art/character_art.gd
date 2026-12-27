@@ -504,9 +504,11 @@ func _make_warden() -> void:
 	# down over its nose. No brow and no lumps on it: those made him a bear in goggles.
 	kit = MeshKit.new()
 	_add_skull(kit)
-	kit.ball(Vector3(0.26, 0.17, 0.245), IRON.lightened(0.14), Vector3(0, 0.31, -0.02), Vector3.ZERO, 0.4)
-	kit.cone(0.262, 0.255, 0.035, PLATE.darkened(0.1), Vector3(0, 0.29, -0.02), Vector3.ZERO, 0.1)
-	kit.box(Vector3(0.04, 0.17, 0.035), 0.012, PLATE.darkened(0.1), Vector3(0, 0.21, 0.235), Vector3(-0.12, 0, 0))
+	# The dome is round, so that the rim lies against it all the way, at its widest.
+	# Hardly wider than the skull, or its lower half would show under the rim.
+	kit.ball(Vector3(0.246, 0.2, 0.246), IRON.lightened(0.14), Vector3(0, 0.3, -0.01), Vector3.ZERO, 0.4)
+	kit.cone(0.285, 0.262, 0.06, PLATE.darkened(0.1), Vector3(0, 0.3, -0.01), Vector3.ZERO, 0.1)
+	kit.box(Vector3(0.045, 0.17, 0.035), 0.012, PLATE.darkened(0.1), Vector3(0, 0.2, 0.25), Vector3(-0.12, 0, 0))
 	head = kit.build()
 	neck = 0.66
 	eye_color = EMBER
