@@ -30,6 +30,8 @@ var eye_size: Vector3
 ## A loose part that swings while its owner stands still, or null. Drawn around `dangle_at`.
 var dangle: ArrayMesh
 var dangle_at: Vector3
+## It sits on the head and tips with it, and `dangle_at` is counted from the neck.
+var dangle_on_head := false
 ## How far it hangs away from the body, so that swinging never takes it inside.
 var dangle_lean := 0.0
 ## The body it has in stealth instead of `body`, or null.
@@ -44,6 +46,8 @@ var weapon_turn: Vector3
 var armour: Array[ArrayMesh] = []
 ## The light the loose part gives off. See-through means none.
 var glow := Color(0, 0, 0, 0)
+## Where that light is, counted from the loose part.
+var glow_at := Vector3(0, -0.1, 0.05)
 ## How much it moves while standing still.
 var sway := 1.0
 var blinks := true
@@ -156,52 +160,52 @@ func _make_guard() -> void:
 	sway = 0.5
 
 
-## The night watchman. It walks its round behind a lantern on a pole, which lights the way it is
-## going, with a short sword in its other hand and a bell on its belt.
+## The one that walks its round. A candle is stuck on its skull in its own wax and lights its way,
+## and it carries a pike upright in its hand.
 func _make_patrol() -> void:
 	const NIGHT := Color("3f5f96")
-	const HAND := Vector3(0.27, 0.4, 0.12)
-	const POLE := 0.5
-	const POLE_TILT := 1.0
+	const WAX := Color("efe6cf")
+	const HAND := Vector3(0.27, 0.38, 0.1)
+	const PIKE := 1.25
+	const PIKE_TILT := 0.16
 	var kit := MeshKit.new()
 	_add_legs(kit)
 	kit.cone(0.26, 0.15, 0.37, NIGHT, Vector3(0, 0.31, 0), Vector3.ZERO, 0.4)
 	kit.cone(0.225, 0.21, 0.05, GOLD, Vector3(0, 0.26, 0))
 	# A short cape over the shoulders.
 	kit.cone(0.23, 0.13, 0.13, NIGHT.darkened(0.25), Vector3(0, 0.46, 0), Vector3.ZERO, 0.2)
-	# The sword, in the left hand, point ahead.
-	kit.ball(Vector3.ONE * 0.06, BONE, Vector3(-0.27, 0.36, 0.1))
-	kit.cone(0.024, 0.024, 0.14, WOOD, Vector3(-0.27, 0.37, 0.1), Vector3(PI / 2, 0, 0), 0.0)
-	kit.box(Vector3(0.16, 0.04, 0.04), 0.015, GOLD, Vector3(-0.27, 0.37, 0.18))
-	kit.box(Vector3(0.07, 0.025, 0.3), 0.01, STEEL, Vector3(-0.27, 0.37, 0.34), Vector3.ZERO, 0.0)
-	# The bell hangs from its belt, at the back.
-	kit.cone(0.065, 0.028, 0.08, GOLD, Vector3(0.1, 0.2, -0.24), Vector3(-0.25, 0, 0))
-	kit.ball(Vector3.ONE * 0.022, SOCKET, Vector3(0.1, 0.155, -0.25))
-	# The pole, in the right hand: up and out ahead.
-	var along := Vector3(0, cos(POLE_TILT), sin(POLE_TILT))
+	# The pike, in the right hand: its butt by the foot, its point high above the head and a
+	# little ahead.
+	var along := Vector3(0, cos(PIKE_TILT), sin(PIKE_TILT))
+	var butt := HAND - along * 0.32
 	kit.ball(Vector3.ONE * 0.06, BONE, HAND)
-	kit.cone(0.02, 0.02, POLE, WOOD, HAND + along * POLE * 0.3, Vector3(POLE_TILT, 0, 0), 0.0)
-	kit.ball(Vector3.ONE * 0.03, GOLD, HAND + along * POLE * 0.8)
+	kit.cone(0.022, 0.022, PIKE, WOOD, butt + along * PIKE / 2, Vector3(PIKE_TILT, 0, 0), 0.0)
+	kit.cone(0.04, 0.03, 0.04, GOLD, butt + along * (PIKE + 0.01), Vector3(PIKE_TILT, 0, 0))
+	kit.cone(0.05, 0.0, 0.3, STEEL, butt + along * (PIKE + 0.18), Vector3(PIKE_TILT, 0, 0), 0.0)
 	body = kit.build()
 
-	# The lantern hangs from the end of the pole.
+	# The flame of the candle, which wavers and gives light.
 	kit = MeshKit.new()
-	kit.cone(0.012, 0.012, 0.06, SOCKET, Vector3(0, -0.02, 0))
-	kit.cone(0.075, 0.03, 0.04, Color("5b4636"), Vector3(0, -0.06, 0))
-	kit.cone(0.06, 0.06, 0.13, Color("ffe08a"), Vector3(0, -0.14, 0), Vector3.ZERO, 0.0)
-	kit.cone(0.075, 0.075, 0.03, Color("5b4636"), Vector3(0, -0.22, 0))
+	kit.cone(0.04, 0.0, 0.11, Color("ffcf7a"), Vector3(0, 0.055, 0), Vector3.ZERO, 0.0)
+	kit.ball(Vector3.ONE * 0.025, Color("fff3c4"), Vector3(0, 0.025, 0), Vector3.ZERO, 0.0)
 	dangle = kit.build()
-	dangle_at = HAND + along * POLE * 0.8
 	glow = Color("ffcf7a")
 	sway = 0.8
 
 	kit = MeshKit.new()
 	_add_skull(kit)
-	# A hat with a wide brim, pulled down at the back.
-	kit.cone(0.35, 0.34, 0.03, NIGHT.darkened(0.3), Vector3(0, 0.32, -0.04), Vector3(-0.14, 0, 0))
-	kit.cone(0.21, 0.15, 0.17, NIGHT.darkened(0.15), Vector3(0, 0.42, -0.05), Vector3(-0.14, 0, 0), 0.2)
-	kit.cone(0.215, 0.205, 0.04, GOLD, Vector3(0, 0.36, -0.045), Vector3(-0.14, 0, 0))
+	# Wax that ran down the skull, and the stub that is left.
+	kit.ball(Vector3(0.15, 0.05, 0.14), WAX, Vector3(0, 0.4, 0))
+	kit.ball(Vector3(0.04, 0.07, 0.03), WAX, Vector3(0.13, 0.34, 0.1))
+	kit.ball(Vector3(0.035, 0.06, 0.03), WAX, Vector3(-0.15, 0.35, -0.02))
+	kit.cone(0.06, 0.055, 0.13, WAX, Vector3(0, 0.48, 0), Vector3.ZERO, 0.1)
+	kit.cone(0.008, 0.008, 0.03, SOCKET, Vector3(0, 0.555, 0), Vector3.ZERO, 0.0)
 	head = kit.build()
+	# The flame stands on the wick.
+	dangle_on_head = true
+	# Well above the skull, or the wax and the bone under it burn out to white.
+	glow_at = Vector3(0, 0.5, 0.1)
+	dangle_at = Vector3(0, 0.56, 0)
 
 
 func _make_hunter() -> void:
