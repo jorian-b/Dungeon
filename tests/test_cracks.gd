@@ -1,5 +1,5 @@
 extends "res://tests/helper.gd"
-## Cracked tiles, which fall once someone steps off them. "c" in a room.
+## Cracked tiles, which fall once someone steps off them: "c" in a room. "C" is one that holds once more.
 
 const PLAYING := RoomState.Status.PLAYING
 const CALM := EnemyState.Mode.CALM
@@ -19,6 +19,26 @@ func test_enemies_break_it_too(t) -> void:
 	t.check(s.fallen.has(Vector2i(1, 0)) and s.enemies[0].pos == Vector2i(2, 0), "under a patrol that walks on")
 	s = play("rc.#\nS..E", "wwww")
 	t.check(s.enemies[0].pos == Vector2i(2, 0), "and it can't go back")
+
+
+func test_a_slightly_broken_tile_holds_twice(t) -> void:
+	var once := play("SC.E", "rr")
+	t.check(once.fallen.is_empty() and once.worn.has(Vector2i(1, 0)), "the first step off it only breaks it further")
+	var back := play("SC.E", "rrll")
+	t.check(back.fallen.has(Vector2i(1, 0)) and back.hero == Vector2i(0, 0), "the second one makes it fall")
+	var shared := play("rC.#\nS..E", "wwww")
+	t.check(shared.enemies[0].pos == Vector2i(1, 0) and shared.fallen.is_empty(), "an enemy wears it too, and can go back over it")
+	t.check(play("rC.#\nS..E", "wwwww").fallen.has(Vector2i(1, 0)), "once")
+
+
+func test_worn_is_part_of_the_state(t) -> void:
+	var worn := play("SC.\n..E", "rdl")
+	var whole := play("SC.\n..E", "dww")
+	t.check(worn.hero == whole.hero and worn.key() != whole.key() and worn.code() != whole.code(), "two states apart")
+	t.check(worn.copy().worn == worn.worn, "a copy has it")
+	t.check(RoomWriter.write(RoomParser.parse("SCc\n..E")) == "SCc\n..E\n", "a room is written with both kinds")
+	t.check(BestTurns.fingerprint(RoomParser.parse("SCc\n..E")) != BestTurns.fingerprint(RoomParser.parse("ScC\n..E")),
+		"and the turn counter tells them apart")
 
 
 func test_you_are_seen_across_a_hole(t) -> void:
@@ -72,7 +92,7 @@ func test_a_hole_is_part_of_the_state(t) -> void:
 
 func test_the_quick_search_knows_holes(t) -> void:
 	for text: String in ["S.cE\n.c..", "Scc#\n.#cE\n.cc.", "Sc..<\n.#c#.\nE.c..", "S.c.l\nc#.#c\n..c.E", "#Sc.\n>.co\n.c#.\nE=c.",
-			"Sc..R\n.c#c.\nE=co.\n\nshadow_step 1", "Sc..U\n.cc..\n.<c.E\n\nnoise 1", "S..c<\n.##c#\n..c.E"]:
+			"Sc..R\n.c#c.\nE=co.\n\nshadow_step 1", "Sc..U\n.cc..\n.<c.E\n\nnoise 1", "S..c<\n.##c#\n..c.E", "SC.C<\n.#C#.\nE.C.v", "S.C.R\nC#.#C\n..<.E\n\nshadow_step 1"]:
 		var room := RoomParser.parse(text)
 		var won := Solver.fewest_turns(room, 0)
 		t.check(won == TurnSearch.fewest(room, 0, [], false), "as many turns as by the rules: " + text)

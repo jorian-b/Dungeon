@@ -885,10 +885,14 @@ static func _is_shut(room: RoomState, pos: Vector2i, from: Vector2i) -> bool:
 	return room.fallen.has(pos) or _is_wall(room, pos, from)
 
 
-## Someone steps off this tile. If it is cracked, it falls.
+## Someone steps off this tile. If it is cracked, it falls, or breaks further if it still holds once.
 static func _crumble(room: RoomState, tile: Vector2i) -> void:
-	if room.cracks.has(tile):
-		# Earlier states share the set, so it is never changed itself.
+	if not room.cracks.has(tile):
+		return
+	# Earlier states share the sets, so they are never changed themselves.
+	if room.cracks[tile] == 2 and not room.worn.has(tile):
+		room.worn = room.worn.merged({tile: true})
+	else:
 		room.fallen = room.fallen.merged({tile: true})
 
 

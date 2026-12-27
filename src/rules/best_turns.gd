@@ -118,7 +118,7 @@ const TURNS: Dictionary[int, int] = {
 static func fingerprint(room: RoomState) -> int:
 	var plates := [room.plates.keys(), room.gates.keys()] if not room.gates.is_empty() else []
 	if not room.cracks.is_empty():
-		plates.append(room.cracks.keys())
+		plates.append(room.cracks)
 	return hash(str([room.size, room.walls.keys(), room.spikes.keys(), room.exit, room.key(),
 		room.enemies.map(func(enemy: EnemyState) -> int: return enemy.kind)] + plates))
 
