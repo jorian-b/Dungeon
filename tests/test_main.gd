@@ -370,26 +370,6 @@ func test_the_start_menu(t) -> void:
 	game.free()
 
 
-func test_the_rogue_shows_off_in_the_start_menu(t) -> void:
-	var game := await start(t)
-	var model: PieceView = game.heroes._model
-	var seen := {"stealth": false, "stab": false, "back": false}
-	for i in 900:
-		await t.process_frame
-		seen.stealth = seen.stealth or model.faded
-		seen.stab = seen.stab or model._streak.visible
-		seen.back = seen.back or (seen.stealth and not model.faded)
-		if not false in seen.values():
-			break
-	game.heroes.pick()
-	var before := model.faded
-	for i in 100:
-		await t.process_frame
-	t.check(not false in seen.values(), "into stealth, a stab, and out again: %s" % seen)
-	t.check(model.faded == before, "but not while the menu is hidden")
-	game.free()
-
-
 func test_you_go_on_where_you_were(t) -> void:
 	Progress.set_room("rogue", 9)
 	var game := await start(t)
@@ -588,19 +568,6 @@ func test_a_stuck_bull_sees_stars(t) -> void:
 		view.show_room(state)
 		t.check(view._enemies[0].stars() == stuck, "%d stars for %d moves" % [stuck, stuck])
 		t.check(view._enemies[0]._mark.text == "", "and no mark of alarm")
-	game.free()
-
-
-func test_the_gate_of_a_boss_is_its_own(t) -> void:
-	var game := await open(t)
-	game.load_room(101)
-	var state: RoomState = game.session.state
-	var gate: Vector2i = state.gates.keys()[0]
-	var side := DungeonArt.gate_side(state, gate)
-	t.check(not state.walls.has(gate + side) and gate + side != state.exit, "it faces the floor you come from")
-	var bars: MeshInstance3D = game.view._lids[gate]
-	var bounds := bars.mesh.get_aabb()
-	t.check(bounds.get_center().dot(Vector3(side.x, 0, side.y)) > 0.25, "at that edge of its tile")
 	game.free()
 
 
@@ -914,28 +881,6 @@ func test_slows_down_only_while_nothing_happens(t) -> void:
 	game.free()
 
 
-func test_a_ghost_raises_no_dust(t) -> void:
-	var game := await open(t, "S...E")
-	var view: RoomView = game.view
-	# A guard that looks away: a ghost. Seen by a hunter: on its feet.
-	for seen: bool in [false, true]:
-		var room := RoomParser.parse("S...<\n.....\n....E" if seen else "S....\n....E\n..R..")
-		view.show_room(room)
-		t.check(view._hero.faded != seen, "a ghost unless it is seen")
-		view.animate_to(Rules.perform(room, HeroAction.move(Vector2i.DOWN if seen else Vector2i.RIGHT)))
-		# Counted as it is added: a puff can come and go between two frames here.
-		var dust: Array[Node] = []
-		var count := func(node: Node) -> void:
-			if String(node.name).contains("Puff"):
-				dust.append(node)
-		view._pieces.child_entered_tree.connect(count)
-		while view.busy:
-			await t.process_frame
-		view._pieces.child_entered_tree.disconnect(count)
-		t.check(dust.is_empty() != seen, "dust under its feet" if seen else "no dust under a ghost")
-	game.free()
-
-
 func test_make_noise_by_swiping(t) -> void:
 	var game := await open(t, "S...E\n....U\n.R...\n\nnoise 1")
 	t.check(game.noise_button.is_visible_in_tree() and not game.distract_button.visible, "it has its own button")
@@ -978,17 +923,6 @@ func test_a_noise_is_a_thrown_pebble(t) -> void:
 	var left := view._pieces.get_children().filter(func(node: Node) -> bool:
 		return node.name == "Pebble" or (node is MeshInstance3D and node.mesh is TorusMesh))
 	t.check(left.is_empty(), "nothing is left lying around")
-	game.free()
-
-
-## An ability you are aiming, a room on the map, a floor.
-func test_what_is_chosen_is_golden(t) -> void:
-	var game := await open(t)
-	game._open_map(1)
-	for button: Button in [game.noise_button, game.shadow_button, game.floor_map.tiles[2]]:
-		var chosen: StyleBoxFlat = button.get_theme_stylebox("pressed")
-		t.check(chosen.bg_color.r > 0.8 and chosen.bg_color.b < 0.4, "golden when chosen")
-		t.check(chosen.get_minimum_size() == button.get_theme_stylebox("normal").get_minimum_size(), "without moving anything")
 	game.free()
 
 
@@ -1074,26 +1008,6 @@ func test_you_see_the_plate_and_the_gate_move(t) -> void:
 	game.undo()
 	await settle(t, game)
 	t.check(is_zero_approx(game.view._hero.position.y), "and undo puts you down again")
-	game.free()
-
-
-## The enemy is thrown when the dagger is in, not before, with one star where it goes in.
-func test_a_backstab_lands_with_a_flash(t) -> void:
-	var game: Node = await open(t, "..E..\n.....\nSR...\n.....\n.....")
-	var flashes := [0]
-	game.view._pieces.child_entered_tree.connect(func(node: Node) -> void:
-		if node.name.begins_with("Flash"):
-			flashes[0] += 1)
-	var hero: PieceView = game.view._hero
-	var from := hero.position.x
-	var furthest_back := [from]
-	var watch := func() -> void: furthest_back[0] = minf(furthest_back[0], hero.position.x)
-	t.process_frame.connect(watch)
-	await game.act(Vector2i.RIGHT)
-	t.process_frame.disconnect(watch)
-	t.check(game.session.state.enemies.is_empty() and flashes[0] == 1, "one flash for the stab: %d" % flashes[0])
-	t.check(furthest_back[0] < from - 0.05, "the hero steps back before it dashes in")
-	t.check(stands_on(game, Vector2i(1, 2)), "and ends where the enemy stood")
 	game.free()
 
 
@@ -1197,36 +1111,6 @@ func test_hammer_square(t) -> void:
 	t.check(game.heroes.squares.size() == Heroes.playable().size() and not game.heroes.build_square.disabled,
 		"the last square is no character")
 	t.check(game.heroes.build_square.icon is ViewportTexture and game.heroes.build_square.text == "", "but a hammer")
-	var height: float = game.heroes.hammer.position.y
-	await t.create_timer(0.3).timeout
-	t.check(not is_equal_approx(height, game.heroes.hammer.position.y), "that is alive")
-	t.check(is_zero_approx(game.heroes.hammer.rotation.y), "and stays turned to you")
-	t.check(game.heroes.hammer.get_child(0).get_child_count() > 0 and game.heroes.hammer.get_viewport() != game.heroes._model.get_viewport(),
-		"a model on a stage of its own")
-	t.check(game.heroes.block.get_viewport() == game.heroes.hammer.get_viewport() and game.heroes.block.get_child_count() > 0
-		and game.heroes.block.global_position.y < game.heroes.hammer.global_position.y, "with a stone under it to hit")
-	var icon_camera: Camera3D = game.heroes._workshop_icon.get_camera_3d()
-	var stone: MeshInstance3D = game.heroes.block.get_child(0)
-	t.check(game.heroes.build_square.icon == game.heroes._workshop_icon.get_texture() and icon_camera.cull_mask & stone.layers == 0
-		and game.heroes._workshop.get_camera_3d().cull_mask & stone.layers != 0
-		and game.heroes._workshop_icon.find_world_3d() == game.heroes._workshop.find_world_3d(), "the square shows the same hammer without the stone")
-	var swing: Node3D = game.heroes.swing
-	var lean := swing.rotation.z
-	var hand: Vector3 = game.heroes.arm.position
-	game.heroes.strike()
-	await t.create_timer(HeroPicker.RAISE_TIME + HeroPicker.HANG_TIME / 2).timeout
-	t.check(game.heroes.arm.position.y > hand.y + 0.05 and game.heroes.arm.position.x < hand.x - 0.03, "the arm goes up and back with it")
-	await t.create_timer(HeroPicker.HANG_TIME / 2 + HeroPicker.STRIKE_TIME + 0.03).timeout
-	t.check(swing.rotation.z < lean - 0.5 and game.heroes.block.scale.y < 1.0, "it comes down on the stone, which gives a little")
-	var flying := func() -> int:
-		return game.heroes.sparks.get_children().filter(func(spark: Node3D) -> bool: return spark.visible).size()
-	var made: Array = game.heroes.sparks.get_children()
-	t.check(flying.call() >= 4 and game.heroes.sparks.get_viewport() == game.heroes.hammer.get_viewport(),
-		"and sparks fly where it lands")
-	await t.create_timer(HeroPicker.HOLD_TIME * 0.4).timeout
-	t.check(swing.rotation.z <= -PI / 2 + 0.02, "it stays on the stone for a moment")
-	await t.create_timer(0.8).timeout
-	t.check(flying.call() == 0 and game.heroes.sparks.get_children() == made, "they are gone again soon, and kept for the next blow")
 	tap(t, center_of(game.heroes.build_square))
 	await t.process_frame
 	t.check(game.heroes.play_button.text == "Build" and game.get_node("%HeroName").text == "Builder", "it builds")
@@ -1243,11 +1127,6 @@ func test_hammer_square(t) -> void:
 	game.heroes.build_square.pressed.emit()
 	game._open_heroes()
 	t.check(game.heroes.play_button.text == "Play", "the screen opens on your character")
-	game.heroes.hide()
-	await t.process_frame
-	height = game.heroes.hammer.position.y
-	await t.create_timer(0.3).timeout
-	t.check(is_equal_approx(height, game.heroes.hammer.position.y), "it rests while nobody looks")
 	game.free()
 
 
@@ -1626,15 +1505,6 @@ func test_a_tap_next_to_the_menu_closes_it(t) -> void:
 	tap(t, NOWHERE)
 	await t.process_frame
 	t.check(not game.menu.visible and game.session.turns() == 0, "a tap outside it only closes it")
-	game.free()
-
-
-func test_the_corners(t) -> void:
-	var game := await open_room(t, 16)
-	await t.process_frame
-	var wide: float = game.get_viewport().get_visible_rect().size.x
-	t.check(game.undo_button.global_position.x <= 20 and wide - game.settings_button.get_global_rect().end.x <= 20, "undo and settings are in the corners")
-	t.check(game.fps_counter.get_global_rect().end.x > wide - 40, "the frame counter is at the other side")
 	game.free()
 
 

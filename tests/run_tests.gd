@@ -26,6 +26,8 @@ const SLOW: Array[String] = [
 	# The rules, the solver and the turn search.
 	"test_room_writer.gd:test_the_quick_search_finds_what_the_rules_find",
 	"test_rules.gd:test_the_turn_without_the_hero_is_the_turn_wherever_nobody_asked", "test_room_writer.gd:test_fewest_turns",
+	# The goals and the skulls they give.
+	"test_stars.gd:test_two_goals",
 	# How the rooms are drawn.
 	"test_art.gd:test_rooms_are_cheap_to_draw",
 	# Going from room to room, and the stairs.

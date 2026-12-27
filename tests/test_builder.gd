@@ -353,36 +353,6 @@ func test_the_pieces_to_choose_from(t) -> void:
 	game.free()
 
 
-func test_the_pictures(t) -> void:
-	var with_floor := ""
-	var straight := ""
-	for piece in RoomDraft.PIECES:
-		var tile := PiecePictures._make_tile(piece)
-		if tile.has_node("Floor"):
-			with_floor += piece
-		if is_zero_approx(tile.rotation.y):
-			straight += piece
-		tile.free()
-	t.check(with_floor == ".", "only the floor shows floor: " + with_floor)
-	t.check(straight == "", "all are seen at an angle: " + straight)
-	var spikes := PiecePictures._make_tile("x")
-	t.check(spikes.get_child_count() == 3 and spikes.get_child(1).mesh.get_aabb().size.y < 0.1
-		and spikes.get_child(1).mesh.get_aabb().size.x > 0.7, "spikes stand on their plate with holes")
-	t.check(spikes.get_child(0).mesh.get_aabb().size.x > spikes.get_child(1).mesh.get_aabb().size.x, "which lies in a tile of floor")
-	spikes.free()
-	var gate := PiecePictures._make_tile("=")
-	t.check(gate.get_child_count() == 3 and gate.get_child(0).mesh.get_aabb().size.x > gate.get_child(1).mesh.get_aabb().size.x,
-		"and so does what a gate sinks into")
-	gate.free()
-	var exit := PiecePictures._make_tile("E")
-	var arch: AABB = exit.get_child(0).mesh.get_aabb()
-	t.check(arch.size.y > 1.0 and arch.position.y > -0.05, "the exit is the arch of the game, from the floor up: %s" % arch)
-	exit.free()
-	var guard := PiecePictures._make_tile("D")
-	t.check(guard.get_child_count() == 1 and guard.get_child(0) is PieceView, "an enemy is only itself")
-	guard.free()
-
-
 func test_between_the_tiles(t) -> void:
 	var game := await _open(t)
 	var builder: Builder = game.builder

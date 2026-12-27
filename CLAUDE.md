@@ -11,8 +11,8 @@ Godot is not on PATH. In PowerShell:
 ```powershell
 $godot = "C:\Apps\Godot_v4.8-stable_mono_win64\Godot_v4.8-stable_mono_win64_console.exe"
 & $godot --headless --path . --import                       # needed after adding a class_name or an asset
-& $godot --headless --path . -s tests/run_tests.gd          # the quick tests, about 13 seconds: while you work and before a merge
-& $godot --headless --path . -s tests/run_tests.gd -- all   # the slow tests too, about 30 seconds: part of the release check
+& $godot --headless --path . -s tests/run_tests.gd          # the quick tests, 15 to 45 seconds, by how busy the computer is: while you work and before a merge
+& $godot --headless --path . -s tests/run_tests.gd -- all   # the slow tests too, about a minute: part of the release check
 & $godot --headless --path . -s tests/run_tests.gd -- test_rules.gd:test_backstab   # one file or one test, whichever it is
 & $godot --headless --path . -s tests/run_tests.gd -- rooms # solves every room, about a minute: after changing a room, a goal or a rule
 & $godot --headless --path . -s tools/release_check.gd      # everything, about six minutes: before a release, or when asked
