@@ -32,7 +32,7 @@ Four heroes deal with enemies differently, so the same room reads differently de
 
 | Floor | Rooms | Brings |
 |---|---|---|
-| 1 | 1, 2, 3, 25, 4, 26, 5, 6, 27, 28, 42 | The tutorial: moving, backstabs, spikes, luring |
+| 1 | 1, 2, 3, 25, 4, 26, 5, 6, 27, 28, 42, 45 | The tutorial: moving, backstabs, spikes, luring |
 | 2 | 7 to 12, 43, 29, 13, 14, 44, 35, 31, 15, 32 | Noise and shadow step |
 | 3 | 16, 17, 18, 33, 36, 19, 37, 34, 20, 38, 40, 39, 41, 21 | The pressure plate and its gate, later with the abilities |
 
@@ -433,10 +433,10 @@ Goals that fit now, checked with the solver. Rooms as on screen, with the number
 | Goal | Rooms |
 |---|---|
 | Massacre | F1-9 (27, 18 turns instead of 12), F1-11 (42, 19 instead of 16), F2-1 (7, 15 instead of 13), F2-3 (9), F2-5 (11, 17 instead of 15), F2-14 (15, 18 instead of 15), F2-7 (43, 19 instead of 10), F2-11 (44, 17 instead of 10) |
-| Pacifist (no kills) | F1-8 (6, 20 instead of 14), F3-1 (16, 15 instead of 14), F3-10 (20, 20 instead of 18), F3-14 (41, 12 instead of 11), F2-7 (43, 17 instead of 10), F2-11 (44, 14 instead of 10) |
-| Undetected | F2-2 (8, 21 instead of 19), F3-4 (45, 14 instead of 13) |
-| Clean hands (no kill with the dagger) | F2-3 (9), F2-14 (15), F3-15 (21, 18 instead of 16) |
-| Backstabber (kill everyone, each with the dagger; Decided) | F1-11 (42, 22 instead of 16), F3-4 (45, 20 instead of 13) |
+| Pacifist (no kills) | F1-8 (6, 20 instead of 14), F3-1 (16, 15 instead of 14), F3-9 (20, 20 instead of 18), F3-13 (41, 12 instead of 11), F2-7 (43, 17 instead of 10), F2-11 (44, 14 instead of 10) |
+| Undetected | F2-2 (8, 21 instead of 19), F1-12 (45, 14 instead of 13) |
+| Clean hands (no kill with the dagger) | F2-3 (9), F2-14 (15), F3-14 (21, 18 instead of 16) |
+| Backstabber (kill everyone, each with the dagger; Decided) | F1-11 (42, 22 instead of 16), F1-12 (45, 20 instead of 13) |
 
 Backstabber only goes in a room where something else can kill too. With only the dagger it is the same as Massacre, so there it is called Massacre. (Decided)
 
@@ -458,11 +458,11 @@ Backstabber only goes in a room where something else can kill too. With only the
 | F1-6 (26), F1-9 (27) | combine what came before | |
 | F1-11 (42) | killing everyone with the dagger, where spikes are the easy way (Decided) | |
 | F2-3 (9), F2-4 (10) | long, 21 and 20 turns, and nothing later needs them | |
-| F2-7 (43), F2-11 (44), F3-4 (45) | getting out, killing everyone and letting everyone live, or not being seen, each take another plan | |
+| F2-7 (43), F2-11 (44), F1-12 (45) | getting out, killing everyone and letting everyone live, or not being seen, each take another plan | |
 | F2-14 (15) | the hardest of the floor | 30 |
-| F3-7 (19) | long, 21 turns, and a steep step | |
-| F3-10 (20) | the obvious way is one turn short | |
-| F3-15 (21) | the hardest of the floor | 50 |
+| F3-6 (19) | long, 21 turns, and a steep step | |
+| F3-9 (20) | the obvious way is one turn short | |
+| F3-14 (21) | the hardest of the floor | 50 |
 
 You get to the map after every room, and with Back to map in the menu. (Decided)
 

@@ -29,7 +29,7 @@ const NAMES: Dictionary[RoomGoal.Kind, String] = {
 const HOW: Dictionary[RoomGoal.Kind, String] = {
 	RoomGoal.Kind.KILL_ALL: "Kill all the enemies.",
 	RoomGoal.Kind.KILL_NONE: "Solve the room without any enemies dying.",
-	RoomGoal.Kind.NEVER_CHASED: "Solve the room without any enemies seeing you.",
+	RoomGoal.Kind.NEVER_CHASED: "Solve the room without any enemies noticing you.",
 	RoomGoal.Kind.NO_DAGGER: "Solve the room without backstabbing any enemies.",
 	RoomGoal.Kind.ONLY_DAGGER: "Kill all the enemies by backstabbing them.",
 }
