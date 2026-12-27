@@ -42,11 +42,13 @@ func test_where_a_called_guard_will_face_is_marked(t) -> void:
 	t.check(Rules.next_front(state, guard) == null, "not for one that stands at its post")
 	guard.mode = EnemyState.Mode.CALLED
 	guard.target = Vector2i(2, 2)
-	for i in 10:
+	var walked_home := false
+	for i in 14:
 		var front: Variant = Rules.next_front(state, state.enemies[0])
 		var next := Rules.step(state, Rules.WAIT)
 		var called := next.enemies[0]
-		if state.enemies[0].mode == EnemyState.Mode.CALLED:
+		if Rules.is_away(state.enemies[0]):
+			walked_home = walked_home or state.enemies[0].mode == EnemyState.Mode.CALM
 			t.check(front == called.pos + called.facing or (front == null and Rules._is_wall(next, called.pos + called.facing, called.pos)),
 				"turn %d: it tells where the guard faces a turn later" % i)
 			if front != null:
@@ -54,6 +56,7 @@ func test_where_a_called_guard_will_face_is_marked(t) -> void:
 					or RoomView._marks(state).has(Vector3i(front.x, front.y, RoomView.Mark.WARNING))
 					or RoomView._marks(state).has(Vector3i(front.x, front.y, RoomView.Mark.CAUGHT)), "turn %d: and the tile is marked" % i)
 		state = next
+	t.check(walked_home and not Rules.is_away(state.enemies[0]), "also all the way back to its post")
 	var before := state.key()
 	Rules.next_front(state, state.enemies[0])
 	t.check(state.key() == before, "asking changes nothing")
