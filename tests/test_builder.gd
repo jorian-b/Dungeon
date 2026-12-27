@@ -366,9 +366,14 @@ func test_the_pictures(t) -> void:
 	t.check(with_floor == ".", "only the floor shows floor: " + with_floor)
 	t.check(straight == "", "all are seen at an angle: " + straight)
 	var spikes := PiecePictures._make_tile("x")
-	t.check(spikes.get_child_count() == 2 and spikes.get_child(0).mesh.get_aabb().size.y < 0.1
-		and spikes.get_child(0).mesh.get_aabb().size.x > 0.7, "spikes stand on their plate with holes")
+	t.check(spikes.get_child_count() == 3 and spikes.get_child(1).mesh.get_aabb().size.y < 0.1
+		and spikes.get_child(1).mesh.get_aabb().size.x > 0.7, "spikes stand on their plate with holes")
+	t.check(spikes.get_child(0).mesh.get_aabb().size.x > spikes.get_child(1).mesh.get_aabb().size.x, "which lies in a tile of floor")
 	spikes.free()
+	var gate := PiecePictures._make_tile("=")
+	t.check(gate.get_child_count() == 3 and gate.get_child(0).mesh.get_aabb().size.x > gate.get_child(1).mesh.get_aabb().size.x,
+		"and so does what a gate sinks into")
+	gate.free()
 	var exit := PiecePictures._make_tile("E")
 	var arch: AABB = exit.get_child(0).mesh.get_aabb()
 	t.check(arch.size.y > 1.0 and arch.position.y > -0.05, "the exit is the arch of the game, from the floor up: %s" % arch)
