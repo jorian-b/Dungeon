@@ -405,7 +405,7 @@ Decided on 2026-12-27, except what is marked Proposed.
 
 Every room has two to four stars, but the first two have one:
 
-1. **Finished:** you got out.
+1. **Complete:** you got out. (Decided)
 2. **Fastest:** you did it in the fewest turns there are, without any margin. `BestTurns` knows them. Only the shortest way of all earns it: a goal that takes longer does not count as fastest. The ribbon does not say "Fastest" but the number itself: "12 turns". (Decided)
 3. **The goal of the room**, only where there is a good one. A room without one has two stars. Some side rooms have a second goal, and so a fourth star: an easy goal and a harder one next to it. Never a room on the main path, because four stars mean a harder room. (Decided)
 
@@ -421,11 +421,11 @@ Goals that fit now, checked with the solver. Rooms as on screen, with the number
 
 | Goal | Rooms |
 |---|---|
-| Massacre | F1-9 (27, 18 turns instead of 12), F2-1 (7, 15 instead of 13), F2-3 (9), F2-5 (11, 17 instead of 15), F2-13 (15, 18 instead of 15) |
+| Massacre | F1-9 (27, 18 turns instead of 12), F2-1 (7, 15 instead of 13), F2-3 (9), F2-13 (15, 18 instead of 15) |
 | Pacifist (no kills) | F1-8 (6, 20 instead of 14), F3-1 (16, 15 instead of 14), F3-9 (20, 20 instead of 18), F3-13 (41, 12 instead of 11) |
 | Undetected | F2-2 (8, 21 instead of 19) |
 | Clean hands (no kill with the dagger) | F2-3 (9), F2-13 (15), F3-14 (21, 18 instead of 16) |
-| Backstabber (every kill with the dagger) | F3-13 (41) |
+| Backstabber (kill everyone, each with the dagger; Decided) | F2-5 (11, 17 instead of 15) |
 
 "Never wait" fits most other rooms, but you get it by walking back and forth, so it is no goal.
 
@@ -447,7 +447,6 @@ Goals that fit now, checked with the solver. Rooms as on screen, with the number
 | F2-13 (15) | the hardest of the floor | 30 |
 | F3-6 (19) | long, 21 turns, and a steep step | |
 | F3-9 (20) | the obvious way is one turn short | |
-| F3-13 (41) | four skulls (Decided) | |
 | F3-14 (21) | the hardest of the floor | 50 |
 
 You get to the map after every room, and with Back to map in the menu. (Decided)
