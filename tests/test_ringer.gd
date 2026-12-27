@@ -42,11 +42,16 @@ func test_what_an_enemy_will_watch_next_is_marked(t) -> void:
 	guard.mode = EnemyState.Mode.CALLED
 	guard.target = Vector2i(2, 2)
 	var walked_home := false
+	var looks := 0
 	for i in 14:
 		var marks := RoomView._marks(state)
 		var next := Rules.step(state, Rules.WAIT)
 		walked_home = walked_home or (Rules.is_away(state.enemies[0]) and state.enemies[0].mode == EnemyState.Mode.CALM)
 		var watched := Rules.watched_tiles(next, next.enemies[0])
+		if next.looked.has(0):
+			looks += 1
+			t.check(next.enemies[0].pos == Vector2i(2, 2), "it looks to all sides where it was called to")
+			watched.assign([Vector2i(2, 1), Vector2i(2, 0), Vector2i(1, 2), Vector2i(0, 2)])
 		if next.enemies[0].pos != state.enemies[0].pos:
 			watched.push_front(next.enemies[0].pos)
 		t.check(Rules.next_watch(state, state.enemies[0]) == watched, "turn %d: it tells what the guard watches a turn later" % i)
@@ -54,6 +59,7 @@ func test_what_an_enemy_will_watch_next_is_marked(t) -> void:
 			t.check(marks.has(Vector3i(tile.x, tile.y, RoomView.Mark.SEEN)) or marks.has(Vector3i(tile.x, tile.y, RoomView.Mark.WARNING))
 				or marks.has(Vector3i(tile.x, tile.y, RoomView.Mark.CAUGHT)), "turn %d: and %s is marked" % [i, tile])
 		state = next
+	t.check(looks == 1, "once")
 	t.check(walked_home and not Rules.is_away(state.enemies[0]), "all the way there and back to its post")
 	var before := state.key()
 	Rules.next_watch(state, state.enemies[0])

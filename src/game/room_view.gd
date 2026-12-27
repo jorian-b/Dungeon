@@ -243,8 +243,16 @@ func animate_to(state: RoomState, thrown := Vector2i.ZERO) -> void:
 		if not piece.position.is_equal_approx(to_world(enemy.pos)):
 			_touch_down(piece, STEP_TIME * 2)
 		_tween.tween_property(piece, "position", to_world(enemy.pos), STEP_TIME).set_delay(STEP_TIME)
-		piece.turn(enemy.facing, _tween, STEP_TIME)
-		_tween.tween_callback(piece.set_mark.bind(enemy, state.distracted)).set_delay(STEP_TIME * 2)
+		var done := STEP_TIME * 2
+		if state.looked.has(enemy.id):
+			# It walks up first, and what it sees changes its mark only once it has seen it.
+			var first: Vector2i = state.looked[enemy.id]
+			piece.turn(first, _tween, STEP_TIME)
+			piece.look_round(first, enemy, _tween, done)
+			done += PieceView.look_time(first, enemy)
+		else:
+			piece.turn(enemy.facing, _tween, STEP_TIME)
+		_tween.tween_callback(piece.set_mark.bind(enemy, state.distracted)).set_delay(done)
 	# Two that are in each other's way squabble about it, once they have turned to each other.
 	for pair: Array in Rules.blocking_each_other(state):
 		for enemy: EnemyState in pair:
@@ -1049,8 +1057,9 @@ func _show_watched(state: RoomState, fade: bool) -> void:
 		var marker := _markers[key]
 		_markers.erase(key)
 		if fade:
-			_fade(marker, 1.0, 0.0)
-			_tween.tween_callback(marker.free).set_delay(STEP_TIME * 2)
+			var wait := _look_wait(state, key)
+			_fade(marker, 1.0, 0.0, wait)
+			_tween.tween_callback(marker.free).set_delay(STEP_TIME * 2 + wait)
 		else:
 			marker.free()
 	for key: Vector3i in marks:
@@ -1060,14 +1069,23 @@ func _show_watched(state: RoomState, fade: bool) -> void:
 		_watched.add_child(marker)
 		_markers[key] = marker
 		if fade:
-			_fade(marker, 0.0, 1.0)
+			_fade(marker, 0.0, 1.0, _look_wait(state, key))
 
 
-func _fade(marker: MeshInstance3D, from: float, to: float) -> void:
+## The markings around an enemy that looks to all sides change only once it has looked. Red ones never wait.
+func _look_wait(state: RoomState, key: Vector3i) -> float:
+	var wait := 0.0
+	for enemy in state.enemies:
+		if state.looked.has(enemy.id) and key.z != Mark.CAUGHT and (enemy.pos.x == key.x or enemy.pos.y == key.y):
+			wait = maxf(wait, PieceView.look_time(state.looked[enemy.id], enemy))
+	return wait
+
+
+func _fade(marker: MeshInstance3D, from: float, to: float, wait := 0.0) -> void:
 	var set_strength := func(strength: float) -> void:
 		marker.set_instance_shader_parameter("strength", strength)
 	set_strength.call(from)
-	_tween.tween_method(set_strength, from, to, STEP_TIME).set_delay(STEP_TIME)
+	_tween.tween_method(set_strength, from, to, STEP_TIME).set_delay(STEP_TIME + wait)
 
 
 ## Which markings to show, as a set of tile x, tile y and Mark.

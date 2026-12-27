@@ -34,8 +34,10 @@ var enemies: Array[EnemyState] = []
 var beaten: Dictionary = {}
 ## Enemies that took a hit in the last turn and are still up: id to the tile where it happened.
 var hurt: Dictionary = {}
+## Enemies that looked to all sides in the last turn: id to the way they faced when they began.
+var looked: Dictionary = {}
 ## Set by Rules.turn_without_hero: 1 for every tile on which the hero would have been part of
-## the last turn. Like the two above it tells of that turn only, so a copy does not have it.
+## the last turn. Like the three above it tells of that turn only, so a copy does not have it.
 var asked := PackedByteArray()
 var turn: int = 0
 ## Ability uses left.
@@ -78,7 +80,7 @@ func uses(kind: HeroAction.Kind) -> int:
 	return 0
 
 
-## Leaves out `beaten` and `hurt`, which only describe the turn that led here.
+## Leaves out `beaten`, `hurt` and `looked`, which only describe the turn that led here.
 func copy() -> RoomState:
 	var other := with_hero(hero)
 	other.enemies = []
