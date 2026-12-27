@@ -136,9 +136,10 @@ func _make_rogue() -> void:
 
 func _make_guard() -> void:
 	var kit := MeshKit.new()
-	_add_legs(kit)
-	# A bag like the others, in worn leather: next to it the skull reads as bone.
-	kit.cone(0.22, 0.15, 0.32, LEATHER, Vector3(0, 0.32, 0), Vector3.ZERO, 0.35)
+	# A bag like the others, down to the floor and without legs, in worn leather: next to it the
+	# skull reads as bone.
+	kit.ball(Vector3(0.25, 0.07, 0.25), LEATHER.darkened(0.3), Vector3(0, 0.07, 0))
+	kit.cone(0.25, 0.15, 0.42, LEATHER, Vector3(0, 0.27, 0), Vector3.ZERO, 0.35)
 	kit.cone(0.215, 0.205, 0.06, ARMOR, Vector3(0, 0.27, 0))
 	kit.cone(0.18, 0.18, 0.05, ARMOR, Vector3(-0.19, 0.32, 0.23), Vector3(PI / 2 - 0.25, -0.2, 0), 0.1)
 	kit.ball(Vector3(0.06, 0.06, 0.05), GOLD, Vector3(-0.195, 0.33, 0.26))
@@ -157,10 +158,10 @@ func _make_guard() -> void:
 
 	kit = MeshKit.new()
 	_add_skull(kit)
-	# A small cap pushed back, so the skull shows from above.
-	kit.ball(Vector3(0.225, 0.14, 0.2), ARMOR, Vector3(0, 0.35, -0.07))
-	kit.cone(0.245, 0.235, 0.04, ARMOR.lightened(0.15), Vector3(0, 0.345, -0.07), Vector3(-0.2, 0, 0))
-	kit.ball(Vector3(0.04, 0.05, 0.04), ARMOR.lightened(0.25), Vector3(0, 0.49, -0.08))
+	# A cap straight on the skull and shaped like it, with its rim just above the eyes.
+	kit.ball(Vector3(0.25, 0.16, 0.23), ARMOR, Vector3(0, 0.3, 0))
+	kit.cone(0.275, 0.255, 0.045, ARMOR.lightened(0.15), Vector3(0, 0.305, 0))
+	kit.ball(Vector3(0.04, 0.05, 0.04), ARMOR.lightened(0.25), Vector3(0, 0.46, 0))
 	head = kit.build()
 	sway = 0.5
 
