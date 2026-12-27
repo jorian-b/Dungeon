@@ -20,6 +20,8 @@ const NEEDS: Dictionary[int, Array] = {
 	17: ["an enemy holds the gate"], 18: ["an enemy holds the gate", "backstab"],
 	19: ["an enemy holds the gate", "enemies block each other"], 20: ["an enemy holds the gate"],
 	21: ["an enemy holds the gate", "shadow step first"],
+	46: ["backstab", "gate trap", "an enemy holds the gate"], 47: ["an enemy holds the gate"], 48: ["an enemy holds the gate"],
+	49: ["shadow step to a lured enemy", "hide behind an enemy", "gate trap", "an enemy holds the gate"],
 }
 ## These show a principle in their shortest solution, but there is another way.
 const SHOWS: Dictionary[int, String] = {6: "spike trap", 12: "shadow step while distracted", 16: "gate trap", 31: "noise trap"}
