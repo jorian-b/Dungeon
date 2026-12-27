@@ -12,6 +12,7 @@ extends SceneTree
 ## only     with just this ability, such as only=noise.
 ## hero     who it is for, by the name in Heroes, such as hero=two_tiles. The rogue if you leave it out.
 ## luck     how likely it may be to get out of a hard room by luck, 0.001 if you leave it out
+## situations  the fewest situations a room may have, 500 if you leave it out. An easy room can do with 150.
 ## gate     gate=1 puts a pressure plate and a gate in the room, and you need an enemy to hold it open.
 ##          With needs="gate trap" you need the gate to knock out an enemy instead.
 ## backstabber  backstabber=1 looks for a room where killing everyone with the dagger takes longer than getting out,
@@ -113,6 +114,8 @@ func _initialize() -> void:
 				most_situations = 12000
 			"luck":
 				most_luck = parts[1].to_float()
+			"situations":
+				least_situations = parts[1].to_int()
 			"hero":
 				hero = parts[1]
 			"count":
