@@ -1425,7 +1425,7 @@ func test_stars_on_screen(t) -> void:
 	tap(t, center_of(game.menu_stars._texts[1]) + Vector2(0, 90))
 	await t.process_frame
 	t.check(game.menu.visible, "a tap on a skull leaves the menu open")
-	t.check(game.tip.visible and game._tip_text.text == "Solve the room to reveal the fastest solve counter.", "and tells how to get to know the turns")
+	t.check(game.tip.visible and game._tip_text.text == "Solve the room to reveal the fewest turns.", "and tells how to get to know the turns")
 	tap(t, center_of(game.menu_stars.taps[2]))
 	await t.process_frame
 	t.check(game._tip_text.text == "Solve the room without any enemies dying.", "each skull tells how to get it")

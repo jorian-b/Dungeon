@@ -425,7 +425,7 @@ Every room has two to four stars, but the first two have one:
 - The turns are shown only after you finish, next to the fewest: "24 turns, shortest is 21". With the stars, over the room while the rogue walks out. It goes away by itself, and sooner if you tap.
 - A tap next to the menu in a room closes it, like Resume. (Decided)
 - The menu in a room shows its stars on a curved ribbon that the menu panel hangs from, in the colours of the UI, with what each is for in small text above it. The stars are drawn as skulls, leaning with the ribbon. Those you have are golden, the others only cut out of the ribbon. The same ribbon shows at the end of a room, where new skulls fall onto it one by one: the ribbon dips and dust flies up. That screen stays until you choose: **Reset** to play the room again, or **Continue**. A tap anywhere else continues too. You keep the skulls either way. (Decided)
-- A tap on a skull in the menu tells how to get it, at the top of the screen for a few seconds: "Solve the room in 12 turns." or "Kill all the enemies by backstabbing them." Before you solved the room, the one for the turns says "Solve the room to reveal the fastest solve counter." (Decided)
+- A tap on a skull in the menu tells how to get it, at the top of the screen for a few seconds: "Solve the room in 12 turns." or "Kill all the enemies by backstabbing them." Before you solved the room, the one for the turns says "Solve the room to reveal the fewest turns." (Decided)
 - Bosses have the first two stars. (Proposed)
 
 Goals that fit now, checked with the solver. Rooms as on screen, with the number of the file in brackets, and the turns where the goal takes longer than the shortest way:

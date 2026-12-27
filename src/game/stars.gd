@@ -30,7 +30,7 @@ const HOW: Dictionary[RoomGoal.Kind, String] = {
 	RoomGoal.Kind.KILL_ALL: "Kill all the enemies.",
 	RoomGoal.Kind.KILL_NONE: "Solve the room without any enemies dying.",
 	RoomGoal.Kind.NEVER_CHASED: "Solve the room without any enemies noticing you.",
-	RoomGoal.Kind.NO_DAGGER: "Solve the room without backstabbing any enemies.",
+	RoomGoal.Kind.NO_DAGGER: "Solve the room without using your dagger.",
 	RoomGoal.Kind.ONLY_DAGGER: "Kill all the enemies by backstabbing them.",
 }
 const UNKNOWN := "?"
@@ -42,7 +42,7 @@ const ONLY_FINISH: Array[int] = [1, 2]
 static func of(room: int, fewest := UNKNOWN) -> Array[Array]:
 	var all: Array[Array] = [[FINISH, "Solved", "Solve the room by reaching the exit."]]
 	if not room in ONLY_FINISH:
-		all.append([SHORTEST, "%s turns" % fewest, "Solve the room to reveal the fastest solve counter."
+		all.append([SHORTEST, "%s turns" % fewest, "Solve the room to reveal the fewest turns."
 				if fewest == UNKNOWN else "Solve the room in %s turns." % fewest])
 	var goals: Array = GOALS.get(room, [])
 	for i in goals.size():
