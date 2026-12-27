@@ -361,7 +361,7 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(560, 140)
 layout_mode = 2
 focus_mode = 0
-text = "Close"
+text = "Back"
 
 [node name="Heroes" type="ColorRect" parent="UI"]
 unique_name_in_owner = true
