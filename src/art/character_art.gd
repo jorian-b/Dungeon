@@ -243,37 +243,32 @@ func _make_hunter() -> void:
 
 
 const HORN_RINGS := 9
+## The holes of the bull's nose: how far each is from the middle and how high on the head, and
+## the ring that goes through both.
+const NOSTRIL := 0.085
+const NOSTRIL_HIGH := 0.12
+const RING := 0.1
+const RING_RINGS := 15
 
 
-## Wide and low: a cage of ribs in straps and a studded belt, under a big round skull with grey
-## horns tipped with gold. After a picture the user brought.
+## A round red bag with a studded belt and a collar of spikes, under a big round skull with grey
+## horns tipped with gold. After pictures the user brought.
 func _make_bull() -> void:
-	const DARK := Color("3a2d4c")
-	const STRAP := Color("9c3f45")
+	const HIDE := Color("9c3f45")
 	const HORN := Color("8b8b93")
-	const BELT_AT := 0.17
+	const BELT_AT := 0.3
 	var kit := MeshKit.new()
-	# A round cage of ribs with the dark showing between them.
-	kit.ball(Vector3(0.38, 0.1, 0.36), DARK.darkened(0.3), Vector3(0, 0.1, 0))
-	kit.cone(0.38, 0.26, 0.44, DARK, Vector3(0, 0.33, 0), Vector3.ZERO, 0.4)
-	kit.ball(Vector3(0.31, 0.18, 0.29), DARK.lightened(0.05), Vector3(0, 0.55, -0.04))
-	for rib in 3:
-		var high := 0.285 + rib * 0.1
-		var wide := lerpf(0.38, 0.26, (high - 0.11) / 0.44) + 0.014
-		kit.cone(wide, wide - 0.016, 0.07, BONE.darkened(0.04 * (rib % 2)), Vector3(0, high, 0), Vector3.ZERO, 0.15)
-	kit.box(Vector3(0.09, 0.34, 0.05), 0.02, BONE, Vector3(0, 0.39, 0.325), Vector3(-0.27, 0, 0))
-	# Two straps cross over its chest, and a studded belt goes round its middle.
-	for side: float in [-1.0, 1.0]:
-		# Each goes all the way round, from a shoulder to the other hip.
-		kit.cone(0.345, 0.335, 0.065, STRAP, Vector3(0, 0.39, 0), Vector3(0, 0, side * 0.5), 0.1)
-		kit.ball(Vector3.ONE * 0.026, GOLD, Vector3(side * 0.17, 0.3, 0.3))
-	kit.cone(0.405, 0.39, 0.075, GOLD, Vector3(0, BELT_AT, 0), Vector3.ZERO, 0.15)
-	kit.box(Vector3(0.15, 0.11, 0.05), 0.02, GOLD.lightened(0.15), Vector3(0, BELT_AT, 0.39))
+	# A round red bag, with a studded belt round its middle and a collar of spikes.
+	kit.ball(Vector3(0.39, 0.31, 0.37), HIDE, Vector3(0, 0.31, 0), Vector3.ZERO, 0.4)
+	kit.cone(0.4, 0.4, 0.075, GOLD, Vector3(0, BELT_AT, 0), Vector3.ZERO, 0.15)
+	kit.box(Vector3(0.15, 0.11, 0.05), 0.02, GOLD.lightened(0.15), Vector3(0, BELT_AT, 0.385))
 	for stud in 10:
 		var way := TAU * (stud + 0.5) / 10.0
 		kit.ball(Vector3.ONE * 0.024, GOLD.lightened(0.25), Vector3(sin(way) * 0.4, BELT_AT, cos(way) * 0.4))
-		# Spikes stick out under the belt.
-		kit.cone(0.035, 0.0, 0.12, STEEL.darkened(0.25), Vector3(sin(way) * 0.39, 0.06, cos(way) * 0.39), Vector3(PI / 2 + 0.5, way, 0), 0.0)
+	kit.cone(0.27, 0.24, 0.06, HIDE.darkened(0.3), Vector3(0, 0.555, 0), Vector3.ZERO, 0.1)
+	for spike in 9:
+		var way := TAU * (spike + 0.5) / 9.0
+		kit.cone(0.035, 0.0, 0.11, Color("f6f1e4"), Vector3(sin(way) * 0.29, 0.56, cos(way) * 0.29), Vector3(PI / 2 - 0.15, way, 0), 0.0)
 	body = kit.build()
 
 	# The plates on its shoulders: grey iron with a gold rim and a spike.
@@ -292,7 +287,7 @@ func _make_bull() -> void:
 	kit.box(Vector3(0.27, 0.19, 0.28), 0.07, BONE.darkened(0.05), Vector3(0, 0.09, 0.2))
 	for side: float in [-1.0, 1.0]:
 		kit.ball(Vector3(0.095, 0.1, 0.05), SOCKET, Vector3(side * 0.135, 0.27, 0.2), Vector3(0, side * 0.2, 0), 0.0)
-		kit.ball(Vector3(0.033, 0.04, 0.02), SOCKET, Vector3(side * 0.085, 0.115, 0.335), Vector3.ZERO, 0.0)
+		kit.ball(Vector3(0.036, 0.042, 0.02), SOCKET, Vector3(side * NOSTRIL, NOSTRIL_HIGH, 0.335), Vector3.ZERO, 0.0)
 		# Ears, pink inside.
 		kit.ball(Vector3(0.13, 0.06, 0.035), BONE, Vector3(side * 0.37, 0.22, 0.0), Vector3(0, side * 0.25, side * 0.3))
 		kit.ball(Vector3(0.085, 0.035, 0.02), Color("e8b0a8"), Vector3(side * 0.375, 0.22, 0.025), Vector3(0, side * 0.25, side * 0.3), 0.0)
@@ -309,14 +304,23 @@ func _make_bull() -> void:
 			PackedFloat32Array([radii[-3] + 0.004, radii[-2] + 0.003, radii[-1] * 0.8, 0.004]), GOLD, GOLD.lightened(0.2), 10)
 	head = kit.build()
 
-	# A ring through its nose.
+	# A ring through its nose: in at one hole, round under the muzzle and out at the other. The
+	# part between the holes is inside the nose, so the ring is a bent rod with both ends in it.
 	kit = MeshKit.new()
-	kit.cone(0.058, 0.058, 0.03, GOLD, Vector3(0, -0.05, 0), Vector3(PI / 2, 0, 0), 0.0)
-	kit.cone(0.036, 0.036, 0.034, BONE.darkened(0.05), Vector3(0, -0.05, 0), Vector3(PI / 2, 0, 0), 0.0)
+	var ring := PackedVector3Array()
+	var thick := PackedFloat32Array()
+	var from := asin(NOSTRIL / RING)
+	for i in RING_RINGS:
+		var along := i / (RING_RINGS - 1.0)
+		var turn := lerpf(-from, -TAU + from, along)
+		var deep := -0.03 if i == 0 or i == RING_RINGS - 1 else 0.012
+		ring.append(Vector3(RING * sin(turn), RING * (cos(turn) - cos(from)), deep))
+		thick.append(0.015)
+	kit.tube(ring, thick, GOLD, GOLD, 8)
 	dangle = kit.build()
-	# It hangs from between the holes of its nose and goes where the head goes.
+	# It hangs from the holes of its nose and goes where the head goes.
 	dangle_on_head = true
-	dangle_at = Vector3(0, 0.125, 0.345)
+	dangle_at = Vector3(0, NOSTRIL_HIGH, 0.335)
 	neck = 0.58
 	eye_color = GLOW
 	eye = Vector3(0.135, 0.27, 0.23)
