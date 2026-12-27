@@ -1084,6 +1084,10 @@ static func _marks(state: RoomState) -> Dictionary[Vector3i, bool]:
 	for gate in Rules.deadly_gates(state):
 		if tiles.get(gate) != Mark.CAUGHT:
 			tiles[gate] = Mark.WARNING
+	# You are never caught where you still stand: the tile under you only becomes deadly if you
+	# stay, like right in front of the Bell Ringer after a stab.
+	if tiles.get(state.hero) == Mark.CAUGHT:
+		tiles[state.hero] = Mark.WARNING
 	for tile in tiles:
 		marks[Vector3i(tile.x, tile.y, tiles[tile])] = true
 	return marks

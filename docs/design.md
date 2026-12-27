@@ -62,7 +62,7 @@ The floor stands above the room title. Back to map in the menu opens the map of 
 
 - He stands with his back to a wall and never leaves his place. He looks down the whole line in front of him and catches you only on the tile right in front of him.
 - If he sees you down his line he rings, and every other enemy comes to the tile you stood on, like for a noise.
-- He takes three hits, each a stab in the back like any other enemy. A hit makes him spin round to you on the spot and ring. He can't catch you in that turn, but you stand right in front of him, so you have to step out of his line.
+- He takes three hits, each a stab in the back like any other enemy. A hit makes him spin round to you on the spot and ring. He can't catch you in that turn, but you stand right in front of him, so you have to step out of his line. The tile under you shows the yellow warning then, not red: the tile you stand on is never red. (Decided)
 - With every hit but the last, a guard comes in on the tile by the door you came in through (or the nearest free tile), which is its post from then on. The bell calls it to you at once. So the room starts empty and gets harder with every hit: once a guard chases you, you can't stab him any more, because it would catch you in the next turn.
 - A piece breaks out of his bell with each of the first two hits. The skulls at the top count his hits, so the model needn't be loud about it. (Decided)
 - A noise makes him look at the pebble like everyone else.
