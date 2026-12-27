@@ -2,8 +2,6 @@ extends Node3D
 ## Turns input into actions and moves from room to room.
 
 const QUIET := preload("res://scenes/quiet_button.tres")
-## How long the stars stay after a room.
-const RESULT_TIME := 2.4
 const UNDO_TAPS_TIME := 400
 ## Frames per second while nothing happens, to spare the battery. Only breathing, torches and
 ## dust move then. 0 is as many as the screen can show.
@@ -37,7 +35,7 @@ var menu_stars := StarBanner.new()
 var _under_ribbon := Control.new()
 ## What comes up at the top of the screen when you tap a skull in the menu.
 var tip := MarginContainer.new()
-## Only for testing: how many frames per second, at the bottom left of every screen.
+## Only for testing: how many frames per second, tiny at the bottom right of every screen.
 var fps_screen := MarginContainer.new()
 var fps_counter := Label.new()
 var _tip_text := Label.new()
@@ -46,7 +44,12 @@ var _tip_fade: Tween
 var result := ColorRect.new()
 var result_stars := StarBanner.new()
 var _result_turns := Label.new()
-var _skip_result := false
+var again_button := Button.new()
+var continue_button := Button.new()
+var _go_on := false
+## The stars from before this room, and which room that was. Kept over a reset, so the map still shows what opened.
+var _stars_before: Dictionary[int, int] = {}
+var _stars_before_room := 0
 ## The screen to make rooms of your own.
 var builder := Builder.new()
 var _fewest_turns := "?"
@@ -109,7 +112,8 @@ func _ready() -> void:
 	heroes.wiped.connect(_start_over)
 	big_undo_button.pressed.connect(undo)
 	big_retry_button.pressed.connect(retry)
-	fallen.gui_input.connect(_tap_outside)
+	fallen.gui_input.connect(_tap_outside.bind(undo))
+	menu.gui_input.connect(_tap_outside.bind(menu.hide))
 	shadow_button.pressed.connect(toggle_aim.bind(HeroAction.Kind.SHADOW_STEP))
 	distract_button.pressed.connect(toggle_aim.bind(HeroAction.Kind.DISTRACT))
 	noise_button.pressed.connect(toggle_aim.bind(HeroAction.Kind.NOISE))
@@ -122,10 +126,7 @@ func _ready() -> void:
 	}
 	map_button.pressed.connect(func() -> void: _open_map(Floors.of(_room_number)))
 	# The way out is the least of the four.
-	for look: String in ["normal", "hover", "pressed"]:
-		hero_button.add_theme_stylebox_override(look, QUIET)
-	hero_button.add_theme_font_size_override("font_size", 38)
-	hero_button.add_theme_color_override("font_color", Color(1, 0.945, 0.81, 0.65))
+	_make_quiet(hero_button)
 	boss_intro.theme = menu.theme
 	_screen.add_sibling(boss_intro)
 	view.introduced.connect(boss_intro.stop)
@@ -134,6 +135,8 @@ func _ready() -> void:
 	floor_map.picked.connect(load_room)
 	floor_map.closed.connect(_stay_in_room)
 	menu_stars.can_ask = true
+	# Just missing a skull does not close the menu.
+	menu_stars.mouse_filter = Control.MOUSE_FILTER_STOP
 	menu_stars.asked.connect(_show_tip)
 	_make_tip()
 	%Column.add_child(menu_stars)
@@ -175,8 +178,8 @@ func _process(_delta: float) -> void:
 ## Everything that is touched wakes the game up, also buttons.
 func _input(event: InputEvent) -> void:
 	_stay_lively()
-	if result.visible and (event is InputEventMouseButton or event is InputEventKey) and event.pressed:
-		_skip_result = true
+	if result.visible and event is InputEventKey and event.pressed:
+		_go_on = true
 		get_viewport().set_input_as_handled()
 
 
@@ -235,15 +238,23 @@ func _stay_in_room() -> void:
 		load_room(_room_number)
 
 
+## Only an outline, for what you rarely want.
+static func _make_quiet(button: Button) -> void:
+	for look: String in ["normal", "hover", "pressed"]:
+		button.add_theme_stylebox_override(look, QUIET)
+	button.add_theme_font_size_override("font_size", 38)
+	button.add_theme_color_override("font_color", Color(1, 0.945, 0.81, 0.65))
+
+
 func _make_fps_counter() -> void:
 	fps_screen.set_anchors_preset(Control.PRESET_FULL_RECT)
 	fps_screen.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	fps_screen.theme = menu.theme
-	fps_screen.add_theme_constant_override("margin_left", 30)
+	fps_screen.add_theme_constant_override("margin_right", 24)
 	fps_counter.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	fps_counter.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	fps_counter.size_flags_horizontal = Control.SIZE_SHRINK_END
 	fps_counter.size_flags_vertical = Control.SIZE_SHRINK_END
-	fps_counter.add_theme_font_size_override("font_size", 30)
+	fps_counter.add_theme_font_size_override("font_size", 20)
 	fps_counter.modulate.a = 0.6
 	fps_screen.add_child(fps_counter)
 	fps_screen.visible = OS.is_debug_build()
@@ -302,7 +313,10 @@ func _has_stars() -> bool:
 func _make_result() -> void:
 	result.color = Color(0.04, 0.04, 0.1, 0.6)
 	result.theme = menu.theme
-	result.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# A tap next to the buttons goes on too.
+	result.gui_input.connect(func(event: InputEvent) -> void:
+		if event is InputEventMouseButton and event.pressed:
+			_go_on = true)
 	result.set_anchors_preset(Control.PRESET_FULL_RECT)
 	var middle := CenterContainer.new()
 	middle.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -314,12 +328,30 @@ func _make_result() -> void:
 	_result_turns.add_theme_font_size_override("font_size", 72)
 	column.add_child(_result_turns)
 	column.add_child(result_stars)
+	var gap := Control.new()
+	gap.custom_minimum_size.y = StarBanner.BELOW + 40
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(gap)
+	var buttons := HBoxContainer.new()
+	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
+	buttons.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	buttons.add_theme_constant_override("separation", 40)
+	column.add_child(buttons)
+	again_button.text = "Reset"
+	continue_button.text = "Continue"
+	for button: Button in [again_button, continue_button]:
+		button.custom_minimum_size = Vector2(380, 140)
+		button.focus_mode = Control.FOCUS_NONE
+		buttons.add_child(button)
+	_make_quiet(again_button)
+	again_button.pressed.connect(retry)
+	continue_button.pressed.connect(func() -> void: _go_on = true)
 	middle.add_child(column)
 	result.hide()
 	_screen.add_sibling(result)
 
 
-## Keeps the stars this run earned and shows them for a moment. A tap or a swipe ends it sooner.
+## Keeps the stars this run earned and shows them, until you go on or start the room again.
 func _show_result() -> void:
 	var had: int = Progress.stars(_hero_id).get(_room_number, 0)
 	var got := Stars.earned(_room_number, session)
@@ -328,12 +360,10 @@ func _show_result() -> void:
 	_result_turns.text = "1 turn" if turns == 1 else "%d turns" % turns
 	result.show()
 	result_stars.fill(Stars.of(_room_number), had | got, got & ~had)
-	_skip_result = false
+	_go_on = false
 	var showing := _shown
-	var left := RESULT_TIME
-	while left > 0.0 and not _skip_result and _shown == showing:
+	while not _go_on and _shown == showing:
 		await get_tree().process_frame
-		left -= get_process_delta_time()
 	result.hide()
 
 
@@ -380,6 +410,7 @@ func _stop_playing() -> void:
 
 
 func load_room(number: int) -> void:
+	_stars_before_room = 0
 	view.gates_shown = false
 	view.start = null
 	view.look = null
@@ -458,7 +489,7 @@ func perform(action: HeroAction) -> void:
 		view.skip_intro()
 		return
 	if result.visible:
-		_skip_result = true
+		_go_on = true
 		return
 	if session != null and view.busy:
 		_next = action
@@ -508,7 +539,9 @@ func perform(action: HeroAction) -> void:
 				if _shown == showing:
 					_leave_test()
 				return
-			var stars_before := Progress.stars(_hero_id).duplicate()
+			if _stars_before_room != _room_number:
+				_stars_before_room = _room_number
+				_stars_before = Progress.stars(_hero_id)
 			if _has_stars():
 				await _show_result()
 			else:
@@ -523,7 +556,7 @@ func perform(action: HeroAction) -> void:
 				play_again_button.show()
 				return
 			if _has_stars():
-				_open_map_after(stars_before)
+				_open_map_after(_stars_before)
 				return
 			load_room(onward)
 
@@ -685,14 +718,15 @@ func _show_message(text: String) -> void:
 	_message.text = text
 
 
-## A tap next to the options takes back the last move. A swipe does not, because that is a move that came too late.
-func _tap_outside(event: InputEvent) -> void:
+## A tap next to the options takes back the last move, or closes the menu. A swipe does not, because that is a move
+## that came too late.
+func _tap_outside(event: InputEvent, then: Callable) -> void:
 	if not event is InputEventMouseButton or event.button_index != MOUSE_BUTTON_LEFT:
 		return
 	if event.pressed:
 		_press_start = event.position
 	elif not event.canceled and SwipeInput.classify(_press_start, event.position) == Vector2i.ZERO:
-		undo()
+		then.call()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -797,6 +831,7 @@ func _avoid_cutout() -> void:
 		var scale_y := get_viewport().get_visible_rect().size.y / window.y
 		top = safe.position.y * scale_y
 		bottom = maxf(0.0, window.y - safe.end.y) * scale_y
-	for screen: MarginContainer in [_screen, %HeroScreen, floor_map.screen, builder.screen, tip, fps_screen]:
-		screen.add_theme_constant_override("margin_top", int(top) + 50)
+	for screen: MarginContainer in [_screen, %HeroScreen, floor_map.screen, builder.screen, tip]:
+		screen.add_theme_constant_override("margin_top", int(top) + 20)
 		screen.add_theme_constant_override("margin_bottom", int(bottom) + 60)
+	fps_screen.add_theme_constant_override("margin_bottom", int(bottom) + 8)

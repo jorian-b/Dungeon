@@ -158,8 +158,8 @@ func _init() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	visible = false
 	screen.set_anchors_preset(Control.PRESET_FULL_RECT)
-	screen.add_theme_constant_override("margin_left", 50)
-	screen.add_theme_constant_override("margin_right", 50)
+	screen.add_theme_constant_override("margin_left", 20)
+	screen.add_theme_constant_override("margin_right", 20)
 	add_child(pictures)
 	add_child(screen)
 	screen.add_child(_rows)

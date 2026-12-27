@@ -138,8 +138,8 @@ func _init() -> void:
 		if not visible:
 			_stop_moving())
 	screen.set_anchors_preset(Control.PRESET_FULL_RECT)
-	screen.add_theme_constant_override("margin_left", 50)
-	screen.add_theme_constant_override("margin_right", 50)
+	screen.add_theme_constant_override("margin_left", 20)
+	screen.add_theme_constant_override("margin_right", 20)
 	add_child(screen)
 	var rows := VBoxContainer.new()
 	rows.add_theme_constant_override("separation", 40)

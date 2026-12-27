@@ -393,7 +393,7 @@ func test_a_ball_opens_the_next_rooms(t) -> void:
 		Progress.add_stars("rogue", number, Stars.FINISH)
 	var game := await open(t, "SE")
 	game._room_number = 4
-	await game.act(Vector2i.RIGHT)
+	await finish(t, game)
 	var map: FloorMap = game.floor_map
 	var fresh: Array[int] = []
 	for number: int in Floors.rooms(1):
@@ -420,7 +420,7 @@ func test_a_ball_opens_the_next_rooms(t) -> void:
 	t.check(not map.visible and game._room_number == 5, "and a tap goes in")
 	game._room_number = 5
 	game.start_room(RoomParser.parse("SE"))
-	await game.act(Vector2i.RIGHT)
+	await finish(t, game)
 	map.open(2)
 	map.open(1)
 	t.check(not map.tiles[6].disabled, "looking elsewhere does not keep it shut")
@@ -434,7 +434,7 @@ func test_the_boss_lies_between_two_floors(t) -> void:
 	for floor: int in [1, 2]:
 		game._room_number = Floors.rooms(floor).back()
 		game.start_room(RoomParser.parse("SE"))
-		await game.act(Vector2i.RIGHT)
+		await finish(t, game)
 		await rolled(t, game)
 		tap(t, center_of(game.floor_map.tiles[Floors.BOSSES[floor - 1]]))
 		await t.process_frame
@@ -442,7 +442,7 @@ func test_the_boss_lies_between_two_floors(t) -> void:
 		t.check(game.get_node("%BossIcon").visible and not game._title.visible, "the boss, with a skull for a title")
 		t.check(game.floor_map.tiles[game._room_number].button_pressed, "marked on the map")
 		game.start_room(RoomParser.parse("SE"))
-		await game.act(Vector2i.RIGHT)
+		await finish(t, game)
 		await rolled(t, game)
 		t.check(game.floor_map.visible and game.floor_map.number == floor + 1, "then the map goes down to the next floor")
 		tap(t, center_of(game.floor_map.tiles[Floors.rooms(floor + 1)[0]]))
@@ -1386,7 +1386,7 @@ func test_a_shut_boss_opens_the_map(t) -> void:
 	var game := await open(t, "S.E")
 	game._room_number = 28
 	await game.act(Vector2i.RIGHT)
-	await game.act(Vector2i.RIGHT)
+	await finish(t, game)
 	var map: FloorMap = game.floor_map
 	t.check(map.visible and map.number == 1 and map.tiles[101].disabled, "the boss is shut, so the map opens")
 	t.check(not map.tiles[26].disabled and not map.tiles[27].disabled, "with the side rooms open")
@@ -1437,6 +1437,52 @@ func test_the_rogue_keeps_facing_the_way_it_came_in(t) -> void:
 	game.free()
 
 
+## Waits until this part of the screen is there, or ten seconds.
+func until_shown(t, part: Control) -> void:
+	for i in 600:
+		if part.visible:
+			return
+		await t.process_frame
+
+
+## Steps right into the exit and goes on to the map.
+func finish(t, game: Node) -> void:
+	game.act(Vector2i.RIGHT)
+	await until_shown(t, game.result)
+	game.continue_button.pressed.emit()
+	await until_shown(t, game.floor_map)
+
+
+func test_reset_or_continue_after_a_room(t) -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
+	var game := await open_room(t, 16)
+	var way := Solver.solve(game.session.state)
+	for go_on: bool in [false, true]:
+		for action in way.slice(0, -1):
+			await game.perform(action)
+		game.perform(way[-1])
+		await until_shown(t, game.result)
+		await t.process_frame
+		await t.process_frame
+		var again: Rect2 = game.again_button.get_global_rect()
+		var further: Rect2 = game.continue_button.get_global_rect()
+		t.check(is_equal_approx(again.position.y, further.position.y) and again.end.x < further.position.x, "Reset and Continue in one row")
+		t.check(again.position.y > game.result_stars.get_global_rect().end.y, "under the skulls")
+		for i in 200:
+			await t.process_frame
+		t.check(game.result.visible, "they wait for you")
+		tap(t, center_of(game.continue_button if go_on else game.again_button))
+		for i in 5:
+			await t.process_frame
+		t.check(not game.result.visible and game.floor_map.visible == go_on, "Continue goes to the map, Reset does not")
+		if not go_on:
+			t.check(game.session.state.status == RoomState.Status.PLAYING and game.session.turns() == 0, "Reset starts the room again")
+			t.check(Progress.stars("rogue").get(16, 0) & 3 == 3, "and you keep what you earned")
+	t.check(not game._stars_before.has(16), "the map still knows what was new")
+	game.free()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
+
+
 ## The skulls of a finished room once showed through the map.
 func test_no_ribbon_over_another_screen(t) -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
@@ -1462,3 +1508,26 @@ func test_no_ribbon_over_another_screen(t) -> void:
 	t.check(game.fps_counter.is_visible_in_tree() and game.fps_counter.mouse_filter == Control.MOUSE_FILTER_IGNORE, "the frame counter is there and in nobody's way")
 	game.free()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
+
+
+func test_a_tap_next_to_the_menu_closes_it(t) -> void:
+	var game := await open_room(t, 16)
+	tap(t, center_of(game.settings_button))
+	await t.process_frame
+	await t.process_frame
+	tap(t, center_of(game.menu_stars) + Vector2(80, 0))
+	await t.process_frame
+	t.check(game.menu.visible, "not a tap on the ribbon")
+	tap(t, NOWHERE)
+	await t.process_frame
+	t.check(not game.menu.visible and game.session.turns() == 0, "a tap outside it only closes it")
+	game.free()
+
+
+func test_the_corners(t) -> void:
+	var game := await open_room(t, 16)
+	await t.process_frame
+	var wide: float = game.get_viewport().get_visible_rect().size.x
+	t.check(game.undo_button.global_position.x <= 20 and wide - game.settings_button.get_global_rect().end.x <= 20, "undo and settings are in the corners")
+	t.check(game.fps_counter.get_global_rect().end.x > wide - 40, "the frame counter is at the other side")
+	game.free()
