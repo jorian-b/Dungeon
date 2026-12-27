@@ -19,8 +19,6 @@ const CHECK_DELAY := 0.3
 ## How many changes back undo goes.
 const MOST_UNDOS := 200
 const BUTTON_HEIGHT := 104
-## How far a finger moves before it drags the list and no longer presses what is under it.
-const DRAG_START := 24.0
 const DARK := Color(0.1, 0.095, 0.18, 1)
 
 ## What the tiles under the room hold at first. The first is the eraser, which makes a tile floor again
@@ -122,19 +120,13 @@ var _list_box := VBoxContainer.new()
 var start_options := ColorRect.new()
 var start_close := Button.new()
 ## The part of the list that moves. A finger anywhere on it drags it along, also on a room.
-var list_scroll := ScrollContainer.new()
+var list_scroll := DragScroll.new()
 ## Shows the rooms of the floors in the list, to start one of your own from, and leads back.
 var floors_button := Button.new()
 ## While those are shown: the button of each room, by its number.
 var floor_buttons: Dictionary[int, Button] = {}
 var _floors_shown := false
 var _list_heading := Label.new()
-var _dragging := false
-## True from the moment a touch has dragged the list until the next touch: what is let go of
-## then was not pressed.
-var _dragged := false
-var _drag_from := 0.0
-var _drag_scroll := 0
 var _painting := false
 var _tile_row := HBoxContainer.new()
 var _divider_row := HBoxContainer.new()
@@ -317,9 +309,6 @@ func _make_list() -> void:
 			get_viewport().gui_release_focus())
 	var scroll := list_scroll
 	scroll.custom_minimum_size = Vector2(900, 900)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	# It is dragged from here, buttons and all, so it does not also drag itself.
-	scroll.scroll_deadzone = 100000
 	rows.add_child(scroll)
 	_list_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_list_box.add_theme_constant_override("separation", 14)
@@ -734,7 +723,7 @@ func _fill_list() -> void:
 		old.queue_free()
 	list_rows.clear()
 	floor_buttons.clear()
-	list_scroll.scroll_vertical = 0
+	list_scroll.to_top()
 	_list_heading.text = "Copy a room" if _floors_shown else "Your rooms"
 	floors_button.text = "Your rooms" if _floors_shown else "From a floor"
 	if _floors_shown:
@@ -815,26 +804,8 @@ func _copy_floor_room(room: int) -> void:
 
 ## What a button in the list does, unless the touch that let go of it dragged the list.
 func _tapped(action: Callable) -> void:
-	if not _dragged:
+	if not list_scroll.dragged:
 		action.call()
-
-
-## A finger anywhere on the list drags it along, also on a room: there is hardly any room
-## between them.
-func _input(event: InputEvent) -> void:
-	if not list.visible:
-		return
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-		_dragging = event.pressed and list_scroll.get_global_rect().has_point(event.position)
-		if event.pressed:
-			_dragged = false
-			_drag_from = event.position.y
-			_drag_scroll = list_scroll.scroll_vertical
-	elif event is InputEventMouseMotion and _dragging:
-		if absf(event.position.y - _drag_from) > DRAG_START:
-			_dragged = true
-		if _dragged:
-			list_scroll.scroll_vertical = _drag_scroll + int(_drag_from - event.position.y)
 
 
 func _pick(id: int) -> void:
