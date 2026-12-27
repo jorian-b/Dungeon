@@ -363,6 +363,44 @@ func test_you_go_on_where_you_were(t) -> void:
 	game.free()
 
 
+## Waits until nothing rolls over the map any more.
+func rolled(t, game: Node) -> void:
+	for i in 400:
+		if game.floor_map._invite != null:
+			return
+		await t.process_frame
+
+
+func test_a_ball_opens_the_next_rooms(t) -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
+	for number: int in [1, 2, 3, 25]:
+		Progress.add_stars("rogue", number, Stars.FINISH)
+	var game := await open(t, "SE")
+	game._room_number = 4
+	await game.act(Vector2i.RIGHT)
+	var map: FloorMap = game.floor_map
+	var fresh: Array[int] = []
+	for number: int in Floors.rooms(1):
+		if Floors.is_open(number, Progress.stars("rogue")) and Floors.before(number) == 4:
+			fresh.append(number)
+	t.check(map.visible and map.number == 1 and fresh == [26, 5], "after a room comes the map, with two rooms to open")
+	t.check(map.tiles[26].disabled and map.tiles[5].disabled, "still shut")
+	await rolled(t, game)
+	t.check(not map.tiles[26].disabled and not map.tiles[5].disabled, "until the ball gets there")
+	t.check(map._under[5].get_child_count() == 2 and map._balls.is_empty(), "with what you can earn under it")
+	tap(t, center_of(map.tiles[5]))
+	await t.process_frame
+	t.check(not map.visible and game._room_number == 5, "and a tap goes in")
+	game._room_number = 5
+	game.start_room(RoomParser.parse("SE"))
+	await game.act(Vector2i.RIGHT)
+	map.open(2)
+	map.open(1)
+	t.check(not map.tiles[6].disabled, "looking elsewhere does not keep it shut")
+	game.free()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
+
+
 func test_the_boss_lies_between_two_floors(t) -> void:
 	Progress.set_all_open(true)
 	var game := await open(t)
@@ -370,12 +408,19 @@ func test_the_boss_lies_between_two_floors(t) -> void:
 		game._room_number = Floors.rooms(floor).back()
 		game.start_room(RoomParser.parse("SE"))
 		await game.act(Vector2i.RIGHT)
+		await rolled(t, game)
+		tap(t, center_of(game.floor_map.tiles[Floors.BOSSES[floor - 1]]))
+		await t.process_frame
 		t.check(game._room_number == Floors.BOSSES[floor - 1], "after the last room")
 		t.check(game.get_node("%BossIcon").visible and not game._title.visible, "the boss, with a skull for a title")
 		t.check(game.floor_map.tiles[game._room_number].button_pressed, "marked on the map")
 		game.start_room(RoomParser.parse("SE"))
 		await game.act(Vector2i.RIGHT)
-		t.check(not game.heroes.visible and game._title.text == "Room 1", "and straight on to the next floor")
+		await rolled(t, game)
+		t.check(game.floor_map.visible and game.floor_map.number == floor + 1, "then the map goes down to the next floor")
+		tap(t, center_of(game.floor_map.tiles[Floors.rooms(floor + 1)[0]]))
+		await t.process_frame
+		t.check(not game.heroes.visible and game._title.text == "Room 1", "where you go on")
 		t.check(game.get_node("%Floor").text == "Floor %d" % (floor + 1), "which it says")
 	game.free()
 	Progress.set_all_open(false)
@@ -1298,7 +1343,7 @@ func test_stars_on_screen(t) -> void:
 	tap(t, NOWHERE)
 	for i in 5:
 		await t.process_frame
-	t.check(not game.result.visible and game._title.text == "Room 2", "a tap goes on at once")
+	t.check(not game.result.visible and game.floor_map.visible, "a tap goes on to the map at once")
 	game.free()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
 
@@ -1321,5 +1366,26 @@ func test_a_shut_boss_opens_the_map(t) -> void:
 	Progress.add_stars("rogue", 27, Stars.FINISH)
 	game._open_map(1)
 	t.check(not map.tiles[101].disabled, "a side room opens the boss")
+	game.free()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
+
+
+func test_unlock_all_and_wipe_progress(t) -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
+	Progress.add_stars("rogue", 1, Stars.FINISH)
+	var game := await open_room(t, 2)
+	game._open_heroes()
+	await t.process_frame
+	tap(t, center_of(game.heroes.unlock_button))
+	await t.process_frame
+	game._show_progress()
+	t.check(Progress.all_open() and not game.floor_map.tiles[103].disabled, "Unlock all opens every room")
+	t.check(game.heroes.unlock_button.disabled, "once")
+	tap(t, center_of(game.heroes.wipe_button))
+	await t.process_frame
+	game._show_progress()
+	t.check(Progress.stars("rogue").is_empty() and game.floor_map.tiles[2].disabled, "Wipe progress shuts them again and takes the stars")
+	t.check(game.heroes.visible and game._room_number == 1, "and Play starts in the first room")
+	t.check(game.heroes.wipe_button.disabled, "there is nothing left to wipe")
 	game.free()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))

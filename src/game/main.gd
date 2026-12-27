@@ -98,6 +98,7 @@ func _ready() -> void:
 	hero_button.pressed.connect(_open_heroes)
 	heroes.picked.connect(choose_hero)
 	heroes.asked.connect(_explain)
+	heroes.wiped.connect(_start_over)
 	big_undo_button.pressed.connect(undo)
 	big_retry_button.pressed.connect(retry)
 	fallen.gui_input.connect(_tap_outside)
@@ -119,9 +120,6 @@ func _ready() -> void:
 	menu.add_sibling(floor_map)
 	floor_map.picked.connect(load_room)
 	floor_map.closed.connect(_stay_in_room)
-	floor_map.all_open_asked.connect(func(on: bool) -> void:
-		Progress.set_all_open(on)
-		_show_progress())
 	%Column.add_child(menu_stars)
 	%Column.move_child(menu_stars, 0)
 	# The menu hangs from the ribbon, so its first button starts lower.
@@ -188,6 +186,7 @@ func _add_floor_buttons() -> void:
 
 func _open_map(number: int) -> void:
 	menu.hide()
+	floor_map.close_button.text = "Back"
 	_show_progress()
 	floor_map.open(number)
 	_mark_room()
@@ -205,7 +204,30 @@ func _show_progress() -> void:
 	floor_map.show_stars(Progress.stars(_hero_id), Progress.all_open())
 
 
-## Closing the map after a room that had nothing open behind it: that room starts again.
+## The map after a room, where what it opened lights up. `before` are the stars from before it.
+func _open_map_after(before: Dictionary[int, int]) -> void:
+	var stars := Progress.stars(_hero_id)
+	var here := Floors.of(_room_number)
+	var next := Floors.onward(_room_number, stars)
+	var fresh: Array[int] = []
+	for room in Floors.of_hero(_hero_id):
+		if (Floors.of(room) == here or room == next) and Floors.is_open(room, stars) and not Floors.is_open(room, before):
+			fresh.append(room)
+	# When the boss is still shut, a side room is the way on.
+	if not Progress.all_open() and not Floors.is_open(next, stars):
+		for room: int in Floors.rooms(here):
+			if Floors.SIDE.has(room) and Floors.is_open(room, stars) and not stars.has(room):
+				next = room
+				break
+	# Closing the game here goes on in the next room.
+	if Progress.all_open() or Floors.is_open(next, stars):
+		Progress.set_room(_hero_id, next)
+	_open_map(here)
+	floor_map.close_button.text = "Play again"
+	floor_map.reveal(_room_number, fresh, next)
+
+
+## Closing the map after a room: that room starts again.
 func _stay_in_room() -> void:
 	if session != null and session.state.status == RoomState.Status.WON:
 		load_room(_room_number)
@@ -444,21 +466,21 @@ func perform(action: HeroAction) -> void:
 				if _shown == showing:
 					_leave_test()
 				return
+			var stars_before := Progress.stars(_hero_id).duplicate()
 			if _has_stars():
 				await _show_result()
 			else:
 				await get_tree().create_timer(0.6).timeout
 			if _shown != showing:
 				return
-			var stars := Progress.stars(_hero_id)
-			var onward := Floors.onward(_room_number, stars)
+			var onward := Floors.onward(_room_number, Progress.stars(_hero_id))
 			# A room without a number has nothing after it.
 			if onward == 0:
 				_show_message("All rooms done")
 				play_again_button.show()
 				return
-			if _has_stars() and not Progress.all_open() and not Floors.is_open(onward, stars):
-				_open_map(Floors.of(_room_number))
+			if _has_stars():
+				_open_map_after(stars_before)
 				return
 			load_room(onward)
 
@@ -567,6 +589,13 @@ func _open_heroes() -> void:
 	builder.hide()
 	menu.hide()
 	heroes.open(_hero_id)
+
+
+## Nothing is left of what this character did, so it is back in its first room.
+func _start_over(hero_id: String) -> void:
+	_hero_id = hero_id
+	load_room(Progress.room(hero_id))
+	_open_heroes()
 
 
 ## Goes on in the room where this character was. A room you had not finished is still as you left it.

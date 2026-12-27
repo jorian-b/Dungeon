@@ -411,7 +411,7 @@ Every room has two or three stars:
 - The first few rooms give all their stars for finishing. (Proposed: floor 1 rooms 1 to 3.)
 - Using undo never costs a star. The best of all your runs counts, and stars can come from different runs.
 - The turns are shown only after you finish, next to the fewest: "24 turns, shortest is 21". With the stars, over the room while the rogue walks out. It goes away by itself, and sooner if you tap.
-- The menu in a room shows its stars on a curved ribbon that the menu panel hangs from, in the colours of the UI, with what each is for in small text above it. The stars are drawn as skulls, leaning with the ribbon. Those you have are golden, the others only cut out of the ribbon. You cannot click it. The same ribbon shows at the end of a room. (Decided)
+- The menu in a room shows its stars on a curved ribbon that the menu panel hangs from, in the colours of the UI, with what each is for in small text above it. The stars are drawn as skulls, leaning with the ribbon. Those you have are golden, the others only cut out of the ribbon. You cannot click it. The same ribbon shows at the end of a room, where new skulls fall onto it one by one: the ribbon dips and dust flies up. (Decided)
 - Bosses have the first two stars. (Proposed)
 
 Goals that fit now, checked with the solver. Rooms as on screen, with the number of the file in brackets:
@@ -431,8 +431,8 @@ Goals that fit now, checked with the solver. Rooms as on screen, with the number
 - Finishing a room on the main path opens the next one, and the side rooms that branch off there. The rooms that teach something are always on it. Someone who can't beat a main room is stuck there: it is what it is.
 - Most side rooms need nothing else. A few need a number of stars in all. You never spend stars, so you can't choose wrong.
 - A boss also wants one side room of its floor done, whichever you like.
-- Side rooms look different on the map. They keep their number, and you enter them from there. After a room the game goes on along the main path. If the boss is still shut, the map opens.
-- For testing, a button on the map opens every room. It is not in the released game.
+- Side rooms look different on the map. They keep their number, and you enter them from there. After every room the map opens. A golden ball rolls along the corridor from that room to each room it opened, which pops up in its own colour with its empty skulls under it. After a boss the ball goes down the stairs and the map turns to the next floor. Then the next room moves a little, and you tap where you want to go. (Decided)
+- For testing, the start screen has two buttons under the hero: Unlock all opens every room, Wipe progress takes all stars and shuts them again. They are not in the released game. (Decided)
 
 | Side room (Proposed) | Why | Stars needed |
 |---|---|---|
@@ -443,7 +443,7 @@ Goals that fit now, checked with the solver. Rooms as on screen, with the number
 | F3-9 (20) | the obvious way is one turn short | |
 | F3-14 (21) | the hardest of the floor | 50 |
 
-Still open: how you get to the map in the released game. Now the floor buttons in the menu open it, and those are for testing.
+Still open: a way to the map from inside a room in the released game. Now you get there after every room, and with the floor buttons in the menu, which are for testing.
 
 ### Approaches
 

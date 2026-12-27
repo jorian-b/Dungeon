@@ -43,6 +43,20 @@ static func add_stars(hero_id: String, number: int, got: int) -> void:
 	file.save(path)
 
 
+## This character starts all over: no stars, every room shut but the first.
+static func wipe(hero_id: String) -> void:
+	var file := ConfigFile.new()
+	file.load(path)
+	for number in Floors.of_hero(hero_id):
+		var key := "%s_%d" % [hero_id, number]
+		if file.has_section_key("stars", key):
+			file.erase_section_key("stars", key)
+	if file.has_section_key("rooms", hero_id):
+		file.erase_section_key("rooms", hero_id)
+	file.set_value("testing", "all_open", false)
+	file.save(path)
+
+
 ## For whoever tests the game: every room is open.
 static func all_open() -> bool:
 	var file := ConfigFile.new()

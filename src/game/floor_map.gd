@@ -4,7 +4,6 @@ extends ColorRect
 ## rooms along it as numbered chambers in the order you play them. Stairs come in at the first room and lead down after a boss.
 
 signal picked(room: int)
-signal all_open_asked(on: bool)
 signal closed
 
 const CHOSEN := preload("res://scenes/chosen_button.tres")
@@ -21,6 +20,11 @@ const CORRIDOR := Color("585f88")
 ## Side passages that lead nowhere.
 const DEAD_END := Color("353a5e")
 const SIDE_PASSAGE := Color("4c7078")
+## How fast the ball rolls to a new room, and how long it takes at most.
+const ROLL_SPEED := 560.0
+const ROLL_TIME := 1.2
+## How far the stairs reach from the middle of a chamber.
+const STAIRS := 140.0
 
 ## The button of every room, on all floors.
 var tiles: Dictionary[int, Button] = {}
@@ -30,14 +34,20 @@ var screen := MarginContainer.new()
 var close_button := Button.new()
 var previous_button := Button.new()
 var next_button := Button.new()
-## Only for testing.
-var open_button := Button.new()
 var _title := Label.new()
 var _total := Label.new()
 ## Under each room: its stars, or what it takes to open it.
 var _under: Dictionary[int, HBoxContainer] = {}
 var _plans: Dictionary[int, Control] = {}
 var _group := ButtonGroup.new()
+## Rooms that are open, but look shut until the ball gets there.
+var _held: Array[int] = []
+var _stars: Dictionary[int, int] = {}
+var _all_open := false
+var _balls: Array[Ball] = []
+## Goes up when something else is shown, which ends what was moving.
+var _turn := 0
+var _invite: Tween
 
 
 ## What is on a floor, in the order you play it: its rooms, then its boss if it has one.
@@ -117,6 +127,9 @@ func _init() -> void:
 	color = Color(0.1, 0.095, 0.18, 1)
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	visible = false
+	visibility_changed.connect(func() -> void:
+		if not visible:
+			_stop_moving())
 	screen.set_anchors_preset(Control.PRESET_FULL_RECT)
 	screen.add_theme_constant_override("margin_left", 50)
 	screen.add_theme_constant_override("margin_right", 50)
@@ -163,36 +176,31 @@ func _init() -> void:
 		hide()
 		closed.emit())
 	rows.add_child(close_button)
-	open_button.toggle_mode = true
-	open_button.focus_mode = Control.FOCUS_NONE
-	open_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	open_button.add_theme_font_size_override("font_size", 34)
-	open_button.text = "Open all rooms (testing)"
-	open_button.custom_minimum_size = Vector2(560, 90)
-	open_button.visible = OS.is_debug_build()
-	open_button.add_theme_stylebox_override("pressed", CHOSEN)
-	open_button.add_theme_stylebox_override("hover_pressed", CHOSEN)
-	open_button.toggled.connect(all_open_asked.emit)
-	rows.add_child(open_button)
 
 
 ## Shows a floor.
 func open(floor_number: int) -> void:
+	_stop_moving()
+	_show_floor(floor_number)
+	show()
+
+
+func _show_floor(floor_number: int) -> void:
 	number = clampi(floor_number, 1, _plans.size())
 	_title.text = "Floor %d" % number
 	previous_button.disabled = number == 1
 	next_button.disabled = number == _plans.size()
 	for other in _plans:
 		_plans[other].visible = other == number
-	show()
 
 
 ## Shows the stars of every room, and which rooms are shut. With `all_open` none is.
 func show_stars(stars: Dictionary[int, int], all_open: bool) -> void:
-	open_button.set_pressed_no_signal(all_open)
+	_stars = stars
+	_all_open = all_open
 	_total.text = str(Floors.total(stars))
 	for room in tiles:
-		var shut := not all_open and not Floors.is_open(room, stars)
+		var shut := room in _held or not all_open and not Floors.is_open(room, stars)
 		tiles[room].disabled = shut
 		var row := _under[room]
 		for child in row.get_children():
@@ -202,11 +210,106 @@ func show_stars(stars: Dictionary[int, int], all_open: bool) -> void:
 		if not shut:
 			for i in Stars.how_many(room):
 				row.add_child(StarBanner.icon(stars.get(room, 0) >> i & 1 == 1, 34))
+		elif room in _held:
+			pass
 		elif Floors.is_boss(room) and passed:
 			row.add_child(_small("Do a side room"))
 		elif Floors.SIDE.get(room, 0) > 0:
 			row.add_child(_small(str(Floors.SIDE[room])))
 			row.add_child(StarBanner.icon(true, 34))
+
+
+## After a room: a ball rolls from it to each of the `fresh` rooms, which are shut until it gets there. After a boss it
+## goes down the stairs to the next floor. Then `next` moves a little, to say that you can go there.
+func reveal(from: int, fresh: Array[int], next: int) -> void:
+	var turn := _turn
+	_held = fresh.duplicate()
+	show_stars(_stars, _all_open)
+	var plan: Plan = _plans[number]
+	var routes: Array[PackedVector2Array] = []
+	var here: Array[int] = []
+	for room in fresh:
+		if Floors.of(room) == number:
+			routes.append(plan.route(from, room))
+			here.append(room)
+	await get_tree().create_timer(0.35).timeout
+	if turn != _turn or not await _roll(plan, routes, here, turn):
+		return
+	if next != 0 and Floors.of(next) != number:
+		var down: Array[PackedVector2Array] = [PackedVector2Array([plan.path[-1], plan.path[-1] + plan.onward * STAIRS])]
+		if not await _roll(plan, down, [0], turn):
+			return
+		_show_floor(Floors.of(next))
+		plan = _plans[number]
+		await get_tree().create_timer(0.35).timeout
+		var in_from: Array[PackedVector2Array] = [PackedVector2Array([plan.path[0] + Vector2.UP * STAIRS, plan.path[0]])]
+		if turn != _turn or not await _roll(plan, in_from, [next], turn):
+			return
+	if tiles.has(next) and not tiles[next].disabled:
+		await get_tree().create_timer(0.5).timeout
+		if turn == _turn:
+			_invite = create_tween().set_loops().set_trans(Tween.TRANS_SINE)
+			_invite.tween_property(tiles[next], "scale", Vector2.ONE * 1.1, 0.45)
+			_invite.tween_property(tiles[next], "scale", Vector2.ONE, 0.45)
+
+
+## A ball along each route. When one arrives, its room opens. False if something else was shown before that.
+func _roll(plan: Plan, routes: Array[PackedVector2Array], rooms: Array[int], turn: int) -> bool:
+	var rolling: Array[Ball] = []
+	for i in routes.size():
+		var ball := Ball.new()
+		ball.route = routes[i]
+		ball.room = rooms[i]
+		plan.add_child(ball)
+		# Over the corridor and under the chambers.
+		plan.move_child(ball, 0)
+		rolling.append(ball)
+	_balls.append_array(rolling)
+	while not rolling.is_empty():
+		await get_tree().process_frame
+		if turn != _turn:
+			return false
+		for ball: Ball in rolling.duplicate():
+			if ball.roll(get_process_delta_time()):
+				rolling.erase(ball)
+				_balls.erase(ball)
+				ball.queue_free()
+				if ball.room != 0:
+					_unlock(ball.room)
+	return true
+
+
+## The room pops up in its own colour, and then its stars under it.
+func _unlock(room: int) -> void:
+	_held.erase(room)
+	show_stars(_stars, _all_open)
+	var tile := tiles[room]
+	tile.scale = Vector2.ONE * 0.5
+	tile.modulate = Color(2.2, 2.0, 1.7)
+	var pop := tile.create_tween().set_parallel()
+	pop.tween_property(tile, "scale", Vector2.ONE, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	pop.tween_property(tile, "modulate", Color.WHITE, 0.4)
+	var wait := 0.2
+	for star: Control in _under[room].get_children():
+		star.pivot_offset = star.custom_minimum_size / 2
+		star.scale = Vector2.ZERO
+		star.create_tween().tween_property(star, "scale", Vector2.ONE, 0.25).set_delay(wait).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		wait += 0.1
+
+
+func _stop_moving() -> void:
+	_turn += 1
+	for ball in _balls:
+		ball.queue_free()
+	_balls.clear()
+	if _invite != null:
+		_invite.kill()
+		_invite = null
+		for room in tiles:
+			tiles[room].scale = Vector2.ONE
+	if not _held.is_empty():
+		_held.clear()
+		show_stars(_stars, _all_open)
 
 
 static func _small(text: String) -> Label:
@@ -275,6 +378,12 @@ func _make_plan(floor_number: int) -> Control:
 		tile.size = BOSS_CHAMBER if all[i] == boss else SIDE_CHAMBER if side else CHAMBER
 		var middle := _middle(sides[all[i]][0]) if side else plan.path[at[main.find(all[i])]]
 		tile.position = middle - tile.size / 2
+		tile.pivot_offset = tile.size / 2
+		if side:
+			plan.beside[all[i]] = middle
+			plan.stop[all[i]] = path.find(sides[all[i]][1])
+		else:
+			plan.stop[all[i]] = at[main.find(all[i])]
 		tile.add_theme_stylebox_override("disabled", SHUT)
 		if side:
 			for look: String in ["normal", "hover"]:
@@ -315,6 +424,22 @@ class Plan:
 	var onward := Vector2.RIGHT
 	## Whether stairs lead down from the last stop.
 	var stairs := false
+	## Where on the path each room lies, or the passage to it begins.
+	var stop: Dictionary[int, int] = {}
+	## The middle of each side room.
+	var beside: Dictionary[int, Vector2] = {}
+
+	## The way along the corridor from one room to another.
+	func route(from: int, to: int) -> PackedVector2Array:
+		var way := PackedVector2Array()
+		if beside.has(from):
+			way.append(beside[from])
+		var step := 1 if stop[to] >= stop[from] else -1
+		for i in range(stop[from], stop[to] + step, step):
+			way.append(path[i])
+		if beside.has(to):
+			way.append(beside[to])
+		return way
 
 	func _draw() -> void:
 		for passage in dead_ends:
@@ -340,3 +465,43 @@ class Plan:
 			var half := across * (34 + i * (5 if up else -5))
 			var color := CORRIDOR.lightened(0.25 + i * 0.1) if up else CORRIDOR.darkened(i * 0.15).lightened(0.25)
 			draw_line(at - half, at + half, color, 10.0)
+
+
+## Rolls along a route, with a tail of smaller ones.
+class Ball:
+	extends Control
+
+	var route: PackedVector2Array
+	var room := 0
+	var _gone := 0.0
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	## True when it has arrived.
+	func roll(delta: float) -> bool:
+		var length := _length()
+		_gone += delta * maxf(ROLL_SPEED, length / ROLL_TIME)
+		queue_redraw()
+		return _gone >= length
+
+	func _length() -> float:
+		var all := 0.0
+		for i in range(1, route.size()):
+			all += route[i - 1].distance_to(route[i])
+		return all
+
+	func _at(gone: float) -> Vector2:
+		for i in range(1, route.size()):
+			var piece := route[i - 1].distance_to(route[i])
+			if gone <= piece:
+				return route[i - 1].move_toward(route[i], gone)
+			gone -= piece
+		return route[-1]
+
+	func _draw() -> void:
+		for i in range(6, 0, -1):
+			if _gone > i * 16.0:
+				draw_circle(_at(_gone - i * 16.0), 17.0 - i * 2.0, Color(StarBanner.GOLD, 0.6 - i * 0.08))
+		draw_circle(_at(_gone), 24.0, StarBanner.BONE)
+		draw_circle(_at(_gone), 19.0, StarBanner.GOLD)
