@@ -343,3 +343,14 @@ func test_a_room_built_bit_by_bit_is_the_same_room(t) -> void:
 	t.check(stones[0][Mesh.ARRAY_VERTEX].size() > 1000, "and there is stone")
 	for root in roots:
 		root.free()
+
+
+func test_an_engraving_shows_the_icon_it_is_given(t) -> void:
+	var words := {"at": Vector2.ZERO, "size": Vector2(2, 1), "lines": [["Noise", true]], "letters": 0.38, "spacing": 0.42}
+	var plain := Engraving.new(words)
+	t.check(plain.icon == null, "words alone have no icon")
+	words.icon = "noise"
+	var with_icon := Engraving.new(words)
+	t.check(with_icon.icon != null, "the icon of an ability is cut in with the words")
+	plain.free()
+	with_icon.free()
