@@ -5,13 +5,10 @@ extends "res://tests/helper.gd"
 func test_goals(t) -> void:
 	for number: int in Stars.GOALS:
 		var start := load_room(number)
-		var fewest := BestTurns.tell(start)
-		var longer: Dictionary = Stars.GOAL_TURNS.get(number, {})
 		for goal: RoomGoal.Kind in Stars.GOALS[number]:
 			var name := "room %d, %s: " % [number, Stars.NAMES[goal]]
 			var found := _fewest(start, goal)
-			t.check(str(found[0]) == str(longer.get(goal, fewest)), name + "the fewest turns with it: %d" % found[0])
-			t.check(not longer.has(goal) or found[0] > int(fewest), name + "listed only if it takes longer")
+			t.check(found[0] > 0, name + "it can be done")
 			t.check(found[1] > 0, name + "you can also miss it")
 
 
@@ -53,7 +50,7 @@ func _fewest(start: RoomState, goal: RoomGoal.Kind) -> Array[int]:
 
 
 ## Room 27 can be left in 12 turns, but killing both takes 18.
-func test_a_goal_has_its_own_fastest(t) -> void:
+func test_only_the_shortest_way_is_the_fastest(t) -> void:
 	var start := load_room(27)
 	var session := RoomSession.new(start)
 	for action in Solver.solve(start):
@@ -63,8 +60,7 @@ func test_a_goal_has_its_own_fastest(t) -> void:
 	session = RoomSession.new(start)
 	for action in way:
 		session.perform(action)
-	t.check(session.turns() == 18 and Stars.earned(27, session) == 7, "the fastest way that kills all earns every star")
-	t.check(Stars.tell(27, "12") == "Fastest: 12 turns\nMassacre: 18 turns", "and it tells both")
+	t.check(session.turns() == 18 and Stars.earned(27, session) == Stars.FINISH | Stars.GOAL, "the fastest way that kills all only earns the goal")
 	session = RoomSession.new(start)
 	session.act(Rules.WAIT)
 	for action in Solver.solve(session.state):
@@ -122,10 +118,10 @@ func test_two_goals(t) -> void:
 		for action in _way_with(start, goal):
 			session.perform(action)
 		var run := Stars.earned(9, session)
-		t.check(run & Stars.SHORTEST != 0 and Stars.count(run) >= 3, "the fastest way with one of them can only miss the other: %d" % run)
+		t.check(Stars.count(run) >= 2, "one run earns at least one of them: %d" % run)
 		got |= run
-	t.check(got == Stars.possible(9), "two runs earn them all")
-	t.check(Stars.tell(41, "11") == "Fastest: 11 turns\nNo kills: 12 turns", "only what takes longer is told apart")
+	t.check(got == Stars.possible(9), "together they earn them all")
+	t.check(Stars.of(9, "21")[1][1] == "21 turns", "and it says how few turns it takes")
 
 
 func test_paths(t) -> void:

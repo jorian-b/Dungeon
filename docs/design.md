@@ -406,18 +406,18 @@ Decided on 2026-12-27, except what is marked Proposed.
 Every room has two to four stars, but the first two have one:
 
 1. **Finished:** you got out.
-2. **Fastest:** you did it in the fewest turns there are, without any margin. `BestTurns` knows them. If you meet the goal of the room, the fewest turns with that goal count too: `Stars.GOAL_TURNS` has them where they are more. (Decided)
+2. **Fastest:** you did it in the fewest turns there are, without any margin. `BestTurns` knows them. Only the shortest way of all earns it: a goal that takes longer does not count as fastest. The ribbon does not say "Fastest" but the number itself: "12 turns". (Decided)
 3. **The goal of the room**, only where there is a good one. A room without one has two stars. Some side rooms have a second goal, and so a fourth star: an easy goal and a harder one next to it. Never a room on the main path, because four stars mean a harder room. (Decided)
 
-- In a room with one goal or none, all stars can be had in one run. Two goals may shut each other out: only in F2-13, where Massacre takes the dagger and Pacifist forbids it. Then it takes two runs. (Decided) That is why a goal that takes longer, such as killing everyone, has its own fastest number. A goal is only worth a star if you can also finish without meeting it. No treasure off to the side: it was turned down.
+- You may need several runs to get all stars of a room: a goal can take longer than the shortest way, and two goals can shut each other out. (Decided, after it was one run at first) A goal is only worth a star if you can also finish without meeting it. No treasure off to the side: it was turned down.
 - The first two rooms of floor 1, where you learn to play, only have the star for finishing. (Decided)
 - Using undo never costs a star. The best of all your runs counts, and stars can come from different runs.
 - The turns are shown only after you finish, next to the fewest: "24 turns, shortest is 21". With the stars, over the room while the rogue walks out. It goes away by itself, and sooner if you tap.
 - A tap next to the menu in a room closes it, like Resume. (Decided)
-- The menu in a room shows its stars on a curved ribbon that the menu panel hangs from, in the colours of the UI, with what each is for in small text above it. The stars are drawn as skulls, leaning with the ribbon. Those you have are golden, the others only cut out of the ribbon. A tap on a skull shows at the top of the screen in how few turns it can be done, for a few seconds: "Fastest: 12 turns", and under it "Massacre: 18 turns". If the goal takes no longer, it only says "21 turns". The same ribbon shows at the end of a room, where new skulls fall onto it one by one: the ribbon dips and dust flies up. That screen stays until you choose: **Reset** to play the room again, or **Continue**. A tap anywhere else continues too. You keep the skulls either way. (Decided)
+- The menu in a room shows its stars on a curved ribbon that the menu panel hangs from, in the colours of the UI, with what each is for in small text above it. The stars are drawn as skulls, leaning with the ribbon. Those you have are golden, the others only cut out of the ribbon. The same ribbon shows at the end of a room, where new skulls fall onto it one by one: the ribbon dips and dust flies up. That screen stays until you choose: **Reset** to play the room again, or **Continue**. A tap anywhere else continues too. You keep the skulls either way. (Decided)
 - Bosses have the first two stars. (Proposed)
 
-Goals that fit now, checked with the solver. Rooms as on screen, with the number of the file in brackets:
+Goals that fit now, checked with the solver. Rooms as on screen, with the number of the file in brackets, and the turns where the goal takes longer than the shortest way:
 
 | Goal | Rooms |
 |---|---|
@@ -425,7 +425,7 @@ Goals that fit now, checked with the solver. Rooms as on screen, with the number
 | No kills | F1-8 (6, 20 instead of 14), F3-1 (16, 15 instead of 14), F3-9 (20, 20 instead of 18), F3-13 (41, 12 instead of 11) |
 | Undetected | F2-2 (8, 21 instead of 19) |
 | Pacifist | F2-3 (9), F2-13 (15), F3-14 (21, 18 instead of 16) |
-| Dagger only | F3-13 (41) |
+| Backstabber (every kill with the dagger) | F3-13 (41) |
 
 "Never wait" fits most other rooms, but you get it by walking back and forth, so it is no goal.
 
@@ -438,7 +438,7 @@ Goals that fit now, checked with the solver. Rooms as on screen, with the number
 - At the top the map shows on one line all your skulls, golden, and how many this floor still has for you, grey: or "All skulls earned". (Decided)
 - A tap on the stairs turns to the floor they lead to, if there is one. The rooms come first: the stairs only take a tap where they are drawn. (Decided)
 - For testing, the frames per second are tiny at the bottom right of every screen. While nothing happens the game itself goes down to 30, to save the battery. Not in the released game.
-- For testing, the start screen has two buttons under the hero: Unlock all opens every room, Wipe progress takes all stars and shuts them again. They are not in the released game. (Decided)
+- For testing, the start screen has two buttons under the hero: Unlock all opens every room, Wipe progress takes all stars and shuts them again. Both look as quiet as Quit to main menu. They are not in the released game. (Decided)
 
 | Side room (Proposed) | Why | Stars needed |
 |---|---|---|
@@ -510,9 +510,9 @@ Proposed:
 **Decided:** the torchlit crypt (mood B in `docs/art/concept.png`): soft, rounded shapes, cool stone and warm torches. The exit is a stone arch with a black doorway that the hero walks into.
 
 - Enemies are skeletons, told apart by shape as well as colour: guard with helmet, shield and spear; hunter in a red hood with an axe, and under the hood the skull of a hound: a snout with fangs, and ears that stand up in the cloth where it had horns (the user's pick, as the one that runs you down). The patrol is a night watchman: a wide hat, a short sword, a bell on its belt, and a lantern on a pole held out the way it walks. (A shield-bearer for the guard and a bone hound on four legs for the hunter were tried and turned down by the user.)
-- Under the room title, a counter for whoever makes the game: the turns used, "Turn 0". Not in the released game. The fewest turns are behind the skulls in the menu. (Decided) Those numbers come from `tools/count_turns.gd`: run it again after changing a room, a character or a rule.
+- Under the room title, a counter for whoever makes the game: the turns used, "Turn 0". Not in the released game. The fewest turns stand over their skull in the menu. (Decided) Those numbers come from `tools/count_turns.gd`: run it again after changing a room, a character or a rule.
 - Floor markings differ in pattern as well as colour: red with a skull is caught, dashed orange is spotted, dashed orange with a skull is caught at the end of this turn (an enemy looks back there, or a patrol turns around or walks up to it, or it is right in front of an enemy that chases you or walks back to its post: move away and you are fine), plain green is where shadow step lands (red with a skull if that is deadly).
-- Undo is a return arrow at the top left, as in Snakebird. Reset is behind the settings cog at the top right. That menu has no title: Resume and Reset room, then under a line what leaves the room: Back to map and Quit to main menu, which is quieter than the others: only an outline. (Decided)
+- Undo is a return arrow at the top left, as in Snakebird. Reset is behind the settings cog at the top right. That menu has no title: Resume and Reset room, then under a line what leaves the room: Back to map and Quit to main menu, which is quieter than the others: lower, on a dark ground with a thinner outline, but its outline and text as bright as theirs, or it looks as if it can't be pressed. (Decided)
 - A finger that rests on an ability in a room opens its explanation, the same as on the start screen, also when the ability is used up. Lifting the finger then does not use it. A tap next to the explanation closes it. (Decided)
 - The room is alive while you think: everyone breathes and blinks, the patrol's lantern swings, dust drifts and the torches flicker. Standing still never turns a body, because facing is part of the puzzle. Only a hunter that lost you looks around, and only with its head.
 - Small creatures live in the walls: mice peek out of crevices and hide when someone stands in front, beetles walk the walls, a spider hangs from the back wall. They never come onto the floor, so nothing there can be taken for a piece.
