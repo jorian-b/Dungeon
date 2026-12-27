@@ -41,15 +41,19 @@ func test_a_gate_takes_his_armour_and_breaks(t) -> void:
 	t.check(whole.key() != state.key() and whole.code() != state.code(), "and it makes another state")
 
 
-func test_without_armour_a_stab_is_enough(t) -> void:
+func test_his_last_hit_is_a_gate_too(t) -> void:
 	var start := RoomParser.parse("E....\nSW...\n.....")
 	t.check(Rules.step(start, Vector2i.UP) == null, "the way out is shut while he is up")
 	start.enemies[0].facing = Vector2i.RIGHT
 	start.enemies[0].hits = 1
-	var state := Rules.step(start, Vector2i.RIGHT)
-	t.check(state.enemies.is_empty() and state.hero == Vector2i(1, 1), "he falls")
-	state = Rules.step(Rules.step(state, Vector2i.LEFT), Vector2i.UP)
-	t.check(state.status == RoomState.Status.WON, "and the way out is open")
+	var stabbed := Rules.step(start, Vector2i.RIGHT)
+	t.check(stabbed.enemies.size() == 1 and stabbed.enemies[0].hits == 1 and stabbed.enemies[0].mode == CHASING,
+		"a stab does nothing to him, however few hits he has left")
+	var before := in_the_gate()
+	before.enemies[0].hits = 1
+	var state := Rules.step(before, Vector2i.RIGHT)
+	t.check(state.enemies.is_empty() and state.beaten.has(0), "the last gate fells him")
+	t.check(Rules.step(state, Vector2i.UP).status == RoomState.Status.WON, "and the way out is open")
 
 
 func test_spikes_do_not_get_through(t) -> void:
@@ -61,7 +65,7 @@ func test_spikes_do_not_get_through(t) -> void:
 		state.enemies.append(warden)
 		for i in 4:
 			state = Rules.step(state, Rules.WAIT)
-		t.check(state.enemies.is_empty() == (hits == 1), "with %d hits left" % hits)
+		t.check(state.enemies.size() == 1 and state.enemies[0].hits == hits, "with %d hits left" % hits)
 
 
 func test_he_walks_to_a_noise(t) -> void:

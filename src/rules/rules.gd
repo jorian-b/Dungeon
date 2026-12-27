@@ -472,7 +472,8 @@ static func _break_gate(room: RoomState, warden: EnemyState) -> void:
 	room.broken = room.broken.duplicate()
 	room.broken[warden.pos] = true
 	_hit(room, warden)
-	_look_around(room, warden)
+	if warden in room.enemies:
+		_look_around(room, warden)
 
 
 ## The bull turns to the hero in any straight line and lowers its head. The turn after, it runs
