@@ -707,8 +707,10 @@ func _add_outer_wall(from: Vector2, to: Vector2) -> void:
 	var slab_x := middle.x + signf(middle.x) * out
 	var slab_wide := long.x - RIM_EDGE + 0.03
 	if start < from_z:
-		_kit.box(Vector3(slab_wide, 0.04, from_z + 0.03 - start), 0.018, SLAB,
-			Vector3(slab_x, BACK_TOP + 0.06, (start + from_z + 0.03) / 2), Vector3.ZERO, 0.2)
+		# Only where the two slabs meet, and with sharp edges: their own rounded ends leave a
+		# notch in the outer edge, and a rounded piece over it would show as a line.
+		_kit.box(Vector3(slab_wide, 0.04, 0.12), 0.0, SLAB,
+			Vector3(slab_x, BACK_TOP + 0.06, from_z - 0.03), Vector3.ZERO, 0.0)
 	if end > to_z:
 		_kit.box(Vector3(slab_wide, 0.04, end - to_z + 0.03), 0.018, SLAB,
 			Vector3(slab_x, WALL_TOP + 0.06, (end + to_z - 0.03) / 2), Vector3.ZERO, 0.2)
@@ -726,8 +728,9 @@ func _add_outer_wall(from: Vector2, to: Vector2) -> void:
 		var high := top - (at - z) * slope - 0.03
 		_kit.box(Vector3(long.x, high + 0.2, step + 0.08), 0.03, WALL, Vector3(middle.x, (high - 0.2) / 2, at), Vector3.ZERO, 0.4)
 	var along := (end - start) / cos(turn.x)
-	_kit.box(Vector3(long.x + 0.02, 0.12, along + 0.02), 0.05, CAP.darkened(0.03), Vector3(middle.x, top, z), turn, 0.3)
-	_kit.box(Vector3(slab_wide, 0.04, along), 0.018, SLAB, Vector3(slab_x, top + 0.06, z), turn, 0.2)
+	# Not darker towards their foot, as a box is: on a slope that is its whole lower end.
+	_kit.box(Vector3(long.x + 0.02, 0.12, along + 0.02), 0.05, CAP.darkened(0.03), Vector3(middle.x, top, z), turn, 0.0)
+	_kit.box(Vector3(slab_wide, 0.04, along), 0.018, SLAB, Vector3(slab_x, top + 0.06, z), turn, 0.0)
 
 
 ## One stretch of the back wall. The bricks stop at the arch.
