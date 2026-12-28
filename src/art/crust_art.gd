@@ -1,6 +1,6 @@
 class_name CrustArt
 extends RefCounted
-## The crust over the lava of a tile: a dark slab with glowing cracks, which breaks into chunks, which go under and leave a rock
+## The crust over the lava of a tile: a dark slab with fine cracks, which breaks into chunks, which go under and leave a rock
 ## or two afloat. It breaks in one of four patterns. It is one mesh a tile, and the ways it can lie are its blend
 ## shapes: a node for every chunk would be far too many for a phone.
 
@@ -18,22 +18,23 @@ const LAVA_TOP := -0.07
 ## The ways to break. Each has where its `chunks` lie, with a third number that makes a chunk larger or smaller than
 ## its neighbours. `sinks` are the chunks that go under as soon as it breaks and leave a pool of lava, `core` those
 ## that stay together until it melts, and `afloat` those that are left as rocks in the end.
+## Whoever stands on it stands in the middle, so one chunk that stays lies there.
 const PATTERNS: Array[Dictionary] = [
-	# Falls in at the middle.
-	{chunks = [Vector3(-0.02, -0.06, 0.02), Vector3(0.05, 0.14, 0.0), Vector3(-0.33, -0.34, 0.02), Vector3(0.05, -0.4, 0.0),
-		Vector3(0.22, -0.2, -0.01), Vector3(0.4, -0.36, 0.0), Vector3(-0.36, 0.04, 0.0), Vector3(0.38, 0.03, 0.01),
-		Vector3(-0.22, 0.35, 0.02), Vector3(0.3, 0.35, 0.02)], sinks = [0, 1], core = [], afloat = [9]},
-	# Splits off a large piece in one corner, with small ones at the other side.
-	{chunks = [Vector3(-0.24, 0.24, 0.08), Vector3(0.33, 0.32, 0.03), Vector3(-0.34, -0.33, 0.01), Vector3(-0.1, -0.2, -0.005),
-		Vector3(0.03, -0.4, 0.0), Vector3(0.12, -0.12, 0.0), Vector3(0.15, 0.1, -0.02), Vector3(0.38, -0.32, 0.02),
-		Vector3(0.38, 0.02, 0.0)], sinks = [3, 6], core = [], afloat = [2, 8]},
+	# Falls in at two sides of a large piece in the middle.
+	{chunks = [Vector3(0.0, 0.0, 0.05), Vector3(0.3, -0.18, 0.0), Vector3(-0.3, 0.2, 0.0), Vector3(-0.33, -0.33, 0.02),
+		Vector3(0.05, -0.42, 0.0), Vector3(0.4, -0.42, 0.0), Vector3(-0.42, -0.04, 0.0), Vector3(0.4, 0.1, 0.0),
+		Vector3(-0.32, 0.45, 0.0), Vector3(0.03, 0.43, 0.0), Vector3(0.35, 0.39, 0.02)], sinks = [1, 2], core = [], afloat = [10]},
+	# Splits off a large piece from one corner to the middle, with small ones at the other side.
+	{chunks = [Vector3(-0.15, 0.15, 0.13), Vector3(0.34, 0.36, 0.02), Vector3(-0.36, -0.35, 0.01), Vector3(-0.08, -0.33, -0.01),
+		Vector3(0.1, -0.45, 0.0), Vector3(0.2, -0.21, 0.0), Vector3(0.3, 0.06, -0.01), Vector3(0.4, -0.36, 0.01),
+		Vector3(0.45, -0.08, 0.0)], sinks = [3, 6], core = [], afloat = [2, 8]},
 	# Comes loose around the middle, which stays whole.
-	{chunks = [Vector3(-0.1, -0.12, 0.0), Vector3(0.12, -0.1, 0.0), Vector3(0.0, 0.03, -0.004), Vector3(-0.13, 0.12, 0.0),
-		Vector3(0.12, 0.13, 0.0), Vector3(-0.42, -0.42, 0.0), Vector3(-0.02, -0.46, 0.0), Vector3(0.42, -0.4, 0.0),
+	{chunks = [Vector3(0.0, 0.0, 0.02), Vector3(0.17, -0.13, 0.0), Vector3(-0.17, -0.12, 0.0), Vector3(-0.12, 0.18, 0.0),
+		Vector3(0.14, 0.16, 0.0), Vector3(-0.42, -0.42, 0.0), Vector3(-0.02, -0.46, 0.0), Vector3(0.42, -0.4, 0.0),
 		Vector3(0.47, 0.02, 0.0), Vector3(0.4, 0.42, 0.0), Vector3(0.03, 0.47, 0.0), Vector3(-0.42, 0.4, 0.0),
 		Vector3(-0.46, -0.03, 0.0)], sinks = [], core = [0, 1, 2, 3, 4], afloat = [7]},
-	# Splits right through into two large pieces, with splinters at both ends.
-	{chunks = [Vector3(-0.24, 0.05, 0.07), Vector3(0.22, -0.05, 0.07), Vector3(-0.38, -0.42, 0.0), Vector3(-0.08, -0.42, 0.0),
+	# Splits right through next to the middle, with splinters at both ends.
+	{chunks = [Vector3(-0.33, 0.04, 0.05), Vector3(0.12, -0.03, 0.09), Vector3(-0.4, -0.42, 0.0), Vector3(-0.14, -0.42, 0.0),
 		Vector3(0.13, -0.45, 0.0), Vector3(0.38, -0.44, 0.0), Vector3(-0.42, 0.44, 0.0), Vector3(-0.2, 0.45, 0.0),
 		Vector3(0.06, 0.41, 0.0), Vector3(0.36, 0.41, 0.01)], sinks = [3], core = [], afloat = [5, 6]}]
 ## How far the broken chunks draw back from the seams between them.
@@ -260,31 +261,106 @@ static func _roughened(outline: PackedVector2Array) -> PackedVector2Array:
 		if _at_side(from, to) or from.distance_to(to) < 0.12:
 			continue
 		var middle := (from + to) / 2
-		var chance := hash(_key(middle))
-		var ends := [from, to] if _key(from) < _key(to) else [to, from]
+		# Not from rounded numbers: the chunk at the other side may just round the other way.
+		var chance := middle.dot(Vector2(71, 113))
+		var ends := [from, to] if (to - from).dot(Vector2(1, 0.37)) > 0 else [to, from]
 		var along: Vector2 = ends[1] - ends[0]
-		rough.append(middle + along * (0.15 * sin(chance)) + along.orthogonal().normalized() * (0.02 if chance % 2 else -0.02))
+		rough.append(middle + along * (0.15 * sin(chance)) + along.orthogonal().normalized() * (0.02 if sin(chance * 1.7) > 0 else -0.02))
 	return rough
 
 
-## Cracks that glow where they come in from the edge of the slab and cool down towards its middle, like those in the
-## tiles around it. They start where the slab is going to break.
+## Fine, dark cracks where the slab is going to break, so that you can tell that it will. A few seams do not show
+## yet. At up to three places the fire already glows in them, where they come in from the edge.
 func _add_slab_cracks(cells: Array[PackedVector2Array]) -> void:
-	var starts: Array[Vector2] = []
-	for cell in cells:
-		for corner in cell:
-			var far := corner.abs()
-			if maxf(far.x, far.y) < 0.499 or minf(far.x, far.y) > 0.4:
+	var seams := _seams(cells)
+	var hot: Array[Vector2] = []
+	var ends := PackedVector2Array()
+	for seam in seams:
+		for end: Vector2 in [seam[0], seam[-1]]:
+			ends.append(end)
+			if _is_at_side(end) and hot.size() < 3 and hot.all(func(other: Vector2) -> bool: return other.distance_to(end) > 0.45):
+				hot.append(end)
+	# Where no other crack goes on, a crack runs out in a point.
+	var loose := PackedVector2Array()
+	for i in ends.size():
+		if not _is_at_side(ends[i]) and not range(ends.size()).any(func(j: int) -> bool: return j != i and _same(ends[i], ends[j])):
+			loose.append(ends[i])
+	for seam in seams:
+		for i in seam.size() - 1:
+			_add_slab_crack(seam[i], seam[i + 1], hot, loose)
+
+
+## The seams between the chunks that show as cracks in whole crust, each as a line with its bend.
+func _seams(cells: Array[PackedVector2Array]) -> Array[PackedVector2Array]:
+	var found: Array[PackedVector2Array] = []
+	for a in cells.size():
+		for b in range(a + 1, cells.size()):
+			if _pattern.core.has(a) and _pattern.core.has(b):
 				continue
-			if starts.all(func(other: Vector2) -> bool: return other.distance_to(corner) > 0.45):
-				starts.append(corner)
-	for i in mini(starts.size(), 3):
-		var out := _side_of(starts[i])
-		var stem := _wander(starts[i] - out * SLAB_EDGE, -out * 0.085, 2 + i % 2)
-		_add_crack(-1, stem, SLAB_TOP, 0.013, 0.7, starts[i] - out * 0.006)
-		if i == 1:
-			var way := out.orthogonal() * (1.0 if _random.randf() < 0.5 else -1.0)
-			_add_crack(-1, _wander(stem[1], (way - out * 0.6) * 0.085, 2), SLAB_TOP, 0.009, 0.4)
+			var line := PackedVector2Array()
+			for corner in cells[a]:
+				for other in cells[b]:
+					if _same(corner, other):
+						line.append(corner)
+						break
+			# Where a chunk begins says nothing about where its seam does.
+			if line.size() == 3:
+				var ends := [0, 1, 2]
+				ends.sort_custom(func(m: int, n: int) -> bool: return _to_others(line, m) < _to_others(line, n))
+				line = PackedVector2Array([line[ends[1]], line[ends[0]], line[ends[2]]])
+			if line.size() < 2 or (a * 3 + b * 5) % 7 == 0:
+				continue
+			found.append(line)
+	return found
+
+
+static func _to_others(line: PackedVector2Array, i: int) -> float:
+	var far := 0.0
+	for other in line:
+		far += line[i].distance_to(other)
+	return far
+
+
+## Points that are the same but for a rounding.
+static func _same(point: Vector2, other: Vector2) -> bool:
+	return point.distance_to(other) < 0.002
+
+
+static func _is_at_side(point: Vector2) -> bool:
+	return maxf(absf(point.x), absf(point.y)) > 0.499
+
+
+## A straight piece of a crack. Where it reaches the edge of the slab it bends down over it.
+func _add_slab_crack(from: Vector2, to: Vector2, hot: Array[Vector2], loose: PackedVector2Array) -> void:
+	var line := PackedVector2Array([from, to])
+	var far := 0.5 - SLAB_EDGE
+	if maxf(absf(from.x), absf(from.y)) > maxf(absf(to.x), absf(to.y)):
+		line = PackedVector2Array([to, from])
+	var out := _side_of(line[1])
+	if line[1].dot(out) > far and line[0].dot(out) < far:
+		line.insert(1, line[0].lerp(line[1], (far - line[0].dot(out)) / (line[1] - line[0]).dot(out)))
+	if _is_at_side(line[-1]):
+		line[-1] -= out * 0.006
+	var side := (line[-1] - line[0]).orthogonal().normalized()
+	var strips: Array[Array] = []
+	for point in line:
+		var heat := 0.0
+		for start in hot:
+			heat = maxf(heat, 0.75 * (1.0 - point.distance_to(start) / 0.2))
+		var wide := lerpf(0.0065, 0.013, heat)
+		if loose.has(point):
+			wide = 0.0
+		var lit := minf(1.0, heat * 1.5)
+		var core := Color(STONE.darkened(0.7).lerp(RED_HOT.lerp(YELLOW_HOT, 0.6 * heat), lit), 1.0 - lit)
+		var rim := Color(STONE.darkened(0.55).lerp(RED_HOT.darkened(0.25), heat), 1.0 - heat)
+		var over := maxf(absf(point.x), absf(point.y)) - far
+		var high := SLAB_TOP + 0.0015 - (SLAB_TOP + 0.022) * maxf(over, 0.0) / SLAB_EDGE
+		var ends: Array[Vector3] = []
+		for way: float in [-1.0, 0.0, 1.0]:
+			var at := (point + side * wide * way).clampf(-0.499, 0.499)
+			ends.append(Vector3(at.x, high, at.y))
+		strips.append([ends[0], ends[1], ends[2], core, rim])
+	_add_strips(-1, strips)
 
 
 ## The way from the middle of the tile to the side that this point lies on.
@@ -299,26 +375,25 @@ func _add_chunk_crack(chunk: int, outline: PackedVector2Array) -> void:
 		return
 	var start := outline[_random.randi() % outline.size()].move_toward(_middles[chunk], BEVEL)
 	var way := start.direction_to(_middles[chunk]).rotated(_random.randf_range(-0.5, 0.5))
-	_add_crack(chunk, _wander(start, way * reach * 0.4, 2, 0.6), 0.011, 0.007, 0.0)
+	_add_crack(chunk, _wander(start, way * reach * 0.4, 2), 0.011, 0.007)
 
 
-## A crack that is as hot as `heat` at its start, and runs out in a point. With an `edge` it comes up from there.
-func _add_crack(chunk: int, line: PackedVector2Array, high: float, half: float, heat: float, edge := Vector2.INF) -> void:
-	var path := PackedVector3Array()
-	if edge != Vector2.INF:
-		path.append(Vector3(edge.x, -0.017, edge.y))
-	for point in line:
-		path.append(Vector3(point.x, high + 0.0015, point.y))
+## A cold crack that runs out in a point.
+func _add_crack(chunk: int, line: PackedVector2Array, high: float, half: float) -> void:
 	var strips: Array[Array] = []
-	for i in path.size():
-		var along := path[mini(i + 1, path.size() - 1)] - path[maxi(i - 1, 0)]
-		var side := Vector3(-along.z, 0, along.x).normalized()
-		var far := i / (path.size() - 1.0)
-		var wide := half * (1.0 - far * far)
-		var glow := clampf(heat * (1.15 - 1.1 * far), 0.0, 1.0)
-		var core := Color(STONE.darkened(0.5).lerp(RED_HOT.lerp(YELLOW_HOT, 0.6 * glow), minf(1.0, glow * 1.5)), 1.0 - minf(1.0, glow * 1.5))
-		var rim := Color(STONE.darkened(0.4).lerp(RED_HOT.darkened(0.25), glow), 1.0 - glow)
-		strips.append([path[i] - side * wide, path[i], path[i] + side * wide, core, rim])
+	for i in line.size():
+		var side := (line[mini(i + 1, line.size() - 1)] - line[maxi(i - 1, 0)]).orthogonal().normalized()
+		var far := i / (line.size() - 1.0)
+		var ends: Array[Vector3] = []
+		for way: float in [-1.0, 0.0, 1.0]:
+			var at := line[i] + side * half * (1.0 - far * far) * way
+			ends.append(Vector3(at.x, high + 0.0015, at.y))
+		strips.append([ends[0], ends[1], ends[2], STONE.darkened(0.5), STONE.darkened(0.4)])
+	_add_strips(chunk, strips)
+
+
+## Joins cuts through a crack, each with its left side, middle and right side, and the colours of its middle and sides.
+func _add_strips(chunk: int, strips: Array[Array]) -> void:
 	for i in strips.size() - 1:
 		var from := strips[i]
 		var to := strips[i + 1]
@@ -327,11 +402,11 @@ func _add_crack(chunk: int, line: PackedVector2Array, high: float, half: float, 
 
 
 ## A jagged line of this many steps, each roughly `step` long.
-func _wander(from: Vector2, step: Vector2, steps: int, reach := 0.5 - SLAB_EDGE) -> PackedVector2Array:
+func _wander(from: Vector2, step: Vector2, steps: int) -> PackedVector2Array:
 	var line := PackedVector2Array([from])
 	for i in steps:
 		var jag := step.orthogonal() * ((0.45 if i % 2 == 0 else -0.45) + _random.randf_range(-0.2, 0.2))
-		line.append((line[-1] + step * _random.randf_range(0.8, 1.2) + jag).clampf(-reach, reach))
+		line.append(line[-1] + step * _random.randf_range(0.8, 1.2) + jag)
 	return line
 
 

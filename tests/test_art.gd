@@ -432,13 +432,24 @@ func test_heat_shows_in_the_stone(t) -> void:
 ## A gap would show lava before the crust breaks, and a chunk that is missing would leave a hole.
 func test_the_chunks_of_crust_fill_the_tile(t) -> void:
 	for pattern in CrustArt.PATTERNS.size():
-		var area := 0.0
-		for outline in CrustArt.outlines(pattern):
-			var chunk := CrustArt._roughened(outline)
-			t.check(chunk.size() > 2, "every chunk of pattern %d is there" % pattern)
-			for i in chunk.size():
-				area += chunk[i].cross(chunk[(i + 1) % chunk.size()]) / 2.0
-		t.check(absf(absf(area) - 1.0) < 0.001, "the chunks of pattern %d fill the tile: %f" % [pattern, area])
+		for turn in 4:
+			var area := 0.0
+			for outline in CrustArt.outlines(pattern, turn):
+				var chunk := CrustArt._roughened(outline)
+				t.check(chunk.size() > 2, "every chunk of pattern %d is there" % pattern)
+				for i in chunk.size():
+					area += chunk[i].cross(chunk[(i + 1) % chunk.size()]) / 2.0
+			t.check(absf(absf(area) - 1.0) < 0.001, "the chunks of pattern %d, turned %d, fill the tile: %f" % [pattern, turn, area])
+
+
+## Cracks that stuck out of their tile once showed as artifacts.
+func test_crust_stays_inside_its_tile(t) -> void:
+	for pattern in CrustArt.PATTERNS.size():
+		for turn in 4:
+			var far := 0.0
+			for point in CrustArt.new()._build(pattern, turn).get_faces():
+				far = maxf(far, maxf(absf(point.x), absf(point.z)))
+			t.check(far < 0.501, "pattern %d, turned %d, reaches %f" % [pattern, turn, far])
 
 
 ## A room has dozens of these. Each triangle has to be seen from outside: one that is wound the wrong way is a hole.
@@ -459,3 +470,17 @@ func test_a_slab_is_whole_and_cheap(t) -> void:
 	t.check(inward == 0, "%d triangles face inward" % inward)
 	var open := sides.keys().filter(func(edge: Array) -> bool: return not sides.has([edge[1], edge[0]]))
 	t.check(open.all(func(edge: Array) -> bool: return edge[0].y < -0.11 and edge[1].y < -0.11), "it is only open at the bottom")
+
+
+## Whoever is on broken crust stands in the middle of it.
+func test_broken_crust_holds_in_the_middle(t) -> void:
+	for pattern in CrustArt.PATTERNS.size():
+		var holds := 0
+		var chunks := CrustArt.outlines(pattern)
+		for i in chunks.size():
+			if CrustArt.PATTERNS[pattern].sinks.has(i):
+				continue
+			var feet := range(8).filter(func(way: int) -> bool:
+				return Geometry2D.is_point_in_polygon(Vector2.from_angle(way * TAU / 8) * 0.1, chunks[i]))
+			holds = maxi(holds, feet.size())
+		t.check(holds == 8, "one chunk of pattern %d is under your feet: %d of 8" % [pattern, holds])

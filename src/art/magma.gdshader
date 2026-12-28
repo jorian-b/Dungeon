@@ -1,12 +1,11 @@
 shader_type spatial;
 render_mode unshaded, shadows_disabled;
-// Lava that flows, with darker scum drifting on it and bubbles that swell and burst. It goes by where it is in
-// the room, so it runs on from one tile into the next.
+// Lava that flows: one orange, with a few large, plain shapes drifting on it and now and then a bubble. As calm as the
+// rest of the game. It goes by where it is in the room, so it runs on from one tile into the next.
 
-uniform vec3 scum : source_color = vec3(0.55, 0.13, 0.07);
-uniform vec3 deep : source_color = vec3(0.86, 0.24, 0.05);
-uniform vec3 hot : source_color = vec3(1.0, 0.47, 0.10);
-uniform vec3 white_hot : source_color = vec3(1.0, 0.80, 0.36);
+uniform vec3 deep : source_color = vec3(0.84, 0.27, 0.07);
+uniform vec3 plain : source_color = vec3(0.95, 0.40, 0.09);
+uniform vec3 hot : source_color = vec3(1.0, 0.60, 0.19);
 
 varying vec2 place;
 
@@ -30,28 +29,23 @@ float blotches(vec2 at) {
 }
 
 void fragment() {
-	// Slow swirls push the pattern about while all of it drifts one way.
-	vec2 at = place * 4.2 + vec2(TIME * 0.13, TIME * 0.08);
-	at += 0.35 * vec2(sin(at.y * 1.3 + TIME * 0.33), sin(at.x * 1.7 - TIME * 0.27));
-	float wide = blotches(at);
-	float heat = 0.62 * wide + 0.38 * blotches(at * 2.3 + vec2(7.0, TIME * 0.1));
-	vec3 color = mix(scum, deep, smoothstep(0.34, 0.47, heat));
-	color = mix(color, hot, smoothstep(0.46, 0.64, heat));
-	color = mix(color, white_hot, 0.75 * smoothstep(0.62, 0.8, heat));
+	// Slow swirls push the shapes about while all of them drift one way.
+	vec2 at = place * 2.7 + vec2(TIME * 0.09, TIME * 0.05);
+	at += 0.3 * vec2(sin(at.y * 1.3 + TIME * 0.27), sin(at.x * 1.7 - TIME * 0.21));
+	float heat = blotches(at);
+	vec3 color = mix(deep, plain, smoothstep(0.30, 0.35, heat));
+	color = mix(color, hot, smoothstep(0.66, 0.71, heat));
 
 	// One bubble at a time in every patch, each time somewhere else.
-	vec2 patch_at = place * 1.9;
+	vec2 patch_at = place * 1.3;
 	vec2 cell = floor(patch_at);
 	float beat = TIME * 0.3 + scatter(cell).y * 9.0;
 	float age = fract(beat);
 	vec2 middle = 0.28 + 0.44 * scatter(cell + floor(beat) * 7.0);
-	float size = 0.15 * smoothstep(0.0, 0.7, age);
+	float size = 0.11 * smoothstep(0.0, 0.7, age);
 	vec2 off = patch_at - cell - middle;
 	float far = length(off);
 	float shown = smoothstep(0.0, 0.12, age) * smoothstep(1.0, 0.86, age);
-	float rim = smoothstep(0.045, 0.0, abs(far - size));
-	float shine = smoothstep(0.05, 0.0, length(off + size * 0.35));
-	color = mix(color, hot, shown * smoothstep(size, size - 0.03, far) * 0.7);
-	color = mix(color, white_hot, shown * max(rim * 0.5, shine));
+	color = mix(color, hot, shown * smoothstep(size, size - 0.02, far));
 	ALBEDO = color;
 }
