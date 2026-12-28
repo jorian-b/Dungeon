@@ -7,7 +7,7 @@ extends RefCounted
 ## How many failed tries open a hint. Only one for whoever makes the game.
 static var TRIES := 1 if OS.is_debug_build() else 5
 ## The first step of each room, solved. A room is mostly hard because there is so much to try at the start, so a hint
-## settles one thing there and leaves the rest to the player. Keep it light: one short sentence, no explanation.
+## takes away one doubt there. It never says how to do the room. Keep it light: one short sentence, no explanation.
 ## These are about getting out.
 ## Taken from the solver's way out. Look at it again after changing a room: it may no longer be true.
 ## A variable only so that the tests can bring hints of their own.
@@ -27,9 +27,9 @@ static var TEXT: Dictionary[int, String] = {
 	45: "Stab the guard next to you first.",
 	101: "It gets stuck when it hits a wall.",
 	# Floor 2.
-	7: "Throw the pebble from right below the near guard.",
+	7: "The near guard has to turn its back to you.",
 	8: "The left side leads nowhere.",
-	9: "Throw the pebble from right below the middle hunter.",
+	9: "The middle hunter has to turn its back to you.",
 	10: "Save the pebble for the guard.",
 	11: "The hunter has to come down before you step behind it.",
 	12: "Start with the pebble.",
@@ -39,7 +39,7 @@ static var TEXT: Dictionary[int, String] = {
 	14: "Lure the guard to where you came in.",
 	44: "Start with the pebble, to the right.",
 	35: "The pebble belongs on the spikes.",
-	31: "Start with the shadow step, and let the hunter live.",
+	31: "The shadow step comes before the noise.",
 	15: "Start with a shadow step behind the patrol.",
 	32: "Start with a shadow step behind the nearest hunter.",
 	51: "One pebble can turn two backs to you.",
@@ -57,10 +57,10 @@ static var TEXT: Dictionary[int, String] = {
 	34: "You want both hunters behind you.",
 	20: "Be on the plate when the hunter gets home.",
 	38: "You want both guards behind you.",
-	48: "Start with the near hunter, and keep it behind you.",
+	48: "Start with the near hunter.",
 	40: "Start with the pebble, to the right.",
 	49: "The shadow step is for waking the other hunter.",
-	39: "Start with the shadow step, and make the noise on the plate.",
+	39: "The shadow step comes before the noise.",
 	41: "Stab the guard in your row first.",
 	21: "Start with a shadow step behind the guard that looks up.",
 	50: "Start with a shadow step behind the lower patrol.",
@@ -115,7 +115,7 @@ static var GOALS: Dictionary[int, Dictionary] = {
 	},
 	44: {
 		RoomGoal.Kind.KILL_NONE: "Make the first hunter look left.",
-		RoomGoal.Kind.KILL_ALL: "Make the first hunter look left, and stab it.",
+		RoomGoal.Kind.KILL_ALL: "The first hunter dies by your dagger.",
 	},
 	35: {
 		RoomGoal.Kind.KILL_NONE: "Throw the pebble up.",
@@ -127,7 +127,7 @@ static var GOALS: Dictionary[int, Dictionary] = {
 		RoomGoal.Kind.KILL_ALL: "The guard dies last.",
 	},
 	51: {
-		RoomGoal.Kind.NINJA: "Throw the pebble from the left of the hunter.",
+		RoomGoal.Kind.NINJA: "Nobody has to look up this time.",
 	},
 	46: {
 		RoomGoal.Kind.NO_DAGGER: "Go out on the right.",
@@ -139,7 +139,7 @@ static var GOALS: Dictionary[int, Dictionary] = {
 		RoomGoal.Kind.KILL_NONE: "Go around the hunter behind the gate.",
 	},
 	49: {
-		RoomGoal.Kind.KILL_NONE: "Lure the near hunter to the top left corner first.",
+		RoomGoal.Kind.KILL_NONE: "The shadow step can wait.",
 	},
 	41: {
 		RoomGoal.Kind.KILL_ALL: "They both die on the spikes.",
@@ -157,7 +157,7 @@ static var SHORTEST: Dictionary[int, String] = {
 	42: "Stab the middle one too, from above.",
 	8: "Don't wait for the way to be clear.",
 	10: "Stab the guard.",
-	44: "Run over the spikes on the right.",
+	44: "The other two can die on the spikes.",
 	31: "The guard dies on the spikes.",
 	15: "The guard dies on the spikes too.",
 	32: "Wait next to the spikes for the guard.",
@@ -165,7 +165,7 @@ static var SHORTEST: Dictionary[int, String] = {
 	46: "Stab the guard.",
 	20: "Stab the hunter behind the gate.",
 	49: "The gate can take one of the hunters.",
-	21: "Let the top guard follow you over the plate.",
+	21: "The top guard is the one for the plate.",
 }
 
 
