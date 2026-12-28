@@ -373,10 +373,12 @@ func _make_plan(floor_number: int) -> Control:
 	for attempt in 400:
 		path = corridor(floor_number, main.size(), all.size() - main.size() + 1 + attempt / 60, attempt)
 		taken = path.duplicate()
-		# The stairs lead on from the boss, to where nothing else is.
+		# The stairs lead on from the boss, to where nothing else is: to the right, because the skulls are under it.
+		# Only a floor that keeps finding no room there gets them to the left, and after that above or under it.
 		if plan.stairs:
 			plan.onward = Vector2.ZERO
-			for way: Vector2i in [path[-1] - path[-2], Vector2i.RIGHT, Vector2i.LEFT, Vector2i.DOWN, Vector2i.UP]:
+			var ways: Array[Vector2i] = [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.UP, Vector2i.DOWN]
+			for way in ways.slice(0, 1 if attempt < 300 else 2 if attempt < 350 else 4):
 				if not path[-1] + way in taken:
 					plan.onward = Vector2(way)
 					taken.append(path[-1] + way)
