@@ -52,6 +52,7 @@ static func make(tile: Vector2i, stage: int, stone: Material) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
 	node.mesh = _made[turn]
 	node.material_override = stone
+	node.set_instance_shader_parameter("clean", 1.0)
 	node.set(BROKEN, 1.0 if stage > 0 else 0.0)
 	node.set(FIRST_UNDER, 1.0 if stage > 1 else 0.0)
 	node.set(LAST_UNDER, 1.0 if stage > 1 else 0.0)

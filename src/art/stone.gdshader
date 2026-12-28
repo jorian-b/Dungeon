@@ -35,6 +35,8 @@ uniform vec2 room = vec2(100.0);
 // A colour in the mesh with an alpha under 1 glows by itself: at 0 it takes no light at all.
 // Set to 0 where the alpha means something else.
 uniform float glowing = 1.0;
+// Set to 1 for what never gets soot or scorch: crust, which has to stay dark and even.
+instance uniform float clean = 0.0;
 
 varying vec3 place;
 varying vec3 up;
@@ -50,6 +52,21 @@ void vertex() {
 	up = normalize(MODEL_NORMAL_MATRIX * NORMAL);
 	// All light wraps round: what faces away from it is not black.
 	base = ambient + sun * (dot(up, sun_way) + 1.0) * 0.25;
+}
+
+float scatter(vec2 cell) {
+	vec3 p = fract(vec3(cell.xyx) * 0.1031);
+	p += dot(p, p.yzx + 33.33);
+	return fract((p.x + p.y) * p.z);
+}
+
+// Soft blotches, from 0 to 1.
+float blotches(vec2 at) {
+	vec2 cell = floor(at);
+	vec2 part = at - cell;
+	part *= part * (3.0 - 2.0 * part);
+	return mix(mix(scatter(cell), scatter(cell + vec2(1.0, 0.0)), part.x),
+		mix(scatter(cell + vec2(0.0, 1.0)), scatter(cell + vec2(1.0, 1.0)), part.x), part.y);
 }
 
 void fragment() {
@@ -78,15 +95,32 @@ void fragment() {
 		float inside = step(abs(place.x), room.x) * step(abs(place.z), room.y);
 		burning *= inside;
 		flicker = 0.88 + 0.12 * sin(TIME * 1.3 + at.x * 2.1 + at.y * 1.7);
+		// Where it burns the most there is no soot but scorch, see below.
+		float scorched = smoothstep(0.7, 1.0, fire);
 		// Soot, in wisps along its rim, and only low on the walls.
 		float wisps = 0.13 * sin(at.x * 9.1 + 2.0 * sin(at.y * 4.3)) * sin(at.y * 10.3 + 2.0 * sin(at.x * 5.1));
 		float soot = smoothstep(edge - 0.2, edge + 0.75, patches + wisps);
-		float low = smoothstep(0.75, 0.1, place.y) * inside;
+		float low = smoothstep(0.75, 0.1, place.y) * inside * (1.0 - clean);
 		// Thin soot is a brown haze. Where it lies thicker it is darker, and grey. All of it stays light.
 		// That changes slowly from place to place, or the wisps would turn into stripes.
 		float thick = smoothstep(0.25, 0.9, soot)
 			* smoothstep(-0.35, 0.75, sin(at.x * 2.1 + 0.9 * sin(at.y * 1.7)) * sin(at.y * 2.5 + 0.8 * sin(at.x * 1.3) + 0.8) + 0.7 * wisps);
-		color *= mix(vec3(1.0), mix(vec3(0.92, 0.79, 0.68), vec3(0.60, 0.58, 0.64), thick), soot * (0.45 + 0.55 * fire) * low);
+		color *= mix(vec3(1.0), mix(vec3(0.92, 0.79, 0.68), vec3(0.60, 0.58, 0.64), thick), soot * (0.45 + 0.55 * fire) * low * (1.0 - scorched));
+		if (scorched > 0.0 && up.y > 0.5 && place.y < 0.02 && clean < 0.5) {
+			// Tiles are burnt from the joints that glow: nearly black at the edge, fading towards the middle, and
+			// coming apart in specks where it ends.
+			vec2 on_tile = abs(fract(place.xz + room - 0.1) - 0.5);
+			vec2 off_edge = max(0.48 - on_tile, 0.0);
+			// Two edges that meet burn the corner between them further in.
+			float in_from_edge = off_edge.x * off_edge.y / (off_edge.x + off_edge.y + 0.02) * 1.5;
+			float reach = 0.42 * smoothstep(edge, edge + 0.95, patches);
+			float ragged = blotches(at * 5.0) - 0.5;
+			float grain = blotches(at * 31.0) - 0.5;
+			// The fade is as long everywhere, so a lighter burn is paler too, not only narrower.
+			float burnt = clamp((reach - in_from_edge - 0.09 * ragged) / 0.46, 0.0, 1.0) * smoothstep(0.0, 0.1, reach);
+			burnt = clamp(burnt + 0.22 * grain * smoothstep(0.0, 0.25, burnt) * smoothstep(1.0, 0.5, burnt), 0.0, 1.0);
+			color *= mix(vec3(1.0), mix(vec3(0.74, 0.64, 0.57), vec3(0.30, 0.27, 0.27), smoothstep(0.25, 0.95, burnt)), smoothstep(0.0, 0.6, burnt) * scorched * inside);
+		}
 		// It lights the foot of the walls and the rims of the tiles from below.
 		float side = 1.0 - abs(normalize(up).y);
 		lit += vec3(1.0, 0.26, 0.06) * (burning * flicker * 1.5 * side * smoothstep(0.4, -0.05, place.y));
