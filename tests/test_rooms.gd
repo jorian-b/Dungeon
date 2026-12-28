@@ -41,6 +41,18 @@ func test_the_game_gets_to_every_room(t) -> void:
 	t.check(numbered.is_empty(), "and every file is a room the game goes to: %s" % [numbered.values()])
 
 
+func test_every_room_has_a_hint(t) -> void:
+	for number in Floors.order():
+		t.check(Hints.TEXT.get(number, "") != "", "room %d has a hint, in src/game/hints.gd" % number)
+	t.check(Hints.TEXT.keys().all(func(number: int) -> bool: return number in Floors.order()), "and no hint is for a room that is gone")
+	for number in Stars.GOALS:
+		for goal: RoomGoal.Kind in Stars.GOALS[number]:
+			t.check(Hints.GOALS.get(number, {}).get(goal, "") != "", "room %d has a hint for %s" % [number, Stars.NAMES[goal]])
+	for number in Hints.GOALS:
+		t.check(Hints.GOALS[number].keys().all(func(goal: RoomGoal.Kind) -> bool: return goal in Stars.GOALS.get(number, [])), "and none for a goal that room %d does not have" % number)
+	t.check(Hints.SHORTEST.keys().all(func(number: int) -> bool: return number in Floors.order()), "nor for the fewest turns in a room that is gone")
+
+
 static func files() -> Array[String]:
 	var all: Array[String] = []
 	for folder in FOLDERS:

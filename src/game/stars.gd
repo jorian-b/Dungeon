@@ -58,12 +58,12 @@ static func of(room: int, fewest := UNKNOWN) -> Array[Array]:
 				if fewest == UNKNOWN else "Solve the room in %s turns." % fewest])
 	var goals: Array = GOALS.get(room, [])
 	for i in goals.size():
-		all.append([_bit(room, i), NAMES[goals[i]], HOW[goals[i]]])
+		all.append([bit(room, i), NAMES[goals[i]], HOW[goals[i]]])
 	return all
 
 
 ## The bit of a goal of this room.
-static func _bit(room: int, goal: int) -> int:
+static func bit(room: int, goal: int) -> int:
 	return GOAL << (GONE.get(room, 0) + goal)
 
 
@@ -87,7 +87,7 @@ static func earned(room: int, session: RoomSession) -> int:
 	var goals: Array = GOALS.get(room, [])
 	for i in goals.size():
 		if RoomGoal.is_met(goals[i], session.run()):
-			got |= _bit(room, i)
+			got |= bit(room, i)
 	return got & possible(room)
 
 
