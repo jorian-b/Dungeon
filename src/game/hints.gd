@@ -24,7 +24,7 @@ static var TEXT: Dictionary[int, String] = {
 	27: "Lead the hunter around behind the guard.",
 	28: "Wait a turn at the bottom, so that it lines up with the spikes.",
 	42: "The first one to stab is the hunter next to you.",
-	45: "Stab the guard next to you first.",
+	45: "You can get out without the hunter ever seeing you.",
 	101: "Not every charge has to end in a hit: one is just to get it in the right place.",
 	# Floor 2.
 	7: "Tap the ability button to make the near guard turn its back to you.",
@@ -156,6 +156,7 @@ static var GOALS: Dictionary[int, Dictionary] = {
 static var SHORTEST: Dictionary[int, String] = {
 	101: "The shorter its charge, the sooner you are behind it.",
 	42: "Stab the middle one too, from above.",
+	45: "The way past the hunter is one turn shorter.",
 	8: "It's fine to be chased on the way out.",
 	9: "Waiting a turn at the right moment lines up the spikes.",
 	10: "Stab the guard.",
