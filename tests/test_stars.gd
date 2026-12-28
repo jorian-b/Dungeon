@@ -100,6 +100,21 @@ func test_mercy(t) -> void:
 	t.check(not RoomGoal.is_met(mercy, [all, two_less] as Array[RoomState]), "or two at once")
 
 
+func test_ninja(t) -> void:
+	var all := RoomParser.parse("S.E\n###\nU#U\n###\nU##")
+	var ninja := RoomGoal.Kind.NINJA
+	t.check(RoomGoal.is_met(ninja, [all, all] as Array[RoomState]), "nobody noticed you and nobody died")
+	var one_less := all.copy()
+	one_less.enemies.pop_back()
+	t.check(not RoomGoal.is_met(ninja, [all, one_less] as Array[RoomState]), "a kill spoils it")
+	var chased := all.copy()
+	chased.enemies[0].mode = EnemyState.Mode.CHASING
+	t.check(not RoomGoal.is_met(ninja, [all, chased, all] as Array[RoomState]), "and so does being chased, also when it is over")
+	var called := all.copy()
+	called.enemies[0].mode = EnemyState.Mode.CALLED
+	t.check(RoomGoal.is_met(ninja, [all, called, all] as Array[RoomState]), "an enemy that comes to look at a noise has not noticed you")
+
+
 func test_a_new_goal_is_not_earned_by_an_old_one(t) -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
 	Progress.add_stars("rogue", 9, Stars.possible(9))

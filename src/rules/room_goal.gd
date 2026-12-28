@@ -3,7 +3,8 @@ extends RefCounted
 ## What a room can ask of you on top of getting out.
 
 ## ONLY_DAGGER is KILL_ALL with nothing but the dagger. KILL_ONE is one at most: none is fine too.
-enum Kind { KILL_ALL, KILL_NONE, NEVER_CHASED, NO_DAGGER, ONLY_DAGGER, KILL_ONE }
+## NINJA is NEVER_CHASED and KILL_NONE in one. An enemy that comes to look at a noise has not noticed you.
+enum Kind { KILL_ALL, KILL_NONE, NEVER_CHASED, NO_DAGGER, ONLY_DAGGER, KILL_ONE, NINJA }
 
 
 ## Whether a run met the goal: every state of it, from the start until you are out.
@@ -18,6 +19,8 @@ static func is_met(goal: Kind, run: Array[RoomState]) -> bool:
 static func breaks(goal: Kind, start: RoomState, before: RoomState, after: RoomState) -> bool:
 	if goal in [Kind.KILL_ALL, Kind.ONLY_DAGGER] and after.status == RoomState.Status.WON and not after.enemies.is_empty():
 		return true
+	if goal == Kind.NINJA:
+		return breaks(Kind.NEVER_CHASED, start, before, after) or breaks(Kind.KILL_NONE, start, before, after)
 	match goal:
 		Kind.KILL_ALL:
 			return false
