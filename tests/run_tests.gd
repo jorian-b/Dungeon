@@ -60,6 +60,8 @@ func _initialize() -> void:
 		# Each process has its own, or they would change each other's.
 		Progress.path = "user://test_progress_%d.cfg" % OS.get_process_id()
 		BuiltRooms.path = "user://test_built_rooms_%d.cfg" % OS.get_process_id()
+		# A test touches a box in the frame after it came up.
+		TouchGuard.wait = 0.0
 		# Nothing is in the tree before the first frame.
 		await process_frame
 		for one in asked:
