@@ -16,7 +16,7 @@ static var GOALS: Dictionary[int, Array] = {
 	7: [RoomGoal.Kind.KILL_ALL], 8: [RoomGoal.Kind.KILL_ALL],
 	9: [RoomGoal.Kind.KILL_ONE], 10: [RoomGoal.Kind.KILL_NONE], 11: [RoomGoal.Kind.KILL_NONE],
 	12: [RoomGoal.Kind.KILL_ALL], 35: [RoomGoal.Kind.KILL_NONE], 37: [RoomGoal.Kind.KILL_ALL], 46: [RoomGoal.Kind.NO_DAGGER],
-	15: [RoomGoal.Kind.KILL_ONE],
+	15: [RoomGoal.Kind.KILL_ONE], 32: [RoomGoal.Kind.KILL_ALL],
 	43: [RoomGoal.Kind.KILL_ALL, RoomGoal.Kind.KILL_NONE], 44: [RoomGoal.Kind.KILL_NONE, RoomGoal.Kind.KILL_ALL],
 	45: [RoomGoal.Kind.KILL_ALL, RoomGoal.Kind.ONLY_DAGGER], 49: [RoomGoal.Kind.KILL_NONE],
 	20: [RoomGoal.Kind.KILL_NONE], 41: [RoomGoal.Kind.KILL_ALL],
