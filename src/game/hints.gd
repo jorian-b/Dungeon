@@ -114,8 +114,8 @@ static var GOALS: Dictionary[int, Dictionary] = {
 		RoomGoal.Kind.KILL_NONE: "With good timing, the hunter can step on the spikes and live.",
 	},
 	44: {
-		RoomGoal.Kind.KILL_NONE: "Make the first hunter look left.",
-		RoomGoal.Kind.KILL_ALL: "The first hunter dies by your dagger.",
+		RoomGoal.Kind.KILL_NONE: "Make the bottom hunter look left.",
+		RoomGoal.Kind.KILL_ALL: "The bottom hunter dies by your dagger.",
 	},
 	35: {
 		RoomGoal.Kind.KILL_NONE: "Throw the pebble up.",
