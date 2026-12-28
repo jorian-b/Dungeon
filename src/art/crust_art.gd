@@ -4,8 +4,11 @@ extends RefCounted
 ## or two afloat. It breaks in one of four patterns. It is one mesh a tile, and the ways it can lie are its blend
 ## shapes: a node for every chunk would be far too many for a phone.
 
-## The blend shapes. The chunks go under in two lots.
+## The blend shapes. `LOOSE` swaps the slab for the chunks, which then still fill the tile, `BROKEN` draws them apart, and
+## `SUNK` takes those down that fall in at once. The others go under in two lots.
+const LOOSE := "blend_shapes/loose"
 const BROKEN := "blend_shapes/broken"
+const SUNK := "blend_shapes/sunk"
 const FIRST_UNDER := "blend_shapes/first_under"
 const LAST_UNDER := "blend_shapes/last_under"
 
@@ -39,16 +42,16 @@ const PATTERNS: Array[Dictionary] = [
 		Vector3(0.06, 0.41, 0.0), Vector3(0.36, 0.41, 0.01)], sinks = [3], core = [], afloat = [5, 6]}]
 ## How far the broken chunks draw back from the seams between them.
 const GAP := 0.034
-## The chunks lie this far under the top of the slab, so that whole crust hides them.
-const HIDDEN := 0.035
+## The chunks lie this far down and this much closer together at first, so that whole crust hides them.
+const HIDDEN := Vector3(0.9, 0.06, 0.9)
 ## How far a rock that floats stands out of the lava, from its middle.
 const FLOATS := 0.034
 ## Where the light seems to come from: the edges of a chunk that face it are lighter.
 const LIGHT := Vector3(-0.45, 0.35, -0.6)
 const BEVEL := 0.03
-## The slab itself has a wider, darker edge, so that you see where one tile ends and the next begins.
-const SLAB_EDGE := 0.055
-const SLAB_TOP := 0.012
+## The slab is as large and as rounded as any floor tile (DungeonArt._add_floor).
+const SLAB_SIZE := 0.95
+const SLAB_ROUND := 0.05
 
 ## The meshes made so far, by pattern and quarter turn.
 static var _made: Dictionary[Vector2i, ArrayMesh] = {}
@@ -79,7 +82,8 @@ static func make(tile: Vector2i, stage: int, stone: Material) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
 	node.mesh = _made[way]
 	node.material_override = stone
-	node.set(BROKEN, 1.0 if stage > 0 else 0.0)
+	for part: String in [LOOSE, BROKEN, SUNK]:
+		node.set(part, 1.0 if stage > 0 else 0.0)
 	node.set(FIRST_UNDER, 1.0 if stage > 1 else 0.0)
 	node.set(LAST_UNDER, 1.0 if stage > 1 else 0.0)
 	return node
@@ -137,7 +141,7 @@ func _build(pattern: int, turn: int) -> ArrayMesh:
 	var mesh := ArrayMesh.new()
 	mesh.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_RELATIVE
 	var shapes: Array[Array] = []
-	for shape: String in [BROKEN, FIRST_UNDER, LAST_UNDER]:
+	for shape: String in [LOOSE, BROKEN, SUNK, FIRST_UNDER, LAST_UNDER]:
 		mesh.add_blend_shape(shape.get_file())
 		var moves := PackedVector3Array()
 		for i in _points.size():
@@ -156,19 +160,24 @@ func _arrays(points: PackedVector3Array) -> Array:
 	return arrays
 
 
-## How far this shape moves a point of a chunk. Going under starts from where the broken chunk lies.
+## How far this shape moves a point of a chunk. Each starts from where the one before it left the chunk.
 func _move(chunk: int, point: Vector3, shape: String) -> Vector3:
 	if chunk < 0:
-		# The slab is gone as soon as it breaks: the chunks that lay right under it are what you see from then on.
-		return Vector3(0, -0.25, 0) if shape == BROKEN else Vector3.ZERO
-	var lies := point + Vector3(0, HIDDEN, 0)
+		return Vector3(0, -0.25, 0) if shape == LOOSE else Vector3.ZERO
+	var whole := point / Vector3(HIDDEN.x, 1, HIDDEN.z) + Vector3(0, HIDDEN.y, 0)
+	# As large as the slab was, and no higher.
+	var lies := whole * Vector3(SLAB_SIZE, 1, SLAB_SIZE) - Vector3(0, 0.008, 0)
+	if shape == LOOSE:
+		return lies - point
 	var sinks: bool = _pattern.sinks.has(chunk)
-	var broken := _pose(chunk, sinks) * lies
+	var broken := _pose(chunk, false) * whole
 	if shape == BROKEN:
-		return broken - point
-	if sinks or shape != (LAST_UNDER if chunk % 2 else FIRST_UNDER):
+		return broken - lies
+	if sinks != (shape == SUNK):
 		return Vector3.ZERO
-	return _pose(chunk, true) * lies - broken
+	if not sinks and shape != (LAST_UNDER if chunk % 2 else FIRST_UNDER):
+		return Vector3.ZERO
+	return _pose(chunk, true) * whole - broken
 
 
 func _pose(chunk: int, under: bool) -> Transform3D:
@@ -192,24 +201,15 @@ func _pose(chunk: int, under: bool) -> Transform3D:
 	return Transform3D(Basis.from_euler(turned).scaled_local(Vector3(size, 1, size)), at) * Transform3D(Basis.IDENTITY, -middle)
 
 
-## The slab that whole crust is, with a chiselled edge.
+## The slab that whole crust is.
 func _add_slab() -> void:
-	var far := 0.5 - SLAB_EDGE
-	var top: Array[Vector3] = [Vector3(-far, SLAB_TOP, -far), Vector3(far, SLAB_TOP, -far), Vector3(far, SLAB_TOP, far), Vector3(-far, SLAB_TOP, far)]
-	# Warmer at the back, darker at the front.
-	var back := STONE.lerp(RED_HOT, 0.06)
-	var front := STONE.darkened(0.12)
-	_quad(-1, top, [back, back, front, front], Vector3.UP)
-	for i in 4:
-		var ends: Array[Vector3] = [top[i], top[(i + 1) % 4]]
-		var out := ((ends[0] + ends[1]) / 2 * Vector3(1, 0, 1)).normalized()
-		var edge := STONE.darkened(0.25) if out.dot(LIGHT) < 0 else STONE.lightened(0.06)
-		var foot := _embers(STONE.darkened(0.65), 0.12)
-		var rim: Array[Vector3] = []
-		for end in ends:
-			rim.append(Vector3(signf(end.x) * 0.5, -0.022, signf(end.z) * 0.5))
-		_quad(-1, [ends[0], ends[1], rim[1], rim[0]], [edge, edge, foot, foot], (out + Vector3.UP).normalized())
-		_quad(-1, [rim[0], rim[1], rim[1] + Vector3(0, -0.05, 0), rim[0] + Vector3(0, -0.05, 0)], [foot, foot, foot, foot], out)
+	var kit := MeshKit.new()
+	kit.slab(Vector3(SLAB_SIZE, 0.24, SLAB_SIZE), SLAB_ROUND, STONE, Vector3(0, -0.12, 0), 0.45)
+	for i in kit._indices:
+		_points.append(kit._points[i])
+		_normals.append(kit._normals[i])
+		_colors.append(kit._colors[i])
+		_chunk.append(-1)
 
 
 ## A chunk with chiselled edges.
@@ -269,8 +269,8 @@ static func _roughened(outline: PackedVector2Array) -> PackedVector2Array:
 	return rough
 
 
-## Fine, dark cracks where the slab is going to break, so that you can tell that it will. A few seams do not show
-## yet. At up to three places the fire already glows in them, where they come in from the edge.
+## Fine cracks where the slab is going to break, so that you can tell that it will. A few seams do not show
+## yet. They are a dull red, and at up to four places brighter, where they come in from the edge.
 func _add_slab_cracks(cells: Array[PackedVector2Array]) -> void:
 	var seams := _seams(cells)
 	var hot: Array[Vector2] = []
@@ -278,7 +278,7 @@ func _add_slab_cracks(cells: Array[PackedVector2Array]) -> void:
 	for seam in seams:
 		for end: Vector2 in [seam[0], seam[-1]]:
 			ends.append(end)
-			if _is_at_side(end) and hot.size() < 3 and hot.all(func(other: Vector2) -> bool: return other.distance_to(end) > 0.45):
+			if _is_at_side(end) and hot.size() < 4 and hot.all(func(other: Vector2) -> bool: return other.distance_to(end) > 0.45):
 				hot.append(end)
 	# Where no other crack goes on, a crack runs out in a point.
 	var loose := PackedVector2Array()
@@ -333,7 +333,8 @@ static func _is_at_side(point: Vector2) -> bool:
 ## A straight piece of a crack. Where it reaches the edge of the slab it bends down over it.
 func _add_slab_crack(from: Vector2, to: Vector2, hot: Array[Vector2], loose: PackedVector2Array) -> void:
 	var line := PackedVector2Array([from, to])
-	var far := 0.5 - SLAB_EDGE
+	# From here on the edge of the slab slopes down.
+	var far := 0.5 - SLAB_ROUND / SLAB_SIZE
 	if maxf(absf(from.x), absf(from.y)) > maxf(absf(to.x), absf(to.y)):
 		line = PackedVector2Array([to, from])
 	var out := _side_of(line[1])
@@ -344,9 +345,9 @@ func _add_slab_crack(from: Vector2, to: Vector2, hot: Array[Vector2], loose: Pac
 	var side := (line[-1] - line[0]).orthogonal().normalized()
 	var strips: Array[Array] = []
 	for point in line:
-		var heat := 0.0
+		var heat := 0.25
 		for start in hot:
-			heat = maxf(heat, 0.75 * (1.0 - point.distance_to(start) / 0.2))
+			heat = maxf(heat, 0.8 * (1.0 - point.distance_to(start) / 0.35))
 		var wide := lerpf(0.0065, 0.013, heat)
 		if loose.has(point):
 			wide = 0.0
@@ -354,11 +355,11 @@ func _add_slab_crack(from: Vector2, to: Vector2, hot: Array[Vector2], loose: Pac
 		var core := Color(STONE.darkened(0.7).lerp(RED_HOT.lerp(YELLOW_HOT, 0.6 * heat), lit), 1.0 - lit)
 		var rim := Color(STONE.darkened(0.55).lerp(RED_HOT.darkened(0.25), heat), 1.0 - heat)
 		var over := maxf(absf(point.x), absf(point.y)) - far
-		var high := SLAB_TOP + 0.0015 - (SLAB_TOP + 0.022) * maxf(over, 0.0) / SLAB_EDGE
+		var high := 0.002 - SLAB_SIZE * maxf(over, 0.0)
 		var ends: Array[Vector3] = []
 		for way: float in [-1.0, 0.0, 1.0]:
 			var at := (point + side * wide * way).clampf(-0.499, 0.499)
-			ends.append(Vector3(at.x, high, at.y))
+			ends.append(Vector3(at.x * SLAB_SIZE, high, at.y * SLAB_SIZE))
 		strips.append([ends[0], ends[1], ends[2], core, rim])
 	_add_strips(-1, strips)
 
@@ -436,7 +437,7 @@ func _triangle(chunk: int, corners: Array[Vector3], colors: Array[Color], normal
 	if (corners[1] - corners[0]).cross(corners[2] - corners[0]).dot(normal) > 0:
 		order = [0, 2, 1]
 	for i: int in order:
-		_points.append(corners[i] - Vector3(0, HIDDEN if chunk >= 0 else 0.0, 0))
+		_points.append(corners[i] * Vector3(HIDDEN.x, 1, HIDDEN.z) - Vector3(0, HIDDEN.y, 0) if chunk >= 0 else corners[i])
 		_normals.append(normal)
 		_colors.append(colors[i])
 		_chunk.append(chunk)

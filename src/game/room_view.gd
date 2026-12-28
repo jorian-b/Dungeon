@@ -973,15 +973,26 @@ func _stone(state: RoomState) -> ShaderMaterial:
 	return DungeonArt.stone_material(DungeonArt.look(state) if look == null else look, state.size)
 
 
+## How far the pieces of crust dip into the lava when it breaks.
+const CRUST_DIP := 0.05
+
+
 ## Crust breaks or melts away as soon as whoever stood on it is off it.
 func _wear_crust(state: RoomState) -> void:
 	for tile: Vector2i in state.cracked:
 		if _cracked.has(tile):
 			continue
 		var delay := _steps_off(tile)
-		_tween.tween_property(_crust[tile], CrustArt.BROKEN, 1.0, 0.24).set_delay(delay) \
-			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		_tween.tween_property(_shine[tile], "shader_parameter/strength", SHINE[1], 0.22).set_delay(delay)
+		var crust := _crust[tile]
+		_tween.tween_property(crust, CrustArt.LOOSE, 1.0, 0.01).set_delay(delay)
+		_tween.tween_property(crust, CrustArt.BROKEN, 1.0, 0.35).set_delay(delay) \
+			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		# The pieces give way and float up again, but for those that fall in.
+		_tween.tween_method(func(done: float) -> void: crust.position.y = -CRUST_DIP * 4 * done * (1 - done), 0.0, 1.0, 0.45) \
+			.set_delay(delay)
+		_tween.tween_property(crust, CrustArt.SUNK, 1.0, 0.45).set_delay(delay) \
+			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		_tween.tween_property(_shine[tile], "shader_parameter/strength", SHINE[1], 0.4).set_delay(delay)
 	for tile: Vector2i in state.molten:
 		if _molten.has(tile):
 			continue
