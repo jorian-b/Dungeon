@@ -37,7 +37,7 @@ static var TEXT: Dictionary[int, String] = {
 	29: "Stab the guard next to you first.",
 	13: "Make the guard look down.",
 	14: "With a noise you can get the guard to chase you.",
-	44: "Start with the pebble, to the right.",
+	44: "Turn the bottom hunter around before you shadow step.",
 	35: "The pebble belongs on the spikes.",
 	31: "The shadow step comes before the noise.",
 	15: "Start with a shadow step behind the patrol.",
