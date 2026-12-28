@@ -32,7 +32,7 @@ The tools, each run with `& $godot --headless --path . -s tools/<name>.gd`:
 | `count_turns.gd` | Works out the fewest turns for every room and character, and writes `src/rules/best_turns.gd` and `src/game/ability_moments.gd`. Run it after changing a room, a character or a rule. |
 | `check_rooms.gd` | Tells what every numbered room and boss asks of the player, which level rules it breaks, whether it needs its abilities and whether it is forgiving. Room numbers after `--` check only those. |
 | `check_goals.gd` | Tells for every goal whether it is worth a star, or whether you get it without trying. Run it after changing a goal, or a room that has one. |
-| `explain_room.gd` | Maps out how to get each star of a room, action by action, and what matters in it: how much longer it takes when you do one thing differently. Run it before writing or changing a hint. Rooms after `--`, such as `2-11`. |
+| `explain_room.gd` | Maps out how to get each star of a room, action by action, and what matters in it: how much longer it takes when you do one thing differently. Run it before writing or changing a hint. Rooms after `--`, such as `2-11`. With `table` as well, a table with a column for every star, for reading. |
 | `make_rooms.gd` | Looks for new rooms that keep to the level rules in the design. Its arguments are at the top of the file. |
 | `make_skull_rooms.gd` | Looks for side rooms with two goals that each take another plan than getting out. Its arguments are at the top of the file. |
 | `find_hard_rooms.gd` | Looks for rooms that are hard to get out of, with a goal that needs another idea, and judges one room with `judge=`. The skill `generate-room` uses it. Its arguments are at the top of the file. |
