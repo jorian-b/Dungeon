@@ -16,8 +16,8 @@ const LAST_UNDER := "blend_shapes/last_under"
 
 const STONE := Color("5a5f74")
 ## Red-hot rock: the foot of the chunks, and what glows in the cracks.
-const RED_HOT := Color("ff5a14")
-const YELLOW_HOT := Color("ffc24a")
+const RED_HOT := Color("e04a16")
+const YELLOW_HOT := Color("f08c36")
 ## How high the lava stands under the crust.
 const LAVA_TOP := -0.07
 ## The ways to break. Each has where its `chunks` lie, with a third number that makes a chunk larger or smaller than

@@ -50,7 +50,7 @@ const PLATE_DOWN := 0.012
 ## Where a gate is when it is open: under the floor.
 const GATE_DOWN := -0.05 - DungeonArt.GATE_TOP
 ## How brightly the lava of a tile shines on the floor around it: under whole crust, cracked crust, and none.
-const SHINE: Array[float] = [0.05, 0.3, 0.6]
+const SHINE: Array[float] = [0.05, 0.2, 0.4]
 const PRESSED_COLOR := Color(0.74, 0.74, 0.8)
 ## How much more of the screen the room takes at the back than at the front, in tiles.
 const BACK_WALL := 0.7

@@ -1007,13 +1007,18 @@ func _add_slab(from: Vector2, to: Vector2) -> void:
 			Vector3((from.x + to.x) / 2, -0.3, (from.y + to.y) / 2))
 
 
+## How much the floor has of the dark stone of the crust. Where it burns, every tile is of that stone. The way there is
+## gradual: from nothing in the first room that is warm to about half in the last room before it burns.
+func _charred() -> float:
+	return pow(clampf((_heat - 0.2) / 0.8, 0.0, 1.0), 1.4)
+
+
 func _add_floor(tile: Vector2i, at: Vector3) -> void:
 	if _room.crust.has(tile):
 		# Lava with crust on it, which is no part of the stone: see make_magma.
 		return
 	var color := FLOOR.lerp(FLOOR_DARK, 0.75 if (tile.x + tile.y) % 2 else 0.1)
-	# Where it burns, every tile is of the same dark stone as the crust. Elsewhere that would be darker than the walls.
-	color = color.lerp(CrustArt.STONE, smoothstep(0.7, 1.0, _heat))
+	color = color.lerp(CrustArt.STONE, _charred())
 	_tile_color = color.darkened(_random.randf() * 0.05)
 	_kit.slab(Vector3(0.95, 0.24, 0.95), 0.05, _tile_color, at + Vector3(0, -0.12, 0), 0.45)
 	if _room.spikes.has(tile):

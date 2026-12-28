@@ -1,11 +1,11 @@
 shader_type spatial;
 render_mode unshaded, shadows_disabled;
 // Lava that flows: one orange, with a few large, plain shapes drifting on it and now and then a bubble. As calm as the
-// rest of the game. It goes by where it is in the room, so it runs on from one tile into the next.
+// rest of the game, and not so hot that it is yellow: the signs on the floor have to stand out more. It goes by where it is in the room, so it runs on from one tile into the next.
 
-uniform vec3 deep : source_color = vec3(0.84, 0.27, 0.07);
-uniform vec3 plain : source_color = vec3(0.95, 0.40, 0.09);
-uniform vec3 hot : source_color = vec3(1.0, 0.60, 0.19);
+uniform vec3 deep : source_color = vec3(0.62, 0.17, 0.07);
+uniform vec3 plain : source_color = vec3(0.76, 0.26, 0.08);
+uniform vec3 hot : source_color = vec3(0.89, 0.41, 0.13);
 
 varying vec2 place;
 

@@ -80,7 +80,7 @@ void fragment() {
 		// Soot gets a bit up the walls. Scorch, on the hottest floors, only lies on top of the tiles.
 		color *= 1.0 - burnt.rgb * (fire > 0.85 ? burn.z : min(1.0, 1.15 - 1.54 * place.y));
 		// It lights the foot of the walls and the rims of the tiles from below.
-		lit += vec3(1.0, 0.26, 0.06) * (burnt.a * burn.x * 1.5 * burn.w * burn.w * clamp(0.89 - 2.2 * place.y, 0.0, 1.0));
+		lit += vec3(1.0, 0.26, 0.06) * (burnt.a * burn.x * 1.1 * burn.w * burn.w * clamp(0.89 - 2.2 * place.y, 0.0, 1.0));
 		burning = burnt.a * clamp(-0.22 - 11.1 * place.y, 0.0, 1.0);
 	}
 	float glow = (1.0 - COLOR.a) * glowing;
@@ -106,5 +106,5 @@ void fragment() {
 		ALBEDO = color * lit;
 	}
 	ALBEDO = mix(ALBEDO, ember, glow);
-	ALBEDO = mix(ALBEDO, mix(vec3(0.85, 0.2, 0.06), vec3(1.0, 0.58, 0.18), burning) * burn.x, burning);
+	ALBEDO = mix(ALBEDO, mix(vec3(0.70, 0.16, 0.05), vec3(0.90, 0.41, 0.12), burning) * burn.x, burning);
 }

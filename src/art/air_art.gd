@@ -81,7 +81,7 @@ static func _soft_puff() -> QuadMesh:
 
 ## Sparks that float up from the fire under the floor.
 static func sparks(from: PackedVector3Array, heat: float) -> CPUParticles3D:
-	var specks := _make("Sparks", mini(roundi(from.size() * lerpf(1.0, 5.0, heat)), 32), 2.4, 0.014, Color("ffa040"))
+	var specks := _make("Sparks", mini(roundi(from.size() * lerpf(1.0, 5.0, heat)), 32), 2.4, 0.014, Color("f08c3a"))
 	specks.preprocess = 2.4
 	specks.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
 	specks.emission_points = from
@@ -95,7 +95,7 @@ static func sparks(from: PackedVector3Array, heat: float) -> CPUParticles3D:
 
 ## What flies up where crust goes under in the lava. Goes away by itself.
 static func splash() -> CPUParticles3D:
-	var drops := _make("Splash", 14, 0.6, 0.03, Color("ff9a30"))
+	var drops := _make("Splash", 14, 0.6, 0.03, Color("e87c2c"))
 	drops.one_shot = true
 	drops.explosiveness = 0.8
 	drops.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
