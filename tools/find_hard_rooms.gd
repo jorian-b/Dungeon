@@ -34,7 +34,7 @@ const MOST_UNAWARE := 0.3
 const JUDGE_MOST := 60000
 const LEAST_LANDINGS := 2
 ## A room with fewer situations than this leaves you hardly a choice, however unlikely it is to get out by luck. Unless
-## most of them are dead ends, as in F3-15. Four rooms with 117 to 407 were all too easy for the user.
+## most of them are dead ends, as in F3-14. Four rooms with 117 to 407 were all too easy for the user.
 const LEAST_SITUATIONS := 700
 const MANY_DOOMED := 0.6
 ## How much of the floor you walk on, getting out or for the goal. With less, half the room is there for nothing.
@@ -527,7 +527,7 @@ func _judge_file(path: String) -> void:
 		if not Floors.is_boss(number) and difference(text.substr(0, 41), _read("rooms/%02d.txt" % number).substr(0, 41)) < 9:
 			print("! Looks like F%d-%d, or is that room" % [Floors.of(number), Floors.number_on_floor(number)])
 	var luck := RoomCheck.luck(room, known)
-	print(("! " if luck > _luck_limit else "") + "Out by luck: %.4f%% (the great rooms: F2-11 9%%, F2-7 4%%, the hard ones F2-14, F3-15 and F3-18 below 0.05%%)" % (100.0 * luck))
+	print(("! " if luck > _luck_limit else "") + "Out by luck: %.4f%% (the great rooms: F2-11 9%%, F2-7 4%%, the hard ones F2-14, F3-14 and F3-17 below 0.05%%)" % (100.0 * luck))
 	print("Can get stuck: %s" % RoomCheck.can_be_doomed(room, known))
 	for name: String in ["shadow_steps", "noises"]:
 		if room.get(name) > 0:
