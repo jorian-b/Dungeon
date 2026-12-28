@@ -36,7 +36,7 @@ static var TEXT: Dictionary[int, String] = {
 	43: "The pebble belongs on the spikes on the left.",
 	29: "Stab the guard next to you first.",
 	13: "Make the guard look down.",
-	14: "Lure the guard to where you came in.",
+	14: "With a noise you can get the guard to chase you.",
 	44: "Start with the pebble, to the right.",
 	35: "The pebble belongs on the spikes.",
 	31: "The shadow step comes before the noise.",
