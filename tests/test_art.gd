@@ -484,3 +484,16 @@ func test_broken_crust_holds_in_the_middle(t) -> void:
 				return Geometry2D.is_point_in_polygon(Vector2.from_angle(way * TAU / 8) * 0.1, chunks[i]))
 			holds = maxi(holds, feet.size())
 		t.check(holds == 8, "one chunk of pattern %d is under your feet: %d of 8" % [pattern, holds])
+
+
+## You come in over stone and go on over lava that has hardened, first in a room that it only half covers.
+func test_lava_hardens_over_the_floor(t) -> void:
+	var room := RoomParser.parse("S......E")
+	var hard := func(heat: float) -> Array:
+		var art := DungeonArt.new()
+		art._room = room
+		art._heat = heat
+		return range(8).filter(func(x: int) -> bool: return art._is_hardened(Vector2i(x, 0)))
+	t.check(hard.call(0.7) == [], "no lava has come where it is only warm")
+	t.check(hard.call(0.9) == [4, 5, 6, 7], "at first the tiles by the entrance are still of stone: %s" % [hard.call(0.9)])
+	t.check(hard.call(1.0).size() == 8, "where it burns it covers all of them")

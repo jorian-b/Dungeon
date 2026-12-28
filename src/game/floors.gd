@@ -45,9 +45,11 @@ static func of(room: int) -> int:
 
 
 ## How close the lava is, from 0 to 1. The first two floors are cool, the fourth burns, and on the third it gets
-## hotter with every room.
+## hotter with every room. In the first room of the fourth the lava has not covered all of the stone.
 static func heat(room: int) -> float:
 	var number := of(room)
+	if number == 4 and room == rooms(4)[0]:
+		return 0.9
 	if number != 3:
 		return 0.0 if number < 3 else 1.0
 	return lerpf(0.2, 0.7, stops(3).find(room) / maxf(1.0, stops(3).size() - 1.0))

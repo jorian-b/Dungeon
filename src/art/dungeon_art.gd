@@ -3,6 +3,9 @@ extends RefCounted
 ## Builds the crypt around a room: floor, walls, torches and the dark doorway.
 
 const FLOOR := Color("a3a7c4")
+## In a room that the lava only half covers, the tiles this close to the entrance are still of stone.
+const STONE_STEPS := 3
+const SIDES: Array[Vector2i] = [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]
 const FLOOR_DARK := Color("9297b8")
 const WALL := Color("3f4468")
 const CAP := Color("585f88")
@@ -85,6 +88,8 @@ const MOSS_SEGMENTS := 10
 var _random := RandomNumberGenerator.new()
 ## The colour of the floor tile that was added last.
 var _tile_color := FLOOR
+## How many steps every tile is from the entrance, once that is needed.
+var _from_entrance: Dictionary[Vector2i, int] = {}
 var _look := 0
 ## Whether the way out goes down to the next floor. Otherwise the next room is on the same floor,
 ## and the way out is level.
@@ -755,7 +760,9 @@ func _tile_key(tile: Vector2i) -> Array:
 			_room.walls.has(tile + Vector2i.RIGHT), _room.walls.has(tile + Vector2i.ONE),
 			wall_top(_room, tile), wall_top(_room, tile + Vector2i.RIGHT),
 			_shows_face(tile + Vector2i.LEFT), _shows_face(tile + Vector2i.RIGHT)]
-	key += [_room.spikes.has(tile), _room.plates.has(tile), _room.gates.has(tile), _room.crust.has(tile), _heat]
+	key += [_room.spikes.has(tile), _room.plates.has(tile), _room.gates.has(tile), _room.crust.has(tile), _heat, _is_hardened(tile)]
+	if _heat > 0.75:
+		key.append_array(SIDES.map(func(side: Vector2i) -> bool: return _is_hardened(tile + side)))
 	if _room.gates.has(tile):
 		key += [_room.plates.is_empty(), gate_side(_room, tile)]
 	return key
@@ -1007,10 +1014,40 @@ func _add_slab(from: Vector2, to: Vector2) -> void:
 			Vector3((from.x + to.x) / 2, -0.3, (from.y + to.y) / 2))
 
 
-## How much the floor has of the dark stone of the crust. Where it burns, every tile is of that stone. The way there is
-## gradual: from nothing in the first room that is warm to about half in the last room before it burns.
-func _charred() -> float:
-	return pow(clampf((_heat - 0.2) / 0.8, 0.0, 1.0), 1.4)
+## The floors down to the lava are cut from stone. Where it burns you walk on lava that has hardened, of the same dark
+## rock as the crust. Just before that the lava came as far as the entrance: the tiles there are still of stone.
+func _is_hardened(tile: Vector2i) -> bool:
+	if _heat <= 0.75 or not Rect2i(Vector2i.ZERO, _room.size).has_point(tile) or _room.walls.has(tile):
+		return false
+	if _heat >= 1.0:
+		return true
+	if _from_entrance.is_empty():
+		_from_entrance[_room.hero] = 0
+		var reached: Array[Vector2i] = [_room.hero]
+		while not reached.is_empty():
+			var from: Vector2i = reached.pop_front()
+			for way: Vector2i in SIDES:
+				var to := from + way
+				if Rect2i(Vector2i.ZERO, _room.size).has_point(to) and not _room.walls.has(to) and not _from_entrance.has(to):
+					_from_entrance[to] = _from_entrance[from] + 1
+					reached.append(to)
+	return _room.crust.has(tile) or _from_entrance.get(tile, 99) > STONE_STEPS
+
+
+## Lava that ran over the edge of a stone tile from the one next to it, and set there in a thin layer.
+func _add_spill(tile: Vector2i, side: Vector2i, at: Vector3) -> void:
+	var out := Vector2(side)
+	var along := out.orthogonal()
+	# Over the joint, up to the tile it came from. The joint around crust stays open: there is lava in it.
+	var rim := 0.47 if _room.crust.has(tile + side) else 0.53
+	var outline := PackedVector2Array([along * -0.46 + out * rim, along * 0.46 + out * rim])
+	var shift := _random.randf() * TAU
+	for i in 13:
+		var part := 1.0 - i / 6.0
+		# Tongues that reach further in here than there.
+		var reach := 0.17 + 0.07 * sin(part * 4.6 + shift) + 0.05 * sin(part * 9.0 + shift * 2.3)
+		outline.append(along * 0.46 * part + out * (0.47 - reach * sqrt(1.0 - 0.75 * pow(absf(part), 4.0))))
+	_kit.prism(outline, 0.012, -0.03, CrustArt.STONE, at, 0.3)
 
 
 func _add_floor(tile: Vector2i, at: Vector3) -> void:
@@ -1018,7 +1055,8 @@ func _add_floor(tile: Vector2i, at: Vector3) -> void:
 		# Lava with crust on it, which is no part of the stone: see make_magma.
 		return
 	var color := FLOOR.lerp(FLOOR_DARK, 0.75 if (tile.x + tile.y) % 2 else 0.1)
-	color = color.lerp(CrustArt.STONE, _charred())
+	if _is_hardened(tile):
+		color = CrustArt.STONE
 	_tile_color = color.darkened(_random.randf() * 0.05)
 	_kit.slab(Vector3(0.95, 0.24, 0.95), 0.05, _tile_color, at + Vector3(0, -0.12, 0), 0.45)
 	if _room.spikes.has(tile):
@@ -1040,6 +1078,10 @@ func _add_floor(tile: Vector2i, at: Vector3) -> void:
 		return
 	if _engraved.has(tile):
 		return
+	if _heat > 0.75 and not _is_hardened(tile):
+		for side: Vector2i in SIDES:
+			if _is_hardened(tile + side):
+				_add_spill(tile, side, at)
 	if _random.randf() < 0.25:
 		_add_crack(at, color.darkened(0.25))
 	if _random.randf() < 0.18 * (1.0 - _heat):
