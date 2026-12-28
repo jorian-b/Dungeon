@@ -34,6 +34,8 @@ var number := 1
 var screen := MarginContainer.new()
 var close_button := Button.new()
 var quit_button := Button.new()
+## Goes to the room that the map points at, in the place of the way back to a room that is over.
+var play_button := Button.new()
 ## A tap on stairs goes to the floor they lead to: [up, down] for each floor, null where there is none.
 var stairs: Dictionary[int, Array] = {}
 var previous_button := Button.new()
@@ -54,6 +56,8 @@ var _balls: Array[Ball] = []
 ## Goes up when something else is shown, which ends what was moving.
 var _turn := 0
 var _invite: Tween
+## The room that `play_button` goes to.
+var _next := 0
 
 
 ## The places the corridor of a floor passes, from its first room to its last. It wanders, so no
@@ -177,6 +181,10 @@ func _init() -> void:
 	place.custom_minimum_size.y = 150
 	place.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	place.add_child(close_button)
+	Buttons.plain(play_button, "Play", Vector2(560, 150))
+	play_button.hide()
+	play_button.pressed.connect(func() -> void: picked.emit(_next))
+	place.add_child(play_button)
 	rows.add_child(place)
 	Buttons.plain(quit_button, "Quit to main menu", Vector2(560, 110))
 	quit_button.theme_type_variation = &"QuietButton"
@@ -231,7 +239,8 @@ func _show_room(room: int) -> void:
 
 
 ## After a room: a ball rolls from it to each of the `fresh` rooms, which are shut until it gets there. After a boss it
-## goes down the stairs to the next floor. Then `next` moves a little, to say that you can go there.
+## goes down the stairs to the next floor. Then `next` turns golden and moves a little, to say that you can go there, and
+## there is a button that does.
 func reveal(from: int, fresh: Array[int], next: int) -> void:
 	var turn := _turn
 	_held = fresh.duplicate()
@@ -258,6 +267,9 @@ func reveal(from: int, fresh: Array[int], next: int) -> void:
 		if turn != _turn or not await _roll(plan, in_from, [next], turn):
 			return
 	if tiles.has(next) and not tiles[next].disabled:
+		mark(next)
+		_next = next
+		play_button.show()
 		await get_tree().create_timer(0.5).timeout
 		if turn == _turn:
 			_invite = create_tween().set_loops().set_trans(Tween.TRANS_SINE)
@@ -325,6 +337,7 @@ func _stop_moving() -> void:
 	for ball in _balls:
 		ball.queue_free()
 	_balls.clear()
+	play_button.hide()
 	if _invite != null:
 		_invite.kill()
 		_invite = null

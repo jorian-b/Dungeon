@@ -326,6 +326,14 @@ func test_the_map_only_shows_what_you_opened(t) -> void:
 		t.check(moves == (one[3] != 0) and rolled == moves, name + "a ball only for what is new")
 		t.check(one[3] == 0 or not before.has(one[3]) and Floors.is_open(one[3], Progress.stars("rogue")), name + "which is open now")
 		t.check(Progress.room("rogue") == one[4], name + "goes on in room %d" % Progress.room("rogue"))
+		var golden := map.tiles.keys().filter(func(room: int) -> bool: return map.tiles[room].button_pressed)
+		t.check(golden == [one[3] if moves else one[0]], name + "golden is %s" % [golden])
+		t.check(map.play_button.is_visible_in_tree() == moves, name + "Play is only there if the map points at a room")
+		if moves:
+			await t.process_frame
+			tap(t, center_of(map.play_button))
+			await t.process_frame
+			t.check(game._room_number == one[3] and not map.visible, name + "Play goes to room %d" % game._room_number)
 	game.free()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
 

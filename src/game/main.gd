@@ -264,6 +264,9 @@ func _open_map_after(before: Dictionary[int, int]) -> void:
 	# never leaves the floor for a room that was open already.
 	if not next in fresh and (before.has(_room_number) or Floors.of(next) != here):
 		next = 0 if fresh.is_empty() else fresh[0]
+	if next != 0:
+		# The room that is over is no longer the one you are in.
+		floor_map.mark(0)
 	floor_map.reveal(_room_number, fresh, next)
 
 
