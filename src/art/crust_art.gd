@@ -5,10 +5,12 @@ extends RefCounted
 ## shapes: a node for every chunk would be far too many for a phone.
 
 ## The blend shapes. `LOOSE` swaps the slab for the chunks, which then still fill the tile, `BROKEN` draws them apart, and
-## `SUNK` takes those down that fall in at once. The others go under in two lots.
+## `SUNK` takes those down that fall in at once. The others heave as it breaks, in two lots, and go under in two lots.
 const LOOSE := "blend_shapes/loose"
 const BROKEN := "blend_shapes/broken"
 const SUNK := "blend_shapes/sunk"
+const FIRST_HEAVE := "blend_shapes/first_heave"
+const LAST_HEAVE := "blend_shapes/last_heave"
 const FIRST_UNDER := "blend_shapes/first_under"
 const LAST_UNDER := "blend_shapes/last_under"
 
@@ -141,7 +143,7 @@ func _build(pattern: int, turn: int) -> ArrayMesh:
 	var mesh := ArrayMesh.new()
 	mesh.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_RELATIVE
 	var shapes: Array[Array] = []
-	for shape: String in [LOOSE, BROKEN, SUNK, FIRST_UNDER, LAST_UNDER]:
+	for shape: String in [LOOSE, BROKEN, SUNK, FIRST_HEAVE, LAST_HEAVE, FIRST_UNDER, LAST_UNDER]:
 		mesh.add_blend_shape(shape.get_file())
 		var moves := PackedVector3Array()
 		for i in _points.size():
@@ -175,9 +177,25 @@ func _move(chunk: int, point: Vector3, shape: String) -> Vector3:
 		return broken - lies
 	if sinks != (shape == SUNK):
 		return Vector3.ZERO
+	if shape in [FIRST_HEAVE, LAST_HEAVE]:
+		# The middle always goes with the first: the others answer to it.
+		var last: bool = chunk % 2 == 1 and _middles[chunk].length() > 0.2 and not _pattern.core.has(chunk)
+		return _heave(chunk) * broken - broken if last == (shape == LAST_HEAVE) else Vector3.ZERO
 	if not sinks and shape != (LAST_UNDER if chunk % 2 else FIRST_UNDER):
 		return Vector3.ZERO
 	return _pose(chunk, true) * whole - broken
+
+
+## How a chunk moves at the height of the break: the middle gives way, which pushes up the ones around it, most of all at
+## their outer edge.
+func _heave(chunk: int) -> Transform3D:
+	var middle := Vector3(_middles[chunk].x, 0, _middles[chunk].y)
+	if _pattern.core.has(chunk) or middle.length() < 0.2:
+		return Transform3D(Basis.IDENTITY, Vector3(0, -0.022, 0))
+	var axis := middle.cross(Vector3.UP).normalized()
+	var tilt := minf(0.2, 0.022 / _reaches[chunk])
+	var up := Vector3(0, 0.028 + 0.012 * sin(chunk * 2.7), 0)
+	return Transform3D(Basis(axis, tilt), middle + up) * Transform3D(Basis.IDENTITY, -middle)
 
 
 func _pose(chunk: int, under: bool) -> Transform3D:

@@ -1681,7 +1681,8 @@ func test_the_crust_on_screen(t) -> void:
 	var lies := func(tile: Vector2i) -> Array:
 		return [CrustArt.LOOSE, CrustArt.BROKEN, CrustArt.SUNK, CrustArt.FIRST_UNDER, CrustArt.LAST_UNDER].map(func(part: String) -> float: return view._crust[tile].get(part))
 	t.check(lies.call(Vector2i(1, 0)) == [1.0, 1.0, 1.0, 0.0, 0.0], "it breaks once you are off it")
-	t.check(view._crust[Vector2i(1, 0)].position.y == 0.0, "and its pieces float up again")
+	for part: String in [CrustArt.FIRST_HEAVE, CrustArt.LAST_HEAVE]:
+		t.check(view._crust[Vector2i(1, 0)].get(part) == 0.0, "and its pieces come to rest")
 	t.check(lies.call(Vector2i(2, 0)) == [1.0, 1.0, 1.0, 1.0, 1.0], "broken crust goes under")
 	view.rewind(states[2], Vector2i.RIGHT)
 	while view.is_rewinding():
