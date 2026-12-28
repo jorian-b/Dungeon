@@ -107,19 +107,19 @@ void fragment() {
 			* smoothstep(-0.35, 0.75, sin(at.x * 2.1 + 0.9 * sin(at.y * 1.7)) * sin(at.y * 2.5 + 0.8 * sin(at.x * 1.3) + 0.8) + 0.7 * wisps);
 		color *= mix(vec3(1.0), mix(vec3(0.92, 0.79, 0.68), vec3(0.60, 0.58, 0.64), thick), soot * (0.45 + 0.55 * fire) * low * (1.0 - scorched));
 		if (scorched > 0.0 && up.y > 0.5 && place.y < 0.02 && clean < 0.5) {
-			// Tiles are burnt from the joints that glow: nearly black at the edge, fading towards the middle, and
+			// Tiles are burnt from the joints that glow: darkest at the edge, fading towards the middle, and
 			// coming apart in specks where it ends.
 			vec2 on_tile = abs(fract(place.xz + room - 0.1) - 0.5);
 			vec2 off_edge = max(0.48 - on_tile, 0.0);
 			// Two edges that meet burn the corner between them further in.
 			float in_from_edge = off_edge.x * off_edge.y / (off_edge.x + off_edge.y + 0.02) * 1.5;
-			float reach = 0.42 * smoothstep(edge, edge + 0.95, patches);
+			float reach = 0.37 * smoothstep(edge, edge + 0.95, patches);
 			float ragged = blotches(at * 5.0) - 0.5;
 			float grain = blotches(at * 31.0) - 0.5;
 			// The fade is as long everywhere, so a lighter burn is paler too, not only narrower.
 			float burnt = clamp((reach - in_from_edge - 0.09 * ragged) / 0.46, 0.0, 1.0) * smoothstep(0.0, 0.1, reach);
 			burnt = clamp(burnt + 0.22 * grain * smoothstep(0.0, 0.25, burnt) * smoothstep(1.0, 0.5, burnt), 0.0, 1.0);
-			color *= mix(vec3(1.0), mix(vec3(0.74, 0.64, 0.57), vec3(0.30, 0.27, 0.27), smoothstep(0.25, 0.95, burnt)), smoothstep(0.0, 0.6, burnt) * scorched * inside);
+			color *= mix(vec3(1.0), mix(vec3(0.80, 0.71, 0.64), vec3(0.44, 0.39, 0.38), smoothstep(0.25, 0.95, burnt)), smoothstep(0.0, 0.6, burnt) * scorched * inside);
 		}
 		// It lights the foot of the walls and the rims of the tiles from below.
 		float side = 1.0 - abs(normalize(up).y);
