@@ -364,6 +364,53 @@ static func matters(whole: Dictionary, needed: Array[String], less_room: RoomSta
 	return needs(less_room, less, needed, known).size() < needed.size()
 
 
+## An enemy that only looks into a small corner behind itself, where nobody would go, and that does not block the way
+## out either. Not the same as making no difference: a red herring may stand anywhere you could want to go.
+static func guards_a_corner(room: RoomState, enemy: EnemyState) -> bool:
+	if enemy.is_boss():
+		return false
+	if reachable(room, room.hero).has(room.exit) and not reachable(room, room.hero, enemy.pos).has(room.exit):
+		return false
+	# What it sees with nobody in its way: the others can walk off.
+	var alone := room
+	for other in room.enemies:
+		if other.id != enemy.id:
+			alone = without(alone, other.id)
+	for tile: Vector2i in beat(alone, enemy.id).watched:
+		var area := reachable(room, tile, enemy.pos)
+		if area.has(room.hero) or area.has(room.exit) or area.size() >= 4:
+			return false
+	return true
+
+
+## Where the shadow step can take you in the first turns, also after a noise. With only one such place the start is
+## no choice, and the ability is only there to be used up.
+static func landings(room: RoomState) -> Dictionary:
+	const TURNS := 6
+	var found := {}
+	var seen := {room.key(): true}
+	var level: Array[RoomState] = [room]
+	for turn in TURNS:
+		var next: Array[RoomState] = []
+		for from in level:
+			for enemy in from.enemies:
+				var there := Rules.perform(from, HeroAction.shadow_step(enemy.id))
+				if there != null and there.status == RoomState.Status.PLAYING:
+					found[there.hero] = true
+			var actions: Array[HeroAction] = []
+			for direction: Vector2i in Solver.DIRECTIONS:
+				actions.append(HeroAction.move(direction))
+				if from.noises > 0:
+					actions.append(HeroAction.noise(direction))
+			for action in actions:
+				var to := Rules.perform(from, action)
+				if to != null and to.status == RoomState.Status.PLAYING and not seen.has(to.key()):
+					seen[to.key()] = true
+					next.append(to)
+		level = next
+	return found
+
+
 ## The names of the principles without which the room can't be won, out of `names`.
 static func needs(room: RoomState, whole: Dictionary, names: Array = PRINCIPLES.keys(), known := {}) -> Array[String]:
 	var needed: Array[String] = []

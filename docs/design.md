@@ -399,11 +399,14 @@ Floor 1 is the tutorial and may be easier than the generator allows.
 - `release_check.gd` does all of these checks and every test in one go, and updates the turn counter. Only before a release or when asked, not for every change.
 - `make_rooms.gd` looks for new rooms that keep to all the rules, for a place in the order and with the principles you ask for.
 - `make_skull_rooms.gd` looks for side rooms with two goals, where the way out and the way to each goal are different plans: they go over other tiles. The way out may be easy there, for the goals are what is hard. It goes on from the rooms that came close, so a second run with those does better.
+- `find_hard_rooms.gd` looks for rooms that are hard to get out of by themselves, with a goal that needs another idea. With `judge=` it tells everything about one room, with both solutions turn by turn. The skill `generate-room` uses it.
 - `play_room.gd` plays one of the rooms it found.
 
 The generator only changes tiles and enemies; the abilities follow from the place. It mixes the walls of two rooms, or random tiles, puts everything else in new places, and then improves the room bit by bit. Give it at least five minutes. It never overwrites rooms it found earlier. With `hard=1` it looks for difficult rooms without abilities, and with `gate=1` for rooms where an enemy has to hold a gate open, or has to be beaten with the gate if you add `needs="gate trap"`.
 
 **Other characters:** `hero=two_tiles` makes rooms for that character, and tells how the rogue would do in them. Every character is listed once, in `src/rules/heroes.gd`; the game, the start menu, the room files (`hero two_tiles`) and the generator all read that list. The limits of the generator come from the rogue's rooms, so for others they are set wider. What a character can do that no one else can also needs a line in `PRINCIPLES`.
+
+**What makes a room good:** unless it teaches something, a room needs a click: a solution that is hard to figure out. A goal must put a twist on the room, so that you tackle it with another idea, not with 20 extra moves. (Decided)
 
 **How hard a room is:** the chance that someone who wanders about without dying, leaning towards the exit, gets out within 60 moves. The number of moves says little: rooms of 20 and 28 moves turned out to be easy. Those had a chance above 1 in 100. The rooms that felt hard are below 1 in 10,000.
 

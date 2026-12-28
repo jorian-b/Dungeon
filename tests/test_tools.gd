@@ -3,6 +3,7 @@ extends "res://tests/helper.gd"
 
 const RoomCheck := preload("res://tools/room_check.gd")
 const RoomMaker := preload("res://tools/make_rooms.gd")
+const HardRooms := preload("res://tools/find_hard_rooms.gd")
 
 
 func test_every_principle_is_taught(t) -> void:
@@ -108,3 +109,37 @@ func test_it_sees_that_an_enemy_has_to_hold_the_gate(t) -> void:
 func test_the_search_for_ways_to_get_stuck_can_give_up(t) -> void:
 	var room := example("hunter")
 	t.check(Solver.can_get_stuck(room) and not Solver.can_get_stuck(room, 5), "too many states to tell")
+
+
+func test_it_sees_a_guard_in_a_corner_nobody_would_go_to(t) -> void:
+	var corner := RoomParser.parse("LL#.E\n###..\n.....\n.....\n.....\n.....\nS....")
+	t.check(RoomCheck.guards_a_corner(corner, corner.enemies[1]), "it only sees the corner behind the wall")
+	var open := RoomParser.parse("....E\n.....\n....L\n.....\n.....\n.....\nS....")
+	t.check(not RoomCheck.guards_a_corner(open, open.enemies[0]), "it looks over the way to the exit")
+
+
+func test_it_counts_where_the_shadow_step_can_take_you(t) -> void:
+	t.check(RoomCheck.landings(RoomParser.parse("S#.R.\n###.E\n\nshadow_step 1")).size() == 1, "behind the only guard")
+	t.check(RoomCheck.landings(RoomParser.parse("S#.R.\n#####\nE..R.\n\nshadow_step 1")).size() == 2, "behind either guard")
+
+
+func test_the_shortest_way_with_a_goal(t) -> void:
+	var room := example("patrol_without_a_purpose")
+	var any := RoomCheck.best(room)
+	var pacifist := HardRooms.way_with(room, RoomGoal.Kind.KILL_NONE, {}, 60000)
+	t.check(pacifist.length > any.length, "longer than the shortest way out, which kills")
+	t.check(HardRooms.way_with(example("guard"), RoomGoal.Kind.KILL_NONE, {}, 60000).length == 0, "and none where you have to kill")
+	var states: Array[RoomState] = [room]
+	for action: HeroAction in pacifist.actions:
+		states.append(Rules.perform(states[-1], action))
+	t.check(states[-1].status == RoomState.Status.WON and RoomGoal.is_met(RoomGoal.Kind.KILL_NONE, states), "it wins and meets the goal")
+	t.check(HardRooms.way_with(RoomParser.parse("S.E"), RoomGoal.Kind.MOST_WANTED, {}, 100).length == 0, "a goal that has to happen does not come by itself")
+
+
+func test_a_goal_you_get_on_the_way_has_no_twist(t) -> void:
+	# The guard is no danger, so not killing it asks for nothing.
+	var room := RoomParser.parse("S...E\n#####\nR....")
+	var out := RoomCheck.best(room)
+	var met := HardRooms.way_with(room, RoomGoal.Kind.KILL_NONE, {}, 1000)
+	t.check(met.length == out.length, "as short as getting out")
+	t.check(not HardRooms.has_twist(room, out, RoomGoal.Kind.KILL_NONE, met, {}), "no twist")
