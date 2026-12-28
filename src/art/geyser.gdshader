@@ -62,7 +62,7 @@ void vertex() {
 		float beat = TIME * 1.3 + COLOR.r;
 		age = fract(beat);
 		float lot = COLOR.g * TAU + floor(beat) * 2.4;
-		float size = smoothstep(0.0, 0.8, age) * mix(0.55, 1.0, COLOR.g) * smoothstep(0.35, 0.5, heat);
+		float size = smoothstep(0.0, 0.8, age) * mix(0.55, 1.0, COLOR.g) * smoothstep(0.42, 0.51, heat);
 		VERTEX -= NORMAL * bubble * (1.0 - size);
 		VERTEX.xz += vec2(cos(lot), sin(lot)) * 0.13 * sqrt(fract(lot * 3.1));
 		gone = step(size, 0.02) + step(0.05, pressure);
@@ -106,14 +106,17 @@ void fragment() {
 		float shine = smoothstep(0.0, 0.25, heat * 1.7 - 0.15 - length(spot.xz));
 		color = mix(dark * 0.5, mix(red, orange, smoothstep(0.55, 0.2, length(spot.xz))), shine);
 	} else if (kind < 0.6) {
-		// A dark skin with a glow in its cracks, which melts as it heats up.
+		// A dark skin with a glow in its cracks. As it heats up the cracks widen, until the last pieces of skin melt.
 		vec2 at = spot.xz * 9.0;
 		float crack = abs(blotches(at) - 0.5) + 0.5 * abs(blotches(at * 1.9 + 4.0) - 0.5);
-		vec3 skin = mix(dark, red, smoothstep(0.13, 0.08, crack) * (0.55 + 0.15 * sin(TIME * 1.7)));
-		float melt = blotches(spot.xz * 6.0 + vec2(TIME * 0.4, TIME * 0.25));
-		vec3 lava = mix(orange, yellow, smoothstep(0.60, 0.66, melt + heat * 0.15));
-		lava = mix(red, lava, smoothstep(0.24, 0.30, melt));
-		color = mix(skin, lava, smoothstep(0.15, 0.45, heat));
+		float open = 0.10 + 0.30 * smoothstep(0.0, 0.36, heat) + 0.5 * smoothstep(0.34, 0.46, heat);
+		float hot = smoothstep(0.10, 0.50, heat);
+		float melt = blotches(spot.xz * 6.0 + vec2(TIME * 0.4, TIME * 0.25)) - 0.5 * (1.0 - hot);
+		vec3 lava = mix(red * (0.6 + 0.4 * hot), orange, smoothstep(0.24, 0.30, melt));
+		lava = mix(lava, yellow, smoothstep(0.60, 0.66, melt + heat * 0.15));
+		// A red edge along what is left of the skin.
+		vec3 skin = mix(red * 0.55, dark, smoothstep(open + 0.01, open + 0.06, crack));
+		color = mix(lava, skin, smoothstep(open - 0.02, open + 0.01, crack));
 	} else if (kind < 0.8) {
 		// A light spot on the side of the torches.
 		float side = dot(normalize(NORMAL), normalize(vec3(-0.25, 0.55, 0.8)));

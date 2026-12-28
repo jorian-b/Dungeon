@@ -498,6 +498,12 @@ static func _make_geyser(square: bool, tall: float, high: float, wide: float) ->
 	return node
 
 
+## Whether this is lava that shoots up, and so has a pace of its own.
+static func is_geyser(thing: Node3D) -> bool:
+	var material := (thing as MeshInstance3D).material_override as ShaderMaterial if thing is MeshInstance3D else null
+	return material != null and material.shader == GEYSER_SHADER
+
+
 static func _make_smoke(tall: float) -> MeshInstance3D:
 	if not _made.has(["smoke"]):
 		var tool := SurfaceTool.new()

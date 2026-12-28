@@ -3,6 +3,10 @@ extends Node3D
 ## Shows a RoomState and animates the change to the next one. Knows no rules.
 
 const STEP_TIME := 0.12
+## How long the lava in a vent takes to come to the boil, to burst out and to cool.
+const SWELL_TIME := 0.9
+const BURST_TIME := 0.25
+const COOL_TIME := 1.1
 ## How long after a move begins a blow on a boss lands.
 const HIT_TIME := STEP_TIME * 2.2
 ## A thrown pebble: how long it flies, how high, and the colour of its clatter.
@@ -284,6 +288,9 @@ func animate_to(state: RoomState, thrown := Vector2i.ZERO) -> void:
 			_enemies.erase(id)
 	for spike in _spikes:
 		var height: float = SPIKE_HEIGHTS[state.spike_phase()]
+		if DungeonArt.is_geyser(spike):
+			_press(spike, height, STEP_TIME if state.spikes_up() else 0.0)
+			continue
 		var move := _tween.tween_property(spike, "position:y", height, STEP_TIME).set_delay(STEP_TIME)
 		if state.spikes_up():
 			move.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -1124,8 +1131,22 @@ func _slide(thing: Node3D, height: float, by_hero: bool, is_plate := false) -> v
 		return
 	if is_plate:
 		_tween.tween_property(thing, "material_override:albedo_color", _plate_color(height), STEP_TIME).set_delay(delay)
+	if DungeonArt.is_geyser(thing):
+		_press(thing, height, delay)
+		return
 	_tween.tween_property(thing, "position:y", height, STEP_TIME).set_delay(delay) \
 		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
+## Lava swells, bursts out or cools down in its own time. Nobody waits for it: on the next turn it goes on from where it is.
+func _press(geyser: Node3D, height: float, delay: float) -> void:
+	if geyser.has_meta("press"):
+		(geyser.get_meta("press") as Tween).kill()
+	var time := COOL_TIME if height < geyser.position.y else BURST_TIME if height >= 0.0 else SWELL_TIME
+	var press := geyser.create_tween()
+	press.tween_property(geyser, "position:y", height, time).set_delay(delay) \
+		.set_trans(Tween.TRANS_SINE if height >= 0.0 else Tween.TRANS_LINEAR).set_ease(Tween.EASE_OUT)
+	geyser.set_meta("press", press)
 
 
 
