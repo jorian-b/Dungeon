@@ -78,6 +78,18 @@ func test_hunter_gives_up_and_goes_back(t) -> void:
 	t.check(s.enemies[0].pos == Vector2i(4, 0) and s.enemies[0].facing == Vector2i.LEFT, "back at its post")
 
 
+## It can lose the hero while it stands on its own post, looking another way than it does there.
+func test_a_hunter_that_gives_up_on_its_post_turns_back(t) -> void:
+	var s := RoomParser.parse("...<\n####\nS..E")
+	s.enemies[0].facing = Vector2i.UP
+	s.enemies[0].mode = LOST
+	s.enemies[0].target = s.enemies[0].pos
+	s = Rules.step(s, Rules.WAIT)
+	t.check(s.enemies[0].mode == CALM and s.enemies[0].facing == Vector2i.UP, "gives up")
+	s = Rules.step(s, Rules.WAIT)
+	t.check(s.enemies[0].pos == Vector2i(3, 0) and s.enemies[0].facing == Vector2i.LEFT, "looks the way it did")
+
+
 ## A guard at its post never moves, so whoever wants past it takes another way, if there is one.
 func test_the_way_back_goes_around_a_guard(t) -> void:
 	for case: Array in [[">U..E\n.....\n#####\nS....", Vector2i(3, 0), "around the guard"],

@@ -241,7 +241,7 @@ The enemy that chases is the **hunter**:
 1. An enemy that sees the hero chases. This is a fixed rule, with no randomness.
 2. When it loses sight of the hero, it gets a question mark and walks to where it last saw the hero.
 3. If it saw which way the hero went, it turns that way as soon as it gets there, without losing a turn. If it didn't see, it spends a turn looking around.
-4. If it still doesn't see the hero, it walks back to its post. It walks around an enemy that stands at its own post, and only waits behind it if there is no other way. Two that are both on their way back do block each other. (Decided) Any enemy on its way back that ends its step right in front of the hero starts chasing: you have one move to get away, and it comes after you. (Decided)
+4. If it still doesn't see the hero, it walks back to its post. There it looks the way it did at the start, also if it lost the hero on the post itself: then it turns back a turn later. It walks around an enemy that stands at its own post, and only waits behind it if there is no other way. Two that are both on their way back do block each other. (Decided) Any enemy on its way back that ends its step right in front of the hero starts chasing: you have one move to get away, and it comes after you. (Decided)
 
 This lets the player lure a guard away from a door. The rogue has some form of stealth, and how an enemy reacts can depend on the hero.
 
