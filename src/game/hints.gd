@@ -48,16 +48,15 @@ static var TEXT: Dictionary[int, String] = {
 	16: "Stand on the plate and let the hunter come to you.",
 	17: "The hunter can hold the spike gate open for you.",
 	18: "The hunter is the one for the plate.",
-	46: "Go through the spike gate right away.",
 	33: "The two hunters can block each other on the way home.",
 	36: "The pebble belongs on the plate.",
-	47: "Go through the lower spike gate first.",
-	19: "The two hunters can block each other on the way home.",
+	58: "Kill the lower hunter before the top one sees you.",
+	59: "The hunter has to come to the plate from the left.",
 	37: "You can shadow step into an open spike gate.",
 	34: "A hunter stays on the plate while another one blocks its way.",
 	20: "Be on the plate when the hunter gets home.",
 	38: "Get close to the lower guard before you make a noise.",
-	48: "Start with the lower hunter.",
+	60: "The pebble belongs in the bottom left corner.",
 	40: "Start with the pebble, to the right.",
 	49: "The shadow step is for waking the lower hunter.",
 	39: "The guard is the one for the plate, not the hunter.",
@@ -129,14 +128,11 @@ static var GOALS: Dictionary[int, Dictionary] = {
 	51: {
 		RoomGoal.Kind.NINJA: "Throw the pebble to the right.",
 	},
-	46: {
-		RoomGoal.Kind.NO_DAGGER: "Step aside and let the patrol walk down past you.",
-	},
 	37: {
 		RoomGoal.Kind.KILL_ALL: "The hunter dies last, on the spikes.",
 	},
-	20: {
-		RoomGoal.Kind.KILL_NONE: "Go around the hunter behind the spike gate.",
+	60: {
+		RoomGoal.Kind.KILL_NONE: "The guard is the one for the plate.",
 	},
 	49: {
 		RoomGoal.Kind.KILL_NONE: "The shadow step can wait: do it from the alcove at the top left.",
@@ -166,10 +162,9 @@ static var SHORTEST: Dictionary[int, String] = {
 	15: "The guard dies on the spikes too.",
 	32: "Wait next to the spikes for the guard.",
 	51: "Stab the patrol too.",
-	46: "Stab the guard.",
 	34: "Step on the plate twice, and wait there the second time.",
 	20: "The first time, you lure the bottom hunter faster by not standing on the plate.",
-	48: "Don't wait on the way: you reach the spikes just in time.",
+	60: "Stab the guard.",
 	49: "Shadow step as soon as the upper hunter is on the plate.",
 	21: "The top guard is the one for the plate.",
 }

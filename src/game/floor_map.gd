@@ -12,9 +12,9 @@ const SHUT := preload("res://scenes/shut_button.tres")
 ## The plan is a grid of places. A corridor winds through it, and the rooms lie along it.
 const GRID := Vector2i(4, 6)
 const PLACE := Vector2(200, 200)
-## How many ways the corridor may wander before a floor gives up. A full floor needs hundreds, and all of them take
-## less than half a second on the phone.
-const TRIES := 3000
+## How many ways the corridor may wander before a floor gives up. A full floor may need thousands, and all of them take
+## about half a second on the phone.
+const TRIES := 6000
 const CHAMBER := Vector2(124, 124)
 const BOSS_CHAMBER := Vector2(150, 150)
 const SIDE_CHAMBER := Vector2(108, 108)
@@ -385,8 +385,10 @@ func _make_plan(floor_number: int) -> Control:
 	var at: Array[int] = []
 	var sides: Dictionary[int, Array] = {}
 	# Wander again until every side room has a place beside the corridor and the stairs have one too, and less far if it takes long.
+	# After the shortest corridor it starts over with the longest: on a full floor the shortest may hardly ever fit.
+	var lengths := maxi(1, GRID.x * GRID.y - all.size())
 	for attempt in TRIES:
-		path = corridor(floor_number, main.size(), all.size() - main.size() + 1 + attempt / 60, attempt)
+		path = corridor(floor_number, main.size(), all.size() - main.size() + 1 + attempt / 60 % lengths, attempt)
 		taken = path.duplicate()
 		# The stairs lead on from the boss, to where nothing else is: to the right, because the skulls are under it.
 		# Only a floor that keeps finding no room there gets them to the left, and after that above or under it.
