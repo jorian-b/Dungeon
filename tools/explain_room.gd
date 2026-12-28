@@ -3,6 +3,7 @@ extends SceneTree
 ## differently. For writing hints (src/game/hints.gd): what costs nothing to do differently is not worth a hint.
 ## godot --headless --path . -s tools/explain_room.gd -- 2-11
 ## Floor and room as the player sees them, or the number of the file. A boss is "1-boss". As many as you like.
+## With "table" among them it prints Markdown for reading: a column for every star, with the actions under each other.
 
 const RoomCheck := preload("res://tools/room_check.gd")
 const ARROWS: Dictionary[Vector2i, String] = {
@@ -14,11 +15,19 @@ const LONGEST := 45
 var _room: RoomState
 ## The ways on from every situation that was looked at, for all the searches in one room.
 var _known := {}
+## For the table: the way to each star, and for everything that was tried differently what it costs for each star.
+var _table := false
+var _title := ""
+var _ways: Dictionary[String, Array] = {}
+var _costs: Dictionary[String, Dictionary] = {}
 
 
 func _initialize() -> void:
-	for asked in OS.get_cmdline_user_args():
-		_explain(_number(asked))
+	var asked := Array(OS.get_cmdline_user_args())
+	_table = "table" in asked
+	for room: String in asked:
+		if room != "table":
+			_explain(_number(room))
 	quit()
 
 
@@ -33,15 +42,61 @@ func _explain(number: int) -> void:
 	var text := FileAccess.get_file_as_string(Floors.path_of(number)).strip_edges()
 	_room = RoomParser.parse(text)
 	_known.clear()
-	print("\nF%d-%s, room %d\n%s" % [Floors.of(number), "boss" if Floors.is_boss(number) else str(Floors.number_on_floor(number)), number, text])
-	_tell("Getting out, and the fewest turns", -1)
+	_ways.clear()
+	_costs.clear()
+	var name := "F%d-%s" % [Floors.of(number), "boss" if Floors.is_boss(number) else str(Floors.number_on_floor(number))]
+	print("\n# %s\n\n```\n%s\n```" % [name, text] if _table else "\n%s, room %d\n%s" % [name, number, text])
+	_tell("Getting out" if _table else "Getting out, and the fewest turns", -1)
 	for goal: RoomGoal.Kind in Stars.GOALS.get(number, []):
 		_tell(Stars.NAMES[goal], goal)
+	if _table:
+		_print_ways()
+		_print_costs()
+
+
+func _print_ways() -> void:
+	var rows: Array[PackedStringArray] = [PackedStringArray([""] + _ways.keys())]
+	for i in _ways.values().map(func(way: Array) -> int: return way.size()).max():
+		var row := PackedStringArray([str(i + 1)])
+		for way: Array in _ways.values():
+			row.append(way[i] if i < way.size() else "nothing found" if way.is_empty() and i == 0 else "")
+		rows.append(row)
+	_print_table(rows)
+
+
+func _print_costs() -> void:
+	if _costs.is_empty():
+		return
+	print("\n## What it costs to do one thing differently\n")
+	var rows: Array[PackedStringArray] = [PackedStringArray([""] + _ways.keys())]
+	for what: String in _costs:
+		var row := PackedStringArray([what])
+		for title: String in _ways:
+			row.append(_costs[what].get(title, ""))
+		rows.append(row)
+	_print_table(rows)
+
+
+## Lined up as well, so that it also reads as plain text.
+static func _print_table(rows: Array[PackedStringArray]) -> void:
+	var widths: Array[int] = []
+	for column in rows[0].size():
+		widths.append(rows.map(func(row: PackedStringArray) -> int: return row[column].length()).max())
+	print()
+	for i in rows.size():
+		var line := "|"
+		for column in widths.size():
+			line += " %s |" % rows[i][column].rpad(widths[column])
+		print(line)
+		if i == 0:
+			print("|", "|".join(widths.map(func(width: int) -> String: return "-".repeat(width + 2))), "|")
 
 
 func _tell(title: String, goal: int) -> void:
 	var way := _way(goal)
-	print("\n%s: %s" % [title.to_upper(), "nothing found" if way.is_empty() else "%d actions" % way.size()])
+	_title = title
+	_ways[title] = way.map(func(action: HeroAction) -> String: return RoomCheck.tell(_room, [action] as Array[HeroAction]))
+	_say("\n%s: %s" % [title.to_upper(), "nothing found" if way.is_empty() else "%d actions" % way.size()])
 	if way.is_empty():
 		return
 	var state := _room
@@ -56,9 +111,9 @@ func _tell(title: String, goal: int) -> void:
 		for enemy in next.enemies:
 			line += " | %s (%d, %d) %s %s" % [_name(enemy.id), enemy.pos.x + 1, enemy.pos.y + 1, ARROWS[enemy.facing],
 				(EnemyState.Mode.find_key(enemy.mode) as String).to_lower()]
-		print(line, " | spikes up" if next.spikes_up() and not next.spikes.is_empty() else "")
+		_say(line + (" | spikes up" if next.spikes_up() and not next.spikes.is_empty() else ""))
 		state = next
-	print("  What matters:")
+	_say("  What matters:")
 	_tell_noise(goal, way.size())
 	_tell_shadow_step(goal, way.size())
 	for enemy in _room.enemies:
@@ -99,7 +154,15 @@ func _cost(what: String, goal: int, best: int, allowed: Callable, also_impossibl
 	var way := _way(goal, allowed)
 	if way.is_empty() and not also_impossible:
 		return
-	print("    %-58s %s" % [what, "impossible" if way.is_empty() else "costs nothing" if way.size() == best else "+%d" % (way.size() - best)])
+	var cost := "impossible" if way.is_empty() else "costs nothing" if way.size() == best else "+%d" % (way.size() - best)
+	_say("    %-58s %s" % [what, cost])
+	_costs.get_or_add(what, {})[_title] = cost
+
+
+## Only for the full story: the table is printed once all is known.
+func _say(line: String) -> void:
+	if not _table:
+		print(line)
 
 
 func _name(id: int) -> String:
