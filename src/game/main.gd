@@ -104,6 +104,8 @@ func _ready() -> void:
 	undo_button.pressed.connect(undo)
 	settings_button.pressed.connect(menu.show)
 	%CloseMenu.pressed.connect(menu.hide)
+	for box: Control in [menu, learned]:
+		TouchGuard.on(box)
 	retry_button.pressed.connect(retry)
 	hero_button.pressed.connect(_open_heroes)
 	heroes.picked.connect(choose_hero)

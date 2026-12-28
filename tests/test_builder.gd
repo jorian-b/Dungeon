@@ -613,6 +613,47 @@ func test_the_settings_of_a_try_out_lead_back(t) -> void:
 	game.free()
 
 
+func test_the_touch_that_opens_a_box_does_not_press_what_is_in_it(t) -> void:
+	var game := await _open(t)
+	var builder: Builder = game.builder
+	builder.start_options.show()
+	await t.process_frame
+	await t.process_frame
+	var at := m.center_of(builder.start_close)
+	builder.start_options.hide()
+	# A room in which the start lies right where Back comes up.
+	var under: Variant = game.view.tile_at(at)
+	t.check(under != null and under != Vector2i.ZERO, "Back comes up over a tile: %s" % [under])
+	var rows: Array[String] = []
+	for y in builder.draft.size.y:
+		rows.append(".".repeat(builder.draft.size.x))
+	rows[0] = "E" + rows[0].substr(1)
+	rows[under.y] = rows[under.y].substr(0, under.x) + "S" + rows[under.y].substr(under.x + 1)
+	await _use(t, game, "\n".join(rows) + "\n")
+	await t.process_frame
+	m.mouse(t, at, true)
+	await t.process_frame
+	t.check(not builder.start_options.visible, "a finger that goes down on the start opens nothing yet")
+	m.mouse(t, _tile(game, 0, 1))
+	m.mouse(t, _tile(game, 0, 1), false)
+	await t.process_frame
+	t.check(not builder.start_options.visible and builder.draft.symbol_at(Vector2i(0, 1)) == ".",
+		"nor does one that lets go somewhere else")
+	TouchGuard.wait = 0.3
+	m.tap(t, at)
+	await t.process_frame
+	t.check(builder.start_options.visible, "letting go on the start opens its box")
+	m.tap(t, at)
+	await t.process_frame
+	t.check(builder.start_options.visible, "a touch right after that is not for Back, which came up under the finger")
+	await t.create_timer(0.4).timeout
+	m.tap(t, at)
+	await t.process_frame
+	t.check(not builder.start_options.visible, "a touch a moment later is")
+	TouchGuard.wait = 0.0
+	game.free()
+
+
 func test_undo(t) -> void:
 	var game := await _open(t)
 	var builder: Builder = game.builder

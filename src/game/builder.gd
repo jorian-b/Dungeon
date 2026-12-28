@@ -355,6 +355,7 @@ func _make_overlay(overlay: ColorRect, heading: Label, title: String, separation
 	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
 	overlay.visible = false
 	add_child(overlay)
+	TouchGuard.on(overlay)
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -385,6 +386,7 @@ func _make_picker() -> void:
 	picker.set_anchors_preset(Control.PRESET_FULL_RECT)
 	picker.visible = false
 	add_child(picker)
+	TouchGuard.on(picker)
 	var edges := MarginContainer.new()
 	edges.set_anchors_preset(Control.PRESET_FULL_RECT)
 	for side: String in ["left", "right", "top", "bottom"]:
@@ -639,12 +641,20 @@ func _fill(symbol: String) -> void:
 	_paint_with(_filling)
 
 
+## The start, while the finger that went down on it is still there.
+var _start_touched: Variant = null
+
+
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		_painting = event.pressed
 		_stroke_kept = false
 		if not event.pressed:
 			_save()
+			# Like a button: the start opens its box when the finger lets go on it, not before.
+			if _start_touched != null and view != null and view.tile_at(event.position) == _start_touched:
+				start_options.show()
+		_start_touched = null
 		_last_tile = null
 		if event.pressed:
 			_touch(event.position, true)
@@ -667,7 +677,7 @@ func _touch(at: Vector2, first: bool) -> void:
 	_last_tile = tile
 	if first and draft.symbol_at(tile) == "S":
 		_painting = false
-		start_options.show()
+		_start_touched = tile
 		return
 	if not first and RoomDraft.TURNS.any(func(turn: String) -> bool:
 			return piece in turn and draft.symbol_at(tile) in turn):
