@@ -27,6 +27,11 @@ uniform vec4 lamp_at[12];
 uniform vec3 lamp_color[12];
 // What the heat of the floor does to the colour of all stone.
 uniform vec3 heat = vec3(1.0);
+// How hot the floor is, from 0 to 1. Fire shines up through the joints between the tiles, more of it in one
+// place than in the next, with soot around it. See DungeonArt.fire_at, which has to say the same.
+uniform float fire = 0.0;
+// Half the size of the room: outside it there is no fire.
+uniform vec2 room = vec2(100.0);
 // A colour in the mesh with an alpha under 1 glows by itself: at 0 it takes no light at all.
 // Set to 0 where the alpha means something else.
 uniform float glowing = 1.0;
@@ -49,12 +54,15 @@ void vertex() {
 
 void fragment() {
 	vec3 color = COLOR.rgb;
+	vec2 at = place.xz + shift;
+	float patches = 0.0;
+	if (place.y > 0.2 || fire > 0.0) {
+		// Wide patches with smaller ones in them.
+		patches = 0.65 * sin(at.x * 1.7 + at.y * 0.9) * sin(at.y * 1.9 - at.x * 0.6 + 4.1)
+			+ 0.35 * sin(at.x * 4.3 - at.y * 3.1) * sin(at.y * 4.9 + at.x * 2.2 + 2.0);
+	}
 	// Only what stands up from the floor.
 	if (place.y > 0.2) {
-		vec2 at = place.xz + shift;
-		// Wide patches with smaller ones in them.
-		float patches = 0.65 * sin(at.x * 1.7 + at.y * 0.9) * sin(at.y * 1.9 - at.x * 0.6 + 4.1)
-			+ 0.35 * sin(at.x * 4.3 - at.y * 3.1) * sin(at.y * 4.9 + at.x * 2.2 + 2.0);
 		float tint = sin(at.x * 1.1 - at.y * 1.6 + 0.7) * sin(at.y * 1.3 + at.x * 0.8 + 2.9);
 		float wall = smoothstep(0.2, 0.34, place.y);
 		color *= 1.0 + light * patches * wall;
@@ -62,6 +70,22 @@ void fragment() {
 		color.b *= 1.0 - warmth * tint * wall;
 	}
 	vec3 lit = base;
+	float burning = 0.0;
+	float flicker = 1.0;
+	if (fire > 0.0) {
+		float edge = mix(0.5, -0.25, fire);
+		burning = smoothstep(edge, edge + 0.6, patches) * (0.4 + 0.55 * fire);
+		burning *= step(abs(place.x), room.x) * step(abs(place.z), room.y);
+		flicker = 0.88 + 0.12 * sin(TIME * 1.3 + at.x * 2.1 + at.y * 1.7);
+		// Soot, in wisps along its rim, and only low on the walls.
+		float wisps = 0.13 * sin(at.x * 9.1 + 2.0 * sin(at.y * 4.3)) * sin(at.y * 10.3 + 2.0 * sin(at.x * 5.1));
+		float soot = smoothstep(edge - 0.45, edge + 0.55, patches + wisps);
+		color *= 1.0 - 0.36 * soot * (0.45 + 0.55 * fire) * smoothstep(0.75, 0.1, place.y);
+		// It lights the foot of the walls and the rims of the tiles from below.
+		float side = 1.0 - abs(normalize(up).y);
+		lit += vec3(1.0, 0.26, 0.06) * (burning * flicker * 1.5 * side * smoothstep(0.4, -0.05, place.y));
+		burning *= smoothstep(-0.02, -0.11, place.y);
+	}
 	float glow = (1.0 - COLOR.a) * glowing;
 	// Embers breathe, each at its own moment.
 	vec3 ember = COLOR.rgb * (0.86 + 0.14 * sin(TIME * 1.6 + place.x * 2.3 + place.z * 1.7 + place.y * 3.0));
@@ -86,4 +110,5 @@ void fragment() {
 		ALBEDO = color * lit;
 	}
 	ALBEDO = mix(ALBEDO, ember, glow);
+	ALBEDO = mix(ALBEDO, mix(vec3(0.85, 0.2, 0.06), vec3(1.0, 0.58, 0.18), burning) * flicker, burning);
 }

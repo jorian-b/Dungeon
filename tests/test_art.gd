@@ -21,7 +21,7 @@ func triangles(model: Node) -> int:
 func test_rooms_are_cheap_to_draw(t) -> void:
 	for room in numbered_rooms():
 		# As hot as a room can be: that has the most in it.
-		var art := DungeonArt.build(room, false, null, null, false, [], 2)
+		var art := DungeonArt.build(room, false, null, null, false, [], 1.0)
 		t.check(triangles(art) < 50000, "%d triangles" % triangles(art))
 		art.free()
 
@@ -355,21 +355,29 @@ func test_an_engraving_shows_the_icon_it_is_given(t) -> void:
 	icon.free()
 
 
-## Hot stone glows: more of it on a hotter floor, and none on a cool one.
+## Fire shows in the floor: more of it on a hotter one, and none on a cool one.
 func test_heat_shows_in_the_stone(t) -> void:
-	var room := RoomParser.parse("..E..\n.....\n#.C.#\n.....\n..S..")
+	var room := RoomParser.parse("....E\n.....\n.....\n.....\n.....\n.....\nS....")
 	var glowing: Array[int] = []
-	for heat in 3:
+	var fires: Array[float] = []
+	for heat: float in [0.0, 0.5, 1.0]:
 		var art := DungeonArt.build(room, false, null, null, false, [], heat)
 		var stone := DungeonArt.stone_material(DungeonArt.look(room), room.size)
+		t.check(is_equal_approx(stone.get_shader_parameter("fire"), heat), "the stone knows how hot it is")
 		var count := 0
 		for node: MeshInstance3D in art.find_children("*", "MeshInstance3D", true, false):
 			if node.material_override == stone:
 				for color in node.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR] as PackedColorArray:
 					count += 1 if color.a < 0.99 else 0
 		glowing.append(count)
+		var fire := 0.0
+		for x in 20:
+			for z in 20:
+				fire += DungeonArt.fire_at(Vector3(x, 0, z) * 0.4, DungeonArt.look(room), heat)
+		fires.append(fire)
 		art.free()
-	t.check(glowing[0] == 0 and glowing[1] > 0 and glowing[2] > glowing[1], "the hotter, the more of it glows: %s" % [glowing])
+	t.check(glowing[0] == 0 and glowing[2] > 0, "cracks glow in a room that burns, not in a cool one: %s" % [glowing])
+	t.check(fires[0] == 0.0 and fires[1] > 0.0 and fires[2] > fires[1], "the hotter, the more fire: %s" % [fires])
 
 
 ## A gap in whole crust would look like a crack.

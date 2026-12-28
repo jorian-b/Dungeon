@@ -30,7 +30,7 @@ const STONE_SHADER := preload("res://src/art/stone.gdshader")
 const MAGMA_SHADER := preload("res://src/art/magma.gdshader")
 const GLOW_SHADER := preload("res://src/art/heat_glow.gdshader")
 ## What the light of the lava does to the colour of the stone, by how hot the room is.
-const HEAT_TINT: Array[Vector3] = [Vector3(1, 1, 1), Vector3(1.0, 0.93, 0.86), Vector3(0.78, 0.55, 0.46)]
+const HEAT_TINT := Vector3(0.78, 0.55, 0.46)
 ## How high the outer wall at the sides and the front is: low, as a wall inside the room.
 const WALL_TOP := LOW_TOP
 ## How high a wall inside the room is, and a low wall between tiles: you see over it.
@@ -86,7 +86,7 @@ var _stairs_down := false
 var _stairs_in := false
 ## Null, or the meshes of an earlier build of this room: {key, mesh} by tile, and "around".
 var _pieces: Variant = null
-var _heat := 0
+var _heat := 0.0
 ## Where the stone glows on the floor: smoke and sparks rise there.
 var _vents := PackedVector3Array()
 var _engravings: Array = []
@@ -136,17 +136,17 @@ static func exit_turn(room: RoomState) -> int:
 ## With `stairs_in` the hero came down from another floor, or from outside: stairs lead down to
 ## where it stands. Otherwise the way in is level.
 ## `engravings` is what is cut into the stone, as in Tutorial.ENGRAVINGS. Nothing lies or grows on that.
-## `heat` is how close the lava is: 0 for a cool crypt, 1 for scorch marks and a few glowing cracks,
-## 2 for a room that burns.
+## `heat` is how close the lava is, from 0 for a cool crypt to 1 for a room that burns. In between, the stone is a
+## little warmer, there is less moss, and fire shows in a few joints of the floor.
 static func build(room: RoomState, stairs_down := false, own_look: Variant = null, pieces: Variant = null,
-		stairs_in := false, engravings: Array = [], heat := 0) -> Node3D:
+		stairs_in := false, engravings: Array = [], heat := 0.0) -> Node3D:
 	return begin(room, stairs_down, own_look, pieces, stairs_in, engravings, heat).finish()
 
 
 ## The same, but bit by bit: call `step` when there is time for it, and `finish` when the room is
 ## needed. A phone takes a tenth of a second for a whole room.
 static func begin(room: RoomState, stairs_down := false, own_look: Variant = null, pieces: Variant = null,
-		stairs_in := false, engravings: Array = [], heat := 0) -> DungeonArt:
+		stairs_in := false, engravings: Array = [], heat := 0.0) -> DungeonArt:
 	var art := DungeonArt.new()
 	art._heat = heat
 	art._engravings = engravings
@@ -419,8 +419,6 @@ static func make_plate() -> Node3D:
 	return node
 
 
-## Burnt stone.
-const BURNT := Color("4a3f48")
 static var _magma: ShaderMaterial
 
 
@@ -558,13 +556,18 @@ static func wall_top(room: RoomState, tile: Vector2i) -> float:
 	return BACK_TOP
 
 
+static func _shift(room_look: int) -> Vector2:
+	return Vector2(room_look % 97, room_look / 97 % 89)
+
+
 ## The same for anything else of stone that stands in a room with this `look`, such as the low
 ## walls between its tiles: one material, so the patches run on from one into the other.
 static func stone_material(room_look: int, size: Vector2i) -> ShaderMaterial:
 	if _stone == null or _stone_look != room_look or _stone_size != size:
 		_stone = ShaderMaterial.new()
 		_stone.shader = STONE_SHADER
-		_stone.set_shader_parameter("shift", Vector2(room_look % 97, room_look / 97 % 89))
+		_stone.set_shader_parameter("shift", _shift(room_look))
+		_stone.set_shader_parameter("room", Vector2(size) / 2.0 + Vector2.ONE * 0.1)
 		_stone_look = room_look
 		_stone_size = size
 	return _stone
@@ -600,7 +603,8 @@ func finish() -> Node3D:
 		step()
 	var root := Node3D.new()
 	for stone: ShaderMaterial in [_stone_material(), fading_stone_material()]:
-		stone.set_shader_parameter("heat", HEAT_TINT[_heat])
+		stone.set_shader_parameter("heat", Vector3.ONE.lerp(HEAT_TINT, _heat))
+		stone.set_shader_parameter("fire", _heat)
 	_add_fog(root, CritterPlan.tile_center(_room.exit, _room.size))
 	var lights := DoorLights.new()
 	lights.name = "DoorLights"
@@ -664,10 +668,8 @@ func _add_tile(tile: Vector2i) -> void:
 	if _heat > 0 and tile != _room.exit and not _engraved.has(tile):
 		# Dice of its own, so that the cracks and the moss stay where they were.
 		_random.seed = hash([_look, tile, "heat"])
-		if _room.walls.has(tile):
-			_scorch_wall(tile, at)
-		elif _is_plain(tile):
-			_scorch_floor(tile, at)
+		if not _room.walls.has(tile) and _is_plain(tile):
+			_add_heat(at)
 
 
 ## Whether this is floor with nothing else in it.
@@ -791,8 +793,6 @@ func _add_back() -> void:
 	# The same lighter slab as on the other walls, with a dark rim only towards the room.
 	_kit.box(Vector3(wide + 0.56, 0.04, 0.36 - RIM_EDGE + 0.02), 0.018, SLAB,
 		Vector3(0, BACK_TOP + 0.06, back - RIM_EDGE / 2 - 0.01), Vector3.ZERO, 0.2)
-	if _heat > 1:
-		_crack_back_wall(back + 0.182)
 	for web in cobweb_spots(_room, _look):
 		_add_cobweb(Vector3(web.x, web.y, web.z), web.w)
 
@@ -983,7 +983,7 @@ func _add_floor(tile: Vector2i, at: Vector3) -> void:
 		return
 	if _random.randf() < 0.25:
 		_add_crack(at, color.darkened(0.25))
-	if _random.randf() < 0.18 and _heat < 2:
+	if _random.randf() < 0.18 * (1.0 - _heat):
 		# In a corner or along an edge, where feet do not wear it away.
 		var spot := Vector3(_random.randf_range(-0.34, 0.34), 0, -0.36)
 		_add_moss(at + spot.rotated(Vector3.UP, (_random.randi() % 4) * PI / 2), Vector3(0.14, 0, 0.07))
@@ -1013,14 +1013,13 @@ func _add_plate_slot(at: Vector3, color: Color) -> void:
 
 ## One of four kinds of crack, turned and mirrored, so that no two tiles need look alike.
 func _add_crack(at: Vector3, color: Color) -> void:
-	_draw_crack(_crack_lines([0, 1, 2, 3]), Transform3D(Basis(), at), color, 0.022)
+	_draw_crack(_crack_lines(), at, color, 0.022)
 
 
-## One of these kinds of crack.
-func _crack_lines(kinds: Array[int]) -> Array[PackedVector2Array]:
+func _crack_lines() -> Array[PackedVector2Array]:
 	var lines: Array[PackedVector2Array] = []
 	var start := Vector2(_random.randf_range(-0.25, 0.25), -0.42)
-	match kinds[_random.randi() % kinds.size()]:
+	match _random.randi() % 4:
 		0:
 			# A short one in from the edge.
 			lines.append(_wander(start, Vector2(0.02, 0.13), 3))
@@ -1044,87 +1043,78 @@ func _crack_lines(kinds: Array[int]) -> Array[PackedVector2Array]:
 	return lines
 
 
-## Lines on a flat piece of stone, at this place and turned that way. They run out in a point.
-func _draw_crack(lines: Array[PackedVector2Array], place: Transform3D, color: Color, wide: float, high := 0.006) -> void:
+## Lines on the floor of a tile. They run out in a point.
+func _draw_crack(lines: Array[PackedVector2Array], at: Vector3, color: Color, wide: float) -> void:
 	for line in lines:
-		var path := PackedVector3Array()
-		var halves := PackedFloat32Array()
-		for i in line.size():
-			path.append(place * Vector3(line[i].x, high, line[i].y))
-			halves.append(wide * 0.62 * (1.0 - pow(i / (line.size() - 1.0), 2.0)))
-		_kit.ribbon(path, halves, place.basis.y.normalized(), color)
+		var colors := PackedColorArray()
+		colors.resize(line.size())
+		colors.fill(color)
+		_kit.ribbon(_on_floor(line, at, 0.006), _run_out(line, wide), Vector3.UP, colors, colors)
 
 
-## A crack with the fire showing in it: burnt edges, red-hot inside, and yellow in the middle where it is hottest.
-func _add_fiery_crack(place: Transform3D, lines: Array[PackedVector2Array], wide: float) -> void:
-	_draw_crack(lines, place, BURNT.darkened(0.35), wide * 2.1, 0.008)
-	# Not so hot yet on a floor further from the lava: there it is half stone, half glow.
-	_draw_crack(lines, place, Color(CrustArt.RED_HOT, 0.0 if _heat > 1 else 0.25), wide * 1.1, 0.012)
-	if _heat > 1:
-		_draw_crack(lines, place, Color(CrustArt.YELLOW_HOT, 0.0), wide * 0.45, 0.016)
+static func _on_floor(line: PackedVector2Array, at: Vector3, high: float) -> PackedVector3Array:
+	var path := PackedVector3Array()
+	for point in line:
+		path.append(at + Vector3(point.x, high, point.y))
+	return path
 
 
-func _scorch_floor(_tile: Vector2i, at: Vector3) -> void:
-	if _random.randf() < [0.0, 0.3, 0.5][_heat]:
-		_add_scorch(at)
-	if _random.randf() < [0.0, 0.2, 0.45][_heat]:
-		_add_fiery_crack(Transform3D(Basis(), at), _crack_lines([1, 3, 3]), 0.026 if _heat > 1 else 0.02)
-		_vents.append(at)
+static func _run_out(line: PackedVector2Array, wide: float) -> PackedFloat32Array:
+	var halves := PackedFloat32Array()
+	for i in line.size():
+		halves.append(wide * 0.62 * (1.0 - pow(i / (line.size() - 1.0), 2.0)))
+	return halves
 
 
-## A black patch that thins out into the colour of the tile.
-func _add_scorch(at: Vector3) -> void:
-	var middle := Vector2(_random.randf_range(-0.12, 0.12), _random.randf_range(-0.12, 0.12))
-	var outline := PackedVector2Array()
-	var turn := _random.randf() * TAU
-	var lobes := _random.randi_range(2, 3)
-	for i in 20:
-		var angle := TAU * i / 20
-		var reach := 0.29 + 0.05 * sin(angle * lobes + turn) + 0.025 * sin(angle * 5 - turn)
-		outline.append((middle + Vector2.from_angle(angle) * reach).clamp(Vector2(-0.41, -0.41), Vector2(0.41, 0.41)))
-	_kit.stain(middle, outline, BURNT.darkened(0.3), _tile_color, at + Vector3(0, 0.003, 0))
+## How much fire is under the floor at this place, from 0 to 1. The same as in stone.gdshader.
+static func fire_at(place: Vector3, room_look: int, heat: float) -> float:
+	if heat <= 0.0:
+		return 0.0
+	var at := Vector2(place.x, place.z) + _shift(room_look)
+	var patches := 0.65 * sin(at.x * 1.7 + at.y * 0.9) * sin(at.y * 1.9 - at.x * 0.6 + 4.1) \
+		+ 0.35 * sin(at.x * 4.3 - at.y * 3.1) * sin(at.y * 4.9 + at.x * 2.2 + 2.0)
+	var edge := lerpf(0.5, -0.25, heat)
+	return smoothstep(edge, edge + 0.6, patches) * (0.4 + 0.55 * heat)
 
 
-func _scorch_wall(tile: Vector2i, at: Vector3) -> void:
-	var top := wall_top(_room, tile)
-	if _heat > 1 and _random.randf() < 0.3:
-		_add_fiery_crack(Transform3D(Basis(), at + Vector3(0, top + 0.082, 0)), _crack_lines([1]), 0.024)
-	if _shows_face(tile) and _random.randf() < [0.0, 0.15, 0.6][_heat]:
-		_crack_face(at + Vector3(0, 0, 0.507), top - 0.06)
-
-
-## Every other tile or so a crack that climbs the back wall, where nothing hangs on it or stands in front.
-func _crack_back_wall(front: float) -> void:
-	var dice := _random.state
-	var lit := torch_spots(_room, _look)
-	for x in _room.size.x:
-		var tile := Vector2i(x, 0)
-		var at := CritterPlan.tile_center(tile, _room.size)
-		_random.seed = hash([_look, tile, "back wall heat"])
-		if tile == _room.exit or _room.walls.has(tile) or lit.any(func(torch: Vector3) -> bool: return absf(torch.x - at.x) < 0.3):
-			continue
-		if _random.randf() < 0.65:
-			_crack_face(Vector3(at.x, 0, front), BACK_TOP - 0.15)
-	_random.state = dice
-
-
-## A fiery crack up the face of a wall, from its foot.
-func _crack_face(foot: Vector3, high: float) -> void:
-	var lines := _crack_lines([1, 3])
-	for line in lines:
-		for i in line.size():
-			line[i] *= Vector2(0.8, high)
-	_add_fiery_crack(Transform3D(Basis(Vector3.RIGHT, PI / 2), foot + Vector3(0, high * 0.45, 0)), lines, 0.024)
+## Where the fire is close, a crack runs in from the glowing joint next to the tile. The stone along it is warm, and
+## it cools down to an ordinary crack towards its end.
+func _add_heat(at: Vector3) -> void:
+	var side := Vector2.from_angle((_random.randi() % 4) * PI / 2)
+	var start := side * 0.47 + side.orthogonal() * _random.randf_range(-0.28, 0.28)
+	var hot := fire_at(at + Vector3(start.x, 0, start.y), _look, _heat)
+	if _random.randf() > hot * 1.1:
+		return
+	_vents.append(at + Vector3(start.x, 0, start.y))
+	var stem := _wander(start, -side * 0.12, _random.randi_range(3, 4), 0.47)
+	var lines: Array[PackedVector2Array] = [stem]
+	if _random.randf() < 0.5:
+		lines.append(_wander(stem[2], (-side + side.orthogonal() * (1.2 if _random.randf() < 0.5 else -1.2)) * 0.07, 2))
+	for i in lines.size():
+		var warm := PackedColorArray()
+		var stone := PackedColorArray()
+		var core := PackedColorArray()
+		var rim := PackedColorArray()
+		var line := lines[i]
+		for j in line.size():
+			var cooled := (j + i * 2.0) / (stem.size() - 1.0)
+			var glow := clampf((1.0 - cooled) * (0.5 + 0.6 * hot), 0.0, 1.0)
+			warm.append(Color(_tile_color.lerp(CrustArt.RED_HOT, 0.45 * glow), 1.0 - 0.35 * glow))
+			stone.append(_tile_color)
+			core.append(Color(_tile_color.darkened(0.35).lerp(CrustArt.RED_HOT.lerp(CrustArt.YELLOW_HOT, 0.6 * glow), minf(1.0, glow * 1.6)), 1.0 - minf(1.0, glow * 1.6)))
+			rim.append(Color(_tile_color.darkened(0.3).lerp(CrustArt.RED_HOT.darkened(0.2), glow), 1.0 - glow))
+		_kit.ribbon(_on_floor(line, at, 0.004), _run_out(line, 0.15), Vector3.UP, warm, stone)
+		_kit.ribbon(_on_floor(line, at, 0.007), _run_out(line, 0.028 if i == 0 else 0.02), Vector3.UP, core, rim)
 
 
 ## A jagged line of this many steps, each roughly `step` long, that stays on the tile.
-func _wander(from: Vector2, step: Vector2, steps: int) -> PackedVector2Array:
+func _wander(from: Vector2, step: Vector2, steps: int, reach := 0.42) -> PackedVector2Array:
 	var line := PackedVector2Array([from])
 	var side := step.orthogonal().normalized()
 	for i in steps:
 		var jag := (0.05 if i % 2 == 0 else -0.05) + _random.randf_range(-0.025, 0.025)
 		var next := line[-1] + step * _random.randf_range(0.8, 1.2) + side * jag
-		line.append(next.clamp(Vector2(-0.42, -0.42), Vector2(0.42, 0.42)))
+		line.append(next.clampf(-reach, reach))
 	return line
 
 
@@ -1210,7 +1200,7 @@ func _add_wall(tile: Vector2i, at: Vector3) -> void:
 		var hole := CritterPlan.crevice_center(tile, _room.size)
 		_kit.box(Vector3(0.26, 0.19, 0.05), 0.09, Color("0d0b18"), hole + Vector3(0, 0.015, 0.0), Vector3.ZERO, 0.0)
 		_kit.box(Vector3(0.3, 0.035, 0.03), 0.014, WALL.lightened(0.22), hole + Vector3(0, 0.125, 0.01))
-	if _random.randf() < 0.35 and not _engraved.has(tile) and _heat < 2:
+	if _random.randf() < 0.35 * (1.0 - _heat) and not _engraved.has(tile):
 		# Creeps over the front edge of the wall and a little way down its face.
 		var along := _random.randf_range(-0.22, 0.22)
 		_add_moss(at + Vector3(along, top + 0.08, 0.38), Vector3(0.2, 0, 0.05), 6)

@@ -265,41 +265,21 @@ func prism(outline: PackedVector2Array, top: float, bottom: float, color: Color,
 
 
 ## A flat strip along a bent line, which lies on what `up` points away from. Half as wide at each point as its
-## number there, so with 0 at the end it runs out in a point.
-func ribbon(path: PackedVector3Array, halves: PackedFloat32Array, up: Vector3, color: Color) -> void:
+## number there, so with 0 at the end it runs out in a point. It has a colour at each point, and another along its edges.
+func ribbon(path: PackedVector3Array, halves: PackedFloat32Array, up: Vector3, middle: PackedColorArray, edge: PackedColorArray) -> void:
 	var first := _points.size()
 	for i in path.size():
 		var before := (path[i] - path[maxi(i - 1, 0)]).normalized()
 		var after := (path[mini(i + 1, path.size() - 1)] - path[i]).normalized()
 		var side := up.cross(before + after).normalized()
-		for way: float in [-1.0, 1.0]:
+		for way: float in [-1.0, 0.0, 1.0]:
 			_points.append(path[i] + side * halves[i] * way)
 			_normals.append(up)
-			_colors.append(color)
-	for i in range(first, first + path.size() * 2 - 2, 2):
-		_wind(i, i + 1, i + 2)
-		_wind(i + 1, i + 3, i + 2)
-
-
-## A flat patch that runs from one colour in the middle to another at its outline, which goes round once.
-func stain(middle: Vector2, outline: PackedVector2Array, inside: Color, edge: Color, at := Vector3.ZERO) -> void:
-	var first := _points.size()
-	_points.append(at + Vector3(middle.x, 0, middle.y))
-	_colors.append(inside)
-	for reach: float in [0.5, 1.0]:
-		for corner in outline:
-			var point := middle.lerp(corner, reach)
-			_points.append(at + Vector3(point.x, 0, point.y))
-			_colors.append(inside.lerp(edge, 0.35 if reach < 1.0 else 1.0))
-	for i in outline.size() * 2 + 1:
-		_normals.append(Vector3.UP)
-	var around := outline.size()
-	for i in around:
-		var a := first + 1 + i
-		var b := first + 1 + (i + 1) % around
-		_wind(first, a, b)
-		_wind(a, b, b + around)
-		_wind(a, b + around, a + around)
+			_colors.append(middle[i] if way == 0.0 else edge[i])
+	for i in range(first, first + path.size() * 3 - 3, 3):
+		for j: int in [i, i + 1]:
+			_wind(j, j + 1, j + 3)
+			_wind(j + 1, j + 4, j + 3)
 
 
 ## One flat triangle, wound so that it is seen from the side its normal points to.

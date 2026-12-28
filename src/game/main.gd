@@ -397,7 +397,7 @@ func _show_result() -> void:
 func _open_builder() -> void:
 	_stop_playing()
 	view.engravings = []
-	view.heat = 0
+	view.heat = 0.0
 	builder.open()
 
 

@@ -44,9 +44,13 @@ static func of(room: int) -> int:
 	return ROOMS.find_custom(func(on_floor: Array) -> bool: return room in on_floor) + 1
 
 
-## How close the lava is: it shows itself on the third floor, and the one after that burns.
-static func heat(room: int) -> int:
-	return clampi(of(room) - 2, 0, 2)
+## How close the lava is, from 0 to 1. The first two floors are cool, the fourth burns, and on the third it gets
+## hotter with every room.
+static func heat(room: int) -> float:
+	var number := of(room)
+	if number != 3:
+		return 0.0 if number < 3 else 1.0
+	return lerpf(0.2, 0.7, stops(3).find(room) / maxf(1.0, stops(3).size() - 1.0))
 
 
 ## The number the player sees: every floor starts again at 1. Bosses have a skull instead.

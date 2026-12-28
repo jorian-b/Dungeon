@@ -95,7 +95,7 @@ var _dungeon_pieces := {}
 ## What is cut into the stone of the room, as in Tutorial.ENGRAVINGS. Set it before showing the room.
 var engravings: Array = []
 ## How close the lava is, as in Floors.heat. Set it before showing the room.
-var heat := 0
+var heat := 0.0
 ## Where the hero starts in the room that is shown, for whoever moves that tile about: the way
 ## in is built there. Leave it alone in a game, where the hero walks on and the way in stays.
 var start: Variant = null
@@ -897,14 +897,14 @@ func _vanish(piece: PieceView, delay: float) -> void:
 
 
 ## Everything the look of a dungeon depends on.
-static func _plan_of(state: RoomState, down: bool, up: bool, from: Variant, own_look: Variant, cut: Array, hot: int) -> Array:
+static func _plan_of(state: RoomState, down: bool, up: bool, from: Variant, own_look: Variant, cut: Array, hot: float) -> Array:
 	return [state.size, state.walls.duplicate(), state.spikes.duplicate(), state.plates.duplicate(),
 		state.gates.duplicate(), state.crust.duplicate(), state.exit, down, up, from, own_look, cut, hot]
 
 
 ## Tells which room comes after this one. It is built bit by bit while nothing moves, so that it is
 ## there when it is needed.
-func prepare(state: RoomState, down: bool, up: bool, cut: Array, hot := 0) -> void:
+func prepare(state: RoomState, down: bool, up: bool, cut: Array, hot := 0.0) -> void:
 	_coming_plan = _plan_of(state, down, up, null, null, cut, hot)
 	_coming = DungeonArt.begin(state, down, null, null, up, cut, hot)
 

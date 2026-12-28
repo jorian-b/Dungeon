@@ -32,8 +32,8 @@ static func embers() -> CPUParticles3D:
 
 
 ## Thin smoke that keeps rising from the cracks in the floor. It stays low and pale: the game goes on behind it.
-static func fumes(from: PackedVector3Array, heat: int) -> CPUParticles3D:
-	var color := Color("8d8488", 0.34 if heat > 1 else 0.26)
+static func fumes(from: PackedVector3Array, heat: float) -> CPUParticles3D:
+	var color := Color("8d8488", lerpf(0.2, 0.34, heat))
 	var cloud := _make("Fumes", mini(from.size() * 6, 60), 3.2, 0.12, color)
 	cloud.preprocess = 3.2
 	cloud.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
@@ -79,8 +79,8 @@ static func _soft_puff() -> QuadMesh:
 
 
 ## Sparks that float up from the fire under the floor.
-static func sparks(from: PackedVector3Array, heat: int) -> CPUParticles3D:
-	var specks := _make("Sparks", mini(from.size() * (4 if heat > 1 else 1), 32), 2.4, 0.014, Color("ffa040"))
+static func sparks(from: PackedVector3Array, heat: float) -> CPUParticles3D:
+	var specks := _make("Sparks", mini(roundi(from.size() * lerpf(1.0, 5.0, heat)), 32), 2.4, 0.014, Color("ffa040"))
 	specks.preprocess = 2.4
 	specks.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
 	specks.emission_points = from
