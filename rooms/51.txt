@@ -1,0 +1,9 @@
+.x.E#
+##.l#
+##xxx
+#x.<#
+x#...
+xR.#x
+x.Sx.
+
+noise 1
