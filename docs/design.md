@@ -445,6 +445,9 @@ Goals that fit now, checked with the solver. Rooms as on screen, with the number
 | Assassin (kill everyone, each with the dagger; Decided) | F1-12 (45, 27 instead of 13) |
 | Mercy (at most one enemy dies; Decided, the name is Proposed) | F1-11 (42, 22 instead of 16), F2-3 (9, 24 instead of 21), F2-14 (15, 21 instead of 15) |
 | Ninja (nobody dies and nobody notices you; Decided) | None yet: in the rooms there are it is impossible or free, so it needs a room made for it. An enemy that comes to look at a noise has not noticed you |
+| Tactician (everyone dies in the same turn; the user's idea) | None yet, waiting for new rooms. Only possible in F2-13 (31), where it is a mediocre goal, and F3-9 (37) |
+| Puppeteer (everyone dies, none by your dagger; Decided) | None yet, waiting for new rooms. Only in a room where the shortest Massacre does use the dagger, or it is the same goal |
+| Most wanted (everyone the room began with chases you at the same time; Decided) | None yet, waiting for new rooms. Only in a room where it is another plan than Pacifist |
 
 Assassin only goes in a room where something else can kill too. With only the dagger it is the same as Massacre, so there it is called Massacre. (Decided)
 

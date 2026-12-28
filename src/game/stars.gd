@@ -29,7 +29,8 @@ const NAMES: Dictionary[RoomGoal.Kind, String] = {
 	RoomGoal.Kind.KILL_ALL: "Massacre", RoomGoal.Kind.KILL_NONE: "Pacifist",
 	RoomGoal.Kind.NEVER_CHASED: "Undetected", RoomGoal.Kind.NO_DAGGER: "Clean hands",
 	RoomGoal.Kind.ONLY_DAGGER: "Assassin", RoomGoal.Kind.KILL_ONE: "Mercy",
-	RoomGoal.Kind.NINJA: "Ninja",
+	RoomGoal.Kind.NINJA: "Ninja", RoomGoal.Kind.TACTICIAN: "Tactician",
+	RoomGoal.Kind.PUPPETEER: "Puppeteer", RoomGoal.Kind.MOST_WANTED: "Most wanted",
 }
 ## What to do for each, for whoever taps its skull.
 const HOW: Dictionary[RoomGoal.Kind, String] = {
@@ -40,6 +41,9 @@ const HOW: Dictionary[RoomGoal.Kind, String] = {
 	RoomGoal.Kind.ONLY_DAGGER: "Kill all the enemies by backstabbing them.",
 	RoomGoal.Kind.KILL_ONE: "Solve the room with at most one enemy dying.",
 	RoomGoal.Kind.NINJA: "Solve the room without any enemies noticing you or dying.",
+	RoomGoal.Kind.TACTICIAN: "Kill all the enemies in the same turn.",
+	RoomGoal.Kind.PUPPETEER: "Kill all the enemies without using your dagger.",
+	RoomGoal.Kind.MOST_WANTED: "Have all the enemies chase you at the same time.",
 }
 const UNKNOWN := "?"
 ## The first rooms, where you still learn to play, only have a star for finishing.
