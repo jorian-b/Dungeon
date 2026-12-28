@@ -697,9 +697,11 @@ static func _lose_sight(room: RoomState, enemy: EnemyState) -> void:
 
 
 static func _return_to_post(room: RoomState, enemy: EnemyState) -> void:
-	if enemy.pos == enemy.post:
+	# It can also lose the hero on its own post, and then only has to turn back.
+	if enemy.pos == enemy.post and enemy.facing == enemy.post_facing:
 		return
-	_walk_to(room, enemy, enemy.post, true)
+	if enemy.pos != enemy.post:
+		_walk_to(room, enemy, enemy.post, true)
 	if enemy.pos == enemy.post:
 		enemy.facing = enemy.post_facing
 	_notice(room, enemy)
