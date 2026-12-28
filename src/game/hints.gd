@@ -89,7 +89,7 @@ static var GOALS: Dictionary[int, Dictionary] = {
 	},
 	45: {
 		RoomGoal.Kind.KILL_ALL: "The hunter dies on the spikes.",
-		RoomGoal.Kind.ONLY_DAGGER: "The hunter dies last, at its post.",
+		RoomGoal.Kind.ONLY_DAGGER: "You stab the hunter last, from the spikes behind its post.",
 	},
 	7: {
 		RoomGoal.Kind.KILL_ALL: "Let the second guard go home first.",
