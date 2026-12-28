@@ -25,7 +25,7 @@ static var TEXT: Dictionary[int, String] = {
 	28: "Wait a turn at the bottom, so that it lines up with the spikes.",
 	42: "The first one to stab is the hunter next to you.",
 	45: "Stab the guard next to you first.",
-	101: "It gets stuck when it hits a wall.",
+	101: "Not every charge has to end in a hit: one is just to get it in the right place.",
 	# Floor 2.
 	7: "The near guard has to turn its back to you.",
 	8: "The left side leads nowhere.",
