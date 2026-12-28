@@ -110,11 +110,12 @@ func _show_mouse(mouse: Dictionary) -> void:
 
 func _add_beetle(route: PackedVector3Array, up: Vector3) -> void:
 	var kit := MeshKit.new()
-	kit.ball(Vector3(0.017, 0.011, 0.024), SHELL_LIGHT, Vector3(0, 0.009, -0.004))
-	kit.ball(Vector3(0.011, 0.008, 0.01), SHELL, Vector3(0, 0.007, 0.022))
+	# Even smaller than the spider, so it is made of even fewer triangles.
+	kit.ball(Vector3(0.017, 0.011, 0.024), SHELL_LIGHT, Vector3(0, 0.009, -0.004), Vector3.ZERO, 0.25, 6)
+	kit.ball(Vector3(0.011, 0.008, 0.01), SHELL, Vector3(0, 0.007, 0.022), Vector3.ZERO, 0.25, 5)
 	for side in [-1, 1]:
 		for i in 3:
-			kit.box(Vector3(0.016, 0.003, 0.004), 0.001, SHELL,
+			kit.box(Vector3(0.016, 0.003, 0.004), 0.0, SHELL,
 				Vector3(side * 0.02, 0.004, -0.014 + i * 0.012), Vector3(0, side * (i - 1) * 0.5, 0), 0.0)
 	var node := kit.build_node()
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
