@@ -154,7 +154,7 @@ static var GOALS: Dictionary[int, Dictionary] = {
 ## Only for rooms where the fewest turns take an idea that you can get out without. In the others the hint for getting
 ## out is about the fastest way already.
 static var SHORTEST: Dictionary[int, String] = {
-	101: "Trap it in the top row for the last two hits.",
+	101: "The shorter its charge, the sooner you are behind it.",
 	42: "Stab the middle one too, from above.",
 	8: "Don't wait for the way to be clear.",
 	10: "Stab the guard.",
