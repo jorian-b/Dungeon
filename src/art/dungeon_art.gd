@@ -815,7 +815,7 @@ func _add_cobweb(corner: Vector3, inward: float) -> void:
 
 func _add_strand(from: Vector3, to: Vector3, color: Color) -> void:
 	var step := to - from
-	_kit.box(Vector3(step.length(), 0.008, 0.004), 0.001, color, (from + to) / 2,
+	_kit.box(Vector3(step.length(), 0.008, 0.004), 0.0, color, (from + to) / 2,
 		Vector3(0, 0, atan2(step.y, step.x)), 0.0)
 
 
