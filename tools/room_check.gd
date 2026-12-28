@@ -78,6 +78,11 @@ static var PRINCIPLES: Dictionary[String, Callable] = {
 	"strand an enemy": func(from: RoomState, _action: HeroAction, to: RoomState) -> bool:
 		return (to.molten.size() > from.molten.size()
 			and to.enemies.any(func(e: EnemyState) -> bool: return is_stranded(to, e))),
+	"shadow step behind whoever is about to open the gate": func(from: RoomState, action: HeroAction, _to: RoomState) -> bool:
+		return (action.kind == HeroAction.Kind.SHADOW_STEP
+			and from.enemies.any(func(e: EnemyState) -> bool:
+				return (e.id == action.enemy_id and e.mode == EnemyState.Mode.LOST
+					and (from.plates.has(e.pos + e.facing) or from.plates.has(e.pos + 2 * e.facing))))),
 	"shadow step to a lured enemy": func(from: RoomState, action: HeroAction, _to: RoomState) -> bool:
 		if action.kind != HeroAction.Kind.SHADOW_STEP:
 			return false
@@ -96,7 +101,7 @@ const TAUGHT_IN: Dictionary[String, int] = {
 	"run through an enemy": 0, "stop at an enemy": 0, "run over spikes": 0,
 	"go through a gate": 17, "an enemy holds the gate": 17, "gate trap": 16, "enemies block each other": 33,
 	"hide behind an enemy": 45, "noise trap": 35, "noise holds the gate": 36, "shadow step into a gate": 37,
-	"chased by a lured guard": 40, "lava stops a chase": 51, "strand an enemy": 51,
+	"chased by a lured guard": 40, "shadow step behind whoever is about to open the gate": 58, "lava stops a chase": 51, "strand an enemy": 51,
 }
 
 

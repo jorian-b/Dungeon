@@ -11,7 +11,7 @@ extends RefCounted
 static var ROOMS: Array[Array] = [
 	[1, 2, 3, 25, 4, 26, 5, 6, 27, 28, 42, 45],
 	[7, 8, 9, 10, 11, 12, 43, 29, 13, 14, 44, 35, 31, 15, 32, 51],
-	[16, 17, 18, 46, 33, 36, 47, 19, 37, 34, 20, 38, 48, 40, 49, 39, 41, 21, 50],
+	[16, 17, 18, 33, 36, 58, 59, 37, 34, 20, 38, 60, 40, 49, 39, 41, 21, 50],
 	# A trial of crust over lava.
 	[52, 57, 56, 53, 55, 54],
 ]
@@ -26,7 +26,7 @@ static var FOLDER := "res://rooms"
 
 ## The rooms you can leave out, with how many stars it takes to open them. The others are the main
 ## path. Rooms that teach something are never in here.
-static var SIDE: Dictionary[int, int] = {26: 0, 27: 0, 42: 0, 45: 0, 9: 0, 10: 0, 43: 0, 44: 0, 15: 30, 19: 0, 20: 0, 48: 0, 49: 0, 21: 50, 50: 0, 51: 0}
+static var SIDE: Dictionary[int, int] = {26: 0, 27: 0, 42: 0, 45: 0, 9: 0, 10: 0, 43: 0, 44: 0, 15: 30, 59: 0, 20: 0, 60: 0, 49: 0, 21: 50, 50: 0, 51: 0}
 
 
 ## The rooms of a floor. The first floor is 1.

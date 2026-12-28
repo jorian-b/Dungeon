@@ -33,6 +33,14 @@ const LEAST_TURNS := 10
 const MOST_UNAWARE := 0.3
 const JUDGE_MOST := 60000
 const LEAST_LANDINGS := 2
+## A room with fewer situations than this leaves you hardly a choice, however unlikely it is to get out by luck. Unless
+## most of them are dead ends, as in F3-14. Four rooms with 117 to 407 were all too easy for the user.
+const LEAST_SITUATIONS := 700
+const MANY_DOOMED := 0.6
+## How much of the floor you walk on, getting out or for the goal. With less, half the room is there for nothing.
+const LEAST_USED := 0.55
+## Without a goal: the way out of F2-7 covers 0.35, and the rest may be for a goal that you still find for the room.
+const LEAST_USED_OUT := 0.35
 ## A start with fewer tiles to walk to is boxed in, and then needs one place more for the shadow step.
 const BOXED_IN := 4
 
@@ -283,6 +291,9 @@ func _rate(grid: String, least: float) -> float:
 	var whole := RoomCheck.best(room, Callable(), MOST_OUT, known)
 	if whole.length == 0:
 		return _at("too big", -78.0)
+	var wide := breadth(room, known)
+	if wide.situations < LEAST_SITUATIONS and wide.doomed < MANY_DOOMED:
+		return _almost("hardly a choice", -79.0 + 6.0 * wide.situations / LEAST_SITUATIONS + 6.0 * wide.doomed, grid)
 	var happens := Plan.of(room, whole.actions).size()
 	if happens < _events:
 		return _almost("too little happens", -78.0 + 6.0 * happens, grid)
@@ -314,6 +325,13 @@ func _rate(grid: String, least: float) -> float:
 		return _almost("the gate makes no difference", score - 20.0, grid)
 	if idle > 0:
 		return _almost("an enemy makes no difference", score, grid)
+	var used := part_used(room, whole, met)
+	var least_used := LEAST_USED if _goal >= 0 else LEAST_USED_OUT
+	if used < least_used:
+		return _almost("part of the room is not used", score - 20.0 * (least_used - used), grid)
+	var spare := _idle_spikes(room, whole, met).size()
+	if spare > (0 if _goal >= 0 else 1):
+		return _almost("spikes make no difference", score - 4.0 * spare, grid)
 	print("ROOM %.1f %s" % [score, grid.replace("\n", "/")])
 	return _at("good", score)
 
@@ -328,6 +346,69 @@ func _matters(room: RoomState, enemy: EnemyState, whole: Dictionary, met: Dictio
 		return false
 	var less := way_with(other, _goal, {}, JUDGE_MOST)
 	return less.length != met.length or less.count >= met.count * 2
+
+
+## How many situations a room has, counted no further than LEAST_SITUATIONS, and which part of them you can't win from.
+static func breadth(room: RoomState, known: Dictionary) -> Dictionary:
+	var queue: Array[String] = [room.key()]
+	var states := {queue[0]: room}
+	var before := {}
+	var wins: Array[String] = []
+	var at := 0
+	while at < queue.size():
+		if queue.size() >= LEAST_SITUATIONS:
+			return {"situations": queue.size(), "doomed": 0.0}
+		var key := queue[at]
+		at += 1
+		if not known.has(key):
+			known[key] = Solver.ways_on(states[key])
+		for way: Array in known[key]:
+			var to: RoomState = way[1]
+			if to.status == RoomState.Status.WON:
+				wins.append(key)
+			elif to.status == RoomState.Status.PLAYING:
+				before.get_or_add(way[2], []).append(key)
+				if not states.has(way[2]):
+					states[way[2]] = to
+					queue.append(way[2])
+	var fine := {}
+	while not wins.is_empty():
+		var key: String = wins.pop_back()
+		if not fine.has(key):
+			fine[key] = true
+			wins.append_array(before.get(key, []))
+	return {"situations": queue.size(), "doomed": 1.0 - float(fine.size()) / queue.size()}
+
+
+## Which part of the floor the hero or an enemy comes on, getting out or for the goal.
+static func part_used(room: RoomState, whole: Dictionary, met: Dictionary) -> float:
+	var used := {}
+	for plan: Dictionary in [whole, met]:
+		var state := room
+		for action: HeroAction in plan.get("actions", []):
+			state = Rules.perform(state, action)
+			used[state.hero] = true
+			for enemy in state.enemies:
+				used[enemy.pos] = true
+	return float(used.size()) / (room.size.x * room.size.y - room.walls.size())
+
+
+## The spikes that could be floor without changing how you get out or meet the goal.
+func _idle_spikes(room: RoomState, whole: Dictionary, met: Dictionary) -> Array[Vector2i]:
+	var idle: Array[Vector2i] = []
+	for tile: Vector2i in room.spikes:
+		var other := room.copy()
+		other.spikes = room.spikes.duplicate()
+		other.spikes.erase(tile)
+		var out := RoomCheck.best(other, Callable(), JUDGE_MOST)
+		if out.length != whole.length or out.count >= whole.count * 2:
+			continue
+		if not met.is_empty():
+			var less := way_with(other, _goal, {}, JUDGE_MOST)
+			if less.length != met.length or less.count >= met.count * 2:
+				continue
+		idle.append(tile)
+	return idle
 
 
 ## Whether the goal needs another idea than getting out: the abilities used as in the fastest solution won't do.
@@ -446,7 +527,7 @@ func _judge_file(path: String) -> void:
 		if not Floors.is_boss(number) and difference(text.substr(0, 41), _read("rooms/%02d.txt" % number).substr(0, 41)) < 9:
 			print("! Looks like F%d-%d, or is that room" % [Floors.of(number), Floors.number_on_floor(number)])
 	var luck := RoomCheck.luck(room, known)
-	print(("! " if luck > _luck_limit else "") + "Out by luck: %.4f%% (the great rooms: F2-11 9%%, F2-7 4%%, the hard ones F2-14, F3-15 and F3-18 below 0.05%%)" % (100.0 * luck))
+	print(("! " if luck > _luck_limit else "") + "Out by luck: %.4f%% (the great rooms: F2-11 9%%, F2-7 4%%, the hard ones F2-14, F3-14 and F3-17 below 0.05%%)" % (100.0 * luck))
 	print("Can get stuck: %s" % RoomCheck.can_be_doomed(room, known))
 	for name: String in ["shadow_steps", "noises"]:
 		if room.get(name) > 0:
