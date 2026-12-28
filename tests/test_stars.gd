@@ -100,6 +100,66 @@ func test_mercy(t) -> void:
 	t.check(not RoomGoal.is_met(mercy, [all, two_less] as Array[RoomState]), "or two at once")
 
 
+func test_ninja(t) -> void:
+	var all := RoomParser.parse("S.E\n###\nU#U\n###\nU##")
+	var ninja := RoomGoal.Kind.NINJA
+	t.check(RoomGoal.is_met(ninja, [all, all] as Array[RoomState]), "nobody noticed you and nobody died")
+	var one_less := all.copy()
+	one_less.enemies.pop_back()
+	t.check(not RoomGoal.is_met(ninja, [all, one_less] as Array[RoomState]), "a kill spoils it")
+	var chased := all.copy()
+	chased.enemies[0].mode = EnemyState.Mode.CHASING
+	t.check(not RoomGoal.is_met(ninja, [all, chased, all] as Array[RoomState]), "and so does being chased, also when it is over")
+	var called := all.copy()
+	called.enemies[0].mode = EnemyState.Mode.CALLED
+	t.check(RoomGoal.is_met(ninja, [all, called, all] as Array[RoomState]), "an enemy that comes to look at a noise has not noticed you")
+
+
+func test_tactician(t) -> void:
+	var all := RoomParser.parse("S.E\n###\nU#U\n###\nU##")
+	var one_less := all.copy()
+	one_less.enemies.pop_back()
+	var none := all.copy()
+	none.enemies.clear()
+	var tactician := RoomGoal.Kind.TACTICIAN
+	t.check(RoomGoal.is_met(tactician, [all, all, none] as Array[RoomState]), "all three in one turn")
+	t.check(not RoomGoal.is_met(tactician, [all, one_less, none] as Array[RoomState]), "not one of them before the others")
+	var out := all.copy()
+	out.status = RoomState.Status.WON
+	t.check(not RoomGoal.is_met(tactician, [all, out] as Array[RoomState]), "and nobody may be left")
+
+
+func test_puppeteer(t) -> void:
+	var all := RoomParser.parse("S.E\n###\nU##")
+	var none := all.copy()
+	none.enemies.clear()
+	var puppeteer := RoomGoal.Kind.PUPPETEER
+	t.check(RoomGoal.is_met(puppeteer, [all, none] as Array[RoomState]), "it died without you")
+	var stabbed := none.copy()
+	stabbed.hero = all.enemies[0].pos
+	t.check(not RoomGoal.is_met(puppeteer, [all, stabbed] as Array[RoomState]), "not with the dagger")
+	var out := all.copy()
+	out.status = RoomState.Status.WON
+	t.check(not RoomGoal.is_met(puppeteer, [all, out] as Array[RoomState]), "and nobody may be left")
+
+
+func test_most_wanted(t) -> void:
+	var calm := RoomParser.parse("S.E\n###\nU#U")
+	var one := calm.copy()
+	one.enemies[0].mode = EnemyState.Mode.CHASING
+	var other := calm.copy()
+	other.enemies[1].mode = EnemyState.Mode.CHASING
+	var both := one.copy()
+	both.enemies[1].mode = EnemyState.Mode.CHASING
+	var wanted := RoomGoal.Kind.MOST_WANTED
+	t.check(not RoomGoal.is_met(wanted, [calm, calm] as Array[RoomState]), "it has to happen")
+	t.check(RoomGoal.is_met(wanted, [calm, one, both, calm] as Array[RoomState]), "once is enough, also when it is over")
+	t.check(not RoomGoal.is_met(wanted, [calm, one, other] as Array[RoomState]), "but both at the same time")
+	var dead := one.copy()
+	dead.enemies.pop_back()
+	t.check(not RoomGoal.is_met(wanted, [calm, dead] as Array[RoomState]), "and whoever died can't be after you")
+
+
 func test_a_new_goal_is_not_earned_by_an_old_one(t) -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
 	Progress.add_stars("rogue", 9, Stars.possible(9))

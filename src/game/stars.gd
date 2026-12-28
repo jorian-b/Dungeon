@@ -16,11 +16,11 @@ static var GOALS: Dictionary[int, Array] = {
 	7: [RoomGoal.Kind.KILL_ALL], 8: [RoomGoal.Kind.KILL_ALL],
 	9: [RoomGoal.Kind.KILL_ONE], 10: [RoomGoal.Kind.KILL_NONE], 11: [RoomGoal.Kind.KILL_NONE],
 	12: [RoomGoal.Kind.KILL_ALL], 35: [RoomGoal.Kind.KILL_NONE], 37: [RoomGoal.Kind.KILL_ALL], 46: [RoomGoal.Kind.NO_DAGGER],
-	15: [RoomGoal.Kind.KILL_ONE],
+	15: [RoomGoal.Kind.KILL_ONE], 32: [RoomGoal.Kind.KILL_ALL],
 	43: [RoomGoal.Kind.KILL_ALL, RoomGoal.Kind.KILL_NONE], 44: [RoomGoal.Kind.KILL_NONE, RoomGoal.Kind.KILL_ALL],
 	45: [RoomGoal.Kind.KILL_ALL, RoomGoal.Kind.ONLY_DAGGER], 49: [RoomGoal.Kind.KILL_NONE],
 	20: [RoomGoal.Kind.KILL_NONE], 41: [RoomGoal.Kind.KILL_ALL],
-	21: [RoomGoal.Kind.NO_DAGGER],
+	21: [RoomGoal.Kind.NO_DAGGER], 50: [RoomGoal.Kind.NINJA], 51: [RoomGoal.Kind.NINJA],
 }
 ## How many goals a room had before those it has now. Their bits are not used again, or whoever earned an old goal
 ## would have the new one.
@@ -29,6 +29,8 @@ const NAMES: Dictionary[RoomGoal.Kind, String] = {
 	RoomGoal.Kind.KILL_ALL: "Massacre", RoomGoal.Kind.KILL_NONE: "Pacifist",
 	RoomGoal.Kind.NEVER_CHASED: "Undetected", RoomGoal.Kind.NO_DAGGER: "Clean hands",
 	RoomGoal.Kind.ONLY_DAGGER: "Assassin", RoomGoal.Kind.KILL_ONE: "Mercy",
+	RoomGoal.Kind.NINJA: "Ninja", RoomGoal.Kind.TACTICIAN: "Tactician",
+	RoomGoal.Kind.PUPPETEER: "Puppeteer", RoomGoal.Kind.MOST_WANTED: "Most wanted",
 }
 ## What to do for each, for whoever taps its skull.
 const HOW: Dictionary[RoomGoal.Kind, String] = {
@@ -38,6 +40,10 @@ const HOW: Dictionary[RoomGoal.Kind, String] = {
 	RoomGoal.Kind.NO_DAGGER: "Solve the room without using your dagger.",
 	RoomGoal.Kind.ONLY_DAGGER: "Kill all the enemies by backstabbing them.",
 	RoomGoal.Kind.KILL_ONE: "Solve the room with at most one enemy dying.",
+	RoomGoal.Kind.NINJA: "Solve the room without any enemies noticing you or dying.",
+	RoomGoal.Kind.TACTICIAN: "Kill all the enemies in the same turn.",
+	RoomGoal.Kind.PUPPETEER: "Kill all the enemies without using your dagger.",
+	RoomGoal.Kind.MOST_WANTED: "Have all the enemies chase you at the same time.",
 }
 const UNKNOWN := "?"
 ## The first rooms, where you still learn to play, only have a star for finishing.

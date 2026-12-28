@@ -89,7 +89,7 @@ const TAUGHT_IN: Dictionary[String, int] = {
 	"shadow step to a lured enemy": 14, "shadow step first": 31,
 	"run through an enemy": 0, "stop at an enemy": 0, "run over spikes": 0,
 	"go through a gate": 17, "an enemy holds the gate": 17, "gate trap": 16, "enemies block each other": 33,
-	"hide behind an enemy": 32, "noise trap": 35, "noise holds the gate": 36, "shadow step into a gate": 37,
+	"hide behind an enemy": 45, "noise trap": 35, "noise holds the gate": 36, "shadow step into a gate": 37,
 	"chased by a lured guard": 40,
 }
 
@@ -205,7 +205,8 @@ static func ability_moments(room: RoomState, kind: HeroAction.Kind) -> Array[int
 ## The chance to get out within LUCK_MOVES for someone who wanders about, never dies and leans
 ## towards the exit. This matches how hard rooms feel far better than the number of moves does:
 ## rooms that were called easy are above 1 in 100, the hard ones below 1 in 10000.
-static func luck(room: RoomState, known := {}) -> float:
+## With a goal it is the chance to get out and meet that too. Not for goals that have to happen.
+static func luck(room: RoomState, known := {}, goal := -1) -> float:
 	var far := Solver.steps_to_exit(room)
 	var chances := {room.key(): 1.0}
 	var states := {room.key(): room}
@@ -232,6 +233,8 @@ static func luck(room: RoomState, known := {}) -> float:
 				total += weight
 			for j in weights.size():
 				var to: RoomState = known[key][j][1]
+				if goal >= 0 and RoomGoal.breaks(goal, room, from, to):
+					continue
 				var chance: float = chances[key] * weights[j] / total
 				if to.status == RoomState.Status.WON:
 					out += chance
@@ -362,6 +365,53 @@ static func matters(whole: Dictionary, needed: Array[String], less_room: RoomSta
 	if less.length != whole.length or less.count >= whole.count * 2:
 		return true
 	return needs(less_room, less, needed, known).size() < needed.size()
+
+
+## An enemy that only looks into a small corner behind itself, where nobody would go, and that does not block the way
+## out either. Not the same as making no difference: a red herring may stand anywhere you could want to go.
+static func guards_a_corner(room: RoomState, enemy: EnemyState) -> bool:
+	if enemy.is_boss():
+		return false
+	if reachable(room, room.hero).has(room.exit) and not reachable(room, room.hero, enemy.pos).has(room.exit):
+		return false
+	# What it sees with nobody in its way: the others can walk off.
+	var alone := room
+	for other in room.enemies:
+		if other.id != enemy.id:
+			alone = without(alone, other.id)
+	for tile: Vector2i in beat(alone, enemy.id).watched:
+		var area := reachable(room, tile, enemy.pos)
+		if area.has(room.hero) or area.has(room.exit) or area.size() >= 4:
+			return false
+	return true
+
+
+## Where the shadow step can take you in the first turns, also after a noise. With only one such place the start is
+## no choice, and the ability is only there to be used up.
+static func landings(room: RoomState) -> Dictionary:
+	const TURNS := 6
+	var found := {}
+	var seen := {room.key(): true}
+	var level: Array[RoomState] = [room]
+	for turn in TURNS:
+		var next: Array[RoomState] = []
+		for from in level:
+			for enemy in from.enemies:
+				var there := Rules.perform(from, HeroAction.shadow_step(enemy.id))
+				if there != null and there.status == RoomState.Status.PLAYING:
+					found[there.hero] = true
+			var actions: Array[HeroAction] = []
+			for direction: Vector2i in Solver.DIRECTIONS:
+				actions.append(HeroAction.move(direction))
+				if from.noises > 0:
+					actions.append(HeroAction.noise(direction))
+			for action in actions:
+				var to := Rules.perform(from, action)
+				if to != null and to.status == RoomState.Status.PLAYING and not seen.has(to.key()):
+					seen[to.key()] = true
+					next.append(to)
+		level = next
+	return found
 
 
 ## The names of the principles without which the room can't be won, out of `names`.

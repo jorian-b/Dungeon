@@ -67,3 +67,16 @@ func check_share(t, share: int) -> void:
 		t.check(not Solver.solve(room).is_empty(), name + "can be won")
 		# You leave every room through a side, so you come in through one too.
 		t.check(DungeonArt.entrance_side(room) != Vector2i.ZERO, name + "is entered from a side")
+
+
+func test_every_room_has_its_own_place_on_the_map(t) -> void:
+	var map := FloorMap.new()
+	for number in range(1, Floors.ROOMS.size() + 1):
+		map.open(number)
+		var middles := {}
+		for room in Floors.stops(number):
+			var tile := map.tiles[room]
+			var middle := tile.position + tile.size / 2
+			t.check(not middles.has(middle), "room %d of floor %d does not lie on another" % [Floors.number_on_floor(room), number])
+			middles[middle] = true
+	map.free()
