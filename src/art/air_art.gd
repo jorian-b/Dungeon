@@ -33,7 +33,8 @@ static func embers() -> CPUParticles3D:
 
 ## Thin smoke that keeps rising from the cracks in the floor. It stays low and pale: the game goes on behind it.
 static func fumes(from: PackedVector3Array, heat: float) -> CPUParticles3D:
-	var color := Color("8d8488", lerpf(0.2, 0.34, heat))
+	# Thicker where it is hotter, but thin again over the dark floor where it burns: there it would show as pale blobs.
+	var color := Color("8d8488", lerpf(0.2, 0.34, heat)).lerp(Color("6d6468", 0.16), smoothstep(0.7, 1.0, heat))
 	var cloud := _make("Fumes", mini(from.size() * 6, 60), 3.2, 0.12, color)
 	cloud.preprocess = 3.2
 	cloud.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
