@@ -12,6 +12,8 @@ const DOORSTEP := Color("b4b7c6")
 ## How high the round doorstep of a level exit lies, and how far it reaches from the doorway.
 const DOORSTEP_TOP := 0.066
 const DOORSTEP_REACH := 0.36
+## The second step lies on the first and reaches less far.
+const DOORSTEP_UPPER_REACH := 0.25
 ## How far the posts of the exit stand from the middle of its tile: in its two front corners.
 const POST_OUT := Vector2(0.41, 0.4)
 const POST_TOP := 0.415
@@ -1189,8 +1191,10 @@ func _add_stairs(at: Vector3) -> void:
 				at + Vector3(0, -0.12, DOOR_FRONT - deep * (i + 0.5)), Vector3.ZERO, 0.0)
 		# Its shadow on the floor, its edge and its top.
 		_add_half_round(at, DOORSTEP_REACH + 0.04, 0.004, DOORSTEP.darkened(0.3))
-		_add_half_round(at, DOORSTEP_REACH, DOORSTEP_TOP - 0.006, DOORSTEP.darkened(0.12))
-		_add_half_round(at, DOORSTEP_REACH - 0.03, DOORSTEP_TOP, DOORSTEP.lightened(0.3))
+		# Two low steps, each with its edge and its top.
+		for step: Vector2 in [Vector2(DOORSTEP_REACH, DOORSTEP_TOP), Vector2(DOORSTEP_UPPER_REACH, DOORSTEP_TOP * 2)]:
+			_add_half_round(at, step.x, step.y - 0.006, DOORSTEP.darkened(0.12))
+			_add_half_round(at, step.x - 0.03, step.y, DOORSTEP.lightened(0.3))
 		return
 	_kit.box(Vector3(0.95, 0.24, 0.475 - top + 0.03), 0.04, stone, at + Vector3(0, -0.12, (0.475 + top) / 2))
 	for side in [-1, 1]:
