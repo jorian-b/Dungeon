@@ -56,7 +56,7 @@ static var TEXT: Dictionary[int, String] = {
 	37: "You can shadow step into an open spike gate.",
 	34: "A hunter stays on the plate while another one blocks its way.",
 	20: "Be on the plate when the hunter gets home.",
-	38: "The top guard has to die in the spike gate.",
+	38: "Get close to the lower guard before you make a noise.",
 	48: "Start with the lower hunter.",
 	40: "Start with the pebble, to the right.",
 	49: "The shadow step is for waking the lower hunter.",
