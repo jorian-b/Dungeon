@@ -1013,8 +1013,7 @@ func _add_floor(tile: Vector2i, at: Vector3) -> void:
 		return
 	var color := FLOOR.lerp(FLOOR_DARK, 0.75 if (tile.x + tile.y) % 2 else 0.1)
 	_tile_color = color.darkened(_random.randf() * 0.05)
-	_kit.box(Vector3(0.95, 0.24, 0.95), 0.05, _tile_color,
-		at + Vector3(0, -0.12, 0), Vector3.ZERO, 0.45)
+	_kit.slab(Vector3(0.95, 0.24, 0.95), 0.05, _tile_color, at + Vector3(0, -0.12, 0), 0.45)
 	if _room.spikes.has(tile):
 		_add_spike_plate(at)
 		return
@@ -1156,12 +1155,11 @@ func _add_heat(at: Vector3) -> void:
 		var path := _on_floor(line, at, 0.006)
 		var halves := _run_out(line, 0.028 if i == 0 else 0.02)
 		if i == 0:
-			# Down along the rounded edge.
-			for bend: Vector2 in [Vector2(0.036, -0.011), Vector2(0.052, -0.045)]:
-				path.insert(0, at + Vector3(start.x + side.x * bend.x, bend.y, start.y + side.y * bend.x))
-				halves.insert(0, halves[0])
-				core.insert(0, core[0])
-				rim.insert(0, rim[0])
+			# Down along the slope at the edge.
+			path.insert(0, at + Vector3(start.x + side.x * 0.052, -0.045, start.y + side.y * 0.052))
+			halves.insert(0, halves[0])
+			core.insert(0, core[0])
+			rim.insert(0, rim[0])
 		_kit.ribbon(path, halves, Vector3.UP, core, rim)
 
 

@@ -134,6 +134,34 @@ func box(size: Vector3, radius: float, color: Color, at := Vector3.ZERO, turn :=
 	_add(points, normals, indices, color, at, turn, shade)
 
 
+## The same as a box that lies in the floor, for what a room has many of: made of a few large triangles, and without
+## the underside. The rounded edge is one slope, which is lit as if it were round.
+func slab(size: Vector3, radius: float, color: Color, at := Vector3.ZERO, shade := 0.25) -> void:
+	var half := size / 2.0
+	var points := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var indices := PackedInt32Array()
+	for corner in 4:
+		var turn := Basis(Vector3.UP, -corner * PI / 2)
+		# The corner itself, on the flat top.
+		var flat := Vector3(1 if corner in [0, 3] else -1, 0, 1 if corner < 2 else -1) * (half - Vector3.ONE * radius)
+		points.append(flat + Vector3(0, half.y, 0))
+		normals.append(Vector3.UP)
+		# Around it, at the foot of the slope and at the bottom.
+		for low: float in [half.y - radius, -half.y]:
+			for i in 3:
+				var out := turn * Vector3(cos(i * PI / 4), 0, sin(i * PI / 4))
+				points.append(flat + out * radius + Vector3(0, low, 0))
+				normals.append(out)
+		var here := corner * 7
+		var next := (corner + 1) % 4 * 7
+		indices.append_array([here, here + 1, here + 2, here, here + 2, here + 3, here, here + 3, next + 1, here, next + 1, next])
+		for side: Array in [[here + 1, here + 2], [here + 2, here + 3], [here + 3, next + 1]]:
+			indices.append_array([side[0], side[0] + 3, side[1] + 3, side[0], side[1] + 3, side[1]])
+	indices.append_array([0, 7, 14, 0, 14, 21])
+	_add(points, normals, indices, color, at, Vector3.ZERO, shade)
+
+
 func ball(radii: Vector3, color: Color, at := Vector3.ZERO, turn := Vector3.ZERO,
 		shade := 0.25, segments := 20) -> void:
 	var mesh := SphereMesh.new()

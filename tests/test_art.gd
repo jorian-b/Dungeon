@@ -439,3 +439,23 @@ func test_the_chunks_of_crust_fill_the_tile(t) -> void:
 			for i in chunk.size():
 				area += chunk[i].cross(chunk[(i + 1) % chunk.size()]) / 2.0
 		t.check(absf(absf(area) - 1.0) < 0.001, "the chunks of pattern %d fill the tile: %f" % [pattern, area])
+
+
+## A room has dozens of these. Each triangle has to be seen from outside: one that is wound the wrong way is a hole.
+func test_a_slab_is_whole_and_cheap(t) -> void:
+	var kit := MeshKit.new()
+	kit.slab(Vector3(0.95, 0.24, 0.95), 0.05, Color.WHITE)
+	var faces := kit.build().get_faces()
+	t.check(faces.size() / 3 < 50, "%d triangles" % (faces.size() / 3))
+	var inward := 0
+	var sides := {}
+	for i in range(0, faces.size(), 3):
+		var out := (faces[i + 2] - faces[i]).cross(faces[i + 1] - faces[i])
+		if out.dot((faces[i] + faces[i + 1] + faces[i + 2]) / 3.0) <= 0.0:
+			inward += 1
+		for j in 3:
+			var edge := [faces[i + j].snappedf(0.001), faces[i + (j + 1) % 3].snappedf(0.001)]
+			sides[edge] = true
+	t.check(inward == 0, "%d triangles face inward" % inward)
+	var open := sides.keys().filter(func(edge: Array) -> bool: return not sides.has([edge[1], edge[0]]))
+	t.check(open.all(func(edge: Array) -> bool: return edge[0].y < -0.11 and edge[1].y < -0.11), "it is only open at the bottom")
