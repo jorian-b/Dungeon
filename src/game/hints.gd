@@ -101,7 +101,7 @@ static var GOALS: Dictionary[int, Dictionary] = {
 		RoomGoal.Kind.KILL_ONE: "Lure the hunter away, and get past the guard with noise.",
 	},
 	10: {
-		RoomGoal.Kind.KILL_NONE: "You want both of them behind you.",
+		RoomGoal.Kind.KILL_NONE: "Lure the guard into the top left corner, and run a circle around it.",
 	},
 	11: {
 		RoomGoal.Kind.KILL_NONE: "Shadow step behind the patrol when it walks left.",
