@@ -16,8 +16,8 @@ var beetle_ups: Array[Vector3] = []
 var spider := Vector3.INF
 
 
-## No beetle runs over the wall tiles that are `taken`.
-static func make(room: RoomState, taken := {}) -> CritterPlan:
+## No beetle runs over the wall tiles that are `taken`. Near lava no spider lives.
+static func make(room: RoomState, taken := {}, on_lava := false) -> CritterPlan:
 	var plan := CritterPlan.new()
 	var walls: Array[Vector2i] = []
 	walls.assign(room.walls.keys())
@@ -50,7 +50,7 @@ static func make(room: RoomState, taken := {}) -> CritterPlan:
 			columns.append(x)
 	shuffle(columns, random)
 	var face := -room.size.y / 2.0 + 0.012
-	if columns.size() > 0:
+	if columns.size() > 0 and not on_lava:
 		var x := tile_center(Vector2i(columns[0], 0), room.size).x
 		plan.spider = Vector3(x, DungeonArt.BACK_TOP - 0.06, face + 0.07)
 	if columns.size() > 1:

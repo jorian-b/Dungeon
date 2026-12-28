@@ -1,8 +1,8 @@
 shader_type spatial;
 render_mode unshaded, shadows_disabled, cull_disabled;
-// A vent with lava in it: it smoulders, then the lava bubbles and shines through the cracks around it, and then it
+// A vent with lava deep down in it: the lava rises, bubbles and shines through the cracks around it, and then it
 // shoots up as a thick column, yellow at its foot and red at its top. How far its node is under the floor tells how much
-// pressure is left: at `tall` under it the vent smoulders, halfway it bubbles, at the floor it erupts.
+// pressure is left: at `tall` under it the lava is deep down, halfway it bubbles, at the floor it erupts.
 // What a corner is part of is in its blue: 0 the column, 0.3 a crack, 0.5 the lava in the vent, 0.7 a bubble and 1 a
 // drop. Of the last two, red is their moment and green their way.
 
@@ -15,6 +15,8 @@ uniform float tall = 0.4;
 uniform float high = 1.0;
 uniform float wide = 0.2;
 uniform float level = 0.1;
+// How wide the vent is.
+uniform float vent = 0.14;
 uniform float drop = 0.05;
 uniform float bubble = 0.05;
 // How far from the vent the drops fall.
@@ -108,17 +110,21 @@ void fragment() {
 		float shine = smoothstep(0.0, 0.25, heat * 1.7 - 0.15 - length(spot.xz));
 		color = mix(dark * 0.5, mix(red, orange, smoothstep(0.55, 0.2, length(spot.xz))), shine);
 	} else if (kind < 0.6) {
-		// A dark skin with a glow in its cracks. As it heats up the cracks widen, until the last pieces of skin melt.
-		vec2 at = spot.xz * 9.0;
-		float crack = abs(blotches(at) - 0.5) + 0.5 * abs(blotches(at * 1.9 + 4.0) - 0.5);
-		float open = 0.10 + 0.30 * smoothstep(0.0, 0.36, heat) + 0.5 * smoothstep(0.34, 0.46, heat);
-		float hot = smoothstep(0.10, 0.50, heat);
-		float melt = blotches(spot.xz * 6.0 + vec2(TIME * 0.4, TIME * 0.25)) - 0.5 * (1.0 - hot);
-		vec3 lava = mix(red * (0.6 + 0.4 * hot), orange, smoothstep(0.24, 0.30, melt));
-		lava = mix(lava, yellow, smoothstep(0.60, 0.66, melt + heat * 0.15));
-		// A red edge along what is left of the skin.
-		vec3 skin = mix(red * 0.55, dark, smoothstep(open + 0.01, open + 0.06, crack));
-		color = mix(lava, skin, smoothstep(open - 0.02, open + 0.01, crack));
+		// You look down a shaft. The further down the lava is, the smaller and darker it looks, and the more you see
+		// of the wall behind it.
+		float risen = smoothstep(0.0, 0.46, heat);
+		vec2 at = spot.xz / vent;
+		at.y -= 0.26 * (1.0 - risen);
+		float rough = 0.07 * (blotches(vec2(round_of(at) * 1.3, 3.0)) - 0.5);
+		float off = length(at) + rough - mix(0.56, 1.1, risen);
+		float melt = blotches(spot.xz * mix(16.0, 9.0, risen) + vec2(TIME * 0.35, TIME * 0.22));
+		vec3 lava = mix(red, mix(red, orange, 0.25 + 0.75 * risen), smoothstep(0.40, 0.46, melt + 0.25 * risen));
+		lava = mix(lava, yellow, smoothstep(0.74, 0.80, melt + 0.25 * heat) * risen);
+		lava *= mix(0.62 + 0.07 * sin(TIME * 1.4), 1.0, risen);
+		// The wall is lit from below, and black at the top.
+		float lit = smoothstep(0.5, 0.0, off);
+		vec3 wall = mix(dark * 0.55, red * mix(0.34, 0.7, risen), lit * lit);
+		color = mix(lava, wall, smoothstep(0.0, 0.05, off));
 	} else if (kind < 0.8) {
 		// A light spot on the side of the torches.
 		float side = dot(normalize(NORMAL), normalize(vec3(-0.25, 0.55, 0.8)));

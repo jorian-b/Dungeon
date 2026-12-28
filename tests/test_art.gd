@@ -509,3 +509,20 @@ func test_lava_runs_on_under_the_floor(t) -> void:
 	t.check(sheet.position.y < lava.position.y, "just under that of the tile")
 	lava.free()
 	sheet.free()
+
+
+## A room that was built cool first is made anew where the lava changes it, and no spider lives there.
+func test_walls_near_lava_are_of_another_rock(t) -> void:
+	var room := RoomParser.parse("....E\n.#...\n.....\nS....\n")
+	var kept := {}
+	DungeonArt.build(room, false, 3, kept).free()
+	var cool: Mesh = kept[Vector2i.ONE].mesh
+	var fresh := {}
+	for pieces: Dictionary in [kept, fresh]:
+		DungeonArt.build(room, false, 3, pieces, false, [], 1.0).free()
+	t.check(kept[Vector2i.ONE].mesh != cool, "the wall is made anew")
+	var wrong := fresh.keys().filter(func(tile: Variant) -> bool:
+		return kept[tile].mesh.surface_get_arrays(0) != fresh[tile].mesh.surface_get_arrays(0))
+	t.check(wrong.is_empty(), "nothing of the cool room is left: %s" % [wrong])
+	t.check(CritterPlan.make(room).spider.is_finite() and not CritterPlan.make(room, {}, true).spider.is_finite(),
+		"a spider in the cool room only")
