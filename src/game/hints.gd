@@ -130,7 +130,7 @@ static var GOALS: Dictionary[int, Dictionary] = {
 		RoomGoal.Kind.NINJA: "Throw the pebble to the right.",
 	},
 	46: {
-		RoomGoal.Kind.NO_DAGGER: "Go out on the right.",
+		RoomGoal.Kind.NO_DAGGER: "Step aside and let the patrol walk down past you.",
 	},
 	37: {
 		RoomGoal.Kind.KILL_ALL: "The hunter dies last, on the spikes.",
