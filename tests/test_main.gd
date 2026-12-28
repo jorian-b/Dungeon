@@ -1889,6 +1889,12 @@ func test_a_hint_for_a_star_you_lack(t) -> void:
 	game._show_hint()
 	var name: Label = game.get_node("%LearnedName")
 	t.check(name.visible and name.text == Stars.NAMES[Stars.GOALS[9][0]] and game.get_node("%LearnedText").text == Hints.GOALS[9][Stars.GOALS[9][0]], "that says what it is for")
+	Progress.add_stars("rogue", 9, Stars.possible(9) & ~Stars.SHORTEST)
+	game._show_hint()
+	t.check(game.get_node("%LearnedText").text == "Take the short cut.\n\nGetting out: Look behind you.", "the one for the fewest turns comes with the one for getting out")
+	Hints.SHORTEST = {}
+	game._show_hint()
+	t.check(game.get_node("%LearnedText").text == Hints.TEXT[9], "but only once if they share it")
 	Progress.add_stars("rogue", 9, Stars.possible(9))
 	game.menu.hide()
 	game.menu.show()

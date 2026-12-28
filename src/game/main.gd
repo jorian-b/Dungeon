@@ -393,7 +393,11 @@ func _show_hint() -> void:
 	for one in Stars.of(_room_number, _fewest_turns):
 		if one[0] == star:
 			%LearnedName.text = one[1]
-	%LearnedText.text = Hints.text(_room_number, star)
+	var text := Hints.text(_room_number, star)
+	# Whoever got out before it opened never saw the hint for that.
+	if star == Stars.SHORTEST and Hints.TEXT.has(_room_number) and text != Hints.TEXT[_room_number]:
+		text += "\n\nGetting out: " + Hints.TEXT[_room_number]
+	%LearnedText.text = text
 	learned.show()
 
 
