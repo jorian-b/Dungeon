@@ -292,6 +292,19 @@ func prism(outline: PackedVector2Array, top: float, bottom: float, color: Color,
 	_add(points, normals, indices, color, at, Vector3.ZERO, shade)
 
 
+## One flat face of a cut stone, with its corners in order. It is seen from the side that `out` points to.
+func facet(corners: PackedVector3Array, out: Vector3, color: Color) -> void:
+	var points := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var indices := PackedInt32Array()
+	var normal := (corners[1] - corners[0]).cross(corners[2] - corners[0]).normalized()
+	normal = normal if normal.dot(out) > 0.0 else -normal
+	for i in range(1, corners.size() - 1):
+		var face: Array[Vector3] = [corners[0], corners[i], corners[i + 1]]
+		_face(points, normals, indices, face, normal)
+	_add(points, normals, indices, color, Vector3.ZERO, Vector3.ZERO, 0.0)
+
+
 ## Like `tube`, but open at both ends and standing straight: for a shape that is seen from inside too.
 func sleeve(path: PackedVector3Array, radii: PackedFloat32Array, color: Color, sides: int) -> void:
 	var first := _points.size()

@@ -16,7 +16,9 @@ uniform float high = 1.0;
 uniform float wide = 0.2;
 uniform float level = 0.1;
 uniform float drop = 0.05;
-uniform float bubble = 0.07;
+uniform float bubble = 0.05;
+// How far from the vent the drops fall.
+uniform float spread = 0.45;
 
 varying vec3 spot;
 varying float kind;
@@ -64,7 +66,7 @@ void vertex() {
 		float lot = COLOR.g * TAU + floor(beat) * 2.4;
 		float size = smoothstep(0.0, 0.8, age) * mix(0.55, 1.0, COLOR.g) * smoothstep(0.42, 0.51, heat);
 		VERTEX -= NORMAL * bubble * (1.0 - size);
-		VERTEX.xz += vec2(cos(lot), sin(lot)) * 0.13 * sqrt(fract(lot * 3.1));
+		VERTEX.xz += vec2(cos(lot), sin(lot)) * wide * 0.75 * sqrt(fract(lot * 3.1));
 		gone = step(size, 0.02) + step(0.05, pressure);
 	} else if (kind > 0.8) {
 		float beat = TIME * (0.9 + 0.5 * COLOR.g) + COLOR.r;
@@ -79,7 +81,7 @@ void vertex() {
 		VERTEX -= NORMAL * drop * (1.0 - size * (1.0 - 0.6 * behind));
 		VERTEX -= going * behind * drop * size * 2.2;
 		VERTEX.y += level + high * (0.45 + 3.2 * age * (1.0 - age) * mix(0.5, 1.0, lot) - 0.45 * age) * pressure;
-		VERTEX.xz += vec2(cos(angle), sin(angle)) * (wide + 0.45 * age * mix(1.0, 0.5, lot));
+		VERTEX.xz += vec2(cos(angle), sin(angle)) * (wide + spread * age * mix(1.0, 0.5, lot));
 		gone = step(pressure, 0.02);
 	}
 	VERTEX.y -= under + step(0.5, gone);

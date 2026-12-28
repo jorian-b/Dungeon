@@ -51,18 +51,19 @@ const LOW_TOP := 0.42
 const GATE_TOP := 0.72
 ## How far under the floor the lava is, that stands for spikes on the floor of hardened lava, while its vent is black.
 const BURST_TALL := 0.42
-## How high it bursts, and how high the lava stands that is a gate: always there, so it hides less.
-const BURST_HIGH := 1.4
+## How high it bursts: a small spurt, because a step on lava is deadly anyway. The big one is the gate.
+const BURST_HIGH := 0.55
 const GUSH_HIGH := 1.15
 const DROP := 0.034
-const BUBBLE := 0.075
+const BUBBLE := 0.05
 ## How wide its vent is, from the middle.
-const VENT := 0.21
+const VENT := 0.14
 ## How far above the floor the lava lies in a vent.
-const VENT_LEVEL := 0.07
+const VENT_LEVEL := 0.02
 const IRON := Color("6f7694")
-## Hardened lava, for what does not get its colour from the stone of the room, as light as it gets.
-const BASALT := Color("5d525c")
+## Black volcanic glass, and the light in it.
+const OBSIDIAN := Color("1d1729")
+const OBSIDIAN_GLINT := Color("8f86b8")
 ## How far from the middle of its tile the gate of a boss stands: at the edge you come from.
 const BARS_OUT := 0.36
 const BACK_TOP := 1.25
@@ -434,7 +435,7 @@ static func make_fence_gate() -> Node3D:
 ## With `lava`, as on the floor where the lava has hardened: a vent that lava bursts out of.
 static func make_spikes(lava := false) -> Node3D:
 	if lava:
-		return _make_geyser(false, BURST_TALL, BURST_HIGH, 0.17)
+		return _make_geyser(false, BURST_TALL, BURST_HIGH, 0.115)
 	if _made.has(["spikes"]):
 		return MeshKit.node_of(_made[["spikes"]])
 	var kit := MeshKit.new()
@@ -458,7 +459,7 @@ static func _geyser_parts(square: bool, high: float, wide: float) -> MeshKit:
 			var far := (0.45 - 0.09 * (i % 2)) / maxf(absf(way.x), absf(way.y))
 			var path := PackedVector3Array()
 			for k in 5:
-				var at := way * lerpf(0.24, far, k / 4.0) + way.orthogonal() * 0.035 * sin(i * 3.1 + k * 2.4)
+				var at := way * lerpf(0.16, far * 0.85, k / 4.0) + way.orthogonal() * 0.035 * sin(i * 3.1 + k * 2.4)
 				path.append(Vector3(at.x, 0.006, at.y))
 			var tint := PackedColorArray()
 			tint.resize(5)
@@ -471,8 +472,9 @@ static func _geyser_parts(square: bool, high: float, wide: float) -> MeshKit:
 		path.append(Vector3(0, high * part, 0))
 		radii.append(wide * lerpf(1.08, 0.85, part))
 	kit.sleeve(path, radii, Color(0, 0, 0), 32)
-	for i in 26:
-		kit.ball(Vector3.ONE * DROP, Color(i / 26.0, fposmod(i * 0.382, 1.0), 1.0), Vector3.ZERO, Vector3.ZERO, 0.0, 8)
+	var drops := 26 if square else 12
+	for i in drops:
+		kit.ball(Vector3.ONE * DROP, Color(i / float(drops), fposmod(i * 0.382, 1.0), 1.0), Vector3.ZERO, Vector3.ZERO, 0.0, 8)
 	return kit
 
 
@@ -481,7 +483,7 @@ static func _make_geyser(square: bool, tall: float, high: float, wide: float) ->
 	var node := MeshKit.node_of(_made[key] if _made.has(key) else _made_once(key, _geyser_parts(square, high, wide)))
 	var material := ShaderMaterial.new()
 	material.shader = GEYSER_SHADER
-	for part: Array in [["tall", tall], ["high", high], ["wide", wide], ["level", VENT_LEVEL], ["drop", DROP], ["bubble", BUBBLE]]:
+	for part: Array in [["tall", tall], ["high", high], ["wide", wide], ["level", VENT_LEVEL], ["drop", DROP], ["bubble", BUBBLE], ["spread", 0.45 if square else 0.26]]:
 		material.set_shader_parameter(part[0], part[1])
 	node.material_override = material
 	# The shader moves it away from where the mesh is.
@@ -491,10 +493,10 @@ static func _make_geyser(square: bool, tall: float, high: float, wide: float) ->
 	light.set_shader_parameter("tall", tall)
 	# Under the signs on the floor.
 	light.render_priority = MeshKit.DRAWN_FIRST - 1
-	var glow := _flat_square(2.4, light)
+	var glow := _flat_square(2.4 if square else 1.5, light)
 	glow.custom_aabb = AABB(Vector3(-1.2, -0.2, -1.2), Vector3(2.4, 1.4, 2.4))
 	node.add_child(glow)
-	node.add_child(_make_smoke(tall))
+	node.add_child(_make_smoke(tall, high))
 	return node
 
 
@@ -504,7 +506,7 @@ static func is_geyser(thing: Node3D) -> bool:
 	return material != null and material.shader == GEYSER_SHADER
 
 
-static func _make_smoke(tall: float) -> MeshInstance3D:
+static func _make_smoke(tall: float, high: float) -> MeshInstance3D:
 	if not _made.has(["smoke"]):
 		var tool := SurfaceTool.new()
 		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -519,6 +521,7 @@ static func _make_smoke(tall: float) -> MeshInstance3D:
 	var material := ShaderMaterial.new()
 	material.shader = GEYSER_SMOKE_SHADER
 	material.set_shader_parameter("tall", tall)
+	material.set_shader_parameter("high", high)
 	smoke.material_override = material
 	smoke.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	smoke.custom_aabb = AABB(Vector3(-0.5, -0.2, -0.5), Vector3(1, 2.6, 1))
@@ -526,13 +529,48 @@ static func _make_smoke(tall: float) -> MeshInstance3D:
 
 
 ## A stone panel that stands a little above the floor, until someone steps on it.
+## With `lava`, a slab of obsidian.
 static func make_plate(lava := false) -> Node3D:
 	var kit := MeshKit.new()
-	kit.box(Vector3(0.68, 0.12, 0.68), 0.025, BASALT.lightened(0.38) if lava else FLOOR.lightened(0.12), Vector3(0, -0.06, 0), Vector3.ZERO, 0.45)
+	if lava:
+		_add_obsidian(kit)
+	else:
+		kit.box(Vector3(0.68, 0.12, 0.68), 0.025, FLOOR.lightened(0.12), Vector3(0, -0.06, 0), Vector3.ZERO, 0.45)
 	var node := kit.build_node()
 	# Its own, because it goes darker when it is pressed.
 	node.material_override = MeshKit.solid_material().duplicate()
 	return node
+
+
+## Black glass, chipped along its edge: every chip catches the light in its own way.
+static func _add_obsidian(kit: MeshKit) -> void:
+	var rim: Array[Vector2] = [Vector2(-0.30, -0.34), Vector2(-0.06, -0.33), Vector2(0.17, -0.34), Vector2(0.32, -0.27),
+		Vector2(0.34, -0.02), Vector2(0.33, 0.22), Vector2(0.24, 0.34), Vector2(0.02, 0.33), Vector2(-0.21, 0.34),
+		Vector2(-0.33, 0.25), Vector2(-0.34, 0.03), Vector2(-0.33, -0.2)]
+	var top := PackedVector3Array()
+	for i in rim.size():
+		# The chips go further in here than there.
+		var inside := rim[i] * (0.80 + 0.07 * sin(i * 2.6))
+		top.append(Vector3(inside.x, 0, inside.y))
+	var light := Vector2(-0.6, -0.8)
+	for i in rim.size():
+		var next := (i + 1) % rim.size()
+		var out := (rim[i] + rim[next]).normalized()
+		var a := Vector3(rim[i].x, -0.035, rim[i].y)
+		var b := Vector3(rim[next].x, -0.035, rim[next].y)
+		var bright := clampf(out.dot(light) * 0.5 + 0.3 + 0.3 * sin(i * 4.1), 0.0, 1.0)
+		var up := Vector3(out.x, 1.0, out.y)
+		# Each edge is two chips, one of them always darker.
+		kit.facet([top[i], a, b], up, OBSIDIAN.lerp(OBSIDIAN_GLINT, bright))
+		kit.facet([top[i], b, top[next]], up, OBSIDIAN.lerp(OBSIDIAN_GLINT, bright * 0.45))
+		kit.facet([a, b, b + Vector3.DOWN * 0.1, a + Vector3.DOWN * 0.1], Vector3(out.x, 0, out.y), OBSIDIAN.darkened(0.2))
+	kit.facet(top, Vector3.UP, OBSIDIAN)
+	# What it mirrors: two slanting bands of light, a broad and a thin one.
+	for band: Array in [[-0.17, 0.10, 0.55], [0.015, 0.03, 0.4]]:
+		var at: float = band[0]
+		var wide: float = band[1]
+		kit.facet([Vector3(at + 0.13, 0.002, -0.22), Vector3(at + 0.13 + wide, 0.002, -0.22), Vector3(at - 0.09 + wide, 0.002, 0.2),
+			Vector3(at - 0.09, 0.002, 0.2)], Vector3.UP, OBSIDIAN.lerp(OBSIDIAN_GLINT, float(band[2])))
 
 
 static var _magma: ShaderMaterial
@@ -1210,14 +1248,13 @@ func _deep() -> Color:
 ## The dark plate with a hole for every spike.
 func _add_spike_plate(at: Vector3) -> void:
 	if _on_lava():
-		# A ring of rocks that lean towards the vent, low enough to walk over.
-		_kit.cone(0.33, 0.3, 0.03, CrustArt.STONE.darkened(0.25), at + Vector3(0, 0.012, 0), Vector3.ZERO, 0.3)
-		for i in 9:
-			var angle := TAU * (i + 0.5) / 9
-			var tall := 0.17 + 0.035 * sin(i * 2.9)
-			_kit.box(Vector3(0.185, tall, 0.1), 0.028, CrustArt.STONE.lightened(0.05 + 0.06 * (i * 2 % 3)),
-				at + Vector3(sin(angle), 0, cos(angle)) * (VENT + 0.05) + Vector3(0, tall / 2 - 0.02, 0),
-				Vector3(-0.42, angle, 0.06 * sin(i * 1.7)), 0.5)
+		# A ring of low rocks, so small and flat that whoever stands on it hides it.
+		_kit.cone(0.23, 0.2, 0.02, CrustArt.STONE.darkened(0.25), at + Vector3(0, 0.008, 0), Vector3.ZERO, 0.3)
+		for i in 8:
+			var angle := TAU * (i + 0.5) / 8
+			_kit.box(Vector3(0.135, 0.07 + 0.012 * sin(i * 2.9), 0.075), 0.02, CrustArt.STONE.lightened(0.05 + 0.06 * (i * 2 % 3)),
+				at + Vector3(sin(angle), 0, cos(angle)) * (VENT + 0.035) + Vector3(0, 0.015, 0),
+				Vector3(-0.3, angle, 0.06 * sin(i * 1.7)), 0.5)
 		return
 	_kit.box(Vector3(0.78, 0.03, 0.78), 0.015, PIT.lightened(0.12), at)
 	for offset in _spike_offsets():
@@ -1229,8 +1266,8 @@ func _add_gate_slab(at: Vector3, color: Color) -> void:
 	if _on_lava():
 		# A square vent, like the plate that shuts it off: a round one is what bursts by itself.
 		for side in [-1, 1]:
-			_kit.box(Vector3(0.82, 0.08, 0.1), 0.02, CrustArt.STONE.lightened(0.12), at + Vector3(0, 0.01, side * 0.36))
-			_kit.box(Vector3(0.1, 0.08, 0.82), 0.02, CrustArt.STONE.lightened(0.12), at + Vector3(side * 0.36, 0.01, 0))
+			_kit.box(Vector3(0.82, 0.05, 0.1), 0.015, CrustArt.STONE.lightened(0.12), at + Vector3(0, 0.01, side * 0.36))
+			_kit.box(Vector3(0.1, 0.05, 0.82), 0.015, CrustArt.STONE.lightened(0.12), at + Vector3(side * 0.36, 0.01, 0))
 		return
 	_kit.box(Vector3(0.88, 0.012, 0.88), 0.004, color.darkened(0.3), at, Vector3.ZERO, 0.0)
 	for offset in _gate_offsets():
