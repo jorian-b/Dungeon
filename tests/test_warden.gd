@@ -2,17 +2,6 @@ extends "res://tests/helper.gd"
 ## The Warden, the boss of the third floor. See "Bosses" in docs/design.md.
 
 const CHASING := EnemyState.Mode.CHASING
-## You hold the gate open, he stands in it, and you step off.
-const IN_THE_GATE := "#.##E\n#W=oS\n#.##."
-
-
-## Moved into the gate, which the hero on the plate holds open.
-func in_the_gate() -> RoomState:
-	var state := Rules.step(RoomParser.parse(IN_THE_GATE), Vector2i.LEFT)
-	state.enemies[0].pos = Vector2i(2, 1)
-	state.enemies[0].facing = Vector2i.LEFT
-	state.enemies[0].mode = EnemyState.Mode.CALM
-	return state
 
 
 func test_a_stab_only_turns_him_round(t) -> void:
@@ -27,7 +16,7 @@ func test_a_stab_only_turns_him_round(t) -> void:
 
 
 func test_a_gate_takes_his_armour_and_breaks(t) -> void:
-	var before := in_the_gate()
+	var before := warden_in_the_gate()
 	var state := Rules.step(before, Vector2i.RIGHT)
 	var warden := state.enemies[0]
 	t.check(warden.hits == Rules.WARDEN_HITS - 1 and state.hurt == {0: Vector2i(2, 1)}, "one hit less")
@@ -49,7 +38,7 @@ func test_his_last_hit_is_a_gate_too(t) -> void:
 	var stabbed := Rules.step(start, Vector2i.RIGHT)
 	t.check(stabbed.enemies.size() == 1 and stabbed.enemies[0].hits == 1 and stabbed.enemies[0].mode == CHASING,
 		"a stab does nothing to him, however few hits he has left")
-	var before := in_the_gate()
+	var before := warden_in_the_gate()
 	before.enemies[0].hits = 1
 	var state := Rules.step(before, Vector2i.RIGHT)
 	t.check(state.enemies.is_empty() and state.beaten.has(0), "the last gate fells him")
@@ -77,12 +66,14 @@ func test_he_walks_to_a_noise(t) -> void:
 
 
 func test_the_search_knows_a_broken_gate(t) -> void:
-	# Played until the first gate breaks.
+	var corridor := RoomParser.parse("S=E\n.o.")
+	t.check(Solver.fewest_turns(corridor, 0) == 4, "round a whole gate")
+	corridor.broken[Vector2i(1, 0)] = true
+	t.check(Solver.fewest_turns(corridor, 0) == 2, "through a broken one")
+	# As if one gate has shut on him and only his last hit is left, so there is little to search.
 	var state := example("warden")
-	for action: HeroAction in Solver.solve(state):
-		state = Rules.perform(state, action)
-		if not state.broken.is_empty():
-			break
-	t.check(state.broken.size() == 1, "one broke")
+	state.broken[Vector2i(2, 2)] = true
+	state.enemies[0].hits = 1
+	t.check(state.gates.has(Vector2i(2, 2)) and state.key() != example("warden").key(), "a gate is broken")
 	t.check(Solver.fewest_turns(state, 0) == TurnSearch.fewest(state, 0, [], false), "with and without its shortcut")
 	t.check(Solver.fewest_turns(state, 0) >= 0, "and it can be won")
