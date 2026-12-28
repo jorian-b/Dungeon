@@ -160,7 +160,7 @@ static var SHORTEST: Dictionary[int, String] = {
 	8: "It's fine to be chased on the way out.",
 	9: "Waiting a turn at the right moment lines up the spikes.",
 	10: "Stab the guard.",
-	11: "Don't let the hunter come all the way down before you shadow step.",
+	11: "Find the right moment to shadow step behind the hunter.",
 	44: "Take both hunters at the door over the spikes in one go.",
 	31: "The pebble can pull the guard right onto the spikes.",
 	15: "The guard dies on the spikes too.",
