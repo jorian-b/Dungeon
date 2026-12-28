@@ -134,8 +134,8 @@ func _add_beetle(route: PackedVector3Array, up: Vector3) -> void:
 	var shell := SLUG if _on_lava else SHELL_LIGHT
 	var legs := SKIN if _on_lava else SHELL
 	# Even smaller than the spider, so it is made of even fewer triangles.
-	kit.ball(Vector3(0.017, 0.011, 0.024), shell, Vector3(0, 0.009, -0.004), Vector3.ZERO, 0.25, 6)
-	kit.ball(Vector3(0.011, 0.008, 0.01), legs, Vector3(0, 0.007, 0.022), Vector3.ZERO, 0.25, 5)
+	kit.pod(Vector3(0.017, 0.011, 0.024), shell, Vector3(0, 0.009, -0.004), 0.25, 4, 2)
+	kit.pod(Vector3(0.011, 0.008, 0.01), legs, Vector3(0, 0.007, 0.022), 0.25, 4, 2)
 	for side in [-1, 1]:
 		for i in 3:
 			kit.box(Vector3(0.016, 0.003, 0.004), 0.0, legs,
@@ -150,8 +150,8 @@ func _add_beetle(route: PackedVector3Array, up: Vector3) -> void:
 ## Plain black. It darts a little way and then sits still, tail and all.
 func _add_salamander(route: PackedVector3Array, up: Vector3) -> void:
 	var kit := MeshKit.new()
-	kit.ball(Vector3(0.021, 0.014, 0.042), SKIN, Vector3(0, 0.014, 0), Vector3.ZERO, 0.2, 10)
-	kit.ball(Vector3(0.019, 0.012, 0.022), SKIN.lightened(0.05), Vector3(0, 0.015, 0.052), Vector3.ZERO, 0.2, 10)
+	kit.pod(Vector3(0.021, 0.014, 0.042), SKIN, Vector3(0, 0.014, 0), 0.2)
+	kit.pod(Vector3(0.019, 0.012, 0.022), SKIN.lightened(0.05), Vector3(0, 0.015, 0.052), 0.2)
 	var node := kit.build_node()
 	for pair: int in [-1, 1]:
 		var legs := MeshKit.new()
@@ -160,8 +160,8 @@ func _add_salamander(route: PackedVector3Array, up: Vector3) -> void:
 			legs.box(Vector3(0.034, 0.006, 0.009), 0.0, SKIN, Vector3(side * 0.028, 0.005, end * 0.026), Vector3(0, side * end * -0.5, 0), 0.0)
 		_legs.append(_add_part(node, legs, Vector3.ZERO))
 	var tail := MeshKit.new()
-	tail.ball(Vector3(0.014, 0.01, 0.034), SKIN, Vector3(0, 0, -0.022), Vector3.ZERO, 0.2, 8)
-	tail.ball(Vector3(0.009, 0.007, 0.036), SKIN, Vector3(0, 0, -0.062), Vector3.ZERO, 0.2, 8)
+	tail.pod(Vector3(0.014, 0.01, 0.034), SKIN, Vector3(0, 0, -0.022), 0.2, 6, 2)
+	tail.pod(Vector3(0.009, 0.007, 0.036), SKIN, Vector3(0, 0, -0.062), 0.2, 6, 2)
 	_tail = _add_part(node, tail, Vector3(0, 0.012, -0.034))
 	node.scale = Vector3.ONE * 1.7
 	_add_walker(node, route, up, 0.3, 0.8, Vector2(1.5, 5.0), _step_salamander)
@@ -186,7 +186,7 @@ func _step_salamander(walker: Dictionary) -> void:
 ## Plain brown. It creeps over the top of a wall and leaves a wet trail.
 func _add_slug(route: PackedVector3Array) -> void:
 	var kit := MeshKit.new()
-	kit.ball(Vector3(0.022, 0.017, 0.045), SLUG, Vector3(0, 0.012, 0), Vector3.ZERO, 0.2, 10)
+	kit.pod(Vector3(0.022, 0.017, 0.045), SLUG, Vector3(0, 0.012, 0), 0.2)
 	for side: int in [-1, 1]:
 		kit.box(Vector3(0.004, 0.02, 0.004), 0.0, SLUG, Vector3(side * 0.009, 0.026, 0.042), Vector3(0.5, 0, side * -0.3), 0.0)
 	var node := kit.build_node()

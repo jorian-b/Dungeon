@@ -558,3 +558,16 @@ func test_the_trail_of_the_slug_follows_its_way(t) -> void:
 	t.check(Critters.behind(walker, 0.5).is_equal_approx(Vector3(0.75, 0, 0)), "%s after a corner" % Critters.behind(walker, 0.5))
 	walker.back = true
 	t.check(Critters.behind(walker, 1.0).is_equal_approx(Vector3(0.75, 0, 1)), "%s the other way round" % Critters.behind(walker, 1.0))
+
+
+func test_a_pod_is_closed_and_costs_little(t) -> void:
+	var kit := MeshKit.new()
+	kit.pod(Vector3(1, 1, 2), Color.WHITE, Vector3.ZERO, 0.0, 6, 3)
+	var faces := kit.build().get_faces()
+	t.check(faces.size() / 3 == 36, "%d triangles" % (faces.size() / 3))
+	var inward := 0
+	for i in range(0, faces.size(), 3):
+		# Seen from the front the corners go round with the clock.
+		if (faces[i + 2] - faces[i]).cross(faces[i + 1] - faces[i]).dot(faces[i] + faces[i + 1] + faces[i + 2]) <= 0.0:
+			inward += 1
+	t.check(inward == 0, "%d triangles face inward" % inward)

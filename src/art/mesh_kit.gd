@@ -172,6 +172,32 @@ func ball(radii: Vector3, color: Color, at := Vector3.ZERO, turn := Vector3.ZERO
 	_add_primitive(mesh, color, at, turn, shade, radii)
 
 
+## A long round shape of as few triangles as it can do with, two for every side of every ring: for a body so small
+## that a `ball` is a waste. It lies along z, with a point at both ends.
+func pod(radii: Vector3, color: Color, at := Vector3.ZERO, shade := 0.25, sides := 6, rings := 3) -> void:
+	var points := PackedVector3Array([Vector3(0, 0, -radii.z)])
+	var normals := PackedVector3Array([Vector3.FORWARD])
+	var indices := PackedInt32Array()
+	for i in rings:
+		var along := PI * (i + 1) / (rings + 1)
+		for side in sides:
+			var round_it := Vector2.from_angle(TAU * side / sides) * sin(along)
+			var out := Vector3(round_it.x, round_it.y, -cos(along))
+			points.append(out * radii)
+			normals.append((out / radii).normalized())
+	points.append(Vector3(0, 0, radii.z))
+	normals.append(Vector3.BACK)
+	var last := points.size() - 1
+	for side in sides:
+		var next := (side + 1) % sides
+		indices.append_array([0, 1 + side, 1 + next])
+		for i in rings - 1:
+			var here := 1 + i * sides
+			indices.append_array([here + side, here + sides + side, here + sides + next, here + side, here + sides + next, here + next])
+		indices.append_array([last, last - sides + next, last - sides + side])
+	_add(points, normals, indices, color, at, Vector3.ZERO, shade)
+
+
 func cone(bottom: float, top: float, height: float, color: Color, at := Vector3.ZERO,
 		turn := Vector3.ZERO, shade := 0.25) -> void:
 	var mesh := CylinderMesh.new()
