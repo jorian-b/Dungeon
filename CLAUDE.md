@@ -105,7 +105,7 @@ After an empty line, a room can list:
 
 Enemies act in reading order: left to right, top to bottom.
 
-To add a room, create the file with the next free number and put that number in `ROOMS` in `src/game/floors.gd`, at the place where it is played. A room keeps the number of its file, so the order of play is not the order of the numbers. The bosses are rooms 101 and up. Then run `tools/count_turns.gd`, which updates the turn counter, and `-- rooms`, which checks that every room file is valid: it reads, it can be won, and the game gets to it. What a room asks of the player (the tricks it needs, whether each ability is needed, whether a bad plan can doom you) is not a test: `tools/check_rooms.gd` tells it, and the release check lists it.
+To add a room, create the file with the next free number and put that number in `ROOMS` in `src/game/floors.gd`, at the place where it is played. A room keeps the number of its file, so the order of play is not the order of the numbers. The bosses are rooms 101 and up. Write its hint in `src/game/hints.gd`: the opening of the way out, for whoever is stuck. After changing a room, check that its hint is still true: no test can tell. Then run `tools/count_turns.gd`, which updates the turn counter, and `-- rooms`, which checks that every room file is valid: it reads, it can be won, it has a hint, and the game gets to it. What a room asks of the player (the tricks it needs, whether each ability is needed, whether a bad plan can doom you) is not a test: `tools/check_rooms.gd` tells it, and the release check lists it.
 
 ## The level builder
 

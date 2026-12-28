@@ -41,6 +41,12 @@ func test_the_game_gets_to_every_room(t) -> void:
 	t.check(numbered.is_empty(), "and every file is a room the game goes to: %s" % [numbered.values()])
 
 
+func test_every_room_has_a_hint(t) -> void:
+	for number in Floors.order():
+		t.check(Hints.TEXT.get(number, "") != "", "room %d has a hint, in src/game/hints.gd" % number)
+	t.check(Hints.TEXT.keys().all(func(number: int) -> bool: return number in Floors.order()), "and no hint is for a room that is gone")
+
+
 static func files() -> Array[String]:
 	var all: Array[String] = []
 	for folder in FOLDERS:

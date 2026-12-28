@@ -51,13 +51,27 @@ static func add_stars(hero_id: String, number: int, got: int) -> void:
 	file.save(path)
 
 
-## This character starts all over: no stars, every room shut but the first.
+## How often this character failed in a room. Not counted on once that opened the hint.
+static func tries(hero_id: String, number: int) -> int:
+	return _load().get_value("tries", _key(hero_id, number), 0)
+
+
+static func add_try(hero_id: String, number: int) -> void:
+	var failed := tries(hero_id, number)
+	if failed < Hints.TRIES:
+		var file := _load()
+		file.set_value("tries", _key(hero_id, number), failed + 1)
+		file.save(path)
+
+
+## This character starts all over: no stars, no hints, every room shut but the first.
 static func wipe(hero_id: String) -> void:
 	var file := _load()
 	for number in Floors.of_hero(hero_id):
 		var key := _key(hero_id, number)
-		if file.has_section_key("stars", key):
-			file.erase_section_key("stars", key)
+		for section: String in ["stars", "tries"]:
+			if file.has_section_key(section, key):
+				file.erase_section_key(section, key)
 	if file.has_section_key("rooms", hero_id):
 		file.erase_section_key("rooms", hero_id)
 	file.set_value("testing", "all_open", false)

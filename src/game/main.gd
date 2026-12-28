@@ -34,6 +34,11 @@ var tip := MarginContainer.new()
 var _tip_text := Label.new()
 var _tip_fade: Tween
 var _under_ribbon := Control.new()
+## The hint of this room, in the menu and on the screen you get when you are caught.
+var hint_button := Button.new()
+var fallen_hint := Button.new()
+## Whether you did something since the last failed try, so that going back to the start is another one.
+var _trying := false
 var licences := Licences.new()
 ## Only for testing: how many frames per second, tiny at the bottom right of every screen.
 var fps_screen := MarginContainer.new()
@@ -169,6 +174,7 @@ func _ready() -> void:
 	%CloseMenu.get_parent().add_child(_under_ribbon)
 	%CloseMenu.get_parent().move_child(_under_ribbon, 0)
 	menu.visibility_changed.connect(_show_menu_stars)
+	_make_hint_buttons()
 	_make_result()
 	builder.theme = menu.theme
 	builder.view = view
@@ -346,6 +352,47 @@ func _show_menu_stars() -> void:
 		menu_stars.fill(Stars.of(_room_number, _fewest_turns if got > 0 else Stars.UNKNOWN), got)
 
 
+func _make_hint_buttons() -> void:
+	Buttons.plain(hint_button, "Hint", retry_button.custom_minimum_size)
+	retry_button.add_sibling(hint_button)
+	Buttons.plain(fallen_hint, "Hint", big_undo_button.custom_minimum_size)
+	big_undo_button.get_parent().add_sibling(fallen_hint)
+	for button: Button in [hint_button, fallen_hint]:
+		button.pressed.connect(_show_hint)
+	for screen: Control in [menu, fallen]:
+		screen.visibility_changed.connect(_update_hint_buttons)
+
+
+## The menu also tells how many failed tries it still takes. When you are caught, only a hint you can read shows up.
+func _update_hint_buttons() -> void:
+	var has_hint := _has_stars() and Hints.TEXT.has(_room_number)
+	var left := Hints.left(_hero_id, _room_number)
+	hint_button.visible = has_hint
+	hint_button.disabled = left > 0
+	hint_button.text = "Hint" if left == 0 else "Hint after 1 more try" if left == 1 else "Hint after %d more tries" % left
+	# The longer text has to fit in the same button.
+	if left == 0:
+		hint_button.remove_theme_font_size_override("font_size")
+	else:
+		hint_button.add_theme_font_size_override("font_size", 42)
+	fallen_hint.visible = has_hint and left == 0
+
+
+func _show_hint() -> void:
+	%LearnedHeading.text = "Hint"
+	%LearnedIcon.hide()
+	%LearnedName.hide()
+	%LearnedText.text = Hints.TEXT[_room_number]
+	learned.show()
+
+
+## You were caught, or went back to the start. Both after each other are one failed try.
+func _fail() -> void:
+	if _trying and _has_stars():
+		Progress.add_try(_hero_id, _room_number)
+	_trying = false
+
+
 ## Not in a room from the builder.
 func _has_stars() -> bool:
 	return _room_number in Floors.of_hero(_hero_id)
@@ -520,6 +567,7 @@ func start_room(room: RoomState) -> void:
 	view.stairs_in = _starts_floor(_room_number)
 	Heroes.enter(room, _hero_id)
 	session = RoomSession.new(room)
+	_trying = false
 	_stars_before = Progress.stars(_hero_id)
 	_fewest_turns = BestTurns.tell(room)
 	_tutorial = null
@@ -557,6 +605,9 @@ func perform(action: HeroAction) -> void:
 	var before := session.state
 	if not session.perform(action):
 		return
+	_trying = session.state.status != RoomState.Status.WON
+	if session.state.status == RoomState.Status.DEAD:
+		_fail()
 	if _tutorial != null:
 		_tutorial.saw(action)
 	_set_aim(HeroAction.Kind.MOVE)
@@ -654,6 +705,9 @@ func _explain(ability: String) -> void:
 	var about := Tutorial.about(ability)
 	if about.is_empty():
 		return
+	%LearnedHeading.text = "Ability"
+	%LearnedIcon.show()
+	%LearnedName.show()
 	%LearnedIcon.texture = ICONS[about.kind]
 	%LearnedName.text = about.name
 	%LearnedText.text = about.text
@@ -684,11 +738,14 @@ func undo() -> void:
 		cues.nudge()
 		return
 	if session != null and session.undo():
+		if session.state == session.start():
+			_fail()
 		_refresh(true)
 
 
 func retry() -> void:
 	if session != null:
+		_fail()
 		session.restart()
 		_facings.clear()
 		_refresh()

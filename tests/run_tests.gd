@@ -18,7 +18,7 @@ const ROOM_CHECKS: Array[String] = [
 	"test_rooms.gd:test_every_room_is_valid_1", "test_rooms.gd:test_every_room_is_valid_2",
 	"test_rooms.gd:test_every_room_is_valid_3", "test_rooms.gd:test_every_room_is_valid_4",
 	"test_room_writer.gd:test_fewest_turns_counts_as_the_game_does", "test_tutorial.gd:test_the_lessons_fit_their_rooms",
-	"test_rooms.gd:test_the_game_gets_to_every_room", "test_rooms.gd:test_every_room_has_its_own_place_on_the_map", "test_room_writer.gd:test_every_room_survives",
+	"test_rooms.gd:test_the_game_gets_to_every_room", "test_rooms.gd:test_every_room_has_a_hint", "test_rooms.gd:test_every_room_has_its_own_place_on_the_map", "test_room_writer.gd:test_every_room_survives",
 	"test_art.gd:test_rooms_are_cheap_to_draw", "test_builder.gd:test_every_room_of_the_game_can_be_built_on",
 ]
 ## Each of these takes seconds, so they are part of the release check too. Run one by name after a change to what it

@@ -1791,3 +1791,78 @@ func test_the_hero_fits_through_the_cave_mouth(t) -> void:
 	t.check(highest > 0.9, "the head is among it: %.2f" % highest)
 	t.check(outside == 0 and in_teeth == 0, "%d points in the rock, %d in a stalactite" % [outside, in_teeth])
 	game.free()
+
+
+func test_what_counts_as_a_failed_try(t) -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
+	var game := await open_room(t, 9)
+	game.start_room(RoomParser.parse("S..LE\n....."))
+	var tries := func() -> int: return Progress.tries("rogue", 9)
+	game.retry()
+	t.check(tries.call() == 0, "a reset without a move is none")
+	await game.act(Vector2i.RIGHT)
+	game.undo()
+	game.undo()
+	game.retry()
+	t.check(tries.call() == 1, "undoing everything is one")
+	await game.act(Vector2i.RIGHT)
+	game.retry()
+	t.check(tries.call() == 2, "a reset is one")
+	await game.act(Vector2i.RIGHT)
+	game.act(Vector2i.RIGHT)
+	t.check(tries.call() == 3 and game.session.state.status == RoomState.Status.DEAD, "being caught is one, at once")
+	await t.process_frame
+	game.undo()
+	game.undo()
+	t.check(tries.call() == 3, "and going back to the start after that is no other")
+	await settle(t, game)
+	game.start_room(RoomParser.parse("SE"))
+	game.act(Vector2i.RIGHT)
+	game.retry()
+	t.check(tries.call() == 3, "getting out is none")
+	game.play_built(RoomParser.parse("S..LE"), "Mine")
+	await game.act(Vector2i.RIGHT)
+	game.retry()
+	game.menu.show()
+	t.check(Progress.tries("rogue", 0) == 0 and not game.hint_button.visible, "a room from the builder has no hint")
+	game.free()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
+
+
+func test_a_hint_opens_after_failed_tries(t) -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
+	for i in Hints.TRIES - 2:
+		Progress.add_try("rogue", 9)
+	var game := await open_room(t, 9)
+	game.start_room(RoomParser.parse("S..LE"))
+	game.menu.show()
+	t.check(game.hint_button.disabled and game.hint_button.text == "Hint after 2 more tries", "the menu tells what it takes")
+	game.menu.hide()
+	for last: bool in [false, true]:
+		await game.act(Vector2i.RIGHT)
+		await game.act(Vector2i.RIGHT)
+		await t.process_frame
+		t.check(game.fallen.visible and game.fallen_hint.visible == last, "being caught shows the hint only once it is open")
+		if not last:
+			game.menu.show()
+			t.check(game.hint_button.text == "Hint after 1 more try", "one more")
+			game.retry()
+	tap(t, center_of(game.fallen_hint))
+	await t.process_frame
+	var text: Label = game.get_node("%LearnedText")
+	t.check(game.learned.visible and text.text == Hints.TEXT[9], "a tap shows it")
+	press_key(t, KEY_SPACE)
+	t.check(not game.learned.visible and game.fallen.visible, "and closing it goes back")
+	game.retry()
+	tap(t, center_of(game.settings_button))
+	await t.process_frame
+	t.check(not game.hint_button.disabled and game.hint_button.text == "Hint", "the menu has it too")
+	tap(t, center_of(game.hint_button))
+	await t.process_frame
+	t.check(game.learned.visible and not game.get_node("%LearnedIcon").visible, "without the picture of an ability")
+	tap(t, center_of(game.get_node("%CloseLearned")))
+	game.menu.hide()
+	game._explain("noise")
+	t.check(game.get_node("%LearnedIcon").visible and game.get_node("%LearnedName").visible, "which an ability still has")
+	game.free()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))

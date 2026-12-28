@@ -220,3 +220,15 @@ func test_stars_are_kept(t) -> void:
 	t.check(stars == ({9: Stars.FINISH | Stars.GOAL} as Dictionary[int, int]), "from different runs together: %s" % stars)
 	t.check(Floors.total(stars) == 2 and Progress.stars("two_tiles").is_empty(), "each character has its own")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
+
+
+func test_failed_tries_are_kept(t) -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
+	t.check(Hints.left("rogue", 9) == Hints.TRIES, "a hint is shut at first")
+	for i in Hints.TRIES + 2:
+		Progress.add_try("rogue", 9)
+	t.check(Hints.left("rogue", 9) == 0 and Progress.tries("rogue", 9) == Hints.TRIES, "it opens, and the count stops there")
+	t.check(Hints.left("rogue", 16) == Hints.TRIES and Hints.left("two_tiles", 9) == Hints.TRIES, "each room and character has its own")
+	Progress.wipe("rogue")
+	t.check(Hints.left("rogue", 9) == Hints.TRIES, "wiping shuts it again")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))

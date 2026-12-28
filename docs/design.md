@@ -478,6 +478,8 @@ Assassin only goes in a room where something else can kill too. With only the da
 
 "Never wait" fits most other rooms, but you get it by walking back and forth, so it is no goal.
 
+**Hints (Decided):** every room and boss has a hint for whoever is stuck. It opens after 5 failed tries in that room: being caught, or going back to the start after a move. The menu says how many it still takes. Once open it stays open, also on the screen you get when you are caught. It costs nothing, and the game never shows it by itself. A room is mostly difficult because of the many options at the start, so a hint solves an early step and leaves the rest to you (the user's idea). It is about getting out, not about the goals. Rooms from the builder have none.
+
 **Paths:** each floor has a main path to its boss, and side rooms that you can leave out.
 
 - Finishing a room on the main path opens the next one, and the side rooms that branch off there. The rooms that teach something are always on it. Someone who can't beat a main room is stuck there: it is what it is.
