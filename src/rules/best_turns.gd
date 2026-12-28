@@ -56,6 +56,12 @@ static var TURNS: Dictionary[int, int] = {
 	2096642474: 14, # rogue:49
 	2865589260: 12, # rogue:50
 	2716580291: 12, # rogue:51
+	3594850833: 14, # rogue:52
+	2784338056: 15, # rogue:53
+	4002987042: 16, # rogue:54
+	16071404: 21, # rogue:55
+	2072107729: 17, # rogue:56
+	38754080: 15, # rogue:57
 	2880305412: 8, # two_tiles:01
 	2255711703: 7, # two_tiles:02
 	2094982604: 12, # two_tiles:03
@@ -106,12 +112,20 @@ static var TURNS: Dictionary[int, int] = {
 	4058666602: 7, # two_tiles:49
 	1513692299: -1, # two_tiles:50
 	40520611: -1, # two_tiles:51
+	3075977554: -1, # two_tiles:52
+	3751458120: -1, # two_tiles:53
+	2345950531: -1, # two_tiles:54
+	990888877: -1, # two_tiles:55
+	3046925202: 12, # two_tiles:56
+	3760628513: -1, # two_tiles:57
 }
 
 
 ## The same for the same room with the same character.
 static func fingerprint(room: RoomState) -> int:
 	var plates := [room.plates.keys(), room.gates.keys()] if not room.gates.is_empty() else []
+	if not room.crust.is_empty():
+		plates.append(room.crust)
 	return hash(str([room.size, room.walls.keys(), room.spikes.keys(), room.exit, room.key(),
 		room.enemies.map(func(enemy: EnemyState) -> int: return enemy.kind)] + plates))
 

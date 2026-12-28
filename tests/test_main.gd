@@ -327,6 +327,14 @@ func test_the_map_only_shows_what_you_opened(t) -> void:
 		t.check(moves == (one[3] != 0) and rolled == moves, name + "a ball only for what is new")
 		t.check(one[3] == 0 or not before.has(one[3]) and Floors.is_open(one[3], Progress.stars("rogue")), name + "which is open now")
 		t.check(Progress.room("rogue") == one[4], name + "goes on in room %d" % Progress.room("rogue"))
+		var golden := map.tiles.keys().filter(func(room: int) -> bool: return map.tiles[room].button_pressed)
+		t.check(golden == [one[3] if moves else one[0]], name + "golden is %s" % [golden])
+		t.check(map.play_button.is_visible_in_tree() == moves, name + "Play is only there if the map points at a room")
+		if moves:
+			await t.process_frame
+			tap(t, center_of(map.play_button))
+			await t.process_frame
+			t.check(game._room_number == one[3] and not map.visible, name + "Play goes to room %d" % game._room_number)
 	game.free()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
 
@@ -584,6 +592,48 @@ func test_a_gate_breaks_on_the_warden(t) -> void:
 		await settle(t, game)
 	t.check(game.has_meta("seen"), "a gate broke")
 	t.check(view._lids[exit].position.y < -0.4, "with him down, the bars are gone")
+	game.free()
+
+
+## Where the lava has hardened, a plate pushes lava out over its tile, but never goes under itself.
+func test_a_pressed_slab_pushes_lava_out(t) -> void:
+	var game := await open(t, "So.=E\n.....")
+	game.view.heat = 1.0
+	game.start_room(RoomParser.parse("So.=E\n....."))
+	await settle(t, game)
+	var slab: MeshInstance3D = game.view._lids[Vector2i(1, 0)]
+	var flood: MeshInstance3D = slab.get_meta("flood")
+	var spread := func() -> float: return flood.material_override.get_shader_parameter("spread")
+	t.check(is_zero_approx(spread.call()), "no lava on the tile before anyone steps on it")
+	await game.act(Vector2i.RIGHT)
+	await settle(t, game)
+	await (flood.get_meta("run") as Tween).finished
+	t.check(is_equal_approx(spread.call(), 1.0), "it runs over the tile")
+	t.check(slab.position.y + slab.mesh.get_aabb().end.y > flood.position.y + 0.02, "the slab lies above it")
+	await game.act(Vector2i.RIGHT)
+	await settle(t, game)
+	await (flood.get_meta("run") as Tween).finished
+	t.check(is_zero_approx(spread.call()), "and it runs back")
+	game.free()
+
+
+## Where the lava has hardened, the way out is shut by molten rock. It falls apart instead of sinking.
+func test_molten_rock_falls_apart(t) -> void:
+	var game := await open(t, EXAMPLES["warden"])
+	game.view.heat = 1.0
+	game.start_room(RoomParser.parse(EXAMPLES["warden"]))
+	game.view.skip_intro()
+	await settle(t, game)
+	var exit: Vector2i = game.session.state.exit
+	var gate: Node3D = game.view._lids[exit]
+	t.check(gate is MoltenGate and is_zero_approx(gate.position.y), "rock before the way out")
+	var beaten: RoomState = game.session.state.copy()
+	beaten.enemies.clear()
+	game.view._tween = game.view.create_tween().set_parallel(true)
+	game.view._move_lids(beaten)
+	await game.view._tween.finished
+	t.check(gate._rocks.all(func(rock: Node3D) -> bool: return rock.scale.x < 0.1), "nothing is left of the rocks")
+	t.check(gate.position.y < -0.4, "and the way out is free")
 	game.free()
 
 
@@ -1665,4 +1715,28 @@ func test_the_licences(t) -> void:
 	tap(t, center_of(licences.close_button))
 	await t.process_frame
 	t.check(not licences.visible and game.heroes.visible, "and back")
+	game.free()
+
+
+## What you see of the crust has to be what the rules say, after a move and after undo.
+func test_the_crust_on_screen(t) -> void:
+	var game := await open(t, "SCcE\n....")
+	var view: RoomView = game.view
+	var states: Array[RoomState] = [game.session.state]
+	view.show_room(states[0])
+	for way: Vector2i in [Vector2i.RIGHT, Vector2i.RIGHT, Vector2i.DOWN]:
+		states.append(Rules.perform(states[-1], HeroAction.move(way)))
+		view.animate_to(states[-1])
+		while view.busy:
+			await t.process_frame
+	var lies := func(tile: Vector2i) -> Array:
+		return [CrustArt.LOOSE, CrustArt.BROKEN, CrustArt.SUNK, CrustArt.FIRST_UNDER, CrustArt.LAST_UNDER].map(func(part: String) -> float: return view._crust[tile].get(part))
+	t.check(lies.call(Vector2i(1, 0)) == [1.0, 1.0, 1.0, 0.0, 0.0], "it breaks once you are off it")
+	for part: String in [CrustArt.FIRST_HEAVE, CrustArt.LAST_HEAVE]:
+		t.check(view._crust[Vector2i(1, 0)].get(part) == 0.0, "and its pieces come to rest")
+	t.check(lies.call(Vector2i(2, 0)) == [1.0, 1.0, 1.0, 1.0, 1.0], "broken crust goes under")
+	view.rewind(states[2], Vector2i.RIGHT)
+	while view.is_rewinding():
+		await t.process_frame
+	t.check(lies.call(Vector2i(2, 0)) == [1.0, 1.0, 1.0, 0.0, 0.0], "undo brings it back up")
 	game.free()

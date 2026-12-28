@@ -13,6 +13,8 @@ render_mode unshaded, shadows_disabled;
 
 // Where the patches lie. Each room has its own.
 uniform vec2 shift = vec2(0.0);
+// Lighter or darker, and warmer or cooler: see tools/make_stone_patches.gd.
+uniform sampler2D wall_patches : filter_linear, repeat_enable;
 // How much lighter or darker, and how much warmer or cooler, at most.
 uniform float light = 0.07;
 uniform float warmth = 0.035;
@@ -25,10 +27,24 @@ uniform vec3 sun = vec3(0.0);
 uniform int lamps = 0;
 uniform vec4 lamp_at[12];
 uniform vec3 lamp_color[12];
+// What the heat of the floor does to the colour of all stone.
+uniform vec3 heat = vec3(1.0);
+// How hot the floor is, from 0 to 1. Fire shines up through the joints between the tiles, more of it in one
+// place than in the next, with soot or scorch around it. Where, is in a picture: see scorch.gdshader.
+uniform float fire = 0.0;
+uniform sampler2D burns : hint_default_transparent, filter_linear, repeat_disable;
+// Half the size of the room: outside it there is no fire.
+uniform vec2 room = vec2(100.0);
+// A colour in the mesh with an alpha under 1 glows by itself: at 0 it takes no light at all.
+// Set to 0 where the alpha means something else.
+uniform float glowing = 1.0;
 
 varying vec3 place;
 varying vec3 up;
 varying vec3 base;
+// How bright the fire (x) and the embers (y) are at this moment: they breathe, each at its own. Then how much of the
+// scorch lies here, and how much this faces sideways. What can be worked out at the corners is not done at every pixel.
+varying vec4 burn;
 
 void vertex() {
 	// As the standard material does for colours stored the way the screen shows them.
@@ -40,23 +56,35 @@ void vertex() {
 	up = normalize(MODEL_NORMAL_MATRIX * NORMAL);
 	// All light wraps round: what faces away from it is not black.
 	base = ambient + sun * (dot(up, sun_way) + 1.0) * 0.25;
+	burn = vec4(0.88 + 0.12 * sin(TIME * 1.3 + (place.x + shift.x) * 2.1 + (place.z + shift.y) * 1.7),
+		0.86 + 0.14 * sin(TIME * 1.6 + place.x * 2.3 + place.z * 1.7 + place.y * 3.0),
+		step(0.5, up.y) * step(place.y, 0.02), 1.0 - abs(up.y));
 }
 
 void fragment() {
 	vec3 color = COLOR.rgb;
 	// Only what stands up from the floor.
 	if (place.y > 0.2) {
-		vec2 at = place.xz + shift;
-		// Wide patches with smaller ones in them.
-		float patches = 0.65 * sin(at.x * 1.7 + at.y * 0.9) * sin(at.y * 1.9 - at.x * 0.6 + 4.1)
-			+ 0.35 * sin(at.x * 4.3 - at.y * 3.1) * sin(at.y * 4.9 + at.x * 2.2 + 2.0);
-		float tint = sin(at.x * 1.1 - at.y * 1.6 + 0.7) * sin(at.y * 1.3 + at.x * 0.8 + 2.9);
+		// The picture is 12 tiles wide, and repeats.
+		vec2 patches = texture(wall_patches, (place.xz + shift) / 12.0).rg * 2.0 - 1.0;
 		float wall = smoothstep(0.2, 0.34, place.y);
-		color *= 1.0 + light * patches * wall;
-		color.r *= 1.0 + warmth * tint * wall;
-		color.b *= 1.0 - warmth * tint * wall;
+		color *= 1.0 + light * patches.r * wall;
+		color.r *= 1.0 + warmth * patches.g * wall;
+		color.b *= 1.0 - warmth * patches.g * wall;
 	}
 	vec3 lit = base;
+	float burning = 0.0;
+	// Fire does not reach higher up the walls than this, nor outside the room.
+	if (fire > 0.0 && place.y < 0.75 && abs(place.x) < room.x && abs(place.z) < room.y) {
+		vec4 burnt = texture(burns, place.xz / room * 0.5 + 0.5);
+		// Soot gets a bit up the walls. Scorch, on the hottest floors, only lies on top of the tiles.
+		color *= 1.0 - burnt.rgb * (fire > 0.85 ? burn.z : min(1.0, 1.15 - 1.54 * place.y));
+		// It lights the foot of the walls and the rims of the tiles from below.
+		lit += vec3(1.0, 0.26, 0.06) * (burnt.a * burn.x * 1.1 * burn.w * burn.w * clamp(0.89 - 2.2 * place.y, 0.0, 1.0));
+		burning = burnt.a * clamp(-0.22 - 11.1 * place.y, 0.0, 1.0);
+	}
+	float glow = (1.0 - COLOR.a) * glowing;
+	vec3 ember = COLOR.rgb * burn.y;
 	vec3 normal = normalize(up);
 	for (int i = 0; i < lamps; i++) {
 		vec3 way = lamp_at[i].xyz - place;
@@ -69,6 +97,7 @@ void fragment() {
 		float closeness = inversesqrt(square + 0.0001);
 		lit += lamp_color[i] * (near * near * closeness * (dot(normal, way) * closeness + 1.0) * 0.25);
 	}
+	lit *= heat;
 	if (OUTPUT_IS_SRGB) {
 		// Colours are as the screen shows them here, and light has to be counted as it really is.
 		color *= color * (color * 0.305306011 + 0.682171111) + 0.012522878;
@@ -76,4 +105,6 @@ void fragment() {
 	} else {
 		ALBEDO = color * lit;
 	}
+	ALBEDO = mix(ALBEDO, ember, glow);
+	ALBEDO = mix(ALBEDO, mix(vec3(0.70, 0.16, 0.05), vec3(0.90, 0.41, 0.12), burning) * burn.x, burning);
 }

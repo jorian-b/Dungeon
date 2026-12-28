@@ -14,11 +14,18 @@ var beetle_routes: Array[PackedVector3Array] = []
 var beetle_ups: Array[Vector3] = []
 ## Where the spider's thread hangs from the back wall, or Vector3.INF if there is no room for it.
 var spider := Vector3.INF
+## Near lava other animals live: the beetles glow, and there is a salamander and a slug. Where these two go round, or
+## empty if there is no room for them, and the way up from the surface they are on.
+var on_lava := false
+var salamander_route := PackedVector3Array()
+var salamander_up := Vector3.UP
+var slug_route := PackedVector3Array()
 
 
-## No beetle runs over the wall tiles that are `taken`.
-static func make(room: RoomState, taken := {}) -> CritterPlan:
+## No beetle runs over the wall tiles that are `taken`. Near lava other animals live.
+static func make(room: RoomState, taken := {}, by_lava := false) -> CritterPlan:
 	var plan := CritterPlan.new()
+	plan.on_lava = by_lava
 	var walls: Array[Vector2i] = []
 	walls.assign(room.walls.keys())
 	walls.sort()
@@ -29,14 +36,21 @@ static func make(room: RoomState, taken := {}) -> CritterPlan:
 		var below := tile + Vector2i.DOWN
 		return below.y < room.size.y and not room.walls.has(below) and below != room.exit)
 	shuffle(facing_floor, random)
-	plan.crevices.assign(facing_floor.slice(0, clampi(ceili(facing_floor.size() / 3.0), 0, MOST_CREVICES)))
+	# No mouse lives in the hot rock.
+	plan.crevices.assign(facing_floor.slice(0, 0 if by_lava else clampi(ceili(facing_floor.size() / 3.0), 0, MOST_CREVICES)))
 	plan.crevices.sort()
 
 	var tops := walls.filter(func(tile: Vector2i) -> bool: return not taken.has(tile))
 	shuffle(tops, random)
-	for tile: Vector2i in tops.slice(0, MOST_WALL_BEETLES):
-		var at := tile_center(tile, room.size) + Vector3(0, DungeonArt.wall_top(room, tile) + 0.085, 0)
-		plan._add_route(at, Vector3(0.3, 0, 0), Vector3(0, 0, 0.3), Vector3.UP)
+	for i in mini(tops.size(), MOST_WALL_BEETLES + (1 if by_lava else 0)):
+		var tile: Vector2i = tops[i]
+		var at := tile_center(tile, room.size) + Vector3(0, DungeonArt.wall_top(room, tile) + (0.075 if by_lava else 0.085), 0)
+		if by_lava and i == 0:
+			plan.slug_route = _loop(at, Vector3(0.26, 0, 0), Vector3(0, 0, 0.24))
+		elif by_lava and i == 1:
+			plan.salamander_route = _loop(at, Vector3(0.28, 0, 0), Vector3(0, 0, 0.26))
+		else:
+			plan._add_route(at, Vector3(0.3, 0, 0), Vector3(0, 0, 0.3), Vector3.UP)
 
 	# The back wall, away from the doorway and the torches.
 	var lit := DungeonArt.torch_spots(room)
@@ -50,7 +64,11 @@ static func make(room: RoomState, taken := {}) -> CritterPlan:
 			columns.append(x)
 	shuffle(columns, random)
 	var face := -room.size.y / 2.0 + 0.012
-	if columns.size() > 0:
+	if columns.size() > 0 and by_lava:
+		# You see it best there.
+		plan.salamander_route = _loop(Vector3(tile_center(Vector2i(columns[0], 0), room.size).x, 0.68, face), Vector3(0.3, 0, 0), Vector3(0, 0.14, 0))
+		plan.salamander_up = Vector3.BACK
+	elif columns.size() > 0:
 		var x := tile_center(Vector2i(columns[0], 0), room.size).x
 		plan.spider = Vector3(x, DungeonArt.BACK_TOP - 0.06, face + 0.07)
 	if columns.size() > 1:
@@ -70,9 +88,13 @@ static func crevice_center(tile: Vector2i, size: Vector2i) -> Vector3:
 
 
 func _add_route(middle: Vector3, right: Vector3, forward: Vector3, up: Vector3) -> void:
-	beetle_routes.append(PackedVector3Array([middle - right - forward, middle + right - forward,
-		middle + right + forward, middle - right + forward]))
+	beetle_routes.append(_loop(middle, right, forward))
 	beetle_ups.append(up)
+
+
+static func _loop(middle: Vector3, right: Vector3, forward: Vector3) -> PackedVector3Array:
+	return PackedVector3Array([middle - right - forward, middle + right - forward,
+		middle + right + forward, middle - right + forward])
 
 
 static func shuffle(items: Array, random: RandomNumberGenerator) -> void:

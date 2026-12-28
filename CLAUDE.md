@@ -36,6 +36,7 @@ The tools, each run with `& $godot --headless --path . -s tools/<name>.gd`:
 | `make_skull_rooms.gd` | Looks for side rooms with two goals that each take another plan than getting out. Its arguments are at the top of the file. |
 | `find_hard_rooms.gd` | Looks for rooms that are hard to get out of, with a goal that needs another idea, and judges one room with `judge=`. The skill `generate-room` uses it. Its arguments are at the top of the file. |
 | `play_room.gd` | Plays a room that `make_rooms.gd` found: add its file after `--`. Not headless. |
+| `make_stone_patches.gd` | Makes `src/art/stone_patches.png`, the lighter and darker patches on the walls. |
 | `make_piece_pictures.gd` | Makes the pictures in `src/art/pieces/` that the builder shows. Run it after changing how a piece looks. Not headless. |
 
 ## Phone build
@@ -46,7 +47,7 @@ The tools, each run with `& $godot --headless --path . -s tools/<name>.gd`:
 & C:\Dev\Utilities\platform-tools\adb.exe shell am start -n com.dungeon.prototype/com.godot.game.GodotAppLauncher
 ```
 
-One export at a time: two at once break each other. `build/` is not in git. adb cannot send touches to the test phone, so what needs a finger there is for the user to try. A search that takes a second on this computer takes about three on the phone.
+One export at a time: two at once break each other. `build/` is not in git. adb cannot send touches to the test phone, so what needs a finger there is for the user to try. A search that takes a second on this computer takes about three on the phone. The stone shader (`src/art/stone.gdshader`) fills the screen, so every sum in it counts, also in a branch that is not taken: soot and scorch worked out there took F4 from 55 to 15 frames a second. What does not move belongs in a picture that is drawn once (`scorch.gdshader`), or in the vertex shader. Measure on the phone after changing it.
 
 ## Git workflow
 
@@ -88,6 +89,7 @@ The numbered rooms are all exactly 5 wide and 7 high. A room that a player built
 |---|---|
 | `#` `.` `x` | wall, floor, spikes |
 | `o` `=` | pressure plate, gate (open while someone stands on a plate; without a plate, once the boss is beaten) |
+| `C` `c` | crust on lava: whole, cracked. Whole crust cracks once someone steps off it, cracked crust melts away, and then nobody can go there |
 | `S` `E` | hero, exit (exactly one of each) |
 | `U R D L` | guard facing up, right, down, left |
 | `u r d l` | patrol |

@@ -17,6 +17,12 @@ var gates: Dictionary = {}
 ## The gates that broke on the Warden's armour, which never shut again. A set that does change, so
 ## whoever adds to it makes a new one.
 var broken: Dictionary = {}
+## Tiles of crust over lava, with how many times someone can step off them before they melt away: 1 or 2. `cracked` has
+## the ones of 2 that were stepped off once. `molten` has the ones that are open lava: nobody can go there, but
+## everyone sees across. Those two sets change, so whoever adds to one makes a new one.
+var crust: Dictionary = {}
+var cracked: Dictionary = {}
+var molten: Dictionary = {}
 ## Dividers: what stands between two tiles, not on one. Sets too, keyed by `between`. A wall
 ## there is always shut. A gate opens and shuts with the other gates.
 var fences: Dictionary = {}
@@ -99,6 +105,9 @@ func with_hero(tile: Vector2i) -> RoomState:
 	other.plates = plates
 	other.gates = gates
 	other.broken = broken
+	other.crust = crust
+	other.cracked = cracked
+	other.molten = molten
 	other.fences = fences
 	other.fence_gates = fence_gates
 	other.exit = exit
@@ -128,6 +137,7 @@ func code() -> PackedInt32Array:
 func code_of_world() -> PackedInt32Array:
 	var parts := PackedInt32Array([stride, status, shadow_steps, distracts, distracted, noises,
 		spike_phase() if not spikes.is_empty() else 0, _broken_code()])
+	parts.append_array(_crust_code())
 
 
 	for enemy in enemies:
@@ -162,6 +172,19 @@ func _broken_code() -> int:
 	return code
 
 
+## How far gone the crust is, as numbers that each tell of 15 tiles of it. A large room can have more
+## than fit in one.
+func _crust_code() -> PackedInt32Array:
+	var code := PackedInt32Array()
+	var index := 0
+	for tile: Vector2i in crust:
+		if index % 15 == 0:
+			code.append(0)
+		code[-1] |= (2 if molten.has(tile) else 1 if cracked.has(tile) else 0) << (index % 15 * 2)
+		index += 1
+	return code
+
+
 ## Two states with the same key play out the same way from here on. It leaves out what no longer
 ## matters, so the solver has fewer states to try.
 func key() -> String:
@@ -170,6 +193,8 @@ func key() -> String:
 		parts.append(spike_phase())
 	if not broken.is_empty():
 		parts.append([_broken_code()])
+	if not crust.is_empty():
+		parts.append(_crust_code())
 	for enemy in enemies:
 		parts.append_array([enemy.id, enemy.pos, enemy.facing, enemy.mode])
 		if enemy.mode != EnemyState.Mode.CALM:

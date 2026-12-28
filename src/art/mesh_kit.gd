@@ -17,6 +17,8 @@ const DEPTH_ONLY := preload("res://src/art/depth_only.gdshader")
 
 ## Edges rounded less than this are a few pixels wide, so they get fewer triangles.
 const SMALL_EDGE := 0.04
+## How thick the layers are in which `put_nearest_first` sorts.
+const LAYER := 0.05
 
 static var _solid: StandardMaterial3D
 static var _piece: StandardMaterial3D
@@ -25,6 +27,8 @@ var _points := PackedVector3Array()
 var _normals := PackedVector3Array()
 var _colors := PackedColorArray()
 var _indices := PackedInt32Array()
+## The triangles that `add_visible` added, by how near to the camera they are.
+var _layers: Dictionary[int, PackedInt32Array] = {}
 
 
 static func solid_material() -> StandardMaterial3D:
@@ -134,6 +138,34 @@ func box(size: Vector3, radius: float, color: Color, at := Vector3.ZERO, turn :=
 	_add(points, normals, indices, color, at, turn, shade)
 
 
+## The same as a box that lies in the floor, for what a room has many of: made of a few large triangles, and without
+## the underside. The rounded edge is one slope, which is lit as if it were round.
+func slab(size: Vector3, radius: float, color: Color, at := Vector3.ZERO, shade := 0.25) -> void:
+	var half := size / 2.0
+	var points := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var indices := PackedInt32Array()
+	for corner in 4:
+		var turn := Basis(Vector3.UP, -corner * PI / 2)
+		# The corner itself, on the flat top.
+		var flat := Vector3(1 if corner in [0, 3] else -1, 0, 1 if corner < 2 else -1) * (half - Vector3.ONE * radius)
+		points.append(flat + Vector3(0, half.y, 0))
+		normals.append(Vector3.UP)
+		# Around it, at the foot of the slope and at the bottom.
+		for low: float in [half.y - radius, -half.y]:
+			for i in 3:
+				var out := turn * Vector3(cos(i * PI / 4), 0, sin(i * PI / 4))
+				points.append(flat + out * radius + Vector3(0, low, 0))
+				normals.append(out)
+		var here := corner * 7
+		var next := (corner + 1) % 4 * 7
+		indices.append_array([here, here + 1, here + 2, here, here + 2, here + 3, here, here + 3, next + 1, here, next + 1, next])
+		for side: Array in [[here + 1, here + 2], [here + 2, here + 3], [here + 3, next + 1]]:
+			indices.append_array([side[0], side[0] + 3, side[1] + 3, side[0], side[1] + 3, side[1]])
+	indices.append_array([0, 7, 14, 0, 14, 21])
+	_add(points, normals, indices, color, at, Vector3.ZERO, shade)
+
+
 func ball(radii: Vector3, color: Color, at := Vector3.ZERO, turn := Vector3.ZERO,
 		shade := 0.25, segments := 20) -> void:
 	var mesh := SphereMesh.new()
@@ -142,6 +174,32 @@ func ball(radii: Vector3, color: Color, at := Vector3.ZERO, turn := Vector3.ZERO
 	mesh.radial_segments = segments
 	mesh.rings = segments / 2
 	_add_primitive(mesh, color, at, turn, shade, radii)
+
+
+## A long round shape of as few triangles as it can do with, two for every side of every ring: for a body so small
+## that a `ball` is a waste. It lies along z, with a point at both ends.
+func pod(radii: Vector3, color: Color, at := Vector3.ZERO, shade := 0.25, sides := 6, rings := 3) -> void:
+	var points := PackedVector3Array([Vector3(0, 0, -radii.z)])
+	var normals := PackedVector3Array([Vector3.FORWARD])
+	var indices := PackedInt32Array()
+	for i in rings:
+		var along := PI * (i + 1) / (rings + 1)
+		for side in sides:
+			var round_it := Vector2.from_angle(TAU * side / sides) * sin(along)
+			var out := Vector3(round_it.x, round_it.y, -cos(along))
+			points.append(out * radii)
+			normals.append((out / radii).normalized())
+	points.append(Vector3(0, 0, radii.z))
+	normals.append(Vector3.BACK)
+	var last := points.size() - 1
+	for side in sides:
+		var next := (side + 1) % sides
+		indices.append_array([0, 1 + side, 1 + next])
+		for i in rings - 1:
+			var here := 1 + i * sides
+			indices.append_array([here + side, here + sides + side, here + sides + next, here + side, here + sides + next, here + next])
+		indices.append_array([last, last - sides + next, last - sides + side])
+	_add(points, normals, indices, color, at, Vector3.ZERO, shade)
 
 
 func cone(bottom: float, top: float, height: float, color: Color, at := Vector3.ZERO,
@@ -208,30 +266,53 @@ func fade_out(low: float, high: float) -> void:
 ## never turn. Judged by the triangle itself, because the normals are rounded off.
 func drop_hidden(to_camera: Vector3) -> void:
 	var seen := MeshKit.new()
-	seen.add_visible(self, to_camera)
+	# In the order they were made, so that a piece is the same wherever in the room it was made.
+	seen.add_visible(self, to_camera, false)
+	seen.put_nearest_first()
 	_points = seen._points
 	_normals = seen._normals
 	_colors = seen._colors
 	_indices = seen._indices
 
 
-## Adds what another kit has built, without what `drop_hidden` would leave out.
-func add_visible(other: MeshKit, to_camera: Vector3) -> void:
-	var moved := {}
-	for i in range(0, other._indices.size(), 3):
-		var a := other._points[other._indices[i]]
+## Adds what another kit has built, without what `drop_hidden` would leave out. Call `put_nearest_first` after the last.
+func add_visible(other: MeshKit, to_camera: Vector3, by_depth := true) -> void:
+	var points := other._points
+	var corners := other._indices
+	# Where each point went, or -1.
+	var moved := PackedInt32Array()
+	moved.resize(points.size())
+	moved.fill(-1)
+	for i in range(0, corners.size(), 3):
+		var a := points[corners[i]]
+		var b := points[corners[i + 1]]
+		var c := points[corners[i + 2]]
 		# Godot's front faces run clockwise, so this points out of the model.
-		var out := (other._points[other._indices[i + 2]] - a).cross(other._points[other._indices[i + 1]] - a)
-		if out.dot(to_camera) <= 0.0:
+		if (c - a).cross(b - a).dot(to_camera) <= 0.0:
 			continue
+		# By its farthest corner: a large slab under everything goes last.
+		var layer := floori(minf(minf(a.dot(to_camera), b.dot(to_camera)), c.dot(to_camera)) / LAYER) if by_depth else 0
+		if not _layers.has(layer):
+			_layers[layer] = PackedInt32Array()
 		for j in 3:
-			var old := other._indices[i + j]
-			if not moved.has(old):
+			var old := corners[i + j]
+			if moved[old] < 0:
 				moved[old] = _points.size()
-				_points.append(other._points[old])
+				_points.append(points[old])
 				_normals.append(other._normals[old])
 				_colors.append(other._colors[old])
-			_indices.append(moved[old])
+			_layers[layer].append(moved[old])
+
+
+## What `add_visible` added is drawn from the camera backwards. The phone then skips all stone that lies behind other
+## stone, instead of working out its colour first: that made a whole room a quarter faster.
+func put_nearest_first() -> void:
+	var depths := _layers.keys()
+	depths.sort()
+	depths.reverse()
+	for depth: int in depths:
+		_indices.append_array(_layers[depth])
+	_layers.clear()
 
 
 ## A flat-topped block with any outline, given as points in x and z. For shapes a box cannot
@@ -264,6 +345,52 @@ func prism(outline: PackedVector2Array, top: float, bottom: float, color: Color,
 	_add(points, normals, indices, color, at, Vector3.ZERO, shade)
 
 
+## One flat triangle, seen from the side its normal points to. The light falls on it as if it faced `lit_as`.
+func facet(corners: Array, normal: Vector3, color: Color, lit_as: Vector3) -> void:
+	var points := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var indices := PackedInt32Array()
+	var face: Array[Vector3] = [corners[0], corners[1], corners[2]]
+	_face(points, normals, indices, face, normal)
+	normals.fill(lit_as)
+	_add(points, normals, indices, color, Vector3.ZERO, Vector3.ZERO, 0.0)
+
+
+## Like `tube`, but open at both ends and standing straight: for a shape that is seen from inside too.
+func sleeve(path: PackedVector3Array, radii: PackedFloat32Array, color: Color, sides: int) -> void:
+	var first := _points.size()
+	for i in path.size():
+		for side in sides:
+			var out := Vector3(sin(TAU * side / sides), 0, cos(TAU * side / sides))
+			_points.append(path[i] + out * radii[i])
+			_normals.append(out)
+			_colors.append(color)
+	for i in path.size() - 1:
+		for side in sides:
+			var a := first + i * sides + side
+			var b := first + i * sides + (side + 1) % sides
+			_wind(a, b, b + sides)
+			_wind(a, b + sides, a + sides)
+
+
+## A flat strip along a bent line, which lies on what `up` points away from. Half as wide at each point as its
+## number there, so with 0 at the end it runs out in a point. It has a colour at each point, and another along its edges.
+func ribbon(path: PackedVector3Array, halves: PackedFloat32Array, up: Vector3, middle: PackedColorArray, edge: PackedColorArray) -> void:
+	var first := _points.size()
+	for i in path.size():
+		var before := (path[i] - path[maxi(i - 1, 0)]).normalized()
+		var after := (path[mini(i + 1, path.size() - 1)] - path[i]).normalized()
+		var side := up.cross(before + after).normalized()
+		for way: float in [-1.0, 0.0, 1.0]:
+			_points.append(path[i] + side * halves[i] * way)
+			_normals.append(up)
+			_colors.append(middle[i] if way == 0.0 else edge[i])
+	for i in range(first, first + path.size() * 3 - 3, 3):
+		for j: int in [i, i + 1]:
+			_wind(j, j + 1, j + 3)
+			_wind(j + 1, j + 4, j + 3)
+
+
 ## One flat triangle, wound so that it is seen from the side its normal points to.
 static func _face(points: PackedVector3Array, normals: PackedVector3Array, indices: PackedInt32Array,
 		corners: Array[Vector3], normal: Vector3) -> void:
@@ -276,6 +403,8 @@ static func _face(points: PackedVector3Array, normals: PackedVector3Array, indic
 
 
 func build() -> ArrayMesh:
+	if _points.is_empty():
+		return ArrayMesh.new()
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = _points

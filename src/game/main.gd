@@ -266,6 +266,9 @@ func _open_map_after(before: Dictionary[int, int]) -> void:
 	# never leaves the floor for a room that was open already.
 	if not next in fresh and (before.has(_room_number) or Floors.of(next) != here):
 		next = 0 if fresh.is_empty() else fresh[0]
+	if next != 0:
+		# The room that is over is no longer the one you are in.
+		floor_map.mark(0)
 	floor_map.reveal(_room_number, fresh, next)
 
 
@@ -414,6 +417,7 @@ func _show_result() -> void:
 func _open_builder() -> void:
 	_stop_playing()
 	view.engravings = []
+	view.heat = 0.0
 	builder.open()
 
 
@@ -460,6 +464,7 @@ func load_room(number: int) -> void:
 	view.start = null
 	view.look = null
 	view.engravings = _engravings_of(number)
+	view.heat = Floors.heat(number)
 	var path := Floors.path_of(number)
 	var room := RoomParser.parse(FileAccess.get_file_as_string(path))
 	if room == null:
@@ -480,7 +485,7 @@ func load_room(number: int) -> void:
 	var next := Floors.onward(number, Progress.stars(_hero_id))
 	if next != 0:
 		view.prepare(RoomParser.parse(FileAccess.get_file_as_string(Floors.path_of(next))),
-			Floors.is_boss(next), _starts_floor(next), _engravings_of(next))
+			Floors.is_boss(next), _starts_floor(next), _engravings_of(next), Floors.heat(next))
 
 
 ## Whether you come down into this room from another floor, or from outside.

@@ -20,7 +20,8 @@ func triangles(model: Node) -> int:
 ## A phone has to draw all of this 60 times a second. A room check: it looks at every room of the game.
 func test_rooms_are_cheap_to_draw(t) -> void:
 	for room in numbered_rooms():
-		var art := DungeonArt.build(room)
+		# As hot as a room can be: that has the most in it.
+		var art := DungeonArt.build(room, false, null, null, false, [], 1.0)
 		t.check(triangles(art) < 50000, "%d triangles" % triangles(art))
 		art.free()
 
@@ -108,7 +109,10 @@ func test_the_hero_fits_behind_every_enemy(t) -> void:
 ## On the floor they could be taken for something in the puzzle.
 func test_beetles_never_walk_on_the_floor(t) -> void:
 	for room in numbered_rooms():
-		for route in CritterPlan.make(room).beetle_routes:
+		var by_lava := CritterPlan.make(room, {}, true)
+		var routes := CritterPlan.make(room).beetle_routes + by_lava.beetle_routes
+		routes.append_array([by_lava.salamander_route, by_lava.slug_route])
+		for route in routes:
 			for point in route:
 				var tile := Vector2i(roundi(point.x + (room.size.x - 1) / 2.0),
 					roundi(point.z + (room.size.y - 1) / 2.0))
@@ -401,3 +405,195 @@ func test_an_engraving_shows_the_icon_it_is_given(t) -> void:
 	t.check(icon.icon != null and icon.lines.is_empty(), "the icon of an ability is cut in on its own")
 	words.free()
 	icon.free()
+
+
+## Fire shows in the floor: more of it on a hotter one, and none on a cool one.
+func test_heat_shows_in_the_stone(t) -> void:
+	var room := RoomParser.parse("....E\n.....\n.....\n.....\n.....\n.....\nS....")
+	var glowing: Array[int] = []
+	var fires: Array[float] = []
+	for heat: float in [0.0, 0.5, 1.0]:
+		var art := DungeonArt.build(room, false, null, null, false, [], heat)
+		var stone := DungeonArt.stone_material(DungeonArt.look(room), room.size)
+		t.check(is_equal_approx(stone.get_shader_parameter("fire"), heat), "the stone knows how hot it is")
+		var count := 0
+		for node: MeshInstance3D in art.find_children("*", "MeshInstance3D", true, false):
+			if node.material_override == stone:
+				for color in node.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR] as PackedColorArray:
+					count += 1 if color.a < 0.99 else 0
+		glowing.append(count)
+		var fire := 0.0
+		for x in 20:
+			for z in 20:
+				fire += DungeonArt.fire_at(Vector3(x, 0, z) * 0.4, DungeonArt.look(room), heat)
+		fires.append(fire)
+		art.free()
+	t.check(glowing[0] == 0 and glowing[2] > 0, "cracks glow in a room that burns, not in a cool one: %s" % [glowing])
+	t.check(fires[0] == 0.0 and fires[1] > 0.0 and fires[2] > fires[1], "the hotter, the more fire: %s" % [fires])
+
+
+## A gap would show lava before the crust breaks, and a chunk that is missing would leave a hole.
+func test_the_chunks_of_crust_fill_the_tile(t) -> void:
+	for pattern in CrustArt.PATTERNS.size():
+		for turn in 4:
+			var area := 0.0
+			for outline in CrustArt.outlines(pattern, turn):
+				var chunk := CrustArt._roughened(outline)
+				t.check(chunk.size() > 2, "every chunk of pattern %d is there" % pattern)
+				for i in chunk.size():
+					area += chunk[i].cross(chunk[(i + 1) % chunk.size()]) / 2.0
+			t.check(absf(absf(area) - 1.0) < 0.001, "the chunks of pattern %d, turned %d, fill the tile: %f" % [pattern, turn, area])
+
+
+## Cracks that stuck out of their tile once showed as artifacts.
+func test_crust_stays_inside_its_tile(t) -> void:
+	for pattern in CrustArt.PATTERNS.size():
+		for turn in 4:
+			var far := 0.0
+			for point in CrustArt.new()._build(pattern, turn).get_faces():
+				far = maxf(far, maxf(absf(point.x), absf(point.z)))
+			t.check(far < 0.501, "pattern %d, turned %d, reaches %f" % [pattern, turn, far])
+
+
+## A room has dozens of these. Each triangle has to be seen from outside: one that is wound the wrong way is a hole.
+func test_a_slab_is_whole_and_cheap(t) -> void:
+	var kit := MeshKit.new()
+	kit.slab(Vector3(0.95, 0.24, 0.95), 0.05, Color.WHITE)
+	var faces := kit.build().get_faces()
+	t.check(faces.size() / 3 < 50, "%d triangles" % (faces.size() / 3))
+	var inward := 0
+	var sides := {}
+	for i in range(0, faces.size(), 3):
+		var out := (faces[i + 2] - faces[i]).cross(faces[i + 1] - faces[i])
+		if out.dot((faces[i] + faces[i + 1] + faces[i + 2]) / 3.0) <= 0.0:
+			inward += 1
+		for j in 3:
+			var edge := [faces[i + j].snappedf(0.001), faces[i + (j + 1) % 3].snappedf(0.001)]
+			sides[edge] = true
+	t.check(inward == 0, "%d triangles face inward" % inward)
+	var open := sides.keys().filter(func(edge: Array) -> bool: return not sides.has([edge[1], edge[0]]))
+	t.check(open.all(func(edge: Array) -> bool: return edge[0].y < -0.11 and edge[1].y < -0.11), "it is only open at the bottom")
+
+
+## Whoever is on broken crust stands in the middle of it.
+func test_broken_crust_holds_in_the_middle(t) -> void:
+	for pattern in CrustArt.PATTERNS.size():
+		var holds := 0
+		var chunks := CrustArt.outlines(pattern)
+		for i in chunks.size():
+			if CrustArt.PATTERNS[pattern].sinks.has(i):
+				continue
+			var feet := range(8).filter(func(way: int) -> bool:
+				return Geometry2D.is_point_in_polygon(Vector2.from_angle(way * TAU / 8) * 0.1, chunks[i]))
+			holds = maxi(holds, feet.size())
+		t.check(holds == 8, "one chunk of pattern %d is under your feet: %d of 8" % [pattern, holds])
+
+
+## You come in over stone and go on over lava that has hardened, first in a room that it only half covers.
+func test_lava_hardens_over_the_floor(t) -> void:
+	var room := RoomParser.parse("S......E")
+	var hard := func(heat: float) -> Array:
+		var art := DungeonArt.new()
+		art._room = room
+		art._heat = heat
+		return range(8).filter(func(x: int) -> bool: return art._is_hardened(Vector2i(x, 0)))
+	t.check(hard.call(0.7) == [], "no lava has come where it is only warm")
+	t.check(hard.call(0.9) == [4, 5, 6, 7], "at first the tiles by the entrance are still of stone: %s" % [hard.call(0.9)])
+	t.check(hard.call(1.0).size() == 8, "where it burns it covers all of them")
+
+
+## Lava lies under all of the floor: a tile that breaks only shows it.
+func test_lava_runs_on_under_the_floor(t) -> void:
+	var lava := DungeonArt.make_magma()
+	var gap := 1.0 - CrustArt.SLAB_SIZE
+	t.check((lava.mesh as PlaneMesh).size.x >= 1.0 + gap - 0.001, "the lava of a tile reaches the tiles around it")
+	var sheet := DungeonArt.make_lava_sheet(Vector2i(5, 7))
+	var over := (sheet.mesh as PlaneMesh).size - Vector2(5, 7)
+	t.check(over.x >= 0.0 and over.x < CaveRock.RIM * 4 and over.is_equal_approx(Vector2(over.x, over.x)),
+		"and there is lava under the rest, but not outside the walls: %s" % over)
+	t.check(sheet.position.y < lava.position.y, "just under that of the tile")
+	lava.free()
+	sheet.free()
+
+
+## A room that was built cool first is made anew where the lava changes it, and no spider lives there.
+func test_walls_near_lava_are_of_another_rock(t) -> void:
+	var room := RoomParser.parse("....E\n.#...\n.....\nS....\n")
+	var kept := {}
+	DungeonArt.build(room, false, 3, kept).free()
+	var cool: Mesh = kept[Vector2i.ONE].mesh
+	var fresh := {}
+	for pieces: Dictionary in [kept, fresh]:
+		DungeonArt.build(room, false, 3, pieces, false, [], 1.0).free()
+	t.check(kept[Vector2i.ONE].mesh != cool, "the wall is made anew")
+	var wrong := fresh.keys().filter(func(tile: Variant) -> bool:
+		return kept[tile].mesh.surface_get_arrays(0) != fresh[tile].mesh.surface_get_arrays(0))
+	t.check(wrong.is_empty(), "nothing of the cool room is left: %s" % [wrong])
+	t.check(CritterPlan.make(room).spider.is_finite() and not CritterPlan.make(room, {}, true).spider.is_finite(),
+		"a spider in the cool room only")
+
+
+## The walls of a cave are made apart, tile by tile: where two meet, their edges have to be the same.
+func test_cave_walls_fit_together(t) -> void:
+	var room := RoomParser.parse("....E\n.....\n.##..\nS....\n")
+	var edge := func(tile: Vector2i) -> Array[Vector3]:
+		var kit := MeshKit.new()
+		CaveRock.new(kit, room, 3).add_wall(tile)
+		var found: Array[Vector3] = []
+		for point in kit._points:
+			# The seam between the two walls, on top.
+			if absf(point.x + 0.5) < 0.08 and point.y > DungeonArt.LOW_TOP - 0.035 and not found.has(point):
+				found.append(point)
+		return found
+	var left: Array[Vector3] = edge.call(Vector2i(1, 2))
+	var right: Array[Vector3] = edge.call(Vector2i(2, 2))
+	t.check(left.size() == CaveRock.CELLS + 1 and left.all(func(point: Vector3) -> bool: return right.has(point)),
+		"%d and %d points at the seam" % [left.size(), right.size()])
+
+
+## The slug's trail lies where it came from, round the corners of its way too: it never hangs over the edge of a wall.
+func test_the_trail_of_the_slug_follows_its_way(t) -> void:
+	var route := PackedVector3Array([Vector3.ZERO, Vector3(1, 0, 0), Vector3(1, 0, 1), Vector3(0, 0, 1)])
+	var walker := {route = route, leg = 1, along = 0.25, back = false}
+	t.check(Critters.behind(walker, 0.5).is_equal_approx(Vector3(0.75, 0, 0)), "%s after a corner" % Critters.behind(walker, 0.5))
+	walker.back = true
+	t.check(Critters.behind(walker, 1.0).is_equal_approx(Vector3(0.75, 0, 1)), "%s the other way round" % Critters.behind(walker, 1.0))
+
+
+func test_a_pod_is_closed_and_costs_little(t) -> void:
+	var kit := MeshKit.new()
+	kit.pod(Vector3(1, 1, 2), Color.WHITE, Vector3.ZERO, 0.0, 6, 3)
+	var faces := kit.build().get_faces()
+	t.check(faces.size() / 3 == 36, "%d triangles" % (faces.size() / 3))
+	var inward := 0
+	for i in range(0, faces.size(), 3):
+		# Seen from the front the corners go round with the clock.
+		if (faces[i + 2] - faces[i]).cross(faces[i + 1] - faces[i]).dot(faces[i] + faces[i + 1] + faces[i + 2]) <= 0.0:
+			inward += 1
+	t.check(inward == 0, "%d triangles face inward" % inward)
+
+
+## Stone behind other stone costs a phone nothing if it comes after it.
+func test_stone_is_drawn_nearest_first(t) -> void:
+	var under := MeshKit.new()
+	under.box(Vector3(4, 0.1, 4), 0.0, Color.RED, Vector3(0, -0.5, 0))
+	var over := MeshKit.new()
+	over.box(Vector3(1, 0.1, 1), 0.0, Color.GREEN, Vector3(0, 0, -1))
+	var both := MeshKit.new()
+	both.add_visible(under, DungeonArt.TO_CAMERA)
+	both.add_visible(over, DungeonArt.TO_CAMERA)
+	var count := 0
+	for kit: MeshKit in [under, over]:
+		kit.drop_hidden(DungeonArt.TO_CAMERA)
+		count += kit._indices.size()
+	both.put_nearest_first()
+	t.check(both._indices.size() == count, "no triangle is lost: %d of %d" % [both._indices.size(), count])
+	var last_over := 0
+	var first_under := count
+	for i in count:
+		var point := both._indices[i]
+		if both._colors[point].g > 0.0:
+			last_over = i
+		elif both._normals[point].y > 0.9:
+			first_under = mini(first_under, i)
+	t.check(last_over < first_under, "the top of the slab under it comes after all of it: %d, %d" % [last_over, first_under])
