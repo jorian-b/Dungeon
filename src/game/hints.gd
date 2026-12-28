@@ -21,7 +21,7 @@ static var TEXT: Dictionary[int, String] = {
 	5: "Go up on the left until the hunter sees you, then turn back. Lead it around the wall and come up on the right.",
 	6: "Go up on the right until the hunter sees you, then run back the way you came. It doesn't look out for spikes.",
 	27: "Step into the hunter's sight and turn back at once. Lead it to the left, around behind the guard.",
-	28: "Go down and around until you stand below the lower hunter. Once it sees you, run back the way you came.",
+	28: "Go down and around, but wait a turn before you let the lower hunter see you. Then it follows you onto the spikes just as they rise.",
 	42: "Start at the bottom: go around below the hunter next to you, and stab it in the back.",
 	45: "Start with the guard next to you: go down and stab it from below. Then the hunter comes to you and leaves the way open.",
 	101: "Step into its line right away, and straight out again. It charges past you and gets stuck: time for the first hit.",
