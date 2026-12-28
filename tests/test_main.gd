@@ -285,6 +285,7 @@ func test_the_map_of_a_floor(t) -> void:
 		var beyond := plan.path[-1] + plan.onward * FloorMap.PLACE
 		t.check(not plan.stairs or not plan.path.any(func(place: Vector2) -> bool: return place.is_equal_approx(beyond)),
 			"the stairs of floor %d lead to an empty place" % floor_number)
+		t.check(not plan.stairs or plan.onward == Vector2.RIGHT, "to the right of the boss, clear of its skulls: floor %d" % floor_number)
 	t.check(map.tiles[101].icon == FloorMap.BOSS and map.tiles[101].text == "", "the boss is a skull")
 	t.check(map.tiles[7].text == "1" and map.tiles[21].text == "4", "that start again on every floor")
 	map.free()
