@@ -374,7 +374,7 @@ func _update_hint_buttons() -> void:
 	if left == 0:
 		hint_button.remove_theme_font_size_override("font_size")
 	else:
-		hint_button.add_theme_font_size_override("font_size", 42)
+		hint_button.add_theme_font_size_override("font_size", 36)
 	fallen_hint.visible = has_hint and left == 0
 
 
