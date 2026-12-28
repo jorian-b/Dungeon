@@ -60,7 +60,7 @@ static var TEXT: Dictionary[int, String] = {
 	48: "Start with the lower hunter.",
 	40: "Start with the pebble, to the right.",
 	49: "The shadow step is for waking the lower hunter.",
-	39: "The shadow step comes before the noise.",
+	39: "The guard is the one for the plate, not the hunter.",
 	41: "Stab the guard in your row first.",
 	21: "Start with a shadow step behind the guard that looks up.",
 	50: "Start with a shadow step behind the lower patrol.",
