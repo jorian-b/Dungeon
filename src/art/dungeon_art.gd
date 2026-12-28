@@ -419,98 +419,9 @@ static func make_plate() -> Node3D:
 	return node
 
 
-const CRUST := Color("4a3f48")
-## Red-hot rock: the sides of the crust, and what glows in the cracks of the stone.
-const RED_HOT := Color("ff5a14")
-const YELLOW_HOT := Color("ffc24a")
-## How far the crust reaches from the middle of its tile, and how high the lava stands under it.
-const CRUST_HALF := 0.475
-const LAVA_TOP := -0.05
-## The crust is made of plates, each around one of these.
-const PLATES: Array[Vector2] = [Vector2(-0.3, -0.32), Vector2(0.08, -0.36), Vector2(0.36, -0.2), Vector2(-0.12, -0.04),
-	Vector2(-0.36, 0.16), Vector2(0.24, 0.12), Vector2(-0.1, 0.34), Vector2(0.33, 0.38)]
-static var _plates: Array[PackedVector2Array] = []
+## Burnt stone.
+const BURNT := Color("4a3f48")
 static var _magma: ShaderMaterial
-
-
-## The outlines of the plates: they fit together with jagged seams and fill the tile.
-static func _crust_plates() -> Array[PackedVector2Array]:
-	if not _plates.is_empty():
-		return _plates
-	for middle in PLATES:
-		var cell := PackedVector2Array([Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)])
-		for i in cell.size():
-			cell[i] *= CRUST_HALF
-		for other in PLATES:
-			if other == middle:
-				continue
-			# What is nearer to the other one is cut off.
-			var way := (other - middle).normalized()
-			var edge := (other + middle) / 2
-			var far := PackedVector2Array([edge + way.orthogonal() * 3, edge - way.orthogonal() * 3,
-				edge - way.orthogonal() * 3 + way * 3, edge + way.orthogonal() * 3 + way * 3])
-			cell = Geometry2D.clip_polygons(cell, far)[0]
-		var jagged := PackedVector2Array()
-		for i in cell.size():
-			var from := cell[i]
-			var to := cell[(i + 1) % cell.size()]
-			jagged.append(from)
-			var on_side := (absf(from.x - to.x) < 0.001 or absf(from.y - to.y) < 0.001) and maxf(absf(to.x + from.x), absf(to.y + from.y)) > CRUST_HALF * 1.99
-			if on_side or from.distance_to(to) < 0.12:
-				continue
-			# The plate on the other side of the seam comes past here the other way round, and has to find the
-			# same points.
-			var turned := from.x > to.x
-			var first := to if turned else from
-			var last := from if turned else to
-			var out := (last - first).orthogonal().normalized() * 0.028
-			var bend: Array[Vector2] = [first.lerp(last, 0.33) + out, first.lerp(last, 0.62) - out]
-			if turned:
-				bend.reverse()
-			jagged.append_array(PackedVector2Array(bend))
-		_plates.append(jagged)
-	return _plates
-
-
-## How a plate of the crust lies: [where, turned how, how large]. Cracked, the plates have shrunk and tilted, so
-## that the lava shows between them.
-static func plate_pose(plate: int, cracked: bool) -> Array[Vector3]:
-	var at := Vector3(PLATES[plate].x, 0, PLATES[plate].y)
-	if not cracked:
-		return [at, Vector3.ZERO, Vector3.ONE]
-	var lean := Vector3(sin(plate * 2.4), 0, cos(plate * 3.7)) * 0.07
-	return [at * 1.03 + Vector3(0, -0.012, 0), lean + Vector3(0, sin(plate * 5.1) * 0.08, 0), Vector3(0.8, 1, 0.8)]
-
-
-## The crust over the lava of a tile, a node for each plate, so that they can crack apart and go under one by one.
-## Give it the material of the stone of the room.
-static func make_crust(tile: Vector2i, cracked: bool, stone: Material) -> Node3D:
-	var root := Node3D.new()
-	# Turned differently from its neighbours, so that two side by side don't look alike.
-	root.rotation.y = PI / 2 * posmod(tile.x + tile.y * 2, 4)
-	for i in PLATES.size():
-		if not _made.has(["plate", i]):
-			var kit := MeshKit.new()
-			var outline := _crust_plates()[i].duplicate()
-			for j in outline.size():
-				outline[j] -= PLATES[i]
-			var color := CRUST.lightened(0.05 * posmod(i * 3, 4))
-			kit.prism(outline, 0.004, -0.03, color, Vector3.ZERO, 0.35)
-			# Its foot, in the lava, is red-hot.
-			kit.prism(outline, -0.03, -0.09, Color(RED_HOT.darkened(0.25), 0.0), Vector3.ZERO, 0.0)
-			# A lighter flake on top, so that it looks like rock.
-			for flake in Geometry2D.offset_polygon(outline, -0.035):
-				if flake.size() >= 3:
-					kit.prism(flake, 0.012, 0.0, color.lightened(0.07), Vector3.ZERO, 0.0)
-			_made_once(["plate", i], kit)
-		var plate := MeshKit.node_of(_made[["plate", i]])
-		plate.material_override = stone
-		var pose := plate_pose(i, cracked)
-		plate.position = pose[0]
-		plate.rotation = pose[1]
-		plate.scale = pose[2]
-		root.add_child(plate)
-	return root
 
 
 ## The lava in a tile, which the crust lies on, and the light it throws on the floor around it. That is its only
@@ -520,13 +431,13 @@ static func make_magma() -> MeshInstance3D:
 		_magma = ShaderMaterial.new()
 		_magma.shader = MAGMA_SHADER
 	var lava := _flat_square(1.0, _magma)
-	lava.position.y = LAVA_TOP
+	lava.position.y = CrustArt.LAVA_TOP
 	var light := ShaderMaterial.new()
 	light.shader = GLOW_SHADER
 	# Under the signs on the floor.
 	light.render_priority = MeshKit.DRAWN_FIRST - 1
 	var glow := _flat_square(2.0, light)
-	glow.position.y = 0.022 - LAVA_TOP
+	glow.position.y = 0.022 - CrustArt.LAVA_TOP
 	lava.add_child(glow)
 	return lava
 
@@ -1133,24 +1044,24 @@ func _crack_lines(kinds: Array[int]) -> Array[PackedVector2Array]:
 	return lines
 
 
-## Lines on a flat piece of stone, at this place and turned that way. Thinner towards their ends.
+## Lines on a flat piece of stone, at this place and turned that way. They run out in a point.
 func _draw_crack(lines: Array[PackedVector2Array], place: Transform3D, color: Color, wide: float, high := 0.006) -> void:
 	for line in lines:
-		for i in line.size() - 1:
-			var from := Vector3(line[i].x, 0, line[i].y)
-			var step := Vector3(line[i + 1].x, 0, line[i + 1].y) - from
-			var turned := place.basis * Basis(Vector3.UP, atan2(step.x, step.z))
-			_kit.box(Vector3(wide * lerpf(1.0, 0.55, i / maxf(1.0, line.size() - 2.0)), high, step.length() + 0.01), 0.0, color,
-				place * (from + step / 2), turned.get_euler(), 0.0)
+		var path := PackedVector3Array()
+		var halves := PackedFloat32Array()
+		for i in line.size():
+			path.append(place * Vector3(line[i].x, high, line[i].y))
+			halves.append(wide * 0.62 * (1.0 - pow(i / (line.size() - 1.0), 2.0)))
+		_kit.ribbon(path, halves, place.basis.y.normalized(), color)
 
 
 ## A crack with the fire showing in it: burnt edges, red-hot inside, and yellow in the middle where it is hottest.
 func _add_fiery_crack(place: Transform3D, lines: Array[PackedVector2Array], wide: float) -> void:
-	_draw_crack(lines, place, CRUST.darkened(0.35), wide * 2.1, 0.008)
+	_draw_crack(lines, place, BURNT.darkened(0.35), wide * 2.1, 0.008)
 	# Not so hot yet on a floor further from the lava: there it is half stone, half glow.
-	_draw_crack(lines, place, Color(RED_HOT, 0.0 if _heat > 1 else 0.25), wide * 1.1, 0.012)
+	_draw_crack(lines, place, Color(CrustArt.RED_HOT, 0.0 if _heat > 1 else 0.25), wide * 1.1, 0.012)
 	if _heat > 1:
-		_draw_crack(lines, place, Color(YELLOW_HOT, 0.0), wide * 0.45, 0.016)
+		_draw_crack(lines, place, Color(CrustArt.YELLOW_HOT, 0.0), wide * 0.45, 0.016)
 
 
 func _scorch_floor(_tile: Vector2i, at: Vector3) -> void:
@@ -1171,7 +1082,7 @@ func _add_scorch(at: Vector3) -> void:
 		var angle := TAU * i / 20
 		var reach := 0.29 + 0.05 * sin(angle * lobes + turn) + 0.025 * sin(angle * 5 - turn)
 		outline.append((middle + Vector2.from_angle(angle) * reach).clamp(Vector2(-0.41, -0.41), Vector2(0.41, 0.41)))
-	_kit.stain(middle, outline, CRUST.darkened(0.3), _tile_color, at + Vector3(0, 0.003, 0))
+	_kit.stain(middle, outline, BURNT.darkened(0.3), _tile_color, at + Vector3(0, 0.003, 0))
 
 
 func _scorch_wall(tile: Vector2i, at: Vector3) -> void:

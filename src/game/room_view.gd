@@ -49,10 +49,8 @@ const PLATE_UP := 0.14
 const PLATE_DOWN := 0.012
 ## Where a gate is when it is open: under the floor.
 const GATE_DOWN := -0.05 - DungeonArt.GATE_TOP
-## How far crust sinks: out of sight under the lava.
-const SUNK := -0.25
 ## How brightly the lava of a tile shines on the floor around it: under whole crust, cracked crust, and none.
-const SHINE: Array[float] = [0.1, 0.32, 0.6]
+const SHINE: Array[float] = [0.05, 0.3, 0.6]
 const PRESSED_COLOR := Color(0.74, 0.74, 0.8)
 ## How much more of the screen the room takes at the back than at the front, in tiles.
 const BACK_WALL := 0.7
@@ -78,7 +76,7 @@ var _spikes: Array[Node3D] = []
 var _lids: Dictionary[Vector2i, Node3D] = {}
 var _plates: Dictionary = {}
 ## The crust on the lava, by tile, the light of the lava under it, and which tiles are shown cracked or molten.
-var _crust: Dictionary[Vector2i, Node3D] = {}
+var _crust: Dictionary[Vector2i, MeshInstance3D] = {}
 var _shine: Dictionary[Vector2i, ShaderMaterial] = {}
 var _cracked: Dictionary = {}
 var _molten: Dictionary = {}
@@ -335,15 +333,17 @@ func rewind(state: RoomState, facing: Vector2i) -> void:
 	var before: Dictionary[int, Transform3D] = {}
 	for id in _enemies:
 		before[id] = Transform3D(Basis(Vector3.UP, _enemies[id].rotation.y), _enemies[id].position)
-	# Its plates went under, not the tile, but it comes back up as one.
-	for tile: Vector2i in _molten:
-		_crust[tile].position.y = SUNK
+	var molten := _molten
 	var heights: Array[float] = []
 	for thing in _things_that_rise():
 		heights.append(thing.position.y)
 	show_room(state, facing)
 	_rewinding = true
 	_tween = create_tween().set_parallel()
+	for tile: Vector2i in molten:
+		if not state.molten.has(tile):
+			for part: String in [CrustArt.FIRST_UNDER, CrustArt.LAST_UNDER]:
+				_tween.tween_property(_crust[tile], part, 0.0, STEP_TIME).from(1.0)
 	var others_time := 0.0
 	for enemy in state.enemies:
 		var piece := _enemies[enemy.id]
@@ -935,8 +935,8 @@ func _build_dungeon(state: RoomState) -> void:
 		_pieces.add_child(lava)
 		_shine[tile] = lava.get_child(0).material_override
 		_shine[tile].set_shader_parameter("strength", SHINE[stage])
-		var crust := DungeonArt.make_crust(tile, stage > 0, _stone(state))
-		crust.position = to_world(tile) + Vector3(0, SUNK if stage == 2 else 0.0, 0)
+		var crust := CrustArt.make(tile, stage, _stone(state))
+		crust.position = to_world(tile)
 		_pieces.add_child(crust)
 		_crust[tile] = crust
 	for tile: Vector2i in state.plates.keys() + state.gates.keys():
@@ -973,30 +973,23 @@ func _stone(state: RoomState) -> ShaderMaterial:
 	return DungeonArt.stone_material(DungeonArt.look(state) if look == null else look, state.size)
 
 
-## Crust cracks or melts away as soon as whoever stood on it is off it, plate by plate.
+## Crust breaks or melts away as soon as whoever stood on it is off it.
 func _wear_crust(state: RoomState) -> void:
 	for tile: Vector2i in state.cracked:
 		if _cracked.has(tile):
 			continue
 		var delay := _steps_off(tile)
-		var plates := _crust[tile].get_children()
-		for i in plates.size():
-			var pose := DungeonArt.plate_pose(i, true)
-			for part: Array in [["position", pose[0]], ["rotation", pose[1]], ["scale", pose[2]]]:
-				_tween.tween_property(plates[i], part[0], part[1], 0.22).set_delay(delay) \
-					.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		_tween.tween_property(_crust[tile], CrustArt.BROKEN, 1.0, 0.24).set_delay(delay) \
+			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		_tween.tween_property(_shine[tile], "shader_parameter/strength", SHINE[1], 0.22).set_delay(delay)
 	for tile: Vector2i in state.molten:
 		if _molten.has(tile):
 			continue
 		var delay := _steps_off(tile)
-		var plates := _crust[tile].get_children()
-		for i in plates.size():
-			var wait := delay + 0.025 * i
-			_tween.tween_property(plates[i], "position:y", SUNK, 0.4).set_delay(wait) \
-				.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-			_tween.tween_property(plates[i], "rotation", Vector3(0.5, 0, 0.4) if i % 2 else Vector3(-0.4, 0, 0.5), 0.4).set_delay(wait)
-			_tween.tween_property(plates[i], "scale", Vector3(0.55, 1, 0.55), 0.4).set_delay(wait)
+		_tween.tween_property(_crust[tile], CrustArt.FIRST_UNDER, 1.0, 0.4).set_delay(delay) \
+			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		_tween.tween_property(_crust[tile], CrustArt.LAST_UNDER, 1.0, 0.45).set_delay(delay + 0.15) \
+			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		_tween.tween_property(_shine[tile], "shader_parameter/strength", SHINE[2], 0.4).set_delay(delay)
 		_tween.tween_callback(_splash.bind(to_world(tile))).set_delay(delay + 0.15)
 	_molten = state.molten
@@ -1021,7 +1014,7 @@ static func _plate_color(height: float) -> Color:
 
 
 func _things_that_rise() -> Array[Node3D]:
-	return _spikes + _lids.values() + _fence_gates + _crust.values()
+	return _spikes + _lids.values() + _fence_gates
 
 
 ## A divider lies on the line between its two tiles. The low walls are built as whole runs, so
@@ -1209,6 +1202,7 @@ func _make_marker(tile: Vector2i, mark: Mark, height: float) -> MeshInstance3D:
 	marker.mesh = mesh
 	marker.material_override = _mark_material(mark)
 	marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	marker.set_instance_shader_parameter("backing", 0.8 if _crust.has(tile) else 0.0)
 	# On top of a plate, not hidden under it.
 	marker.position = to_world(tile) + Vector3(0, height + (PLATE_UP if _plates.has(tile) else 0.0), 0)
 	return marker

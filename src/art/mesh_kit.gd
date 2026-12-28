@@ -264,6 +264,23 @@ func prism(outline: PackedVector2Array, top: float, bottom: float, color: Color,
 	_add(points, normals, indices, color, at, Vector3.ZERO, shade)
 
 
+## A flat strip along a bent line, which lies on what `up` points away from. Half as wide at each point as its
+## number there, so with 0 at the end it runs out in a point.
+func ribbon(path: PackedVector3Array, halves: PackedFloat32Array, up: Vector3, color: Color) -> void:
+	var first := _points.size()
+	for i in path.size():
+		var before := (path[i] - path[maxi(i - 1, 0)]).normalized()
+		var after := (path[mini(i + 1, path.size() - 1)] - path[i]).normalized()
+		var side := up.cross(before + after).normalized()
+		for way: float in [-1.0, 1.0]:
+			_points.append(path[i] + side * halves[i] * way)
+			_normals.append(up)
+			_colors.append(color)
+	for i in range(first, first + path.size() * 2 - 2, 2):
+		_wind(i, i + 1, i + 2)
+		_wind(i + 1, i + 3, i + 2)
+
+
 ## A flat patch that runs from one colour in the middle to another at its outline, which goes round once.
 func stain(middle: Vector2, outline: PackedVector2Array, inside: Color, edge: Color, at := Vector3.ZERO) -> void:
 	var first := _points.size()

@@ -1669,11 +1669,12 @@ func test_the_crust_on_screen(t) -> void:
 		view.animate_to(states[-1])
 		while view.busy:
 			await t.process_frame
-	t.check(view._crust[Vector2i(1, 0)].get_child(0).scale.x < 0.9, "it cracks once you are off it")
-	t.check(view._crust[Vector2i(2, 0)].get_children().all(func(plate: Node3D) -> bool:
-		return plate.position.y < DungeonArt.LAVA_TOP - 0.05), "cracked crust goes under")
+	var lies := func(tile: Vector2i) -> Array:
+		return [CrustArt.BROKEN, CrustArt.FIRST_UNDER, CrustArt.LAST_UNDER].map(func(part: String) -> float: return view._crust[tile].get(part))
+	t.check(lies.call(Vector2i(1, 0)) == [1.0, 0.0, 0.0], "it breaks once you are off it")
+	t.check(lies.call(Vector2i(2, 0)) == [1.0, 1.0, 1.0], "broken crust goes under")
 	view.rewind(states[2], Vector2i.RIGHT)
 	while view.is_rewinding():
 		await t.process_frame
-	t.check(is_zero_approx(view._crust[Vector2i(2, 0)].position.y), "undo brings it back up")
+	t.check(lies.call(Vector2i(2, 0)) == [1.0, 0.0, 0.0], "undo brings it back up")
 	game.free()

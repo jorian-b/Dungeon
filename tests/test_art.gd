@@ -375,7 +375,7 @@ func test_heat_shows_in_the_stone(t) -> void:
 ## A gap in whole crust would look like a crack.
 func test_whole_crust_has_no_gaps(t) -> void:
 	var area := 0.0
-	for plate in DungeonArt._crust_plates():
-		for i in plate.size():
-			area += plate[i].cross(plate[(i + 1) % plate.size()]) / 2.0
-	t.check(absf(absf(area) - pow(DungeonArt.CRUST_HALF * 2, 2)) < 0.001, "the plates fill the tile: %f" % area)
+	for chunk in CrustArt.outlines():
+		for i in chunk.size():
+			area += chunk[i].cross(chunk[(i + 1) % chunk.size()]) / 2.0
+	t.check(absf(absf(area) - 1.0) < 0.001, "the chunks fill the tile: %f" % area)
