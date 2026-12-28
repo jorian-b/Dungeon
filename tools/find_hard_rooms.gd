@@ -22,8 +22,11 @@ const Plan := preload("res://tools/room_plan.gd")
 const TURNED: Array[String] = ["URDL", "urdl", "^>v<"]
 const WAYS: Array[Vector2i] = [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]
 ## Bigger rooms take too long to try many of. A good one can be far bigger, so this limits only what is found.
-const MOST_WAYS := 3000
-const MOST_OUT := 7000
+const MOST_WAYS := 6000
+const MOST_OUT := 12000
+## The good rooms we have keep to these. Without them the search ends up in cramped little rooms, which are quick to try.
+const MOST_WALLS := 17
+const LEAST_TURNS := 10
 const JUDGE_MOST := 60000
 const LEAST_LANDINGS := 2
 
@@ -185,7 +188,7 @@ func _look() -> void:
 			grid = _change(grid, random)
 		grid = _turn_to_floor(grid, random)
 		var score := _rate(grid, -INF)
-		if score <= -180.0:
+		if score <= -196.0:
 			continue
 		var stuck := 0
 		while stuck < 140 and Time.get_ticks_msec() < _until:
@@ -221,6 +224,12 @@ func _at(stage: String, score: float) -> float:
 	return score
 
 
+## Turned down, but worth going on from.
+func _almost(stage: String, score: float, grid: String) -> float:
+	_keep_close(score, grid.replace("\n", "/"))
+	return _at(stage, score)
+
+
 ## Higher is closer. From quick to slow checks, and it stops at the first that fails.
 func _rate(grid: String, least: float) -> float:
 	_tried += 1
@@ -231,6 +240,9 @@ func _rate(grid: String, least: float) -> float:
 		return RoomCheck.guards_a_corner(room, enemy)).size()
 	if problems > 0:
 		return _at("breaks a simple rule", -200.0 - 20.0 * problems)
+	var walls := grid.count("#")
+	if walls > MOST_WALLS:
+		return _at("too many walls", -175.0 - walls)
 	if _gap and RoomCheck.reachable(room, room.hero).has(room.exit):
 		return _at("no gap", -170.0)
 	var landings := RoomCheck.landings(room).size() if room.shadow_steps > 0 else LEAST_LANDINGS
@@ -239,12 +251,6 @@ func _rate(grid: String, least: float) -> float:
 	var alike := _alike(grid)
 	if alike > 0:
 		return _at("looks like another room", -140.0 - alike)
-	var known := {}
-	var met := {}
-	if _goal >= 0:
-		met = way_with(room, _goal, known, MOST_WAYS)
-		if met.length == 0:
-			return _at("the goal is impossible", -100.0 - met.near)
 	for name: String in ["shadow_steps", "noises"]:
 		if room.get(name) == 0 or name == "shadow_steps" and _gap:
 			continue
@@ -252,31 +258,44 @@ func _rate(grid: String, least: float) -> float:
 		less.set(name, 0)
 		var easier := Solver.fewest_turns(less, 2500)
 		if easier >= 0:
-			return _at("can do without an ability", -75.0 + mini(easier, 25))
+			return _at("can do without an ability", -130.0 + mini(easier, 25))
+	var turns := Solver.fewest_turns(room, MOST_OUT)
+	if turns < 0:
+		return _at("too big or impossible", -132.0)
+	if turns < LEAST_TURNS:
+		return _at("too short", -104.0 + turns)
+	var known := {}
+	var met := {}
+	if _goal >= 0:
+		met = way_with(room, _goal, known, MOST_WAYS)
+		if met.length == 0:
+			return _almost("the goal is impossible", -80.0 - met.near, grid)
 	var whole := RoomCheck.best(room, Callable(), MOST_OUT, known)
 	if whole.length == 0:
-		return _at("too big or impossible", -45.0)
+		return _at("too big", -78.0)
 	var pace := RoomCheck.pace(room, whole.actions)
-	var luck := maxf(RoomCheck.luck(room, known), 1e-5)
-	var score: float = mini(whole.length, 18) - 2.5 * log(float(whole.count)) - 6.0 * log(luck / 0.001) + 3.0 * mini(landings, 3)
+	var score: float = mini(whole.length, 18) - 2.5 * log(float(whole.count)) + 3.0 * mini(landings, 3)
 	score -= 4.0 * maxi(0, pace.waits - 1) + 2.0 * maxi(0, pace.ending - 4)
 	if _goal >= 0:
 		var waits: int = RoomCheck.pace(room, met.actions).waits
 		score -= 1.5 * log(float(met.count)) + 3.0 * maxi(0, waits - 2)
 		if not has_twist(room, whole, _goal, met, known):
-			return _at("the goal has no twist", score - 25.0)
-	if luck > _luck_limit or whole.length < 10 or whole.count > 16 or pace.waits > 2 or landings < LEAST_LANDINGS:
-		_keep_close(score, grid.replace("\n", "/"))
-		return _at("too easy", score)
+			return _almost("the goal has no twist", score - 60.0, grid)
+	# The slowest by far, so only for what is left.
+	var luck := maxf(RoomCheck.luck(room, known), 1e-5)
+	score -= 6.0 * log(luck / 0.001)
+	if luck > _luck_limit or whole.count > 16 or pace.waits > 2 or landings < LEAST_LANDINGS:
+		return _almost("too easy", score, grid)
 	if score + 20.0 < least:
 		return score
 	var idle := 0
 	for enemy in room.enemies:
 		idle += 0 if _matters(room, enemy, whole, met) else 1
 	score += 20.0 - 10.0 * idle
+	if gate and not _gate_matters(room, grid, whole, met):
+		return _almost("the gate makes no difference", score - 20.0, grid)
 	if idle > 0:
-		_keep_close(score, grid.replace("\n", "/"))
-		return _at("an enemy makes no difference", score)
+		return _almost("an enemy makes no difference", score, grid)
 	print("ROOM %.1f %s" % [score, grid.replace("\n", "/")])
 	return _at("good", score)
 
@@ -295,7 +314,10 @@ func _matters(room: RoomState, enemy: EnemyState, whole: Dictionary, met: Dictio
 
 ## Whether the goal needs another idea than getting out: the abilities used as in the fastest solution won't do.
 ## Without abilities: it goes over other tiles. More moves prove nothing.
+## And a goal that a fastest way out meets already is free.
 static func has_twist(room: RoomState, whole: Dictionary, goal: RoomGoal.Kind, met: Dictionary, known: Dictionary) -> bool:
+	if turns_of(room, met.actions) <= turns_of(room, whole.actions):
+		return false
 	var used := {}
 	var tiles := [{}, {}]
 	var plans: Array = [whole.actions, met.actions]
@@ -311,6 +333,25 @@ static func has_twist(room: RoomState, whole: Dictionary, goal: RoomGoal.Kind, m
 		return float(both) / (tiles[0].size() + tiles[1].size() - both) < 0.6
 	return way_with(room, goal, known, JUDGE_MOST, func(from: RoomState, action: HeroAction) -> bool:
 		return action.kind == HeroAction.Kind.MOVE or used.has(_use(from, action))).length == 0
+
+
+static func turns_of(room: RoomState, actions: Array[HeroAction]) -> int:
+	var state := room
+	for action in actions:
+		state = Rules.perform(state, action)
+	return state.turn - room.turn
+
+
+## Whether a gate that never opens, or none at all, would change how you get out or meet the goal.
+func _gate_matters(room: RoomState, grid: String, whole: Dictionary, met: Dictionary) -> bool:
+	for instead: String in ["#", "."]:
+		var other := RoomParser.parse(grid.replace("=", instead).replace("o", ".") + _kit())
+		if other == null:
+			continue
+		var out := RoomCheck.best(other, Callable(), JUDGE_MOST)
+		if out.length == whole.length and (met.is_empty() or way_with(other, _goal, {}, JUDGE_MOST).length == met.length):
+			return false
+	return true
 
 
 static func _use(from: RoomState, action: HeroAction) -> String:
@@ -370,6 +411,7 @@ func _judge_file(path: String) -> void:
 	if room == null:
 		print("%s: %s" % [path, RoomParser.last_error])
 		return
+	_abilities = "both" if room.shadow_steps > 0 and room.noises > 0 else ("noise" if room.noises > 0 else ("shadow_step" if room.shadow_steps > 0 else "none"))
 	print(path, "\n", text, "\n")
 	var known := {}
 	var whole := RoomCheck.best(room, Callable(), JUDGE_MOST, known)
@@ -381,7 +423,11 @@ func _judge_file(path: String) -> void:
 	for enemy in room.enemies:
 		if RoomCheck.guards_a_corner(room, enemy):
 			print("! %s guards a corner nobody would go to" % RoomCheck.describe(enemy))
-	print("Out by luck: %.4f%% (the great rooms: F2-11 9%%, F2-7 4%%, the hard ones F2-14, F3-15 and F3-18 below 0.05%%)" % (100.0 * RoomCheck.luck(room, known)))
+	for number in Floors.order():
+		if not Floors.is_boss(number) and difference(text.substr(0, 41), _read("rooms/%02d.txt" % number).substr(0, 41)) < 9:
+			print("! Looks like F%d-%d, or is that room" % [Floors.of(number), Floors.number_on_floor(number)])
+	var luck := RoomCheck.luck(room, known)
+	print(("! " if luck > _luck_limit else "") + "Out by luck: %.4f%% (the great rooms: F2-11 9%%, F2-7 4%%, the hard ones F2-14, F3-15 and F3-18 below 0.05%%)" % (100.0 * luck))
 	print("Can get stuck: %s" % RoomCheck.can_be_doomed(room, known))
 	for name: String in ["shadow_steps", "noises"]:
 		if room.get(name) > 0:
@@ -397,21 +443,26 @@ func _judge_file(path: String) -> void:
 	if _goal >= 0:
 		met = way_with(room, _goal, known, JUDGE_MOST)
 		if met.length == 0:
-			print("! %s is impossible, or it is too big to tell" % Stars.NAMES[_goal])
+			print("! %s is %s" % [Stars.NAMES[_goal], "too big to tell" if met.states > JUDGE_MOST else "impossible"])
 			met = {}
 		else:
 			_tell_way(Stars.NAMES[_goal].to_upper(), room, met)
-			print("A twist (a hint, no proof): %s" % ("yes" if has_twist(room, whole, _goal, met, known) else "! no, the abilities used as in the fastest way out will do"))
+			print("A twist (a hint, no proof): %s" % ("yes" if has_twist(room, whole, _goal, met, known) else "! no: it is free, or the abilities used as in the fastest way out will do"))
 	print("")
 	for enemy in room.enemies:
 		print("%s %s" % [RoomCheck.describe(enemy), "matters" if _matters(room, enemy, whole, met) else "! makes no difference, unless it is a red herring"])
+	if room.gates.size() > 0 and "=" in text:
+		print("the gate %s" % ("matters" if _gate_matters(room, text.substr(0, 41), whole, met) else "! makes no difference"))
 	for spike in RoomCheck.idle_spikes(room, whole):
 		print("spikes (%d, %d) make no difference to getting out" % [spike.x + 1, spike.y + 1])
 
 
 func _tell_way(title: String, room: RoomState, way: Dictionary) -> void:
-	print("\n%s: %d moves, %d ways" % [title, way.length, way.count])
 	var state := room
+	for action: HeroAction in way.actions:
+		state = Rules.perform(state, action)
+	print("\n%s: %d turns, %d ways" % [title, state.turn - room.turn, way.count])
+	state = room
 	for action: HeroAction in way.actions:
 		state = Rules.perform(state, action)
 		var line := "  %-22s hero (%d, %d)" % [RoomCheck.tell(room, [action] as Array[HeroAction]), state.hero.x + 1, state.hero.y + 1]
