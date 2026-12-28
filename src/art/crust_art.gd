@@ -237,7 +237,7 @@ func _add_chunk(chunk: int, outline: PackedVector2Array) -> void:
 			glow.append(foot if _closed.has(_key((from + to) / 2)) else _embers(foot, 0.35))
 		# The top is not quite flat: every side of it catches the light a little differently.
 		var facet := color.lightened(0.035) if out.dot(LIGHT) > 0.2 else color.darkened(0.05) if out.dot(LIGHT) < -0.2 else color
-		_triangle(chunk, [peak, top[0], top[1]], [facet.lightened(0.07), facet.darkened(0.16), facet.darkened(0.16)], Vector3.UP)
+		_triangle(chunk, [peak, top[0], top[1]], [facet.lightened(0.03), facet.darkened(0.07), facet.darkened(0.07)], Vector3.UP)
 		_quad(chunk, [top[0], top[1], rim[1], rim[0]], [edge, edge, glow[1], glow[0]], (out + Vector3.UP).normalized())
 		if out.z < -0.5:
 			# Its back is never seen.
@@ -247,7 +247,7 @@ func _add_chunk(chunk: int, outline: PackedVector2Array) -> void:
 		var dark := color.darkened(0.5)
 		var ember := Color(RED_HOT.darkened(0.15), 0.0)
 		_quad(chunk, [rim[0], rim[1], rim[1] + down, rim[0] + down], [dark, dark, ember, ember], out)
-	_add_chunk_cracks(chunk, outline)
+	_add_chunk_crack(chunk, outline)
 
 
 ## The same outline with a bend in its longer edges, or the chunks would look cut. The chunk at the other side of an
@@ -269,7 +269,7 @@ static func _roughened(outline: PackedVector2Array) -> PackedVector2Array:
 
 
 ## Cracks that glow where they come in from the edge of the slab and cool down towards its middle, like those in the
-## tiles around it but more of them. They start where the slab is going to break.
+## tiles around it. They start where the slab is going to break.
 func _add_slab_cracks(cells: Array[PackedVector2Array]) -> void:
 	var starts: Array[Vector2] = []
 	for cell in cells:
@@ -277,15 +277,15 @@ func _add_slab_cracks(cells: Array[PackedVector2Array]) -> void:
 			var far := corner.abs()
 			if maxf(far.x, far.y) < 0.499 or minf(far.x, far.y) > 0.4:
 				continue
-			if starts.all(func(other: Vector2) -> bool: return other.distance_to(corner) > 0.2):
+			if starts.all(func(other: Vector2) -> bool: return other.distance_to(corner) > 0.45):
 				starts.append(corner)
-	for i in mini(starts.size(), 6):
+	for i in mini(starts.size(), 3):
 		var out := _side_of(starts[i])
-		var stem := _wander(starts[i] - out * SLAB_EDGE, -out * 0.1, 2 + (i + 1) % 3)
-		_add_crack(-1, stem, SLAB_TOP, 0.02, 1.0, starts[i] - out * 0.006)
-		if i % 2 == 0:
+		var stem := _wander(starts[i] - out * SLAB_EDGE, -out * 0.085, 2 + i % 2)
+		_add_crack(-1, stem, SLAB_TOP, 0.013, 0.7, starts[i] - out * 0.006)
+		if i == 1:
 			var way := out.orthogonal() * (1.0 if _random.randf() < 0.5 else -1.0)
-			_add_crack(-1, _wander(stem[1], (way - out * 0.6) * 0.085, 2), SLAB_TOP, 0.013, 0.65)
+			_add_crack(-1, _wander(stem[1], (way - out * 0.6) * 0.085, 2), SLAB_TOP, 0.009, 0.4)
 
 
 ## The way from the middle of the tile to the side that this point lies on.
@@ -293,17 +293,14 @@ static func _side_of(point: Vector2) -> Vector2:
 	return Vector2(signf(point.x), 0) if absf(point.x) > absf(point.y) else Vector2(0, signf(point.y))
 
 
-## A chunk is cracked too, more so when it is large.
-func _add_chunk_cracks(chunk: int, outline: PackedVector2Array) -> void:
+## A large chunk has one fine, cold crack.
+func _add_chunk_crack(chunk: int, outline: PackedVector2Array) -> void:
 	var reach := _reaches[chunk]
-	if reach < 0.1:
+	if reach < 0.16:
 		return
-	var first := _random.randi() % outline.size()
-	for i in 3 if reach > 0.2 else 2 if reach > 0.14 else 1:
-		var corner := outline[(first + i * maxi(1, outline.size() / 3)) % outline.size()]
-		var start := corner.move_toward(_middles[chunk], BEVEL)
-		var way := start.direction_to(_middles[chunk]).rotated(_random.randf_range(-0.5, 0.5))
-		_add_crack(chunk, _wander(start, way * reach * 0.42, 2 + i % 2, 0.6), 0.011, 0.0095, 0.8 if i == 0 and reach > 0.14 else 0.0)
+	var start := outline[_random.randi() % outline.size()].move_toward(_middles[chunk], BEVEL)
+	var way := start.direction_to(_middles[chunk]).rotated(_random.randf_range(-0.5, 0.5))
+	_add_crack(chunk, _wander(start, way * reach * 0.4, 2, 0.6), 0.011, 0.007, 0.0)
 
 
 ## A crack that is as hot as `heat` at its start, and runs out in a point. With an `edge` it comes up from there.
@@ -320,8 +317,8 @@ func _add_crack(chunk: int, line: PackedVector2Array, high: float, half: float, 
 		var far := i / (path.size() - 1.0)
 		var wide := half * (1.0 - far * far)
 		var glow := clampf(heat * (1.15 - 1.1 * far), 0.0, 1.0)
-		var core := Color(STONE.darkened(0.62).lerp(RED_HOT.lerp(YELLOW_HOT, 0.6 * glow), minf(1.0, glow * 1.5)), 1.0 - minf(1.0, glow * 1.5))
-		var rim := Color(STONE.darkened(0.5).lerp(RED_HOT.darkened(0.25), glow), 1.0 - glow)
+		var core := Color(STONE.darkened(0.5).lerp(RED_HOT.lerp(YELLOW_HOT, 0.6 * glow), minf(1.0, glow * 1.5)), 1.0 - minf(1.0, glow * 1.5))
+		var rim := Color(STONE.darkened(0.4).lerp(RED_HOT.darkened(0.25), glow), 1.0 - glow)
 		strips.append([path[i] - side * wide, path[i], path[i] + side * wide, core, rim])
 	for i in strips.size() - 1:
 		var from := strips[i]

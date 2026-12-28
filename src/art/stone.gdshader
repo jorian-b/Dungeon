@@ -131,7 +131,7 @@ void fragment() {
 			// Charred in one place and ashen in the next, with a rough grain.
 			float burnt = blotches(at * 3.1 + 7.0) * 0.7 + blotches(at * 7.7) * 0.3;
 			float grain = blotches(at * 34.0) - 0.5;
-			color *= mix(vec3(1.12, 1.08, 1.06), vec3(0.66, 0.60, 0.59), smoothstep(0.22, 0.82, burnt + 0.13 * grain));
+			color *= mix(vec3(1.04, 1.03, 1.02), vec3(0.84, 0.81, 0.80), smoothstep(0.22, 0.82, burnt + 0.10 * grain));
 		}
 		// It lights the foot of the walls and the rims of the tiles from below.
 		float side = 1.0 - abs(normalize(up).y);
