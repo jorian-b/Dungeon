@@ -1,6 +1,6 @@
 class_name CrustArt
 extends RefCounted
-## The crust over the lava of a tile: a plain dark slab, which breaks into chunks, which go under and leave a rock
+## The crust over the lava of a tile: a dark slab with glowing cracks, which breaks into chunks, which go under and leave a rock
 ## or two afloat. It breaks in one of four patterns. It is one mesh a tile, and the ways it can lie are its blend
 ## shapes: a node for every chunk would be far too many for a phone.
 
@@ -53,6 +53,7 @@ const SLAB_TOP := 0.012
 static var _made: Dictionary[Vector2i, ArrayMesh] = {}
 
 var _pattern: Dictionary
+var _random := RandomNumberGenerator.new()
 
 var _points := PackedVector3Array()
 var _normals := PackedVector3Array()
@@ -77,7 +78,7 @@ static func make(tile: Vector2i, stage: int, stone: Material) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
 	node.mesh = _made[way]
 	node.material_override = stone
-	node.set_instance_shader_parameter("clean", 1.0)
+	node.set_instance_shader_parameter("crust", 1.0)
 	node.set(BROKEN, 1.0 if stage > 0 else 0.0)
 	node.set(FIRST_UNDER, 1.0 if stage > 1 else 0.0)
 	node.set(LAST_UNDER, 1.0 if stage > 1 else 0.0)
@@ -107,7 +108,10 @@ static func outlines(pattern: int, turn := 0) -> Array[PackedVector2Array]:
 
 func _build(pattern: int, turn: int) -> ArrayMesh:
 	_pattern = PATTERNS[pattern]
+	_random.seed = 11 + pattern * 4 + turn
 	var cells := outlines(pattern, turn)
+	for i in cells.size():
+		cells[i] = _roughened(cells[i])
 	for cell in cells:
 		var middle := Vector2.ZERO
 		for corner in cell:
@@ -127,7 +131,7 @@ func _build(pattern: int, turn: int) -> ArrayMesh:
 	for i in cells.size():
 		_add_chunk(i, cells[i])
 	_add_slab()
-	_add_cracks(cells, pattern * 4 + turn)
+	_add_slab_cracks(cells)
 	var arrays := _arrays(_points)
 	arrays[Mesh.ARRAY_COLOR] = _colors
 	var mesh := ArrayMesh.new()
@@ -188,7 +192,7 @@ func _pose(chunk: int, under: bool) -> Transform3D:
 	return Transform3D(Basis.from_euler(turned).scaled_local(Vector3(size, 1, size)), at) * Transform3D(Basis.IDENTITY, -middle)
 
 
-## The slab that whole crust is: plain, with a chiselled edge.
+## The slab that whole crust is, with a chiselled edge.
 func _add_slab() -> void:
 	var far := 0.5 - SLAB_EDGE
 	var top: Array[Vector3] = [Vector3(-far, SLAB_TOP, -far), Vector3(far, SLAB_TOP, -far), Vector3(far, SLAB_TOP, far), Vector3(-far, SLAB_TOP, far)]
@@ -233,7 +237,7 @@ func _add_chunk(chunk: int, outline: PackedVector2Array) -> void:
 			glow.append(foot if _closed.has(_key((from + to) / 2)) else _embers(foot, 0.35))
 		# The top is not quite flat: every side of it catches the light a little differently.
 		var facet := color.lightened(0.035) if out.dot(LIGHT) > 0.2 else color.darkened(0.05) if out.dot(LIGHT) < -0.2 else color
-		_triangle(chunk, [peak, top[0], top[1]], [facet, facet, facet], Vector3.UP)
+		_triangle(chunk, [peak, top[0], top[1]], [facet.lightened(0.07), facet.darkened(0.16), facet.darkened(0.16)], Vector3.UP)
 		_quad(chunk, [top[0], top[1], rim[1], rim[0]], [edge, edge, glow[1], glow[0]], (out + Vector3.UP).normalized())
 		if out.z < -0.5:
 			# Its back is never seen.
@@ -243,54 +247,96 @@ func _add_chunk(chunk: int, outline: PackedVector2Array) -> void:
 		var dark := color.darkened(0.5)
 		var ember := Color(RED_HOT.darkened(0.15), 0.0)
 		_quad(chunk, [rim[0], rim[1], rim[1] + down, rim[0] + down], [dark, dark, ember, ember], out)
+	_add_chunk_cracks(chunk, outline)
 
 
-## Hairline cracks in the slab, dark and cold, that follow the seams where it is going to break for a bit.
-func _add_cracks(cells: Array[PackedVector2Array], chance: int) -> void:
-	var seams := _seams(cells)
-	var corners := seams.keys()
-	corners.sort()
-	var random := RandomNumberGenerator.new()
-	random.seed = 11 + chance
-	var passed: Dictionary = {}
-	for walk in 2:
-		var starts := corners.filter(func(corner: Vector2i) -> bool:
-			return maxi(absi(corner.x), absi(corner.y)) > 499 and not passed.has(corner))
-		var at: Vector2i = starts[random.randi() % starts.size()]
-		var half := 0.007
-		for step in 2 - walk:
-			passed[at] = true
-			var ways: Array = seams[at].filter(func(to: Vector2i) -> bool: return not passed.has(to))
-			if ways.is_empty():
-				break
-			var to: Vector2i = ways[random.randi() % ways.size()]
-			var thin := half * 0.5 if step < 1 - walk else 0.0
-			var limit := Vector2.ONE * (0.5 - SLAB_EDGE)
-			var ends: Array[Vector2] = [(Vector2(at) / 1000.0).clamp(-limit, limit), (Vector2(to) / 1000.0).clamp(-limit, limit)]
-			var side := (ends[1] - ends[0]).orthogonal().normalized()
-			var strip: Array[Vector3] = []
-			for point: Vector2 in [ends[0] - side * half, ends[0] + side * half, ends[1] + side * thin, ends[1] - side * thin]:
-				strip.append(Vector3(point.x, SLAB_TOP + 0.001, point.y))
-			var dark := STONE.darkened(0.45)
-			_quad(-1, strip, [dark, dark, dark, dark], Vector3.UP)
-			half = thin
-			at = to
+## The same outline with a bend in its longer edges, or the chunks would look cut. The chunk at the other side of an
+## edge gets the same bend.
+static func _roughened(outline: PackedVector2Array) -> PackedVector2Array:
+	var rough := PackedVector2Array()
+	for i in outline.size():
+		var from := outline[i]
+		var to := outline[(i + 1) % outline.size()]
+		rough.append(from)
+		if _at_side(from, to) or from.distance_to(to) < 0.12:
+			continue
+		var middle := (from + to) / 2
+		var chance := hash(_key(middle))
+		var ends := [from, to] if _key(from) < _key(to) else [to, from]
+		var along: Vector2 = ends[1] - ends[0]
+		rough.append(middle + along * (0.15 * sin(chance)) + along.orthogonal().normalized() * (0.02 if chance % 2 else -0.02))
+	return rough
 
 
-## The corners of the chunks, each with the corners that a seam runs to from there.
-func _seams(cells: Array[PackedVector2Array]) -> Dictionary:
-	var corners: Dictionary = {}
+## Cracks that glow where they come in from the edge of the slab and cool down towards its middle, like those in the
+## tiles around it but more of them. They start where the slab is going to break.
+func _add_slab_cracks(cells: Array[PackedVector2Array]) -> void:
+	var starts: Array[Vector2] = []
 	for cell in cells:
-		for i in cell.size():
-			var to := cell[(i + 1) % cell.size()]
-			if _at_side(cell[i], to):
+		for corner in cell:
+			var far := corner.abs()
+			if maxf(far.x, far.y) < 0.499 or minf(far.x, far.y) > 0.4:
 				continue
-			for pair: Array in [[_key(cell[i]), _key(to)], [_key(to), _key(cell[i])]]:
-				if not corners.has(pair[0]):
-					corners[pair[0]] = []
-				if not corners[pair[0]].has(pair[1]):
-					corners[pair[0]].append(pair[1])
-	return corners
+			if starts.all(func(other: Vector2) -> bool: return other.distance_to(corner) > 0.2):
+				starts.append(corner)
+	for i in mini(starts.size(), 6):
+		var out := _side_of(starts[i])
+		var stem := _wander(starts[i] - out * SLAB_EDGE, -out * 0.1, 2 + (i + 1) % 3)
+		_add_crack(-1, stem, SLAB_TOP, 0.02, 1.0, starts[i] - out * 0.006)
+		if i % 2 == 0:
+			var way := out.orthogonal() * (1.0 if _random.randf() < 0.5 else -1.0)
+			_add_crack(-1, _wander(stem[1], (way - out * 0.6) * 0.085, 2), SLAB_TOP, 0.013, 0.65)
+
+
+## The way from the middle of the tile to the side that this point lies on.
+static func _side_of(point: Vector2) -> Vector2:
+	return Vector2(signf(point.x), 0) if absf(point.x) > absf(point.y) else Vector2(0, signf(point.y))
+
+
+## A chunk is cracked too, more so when it is large.
+func _add_chunk_cracks(chunk: int, outline: PackedVector2Array) -> void:
+	var reach := _reaches[chunk]
+	if reach < 0.1:
+		return
+	var first := _random.randi() % outline.size()
+	for i in 3 if reach > 0.2 else 2 if reach > 0.14 else 1:
+		var corner := outline[(first + i * maxi(1, outline.size() / 3)) % outline.size()]
+		var start := corner.move_toward(_middles[chunk], BEVEL)
+		var way := start.direction_to(_middles[chunk]).rotated(_random.randf_range(-0.5, 0.5))
+		_add_crack(chunk, _wander(start, way * reach * 0.42, 2 + i % 2, 0.6), 0.011, 0.0095, 0.8 if i == 0 and reach > 0.14 else 0.0)
+
+
+## A crack that is as hot as `heat` at its start, and runs out in a point. With an `edge` it comes up from there.
+func _add_crack(chunk: int, line: PackedVector2Array, high: float, half: float, heat: float, edge := Vector2.INF) -> void:
+	var path := PackedVector3Array()
+	if edge != Vector2.INF:
+		path.append(Vector3(edge.x, -0.017, edge.y))
+	for point in line:
+		path.append(Vector3(point.x, high + 0.0015, point.y))
+	var strips: Array[Array] = []
+	for i in path.size():
+		var along := path[mini(i + 1, path.size() - 1)] - path[maxi(i - 1, 0)]
+		var side := Vector3(-along.z, 0, along.x).normalized()
+		var far := i / (path.size() - 1.0)
+		var wide := half * (1.0 - far * far)
+		var glow := clampf(heat * (1.15 - 1.1 * far), 0.0, 1.0)
+		var core := Color(STONE.darkened(0.62).lerp(RED_HOT.lerp(YELLOW_HOT, 0.6 * glow), minf(1.0, glow * 1.5)), 1.0 - minf(1.0, glow * 1.5))
+		var rim := Color(STONE.darkened(0.5).lerp(RED_HOT.darkened(0.25), glow), 1.0 - glow)
+		strips.append([path[i] - side * wide, path[i], path[i] + side * wide, core, rim])
+	for i in strips.size() - 1:
+		var from := strips[i]
+		var to := strips[i + 1]
+		_quad(chunk, [from[0], from[1], to[1], to[0]], [from[4], from[3], to[3], to[4]], Vector3.UP)
+		_quad(chunk, [from[1], from[2], to[2], to[1]], [from[3], from[4], to[4], to[3]], Vector3.UP)
+
+
+## A jagged line of this many steps, each roughly `step` long.
+func _wander(from: Vector2, step: Vector2, steps: int, reach := 0.5 - SLAB_EDGE) -> PackedVector2Array:
+	var line := PackedVector2Array([from])
+	for i in steps:
+		var jag := step.orthogonal() * ((0.45 if i % 2 == 0 else -0.45) + _random.randf_range(-0.2, 0.2))
+		line.append((line[-1] + step * _random.randf_range(0.8, 1.2) + jag).clampf(-reach, reach))
+	return line
 
 
 ## Whether this edge of a chunk lies on the edge of the tile.

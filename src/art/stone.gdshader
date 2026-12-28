@@ -37,8 +37,8 @@ uniform sampler2D lava : hint_default_black, filter_linear, repeat_disable;
 // A colour in the mesh with an alpha under 1 glows by itself: at 0 it takes no light at all.
 // Set to 0 where the alpha means something else.
 uniform float glowing = 1.0;
-// Set to 1 for what never gets soot or scorch: crust, which has to stay dark and even.
-instance uniform float clean = 0.0;
+// Set to 1 for crust: it gets no soot from the joints, but is scorched all over.
+instance uniform float crust = 0.0;
 
 varying vec3 place;
 varying vec3 up;
@@ -102,13 +102,13 @@ void fragment() {
 		// Soot, in wisps along its rim, and only low on the walls.
 		float wisps = 0.13 * sin(at.x * 9.1 + 2.0 * sin(at.y * 4.3)) * sin(at.y * 10.3 + 2.0 * sin(at.x * 5.1));
 		float soot = smoothstep(edge - 0.2, edge + 0.75, patches + wisps);
-		float low = smoothstep(0.75, 0.1, place.y) * inside * (1.0 - clean);
+		float low = smoothstep(0.75, 0.1, place.y) * inside * (1.0 - crust);
 		// Thin soot is a brown haze. Where it lies thicker it is darker, and grey. All of it stays light.
 		// That changes slowly from place to place, or the wisps would turn into stripes.
 		float thick = smoothstep(0.25, 0.9, soot)
 			* smoothstep(-0.35, 0.75, sin(at.x * 2.1 + 0.9 * sin(at.y * 1.7)) * sin(at.y * 2.5 + 0.8 * sin(at.x * 1.3) + 0.8) + 0.7 * wisps);
 		color *= mix(vec3(1.0), mix(vec3(0.92, 0.79, 0.68), vec3(0.60, 0.58, 0.64), thick), soot * (0.45 + 0.55 * fire) * low * (1.0 - scorched));
-		if (scorched > 0.0 && up.y > 0.5 && place.y < 0.02 && clean < 0.5) {
+		if (scorched > 0.0 && up.y > 0.5 && place.y < 0.02 && crust < 0.5) {
 			// Tiles are burnt from the joints that glow: darkest at the edge, fading towards the middle, and
 			// coming apart in specks where it ends.
 			vec2 on_tile = abs(fract(place.xz + room - 0.1) - 0.5);
@@ -126,6 +126,12 @@ void fragment() {
 			burnt = max(burnt, by_lava);
 			burnt = clamp(burnt + 0.22 * grain * smoothstep(0.0, 0.25, burnt) * smoothstep(1.0, 0.5, burnt), 0.0, 1.0);
 			color *= mix(vec3(1.0), mix(vec3(0.80, 0.71, 0.64), vec3(0.44, 0.39, 0.38) - 0.08 * by_lava, smoothstep(0.25, 0.95, burnt)), smoothstep(0.0, 0.6, burnt) * scorched * inside);
+		}
+		if (crust > 0.5 && normalize(up).y > 0.9) {
+			// Charred in one place and ashen in the next, with a rough grain.
+			float burnt = blotches(at * 3.1 + 7.0) * 0.7 + blotches(at * 7.7) * 0.3;
+			float grain = blotches(at * 34.0) - 0.5;
+			color *= mix(vec3(1.12, 1.08, 1.06), vec3(0.66, 0.60, 0.59), smoothstep(0.22, 0.82, burnt + 0.13 * grain));
 		}
 		// It lights the foot of the walls and the rims of the tiles from below.
 		float side = 1.0 - abs(normalize(up).y);

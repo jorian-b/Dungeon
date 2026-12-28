@@ -384,7 +384,8 @@ func test_heat_shows_in_the_stone(t) -> void:
 func test_the_chunks_of_crust_fill_the_tile(t) -> void:
 	for pattern in CrustArt.PATTERNS.size():
 		var area := 0.0
-		for chunk in CrustArt.outlines(pattern):
+		for outline in CrustArt.outlines(pattern):
+			var chunk := CrustArt._roughened(outline)
 			t.check(chunk.size() > 2, "every chunk of pattern %d is there" % pattern)
 			for i in chunk.size():
 				area += chunk[i].cross(chunk[(i + 1) % chunk.size()]) / 2.0
