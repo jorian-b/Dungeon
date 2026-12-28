@@ -30,6 +30,10 @@ const WALL_INTO := 0.06
 const RIM_EDGE := 0.05
 const STONE_SHADER := preload("res://src/art/stone.gdshader")
 const MAGMA_SHADER := preload("res://src/art/magma.gdshader")
+const SCORCH_SHADER := preload("res://src/art/scorch.gdshader")
+const STONE_PATCHES := preload("res://src/art/stone_patches.png")
+## Pixels of the picture of the scorch for each tile.
+const SCORCH_FINE := 96
 const GLOW_SHADER := preload("res://src/art/heat_glow.gdshader")
 ## What the light of the lava does to the colour of the stone, by how hot the room is.
 const HEAT_TINT := Vector3(0.78, 0.55, 0.46)
@@ -573,6 +577,7 @@ static func stone_material(room_look: int, size: Vector2i) -> ShaderMaterial:
 		_stone = ShaderMaterial.new()
 		_stone.shader = STONE_SHADER
 		_stone.set_shader_parameter("shift", _shift(room_look))
+		_stone.set_shader_parameter("wall_patches", STONE_PATCHES)
 		_stone.set_shader_parameter("room", Vector2(size) / 2.0 + Vector2.ONE * 0.1)
 		_stone_look = room_look
 		_stone_size = size
@@ -591,6 +596,7 @@ static func fading_stone_material() -> ShaderMaterial:
 		_fading_stone = ShaderMaterial.new()
 		_fading_stone.shader = shader
 		_fading_stone.set_shader_parameter("glowing", 0.0)
+		_fading_stone.set_shader_parameter("wall_patches", STONE_PATCHES)
 	return _fading_stone
 
 
@@ -611,7 +617,12 @@ func finish() -> Node3D:
 	for stone: ShaderMaterial in [_stone_material(), fading_stone_material()]:
 		stone.set_shader_parameter("heat", Vector3.ONE.lerp(HEAT_TINT, _heat))
 		stone.set_shader_parameter("fire", _heat)
-	_stone_material().set_shader_parameter("lava", _lava_map())
+	var burns: Texture2D = null
+	if _heat > 0.0:
+		var picture := _picture_of_scorch()
+		root.add_child(picture)
+		burns = picture.get_texture()
+	_stone_material().set_shader_parameter("burns", burns)
 	_add_fog(root, CritterPlan.tile_center(_room.exit, _room.size))
 	var lights := DoorLights.new()
 	lights.name = "DoorLights"
@@ -639,6 +650,28 @@ func finish() -> Node3D:
 	critters.name = "Critters"
 	root.add_child(critters)
 	return root
+
+
+## What the fire has done to the floor, drawn once: see scorch.gdshader.
+func _picture_of_scorch() -> SubViewport:
+	var half := Vector2(_room.size) / 2.0 + Vector2.ONE * 0.1
+	var picture := SubViewport.new()
+	picture.name = "Scorch"
+	picture.size = Vector2i(half * 2.0 * SCORCH_FINE)
+	picture.transparent_bg = true
+	picture.disable_3d = true
+	picture.render_target_update_mode = SubViewport.UPDATE_ONCE
+	var sheet := ColorRect.new()
+	sheet.size = picture.size
+	var material := ShaderMaterial.new()
+	material.shader = SCORCH_SHADER
+	material.set_shader_parameter("shift", _shift(_look))
+	material.set_shader_parameter("room", half)
+	material.set_shader_parameter("fire", _heat)
+	material.set_shader_parameter("lava", _lava_map())
+	sheet.material = material
+	picture.add_child(sheet)
+	return picture
 
 
 ## A picture of the room from above, with a white dot for every tile that has lava under it.
@@ -1086,7 +1119,7 @@ static func _run_out(line: PackedVector2Array, wide: float) -> PackedFloat32Arra
 	return halves
 
 
-## How much fire is under the floor at this place, from 0 to 1. The same as in stone.gdshader.
+## How much fire is under the floor at this place, from 0 to 1. The same as in scorch.gdshader.
 static func fire_at(place: Vector3, room_look: int, heat: float) -> float:
 	if heat <= 0.0:
 		return 0.0
