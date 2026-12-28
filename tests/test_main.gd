@@ -1765,3 +1765,29 @@ func test_the_crust_on_screen(t) -> void:
 		await t.process_frame
 	t.check(lies.call(Vector2i(2, 0)) == [1.0, 1.0, 1.0, 0.0, 0.0], "undo brings it back up")
 	game.free()
+
+
+## All of the hero but the dagger, which is at their side.
+func test_the_hero_fits_through_the_cave_mouth(t) -> void:
+	var game := await open(t, "SE")
+	var hero: Node3D = game.view._hero
+	var mouth := PackedVector2Array(CaveRock.MOUTH)
+	var outside := 0
+	var in_teeth := 0
+	var highest := 0.0
+	for part: MeshInstance3D in hero.find_children("*", "MeshInstance3D", true, false):
+		var place := hero.global_transform.affine_inverse() * part.global_transform
+		if not part.is_visible_in_tree() or (place * part.get_aabb()).end.x > 0.5:
+			continue
+		for corner in part.mesh.get_faces():
+			var at := place * corner
+			highest = maxf(highest, at.y)
+			# The hood ends in a point that hangs behind them, and is in the dark by the time it gets there.
+			if at.y < 0.02 or at.z < -0.35:
+				continue
+			outside += int(not Geometry2D.is_point_in_polygon(Vector2(at.x, at.y), mouth))
+			for tooth in CaveRock.TEETH:
+				in_teeth += int(at.y > tooth.y and at.x * signf(tooth.x) > absf(tooth.x))
+	t.check(highest > 0.9, "the head is among it: %.2f" % highest)
+	t.check(outside == 0 and in_teeth == 0, "%d points in the rock, %d in a stalactite" % [outside, in_teeth])
+	game.free()

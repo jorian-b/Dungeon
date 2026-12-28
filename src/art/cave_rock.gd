@@ -18,11 +18,12 @@ const GAP := 0.36
 const COMES_DOWN := 0.75
 ## The rock runs on this far to the left and the right, off the screen.
 const ASIDE := 6.0
-## The mouth of the way out, wide and low, from its left foot to its right one.
-const MOUTH: Array[Vector2] = [Vector2(-0.43, 0), Vector2(-0.44, 0.4), Vector2(-0.36, 0.72), Vector2(-0.16, 0.86),
-	Vector2(0.12, 0.88), Vector2(0.34, 0.76), Vector2(0.44, 0.42), Vector2(0.43, 0)]
-## The stalactites in it: how far from its middle, how long and how thick.
-const TEETH: Array[Vector3] = [Vector3(-0.3, 0.3, 0.075), Vector3(-0.15, 0.2, 0.055), Vector3(0.17, 0.26, 0.065), Vector3(0.32, 0.36, 0.08)]
+## The mouth of the way out, from its left foot to its right one. High enough for the hero, hood and all.
+const MOUTH: Array[Vector2] = [Vector2(-0.43, 0), Vector2(-0.45, 0.5), Vector2(-0.4, 0.86), Vector2(-0.2, 1.08),
+	Vector2(0.14, 1.1), Vector2(0.38, 0.92), Vector2(0.45, 0.52), Vector2(0.43, 0)]
+## The stalactites in it, at the sides where the hero's head does not come: how far from its middle, at what height
+## their point hangs, and how thick they are.
+const TEETH: Array[Vector3] = [Vector3(-0.375, 0.6, 0.07), Vector3(-0.27, 0.88, 0.05), Vector3(0.29, 0.86, 0.055), Vector3(0.385, 0.66, 0.065)]
 
 var _kit: MeshKit
 var _room: RoomState
@@ -121,7 +122,7 @@ func add_mouth(tile: Vector2i) -> void:
 	var throat: Array[Vector3] = []
 	var end: Array[Vector3] = []
 	for i in outer.size():
-		var out := (hole[i] - Vector2(0, 0.4)).normalized() * 0.045
+		var out := (hole[i] - Vector2(0, 0.5)).normalized() * 0.045
 		if i == 0 or i == last:
 			out.y = 0.0
 		lip.append(middle + Vector3(hole[i].x + out.x, hole[i].y + out.y, 0.03))
@@ -133,8 +134,7 @@ func add_mouth(tile: Vector2i) -> void:
 		_cell([lip[i], lip[i + 1], throat[i + 1], throat[i]], FACE.darkened(0.4), Vector2i(i, 102), true)
 		_cell([throat[i], throat[i + 1], end[i + 1], end[i]], Color.BLACK, Vector2i(i, 103), true)
 	for tooth in TEETH:
-		var root := middle + Vector3(tooth.x, 0.92, -0.06)
-		add_rock(root, root + Vector3(0, -tooth.y - 0.1, 0.0), tooth.z, 0.006, FACE)
+		add_rock(middle + Vector3(tooth.x, 1.12 - absf(tooth.x) * 0.4, -0.06), middle + Vector3(tooth.x, tooth.y, -0.06), tooth.z, 0.006, FACE)
 
 
 ## So many points along this line, as far from each other.
