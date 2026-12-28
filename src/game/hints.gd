@@ -64,7 +64,7 @@ static var TEXT: Dictionary[int, String] = {
 	41: "Stab the guard in your row first.",
 	21: "Start with a shadow step behind the guard that looks up.",
 	50: "Start with a shadow step behind the lower patrol.",
-	103: "Only a spike gate can hurt him.",
+	103: "On his way home, he walks through the spike gates at the sides.",
 	# Floor 4.
 	52: "Let the hunter follow you to the cracked crust.",
 	57: "The hunter has to get stuck on the plate.",
