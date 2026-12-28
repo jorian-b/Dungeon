@@ -46,17 +46,17 @@ static var TEXT: Dictionary[int, String] = {
 	102: "Deal with the guard before you touch him.",
 	# Floor 3.
 	16: "Stand on the plate and let the hunter come to you.",
-	17: "The hunter can hold the gate open for you.",
+	17: "The hunter can hold the spike gate open for you.",
 	18: "The hunter is the one for the plate.",
-	46: "Go through the gate right away.",
+	46: "Go through the spike gate right away.",
 	33: "The two hunters can block each other on the way home.",
 	36: "The pebble belongs on the plate.",
-	47: "Go through the lower gate first.",
+	47: "Go through the lower spike gate first.",
 	19: "Start with the hunter on the right.",
 	37: "The hunter is the one for the plate.",
-	34: "The top hunter has to die in the gate.",
+	34: "The top hunter has to die in the spike gate.",
 	20: "Be on the plate when the hunter gets home.",
-	38: "The top guard has to die in the gate.",
+	38: "The top guard has to die in the spike gate.",
 	48: "Start with the lower hunter.",
 	40: "Start with the pebble, to the right.",
 	49: "The shadow step is for waking the lower hunter.",
@@ -64,7 +64,7 @@ static var TEXT: Dictionary[int, String] = {
 	41: "Stab the guard in your row first.",
 	21: "Start with a shadow step behind the guard that looks up.",
 	50: "Start with a shadow step behind the lower patrol.",
-	103: "Only a gate can hurt him.",
+	103: "Only a spike gate can hurt him.",
 	# Floor 4.
 	52: "Let the hunter follow you to the cracked crust.",
 	57: "The hunter has to get stuck on the plate.",
@@ -136,7 +136,7 @@ static var GOALS: Dictionary[int, Dictionary] = {
 		RoomGoal.Kind.KILL_ALL: "The hunter dies last, on the spikes.",
 	},
 	20: {
-		RoomGoal.Kind.KILL_NONE: "Go around the hunter behind the gate.",
+		RoomGoal.Kind.KILL_NONE: "Go around the hunter behind the spike gate.",
 	},
 	49: {
 		RoomGoal.Kind.KILL_NONE: "The shadow step can wait.",
@@ -166,8 +166,8 @@ static var SHORTEST: Dictionary[int, String] = {
 	32: "Wait next to the spikes for the guard.",
 	51: "Stab the patrol too.",
 	46: "Stab the guard.",
-	20: "Stab the hunter behind the gate.",
-	49: "The gate can take one of the hunters.",
+	20: "Stab the hunter behind the spike gate.",
+	49: "The spike gate can take one of the hunters.",
 	21: "The top guard is the one for the plate.",
 }
 
