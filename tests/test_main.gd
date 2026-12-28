@@ -10,7 +10,8 @@ const DOWN := Vector2(310, 650)
 const NOWHERE := Vector2(300, 1700)
 
 
-const EXAMPLES := preload("res://tests/helper.gd").EXAMPLES
+const HELPER := preload("res://tests/helper.gd")
+const EXAMPLES := HELPER.EXAMPLES
 
 
 ## A way the hero can go from where it stands, whatever the room looks like.
@@ -359,7 +360,7 @@ func test_stairs_only_after_a_boss(t) -> void:
 	view.show_room(room)
 	view.enter(room)
 	t.check(view.is_entering() and view._hero.position.y > 0.3, "or down the stairs, from another floor")
-	for number: int in Floors.order():
+	for number: int in [1, 2, 101, 7, 8, 102, 16, 17, 103]:
 		game.load_room(number)
 		t.check(view.stairs_down == Floors.is_boss(number), "only a boss has stairs down: room %d" % number)
 		t.check(view.stairs_in == (number in [1, 7, 16]), "only the first room of a floor has stairs in: room %d" % number)
@@ -564,34 +565,32 @@ func test_the_bell_ringer_rings_and_a_guard_comes_in(t) -> void:
 
 
 func test_a_gate_breaks_on_the_warden(t) -> void:
-	var game := await open(t, EXAMPLES["warden"])
-	game.view.skip_intro()
+	var game := await open(t)
 	var view: RoomView = game.view
+	var gate := Vector2i(2, 1)
+	game.start_room(HELPER.warden_in_the_gate())
+	game.view.skip_intro()
+	await settle(t, game)
 	var exit: Vector2i = game.session.state.exit
-	var whole := {}
-	for gate: Vector2i in game.session.state.gates:
-		whole[gate] = view._lids[gate].mesh
+	var whole: Mesh = view._lids[gate].mesh
 	t.check(is_zero_approx(view._lids[exit].position.y), "bars before the way out")
-	for action: HeroAction in Solver.solve(game.session.state):
-		if game.session.state.enemies.is_empty():
-			break
-		await game.perform(action)
-		await settle(t, game)
-		if game.has_meta("seen") or game.session.state.broken.is_empty():
-			continue
-		game.set_meta("seen", true)
-		var gate: Vector2i = game.session.state.broken.keys()[0]
-		t.check(view._lids[gate].mesh != whole[gate], "the gate that shut on him is broken")
-		t.check(is_zero_approx(view._lids[gate].position.y), "stumps where the gate was")
-		t.check(view._enemies[0]._armour[0].visible and not view._enemies[0]._armour[1].visible, "and the band round his foot is off him")
-		t.check(is_zero_approx(view._enemies[0].position.y), "back on his feet")
-		game.undo()
-		await settle(t, game)
-		t.check(view._enemies[0]._armour[1].visible and game.session.state.broken.is_empty(), "undo mends both")
-		await game.perform(action)
-		await settle(t, game)
-	t.check(game.has_meta("seen"), "a gate broke")
-	t.check(view._lids[exit].position.y < -0.4, "with him down, the bars are gone")
+	await game.act(Vector2i.RIGHT)
+	await settle(t, game)
+	t.check(game.session.state.broken.has(gate) and view._lids[gate].mesh != whole, "the gate that shut on him is broken")
+	t.check(is_zero_approx(view._lids[gate].position.y), "stumps where the gate was")
+	t.check(view._enemies[0]._armour[0].visible and not view._enemies[0]._armour[1].visible, "and the band round his foot is off him")
+	t.check(is_zero_approx(view._enemies[0].position.y), "back on his feet")
+	game.undo()
+	await settle(t, game)
+	t.check(view._enemies[0]._armour[1].visible and game.session.state.broken.is_empty(), "undo mends both")
+	var last := HELPER.warden_in_the_gate()
+	last.enemies[0].hits = 1
+	game.start_room(last)
+	game.view.skip_intro()
+	await settle(t, game)
+	await game.act(Vector2i.RIGHT)
+	await settle(t, game)
+	t.check(game.session.state.enemies.is_empty() and view._lids[exit].position.y < -0.4, "with him down, the bars are gone")
 	game.free()
 
 

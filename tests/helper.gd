@@ -33,6 +33,15 @@ func example(name: String) -> RoomState:
 	return RoomParser.parse(EXAMPLES[name])
 
 
+## You are on the plate that holds the gate open, and the Warden stands in it: a step to the right shuts it on him.
+static func warden_in_the_gate() -> RoomState:
+	var state := Rules.step(RoomParser.parse("#.##E\n#W=oS\n#.##."), Vector2i.LEFT)
+	state.enemies[0].pos = Vector2i(2, 1)
+	state.enemies[0].facing = Vector2i.LEFT
+	state.enemies[0].mode = EnemyState.Mode.CALM
+	return state
+
+
 ## Null as soon as a move is refused.
 func play(room: String, moves: String) -> RoomState:
 	var state := RoomParser.parse(room)

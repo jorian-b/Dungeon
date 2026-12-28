@@ -66,6 +66,7 @@ One export at a time: two at once break each other. `build/` is not in git. adb 
 - `tools/`: scripts for making and checking rooms. Not part of the game.
 - `tests/test_*.gd`: every `test_*(t)` method runs automatically and reports with `t.check(condition, message)`.
   No test knows the game's rooms, their numbers, their order or what is in them, and none judges a room: tests are about how the code behaves. A test plays in a room it writes itself, in one of the `EXAMPLES` in `tests/helper.gd`, or in the tests' own floors and rooms (`tests/campaign.gd` and `tests/rooms/`), which the runner puts in place of the game's before every test. Only the room checks look at the game's rooms, and they ask the same of every room without knowing any of them.
+  Use the smallest room that shows what the test is about, a few tiles written in the test itself: `"S..E\n.R.."` proves the same as a room of 5 by 7 in milliseconds instead of seconds. Solving a full room, or searching it for a way with a goal, is what makes a test slow. To get to a moment late in a room, set up that state (`state.enemies[0].hits = 1`) instead of playing up to it. A test that needs many different rooms or states, because it holds two ways to work something out against each other, is the exception. `TEST_TIMES` shows what each test costs.
 
 Two things in `src/rules/` look alike and are not:
 

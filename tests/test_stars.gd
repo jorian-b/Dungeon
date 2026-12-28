@@ -76,13 +76,13 @@ func test_two_goals(t) -> void:
 	for number: int in Stars.GOALS:
 		t.check(Stars.GOALS[number].size() == 1 or Floors.SIDE.has(number), "room %d: four stars only in a side room" % number)
 	t.check(Stars.of(9).size() == 4 and Stars.possible(9) == 15 and Stars.count(15) == 4, "a star for each")
-	var start := load_room(9)
+	# Room 9 has "kill all" and "no dagger". The way straight out misses the first, and the guard dies by the dagger.
+	var start := RoomParser.parse("S..E\n.R..")
+	BestTurns.TURNS = {BestTurns.fingerprint(start): 3}
 	var got := 0
 	for goal: RoomGoal.Kind in Stars.GOALS[9]:
-		var session := RoomSession.new(start)
-		for action in _way_with(start, goal):
-			session.perform(action)
-		var run := Stars.earned(9, session)
+		var run := Stars.earned(9, _played(start, _way_with(start, goal)))
+		t.check(run != Stars.possible(9), "no run earns them all: %d" % run)
 		t.check(Stars.count(run) >= 2, "one run earns at least one of them: %d" % run)
 		got |= run
 	t.check(got == Stars.possible(9), "together they earn them all")
