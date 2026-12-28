@@ -1130,11 +1130,12 @@ static func fire_at(place: Vector3, room_look: int, heat: float) -> float:
 	return smoothstep(edge, edge + 0.6, patches) * (0.4 + 0.55 * heat)
 
 
-## Where the fire is close, a crack runs in from the glowing joint next to the tile. The stone along it is warm, and
-## it cools down to an ordinary crack towards its end.
+## Where the fire is close, a crack comes up from the glowing joint next to the tile, over its rounded edge, and
+## cools down to an ordinary crack towards its end.
 func _add_heat(at: Vector3) -> void:
 	var side := Vector2.from_angle((_random.randi() % 4) * PI / 2)
-	var start := side * 0.47 + side.orthogonal() * _random.randf_range(-0.28, 0.28)
+	# Where the top of the tile begins to be flat.
+	var start := side * 0.425 + side.orthogonal() * _random.randf_range(-0.28, 0.28)
 	var hot := fire_at(at + Vector3(start.x, 0, start.y), _look, _heat)
 	if _random.randf() > hot * 1.1:
 		return
@@ -1144,20 +1145,24 @@ func _add_heat(at: Vector3) -> void:
 	if _random.randf() < 0.5:
 		lines.append(_wander(stem[2], (-side + side.orthogonal() * (1.2 if _random.randf() < 0.5 else -1.2)) * 0.07, 2))
 	for i in lines.size():
-		var warm := PackedColorArray()
-		var stone := PackedColorArray()
 		var core := PackedColorArray()
 		var rim := PackedColorArray()
 		var line := lines[i]
 		for j in line.size():
 			var cooled := (j + i * 2.0) / (stem.size() - 1.0)
 			var glow := clampf((1.0 - cooled) * (0.5 + 0.6 * hot), 0.0, 1.0)
-			warm.append(Color(_tile_color.lerp(CrustArt.RED_HOT, 0.45 * glow), 1.0 - 0.35 * glow))
-			stone.append(_tile_color)
 			core.append(Color(_tile_color.darkened(0.35).lerp(CrustArt.RED_HOT.lerp(CrustArt.YELLOW_HOT, 0.6 * glow), minf(1.0, glow * 1.6)), 1.0 - minf(1.0, glow * 1.6)))
 			rim.append(Color(_tile_color.darkened(0.3).lerp(CrustArt.RED_HOT.darkened(0.2), glow), 1.0 - glow))
-		_kit.ribbon(_on_floor(line, at, 0.004), _run_out(line, 0.15), Vector3.UP, warm, stone)
-		_kit.ribbon(_on_floor(line, at, 0.007), _run_out(line, 0.028 if i == 0 else 0.02), Vector3.UP, core, rim)
+		var path := _on_floor(line, at, 0.006)
+		var halves := _run_out(line, 0.028 if i == 0 else 0.02)
+		if i == 0:
+			# Down along the rounded edge.
+			for bend: Vector2 in [Vector2(0.036, -0.011), Vector2(0.052, -0.045)]:
+				path.insert(0, at + Vector3(start.x + side.x * bend.x, bend.y, start.y + side.y * bend.x))
+				halves.insert(0, halves[0])
+				core.insert(0, core[0])
+				rim.insert(0, rim[0])
+		_kit.ribbon(path, halves, Vector3.UP, core, rim)
 
 
 ## A jagged line of this many steps, each roughly `step` long, that stays on the tile.
