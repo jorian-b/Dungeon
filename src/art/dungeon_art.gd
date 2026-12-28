@@ -58,12 +58,17 @@ const DROP := 0.034
 const BUBBLE := 0.05
 ## How wide its vent is, from the middle.
 const VENT := 0.14
+## And that of the geyser that is a gate.
+const GATE_VENT := 0.32
 ## How far above the floor the lava lies in a vent.
 const VENT_LEVEL := 0.02
 const IRON := Color("6f7694")
-## Black volcanic glass, and the light in it.
-const OBSIDIAN := Color("1d1729")
-const OBSIDIAN_GLINT := Color("8f86b8")
+## The slab of volcanic stone that is a plate where the lava has hardened: lighter than the floor, so that it stands out.
+const SLAB_STONE := Color("7d6d72")
+## Its outline.
+const PLATE_OUTLINE: Array[Vector2] = [Vector2(-0.31, -0.30), Vector2(-0.10, -0.36), Vector2(0.14, -0.33), Vector2(0.33, -0.29),
+	Vector2(0.37, -0.05), Vector2(0.33, 0.21), Vector2(0.20, 0.35), Vector2(-0.04, 0.32), Vector2(-0.27, 0.34),
+	Vector2(-0.36, 0.12), Vector2(-0.33, -0.09)]
 ## How far from the middle of its tile the gate of a boss stands: at the edge you come from.
 const BARS_OUT := 0.36
 const BACK_TOP := 1.25
@@ -445,12 +450,11 @@ static func make_spikes(lava := false) -> Node3D:
 
 
 ## What the lava of a geyser is made of: the shader tells the parts apart by their blue, and moves them.
-static func _geyser_parts(square: bool, high: float, wide: float) -> MeshKit:
+static func _geyser_parts(big: bool, high: float, wide: float) -> MeshKit:
 	var kit := MeshKit.new()
-	if square:
-		kit.box(Vector3(0.64, 0.01, 0.64), 0.0, Color(0, 0, 0.5), Vector3(0, VENT_LEVEL, 0), Vector3.ZERO, 0.0)
-	else:
-		kit.cone(VENT, VENT, 0.01, Color(0, 0, 0.5), Vector3(0, VENT_LEVEL, 0), Vector3.ZERO, 0.0)
+	var vent := GATE_VENT if big else VENT
+	kit.cone(vent, vent, 0.01, Color(0, 0, 0.5), Vector3(0, VENT_LEVEL, 0), Vector3.ZERO, 0.0)
+	if not big:
 		for i in 5:
 			kit.ball(Vector3.ONE * BUBBLE, Color(i / 5.0, fposmod(i * 0.382, 1.0), 0.7), Vector3(0, VENT_LEVEL, 0), Vector3.ZERO, 0.0, 12)
 		# Cracks in the tile around it, out from under the rocks to the edge.
@@ -472,18 +476,18 @@ static func _geyser_parts(square: bool, high: float, wide: float) -> MeshKit:
 		path.append(Vector3(0, high * part, 0))
 		radii.append(wide * lerpf(1.08, 0.85, part))
 	kit.sleeve(path, radii, Color(0, 0, 0), 32)
-	var drops := 26 if square else 12
+	var drops := 26 if big else 12
 	for i in drops:
 		kit.ball(Vector3.ONE * DROP, Color(i / float(drops), fposmod(i * 0.382, 1.0), 1.0), Vector3.ZERO, Vector3.ZERO, 0.0, 8)
 	return kit
 
 
-static func _make_geyser(square: bool, tall: float, high: float, wide: float) -> MeshInstance3D:
-	var key := ["geyser", square]
-	var node := MeshKit.node_of(_made[key] if _made.has(key) else _made_once(key, _geyser_parts(square, high, wide)))
+static func _make_geyser(big: bool, tall: float, high: float, wide: float) -> MeshInstance3D:
+	var key := ["geyser", big]
+	var node := MeshKit.node_of(_made[key] if _made.has(key) else _made_once(key, _geyser_parts(big, high, wide)))
 	var material := ShaderMaterial.new()
 	material.shader = GEYSER_SHADER
-	for part: Array in [["tall", tall], ["high", high], ["wide", wide], ["level", VENT_LEVEL], ["drop", DROP], ["bubble", BUBBLE], ["spread", 0.45 if square else 0.26]]:
+	for part: Array in [["tall", tall], ["high", high], ["wide", wide], ["level", VENT_LEVEL], ["drop", DROP], ["bubble", BUBBLE], ["spread", 0.45 if big else 0.26]]:
 		material.set_shader_parameter(part[0], part[1])
 	node.material_override = material
 	# The shader moves it away from where the mesh is.
@@ -493,7 +497,7 @@ static func _make_geyser(square: bool, tall: float, high: float, wide: float) ->
 	light.set_shader_parameter("tall", tall)
 	# Under the signs on the floor.
 	light.render_priority = MeshKit.DRAWN_FIRST - 1
-	var glow := _flat_square(2.4 if square else 1.5, light)
+	var glow := _flat_square(2.4 if big else 1.5, light)
 	glow.custom_aabb = AABB(Vector3(-1.2, -0.2, -1.2), Vector3(2.4, 1.4, 2.4))
 	node.add_child(glow)
 	node.add_child(_make_smoke(tall, high))
@@ -529,11 +533,11 @@ static func _make_smoke(tall: float, high: float) -> MeshInstance3D:
 
 
 ## A stone panel that stands a little above the floor, until someone steps on it.
-## With `lava`, a slab of obsidian.
+## With `lava`, a cracked slab of volcanic stone.
 static func make_plate(lava := false) -> Node3D:
 	var kit := MeshKit.new()
 	if lava:
-		_add_obsidian(kit)
+		_add_plate_slab(kit)
 	else:
 		kit.box(Vector3(0.68, 0.12, 0.68), 0.025, FLOOR.lightened(0.12), Vector3(0, -0.06, 0), Vector3.ZERO, 0.45)
 	var node := kit.build_node()
@@ -542,38 +546,36 @@ static func make_plate(lava := false) -> Node3D:
 	return node
 
 
-## Black glass, chipped along its edge: every chip catches the light in its own way.
-static func _add_obsidian(kit: MeshKit) -> void:
-	var rim: Array[Vector2] = [Vector2(-0.30, -0.34), Vector2(-0.06, -0.33), Vector2(0.17, -0.34), Vector2(0.32, -0.27),
-		Vector2(0.34, -0.02), Vector2(0.33, 0.22), Vector2(0.24, 0.34), Vector2(0.02, 0.33), Vector2(-0.21, 0.34),
-		Vector2(-0.33, 0.25), Vector2(-0.34, 0.03), Vector2(-0.33, -0.2)]
-	var top := PackedVector3Array()
-	for i in rim.size():
-		# The chips go further in here than there.
-		var inside := rim[i] * (0.80 + 0.07 * sin(i * 2.6))
-		top.append(Vector3(inside.x, 0, inside.y))
-	var light := Vector2(-0.6, -0.8)
-	for i in rim.size():
-		var next := (i + 1) % rim.size()
-		var out := (rim[i] + rim[next]).normalized()
-		var a := Vector3(rim[i].x, -0.035, rim[i].y)
-		var b := Vector3(rim[next].x, -0.035, rim[next].y)
-		var bright := clampf(out.dot(light) * 0.5 + 0.3 + 0.3 * sin(i * 4.1), 0.0, 1.0)
-		var up := Vector3(out.x, 1.0, out.y)
-		# Each edge is two chips, one of them always darker.
-		kit.facet([top[i], a, b], up, OBSIDIAN.lerp(OBSIDIAN_GLINT, bright))
-		kit.facet([top[i], b, top[next]], up, OBSIDIAN.lerp(OBSIDIAN_GLINT, bright * 0.45))
-		kit.facet([a, b, b + Vector3.DOWN * 0.1, a + Vector3.DOWN * 0.1], Vector3(out.x, 0, out.y), OBSIDIAN.darkened(0.2))
-	kit.facet(top, Vector3.UP, OBSIDIAN)
-	# What it mirrors: two slanting bands of light, a broad and a thin one.
-	for band: Array in [[-0.17, 0.10, 0.55], [0.015, 0.03, 0.4]]:
-		var at: float = band[0]
-		var wide: float = band[1]
-		kit.facet([Vector3(at + 0.13, 0.002, -0.22), Vector3(at + 0.13 + wide, 0.002, -0.22), Vector3(at - 0.09 + wide, 0.002, 0.2),
-			Vector3(at - 0.09, 0.002, 0.2)], Vector3.UP, OBSIDIAN.lerp(OBSIDIAN_GLINT, float(band[2])))
+## A heavy slab of volcanic stone, rough at its edge and cracked right through: three pieces that no longer lie quite level.
+static func _add_plate_slab(kit: MeshKit) -> void:
+	kit.prism(PackedVector2Array(PLATE_OUTLINE), -0.035, -0.12, SLAB_STONE.darkened(0.55), Vector3.ZERO, 0.3)
+	var crack: Array[Vector2] = [Vector2(-0.09, -0.17), Vector2(0.03, -0.02), Vector2(0.10, 0.16)]
+	var branch := Vector2(-0.16, 0.05)
+	var pieces: Array[PackedVector2Array] = [
+		PackedVector2Array([PLATE_OUTLINE[1], PLATE_OUTLINE[2], PLATE_OUTLINE[3], PLATE_OUTLINE[4], PLATE_OUTLINE[5], PLATE_OUTLINE[6], crack[2], crack[1], crack[0]]),
+		PackedVector2Array([PLATE_OUTLINE[6], PLATE_OUTLINE[7], PLATE_OUTLINE[8], PLATE_OUTLINE[9], branch, crack[1], crack[2]]),
+		PackedVector2Array([PLATE_OUTLINE[9], PLATE_OUTLINE[10], PLATE_OUTLINE[0], PLATE_OUTLINE[1], crack[0], crack[1], branch]),
+	]
+	var tops := [0.0, -0.012, -0.004]
+	for i in pieces.size():
+		var middle := Vector2.ZERO
+		for corner in pieces[i]:
+			middle += corner / pieces[i].size()
+		var color := SLAB_STONE.lightened(0.05 * i)
+		# A worn edge: the top is a little smaller and lighter than what is under it.
+		for layer: Array in [[0.955, -0.016, color.darkened(0.2)], [0.89, 0.0, color]]:
+			var outline := PackedVector2Array()
+			for corner in pieces[i]:
+				outline.append(middle + (corner - middle) * float(layer[0]))
+			kit.prism(outline, tops[i] + layer[1], tops[i] + layer[1] - 0.05, layer[2], Vector3.ZERO, 0.3)
+	# The holes that gas left in it.
+	for hole: Vector3 in [Vector3(0.17, -0.2, 0.024), Vector3(0.23, -0.13, 0.014), Vector3(0.21, 0.04, 0.02), Vector3(-0.23, -0.1, 0.022),
+			Vector3(-0.17, -0.17, 0.013), Vector3(-0.1, 0.2, 0.022), Vector3(-0.19, 0.16, 0.014), Vector3(0.09, -0.12, 0.013)]:
+		kit.cone(hole.z, hole.z, 0.004, SLAB_STONE.darkened(0.45), Vector3(hole.x, 0.0, hole.y), Vector3.ZERO, 0.0)
 
 
 static var _magma: ShaderMaterial
+static var _cool_magma: ShaderMaterial
 
 
 ## The lava in a tile, which the crust lies on, and the light it throws on the floor around it. That is its only
@@ -582,7 +584,8 @@ static func make_magma() -> MeshInstance3D:
 	if _magma == null:
 		_magma = ShaderMaterial.new()
 		_magma.shader = MAGMA_SHADER
-	var lava := _flat_square(1.0, _magma)
+	# As far as the tiles around it, so that it runs on under them and has no edge of its own.
+	var lava := _flat_square(1.05, _magma)
 	lava.position.y = CrustArt.LAVA_TOP
 	var light := ShaderMaterial.new()
 	light.shader = GLOW_SHADER
@@ -592,6 +595,20 @@ static func make_magma() -> MeshInstance3D:
 	glow.position.y = 0.022 - CrustArt.LAVA_TOP
 	lava.add_child(glow)
 	return lava
+
+
+## The lava under all of the floor, of a room this many tiles wide and high. It shows in the joints. Under
+## solid tiles it is cooler than round those that can break: they have to stand out.
+static func make_lava_sheet(size: Vector2i) -> MeshInstance3D:
+	if _cool_magma == null:
+		_cool_magma = ShaderMaterial.new()
+		_cool_magma.shader = MAGMA_SHADER
+		for part: Array in [["deep", Color(0.36, 0.09, 0.06)], ["plain", Color(0.52, 0.16, 0.07)], ["hot", Color(0.70, 0.27, 0.09)]]:
+			_cool_magma.set_shader_parameter(part[0], part[1])
+	var sheet := _flat_square(1.0, _cool_magma)
+	sheet.mesh.size = Vector2(size)
+	sheet.position.y = CrustArt.LAVA_TOP - 0.002
+	return sheet
 
 
 static func _flat_square(wide: float, material: Material) -> MeshInstance3D:
@@ -1245,16 +1262,21 @@ func _deep() -> Color:
 	return Color(CrustArt.RED_HOT.darkened(0.25), 0.25) if _on_lava() else PIT.darkened(0.5)
 
 
+## A ring of low rocks round a vent.
+func _add_crater(at: Vector3, vent: float, rocks: int) -> void:
+	_kit.cone(vent + 0.09, vent + 0.06, 0.02, CrustArt.STONE.darkened(0.25), at + Vector3(0, 0.008, 0), Vector3.ZERO, 0.3)
+	for i in rocks:
+		var angle := TAU * (i + 0.5 + 0.12 * sin(i * 3.7)) / rocks
+		var long := TAU * (vent + 0.04) / rocks * (0.98 + 0.1 * sin(i * 1.9))
+		_kit.box(Vector3(long, 0.07 + 0.014 * sin(i * 2.9), 0.08), 0.02, CrustArt.STONE.lightened(0.05 + 0.06 * (i * 2 % 3)),
+			at + Vector3(sin(angle), 0, cos(angle)) * (vent + 0.035) + Vector3(0, 0.015, 0),
+			Vector3(-0.3, angle, 0.06 * sin(i * 1.7)), 0.5)
+
+
 ## The dark plate with a hole for every spike.
 func _add_spike_plate(at: Vector3) -> void:
 	if _on_lava():
-		# A ring of low rocks, so small and flat that whoever stands on it hides it.
-		_kit.cone(0.23, 0.2, 0.02, CrustArt.STONE.darkened(0.25), at + Vector3(0, 0.008, 0), Vector3.ZERO, 0.3)
-		for i in 8:
-			var angle := TAU * (i + 0.5) / 8
-			_kit.box(Vector3(0.135, 0.07 + 0.012 * sin(i * 2.9), 0.075), 0.02, CrustArt.STONE.lightened(0.05 + 0.06 * (i * 2 % 3)),
-				at + Vector3(sin(angle), 0, cos(angle)) * (VENT + 0.035) + Vector3(0, 0.015, 0),
-				Vector3(-0.3, angle, 0.06 * sin(i * 1.7)), 0.5)
+		_add_crater(at, VENT, 8)
 		return
 	_kit.box(Vector3(0.78, 0.03, 0.78), 0.015, PIT.lightened(0.12), at)
 	for offset in _spike_offsets():
@@ -1264,10 +1286,8 @@ func _add_spike_plate(at: Vector3) -> void:
 ## What you see of an open gate: a slab with holes.
 func _add_gate_slab(at: Vector3, color: Color) -> void:
 	if _on_lava():
-		# A square vent, like the plate that shuts it off: a round one is what bursts by itself.
-		for side in [-1, 1]:
-			_kit.box(Vector3(0.82, 0.05, 0.1), 0.015, CrustArt.STONE.lightened(0.12), at + Vector3(0, 0.01, side * 0.36))
-			_kit.box(Vector3(0.1, 0.05, 0.82), 0.015, CrustArt.STONE.lightened(0.12), at + Vector3(side * 0.36, 0.01, 0))
+		# A crater far wider than that of a small vent, but as low, so that you can stand in it while it is quiet.
+		_add_crater(at, GATE_VENT, 13)
 		return
 	_kit.box(Vector3(0.88, 0.012, 0.88), 0.004, color.darkened(0.3), at, Vector3.ZERO, 0.0)
 	for offset in _gate_offsets():
@@ -1276,7 +1296,17 @@ func _add_gate_slab(at: Vector3, color: Color) -> void:
 
 ## The dark slot a plate sinks into, with a stone rim that a pressed plate lies below.
 func _add_plate_slot(at: Vector3, color: Color) -> void:
-	_kit.box(Vector3(0.76, 0.012, 0.76), 0.004, _deep() if _on_lava() else PIT.darkened(0.3), at, Vector3.ZERO, 0.0)
+	if _on_lava():
+		# The lava shows round the slab, in a hole of the same rough shape.
+		var hole := PackedVector2Array()
+		var rim := PackedVector2Array()
+		for corner in PLATE_OUTLINE:
+			hole.append(corner * 1.09)
+			rim.append(corner * 1.17)
+		_kit.prism(rim, 0.012, -0.02, CrustArt.STONE.darkened(0.35), at, 0.0)
+		_kit.prism(hole, 0.015, -0.02, _deep(), at, 0.0)
+		return
+	_kit.box(Vector3(0.76, 0.012, 0.76), 0.004, PIT.darkened(0.3), at, Vector3.ZERO, 0.0)
 	for side in [-1, 1]:
 		_kit.box(Vector3(0.92, 0.07, 0.1), 0.02, color.darkened(0.12), at + Vector3(0, 0.01, side * 0.41))
 		_kit.box(Vector3(0.1, 0.07, 0.92), 0.02, color.darkened(0.12), at + Vector3(side * 0.41, 0.01, 0))

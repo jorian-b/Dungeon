@@ -935,6 +935,8 @@ func _build_dungeon(state: RoomState) -> void:
 		spike.position = to_world(tile) + Vector3(0, SPIKE_HEIGHTS[state.spike_phase()], 0)
 		_pieces.add_child(spike)
 		_spikes.append(spike)
+	if heat > 0.75:
+		_pieces.add_child(DungeonArt.make_lava_sheet(state.size))
 	for tile: Vector2i in state.crust:
 		var stage := 2 if state.molten.has(tile) else 1 if state.crust[tile] == 1 or state.cracked.has(tile) else 0
 		var lava := DungeonArt.make_magma()

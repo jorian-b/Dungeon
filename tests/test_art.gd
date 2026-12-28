@@ -497,3 +497,15 @@ func test_lava_hardens_over_the_floor(t) -> void:
 	t.check(hard.call(0.7) == [], "no lava has come where it is only warm")
 	t.check(hard.call(0.9) == [4, 5, 6, 7], "at first the tiles by the entrance are still of stone: %s" % [hard.call(0.9)])
 	t.check(hard.call(1.0).size() == 8, "where it burns it covers all of them")
+
+
+## Lava lies under all of the floor: a tile that breaks only shows it.
+func test_lava_runs_on_under_the_floor(t) -> void:
+	var lava := DungeonArt.make_magma()
+	var gap := 1.0 - CrustArt.SLAB_SIZE
+	t.check((lava.mesh as PlaneMesh).size.x >= 1.0 + gap - 0.001, "the lava of a tile reaches the tiles around it")
+	var sheet := DungeonArt.make_lava_sheet(Vector2i(5, 7))
+	t.check((sheet.mesh as PlaneMesh).size == Vector2(5, 7), "and there is lava under the rest")
+	t.check(sheet.position.y < lava.position.y, "just under that of the tile")
+	lava.free()
+	sheet.free()
