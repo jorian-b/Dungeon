@@ -586,6 +586,28 @@ func test_a_gate_breaks_on_the_warden(t) -> void:
 	game.free()
 
 
+## Where the lava has hardened, a plate pushes lava out over its tile, but never goes under itself.
+func test_a_pressed_slab_pushes_lava_out(t) -> void:
+	var game := await open(t, "So.=E\n.....")
+	game.view.heat = 1.0
+	game.start_room(RoomParser.parse("So.=E\n....."))
+	await settle(t, game)
+	var slab: MeshInstance3D = game.view._lids[Vector2i(1, 0)]
+	var flood: MeshInstance3D = slab.get_meta("flood")
+	var spread := func() -> float: return flood.material_override.get_shader_parameter("spread")
+	t.check(is_zero_approx(spread.call()), "no lava on the tile before anyone steps on it")
+	await game.act(Vector2i.RIGHT)
+	await settle(t, game)
+	await (flood.get_meta("run") as Tween).finished
+	t.check(is_equal_approx(spread.call(), 1.0), "it runs over the tile")
+	t.check(slab.position.y + slab.mesh.get_aabb().end.y > flood.position.y + 0.02, "the slab lies above it")
+	await game.act(Vector2i.RIGHT)
+	await settle(t, game)
+	await (flood.get_meta("run") as Tween).finished
+	t.check(is_zero_approx(spread.call()), "and it runs back")
+	game.free()
+
+
 ## Where the lava has hardened, the way out is shut by molten rock. It falls apart instead of sinking.
 func test_molten_rock_falls_apart(t) -> void:
 	var game := await open(t, EXAMPLES["warden"])

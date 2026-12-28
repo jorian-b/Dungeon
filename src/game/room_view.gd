@@ -3,6 +3,8 @@ extends Node3D
 ## Shows a RoomState and animates the change to the next one. Knows no rules.
 
 const STEP_TIME := 0.12
+## How long the lava takes that a slab pushes out, to run over its tile.
+const FLOOD_TIME := 0.45
 ## How long the lava in a vent takes to come to the boil, to burst out and to cool.
 const SWELL_TIME := 0.5
 const BURST_TIME := 0.25
@@ -963,6 +965,12 @@ func _build_dungeon(state: RoomState) -> void:
 		_pieces.add_child(lid)
 		if state.plates.has(tile):
 			(lid as MeshInstance3D).material_override.albedo_color = _plate_color(lid.position.y)
+			if heat > 0.75:
+				var flood := DungeonArt.make_flood()
+				flood.position += to_world(tile)
+				flood.material_override.set_shader_parameter("spread", _flood_spread(lid.position.y))
+				_pieces.add_child(flood)
+				lid.set_meta("flood", flood)
 		_lids[tile] = lid
 	if Rules.is_exit_shut(state):
 		# The bars stand on the line between the exit and the tile before it, clear of the stairs.
@@ -1038,6 +1046,11 @@ func _steps_off(tile: Vector2i) -> float:
 
 static func _plate_color(height: float) -> Color:
 	return PRESSED_COLOR if is_equal_approx(height, PLATE_DOWN) else Color.WHITE
+
+
+## How far the lava has run that a slab at this height pushes out.
+static func _flood_spread(height: float) -> float:
+	return 1.0 if is_equal_approx(height, PLATE_DOWN) else 0.0
 
 
 func _things_that_rise() -> Array[Node3D]:
@@ -1133,11 +1146,23 @@ func _slide(thing: Node3D, height: float, by_hero: bool, is_plate := false) -> v
 		return
 	if is_plate:
 		_tween.tween_property(thing, "material_override:albedo_color", _plate_color(height), STEP_TIME).set_delay(delay)
+		if thing.has_meta("flood"):
+			_run(thing.get_meta("flood"), _flood_spread(height), delay)
 	if DungeonArt.is_geyser(thing):
 		_press(thing, height, delay)
 		return
 	_tween.tween_property(thing, "position:y", height, STEP_TIME).set_delay(delay) \
 		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
+## The lava that a slab pushes out runs over its tile, or back into the hole. Nobody waits for that either.
+func _run(flood: MeshInstance3D, spread: float, delay: float) -> void:
+	if flood.has_meta("run"):
+		(flood.get_meta("run") as Tween).kill()
+	var run := flood.create_tween()
+	run.tween_property(flood, "material_override:shader_parameter/spread", spread, FLOOD_TIME).set_delay(delay) \
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	flood.set_meta("run", run)
 
 
 ## Lava swells, bursts out or cools down in its own time. Nobody waits for it: on the next turn it goes on from where it is.

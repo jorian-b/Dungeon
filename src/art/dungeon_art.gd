@@ -36,6 +36,7 @@ const GEYSER_GLOW_SHADER := preload("res://src/art/geyser_glow.gdshader")
 const GEYSER_SMOKE_SHADER := preload("res://src/art/geyser_smoke.gdshader")
 const GEYSER_SHADER := preload("res://src/art/geyser.gdshader")
 const MAGMA_SHADER := preload("res://src/art/magma.gdshader")
+const FLOOD_SHADER := preload("res://src/art/flood.gdshader")
 const SCORCH_SHADER := preload("res://src/art/scorch.gdshader")
 const STONE_PATCHES := preload("res://src/art/stone_patches.png")
 ## Pixels of the picture of the scorch for each tile.
@@ -65,6 +66,10 @@ const VENT_LEVEL := 0.02
 const IRON := Color("6f7694")
 ## The slab of volcanic stone that is a plate where the lava has hardened: lighter than the floor, so that it stands out.
 const SLAB_STONE := Color("7d6d72")
+## How far it lies above a plate of cut stone, so that lava never covers it, not even when it is pressed.
+const SLAB_FLOATS := 0.05
+## How high the lava stands that it pushes out.
+const FLOOD_TOP := 0.02
 ## Its outline.
 const PLATE_OUTLINE: Array[Vector2] = [Vector2(-0.31, -0.30), Vector2(-0.10, -0.36), Vector2(0.14, -0.33), Vector2(0.33, -0.29),
 	Vector2(0.37, -0.05), Vector2(0.33, 0.21), Vector2(0.20, 0.35), Vector2(-0.04, 0.32), Vector2(-0.27, 0.34),
@@ -548,7 +553,7 @@ static func make_plate(lava := false) -> Node3D:
 
 ## A heavy slab of volcanic stone, rough at its edge and cracked right through: three pieces that no longer lie quite level.
 static func _add_plate_slab(kit: MeshKit) -> void:
-	kit.prism(PackedVector2Array(PLATE_OUTLINE), -0.035, -0.12, SLAB_STONE.darkened(0.55), Vector3.ZERO, 0.3)
+	kit.prism(PackedVector2Array(PLATE_OUTLINE), SLAB_FLOATS - 0.035, -0.12, SLAB_STONE.darkened(0.55), Vector3.ZERO, 0.3)
 	var crack: Array[Vector2] = [Vector2(-0.09, -0.17), Vector2(0.03, -0.02), Vector2(0.10, 0.16)]
 	var branch := Vector2(-0.16, 0.05)
 	var pieces: Array[PackedVector2Array] = [
@@ -556,7 +561,7 @@ static func _add_plate_slab(kit: MeshKit) -> void:
 		PackedVector2Array([PLATE_OUTLINE[6], PLATE_OUTLINE[7], PLATE_OUTLINE[8], PLATE_OUTLINE[9], branch, crack[1], crack[2]]),
 		PackedVector2Array([PLATE_OUTLINE[9], PLATE_OUTLINE[10], PLATE_OUTLINE[0], PLATE_OUTLINE[1], crack[0], crack[1], branch]),
 	]
-	var tops := [0.0, -0.012, -0.004]
+	var tops := [SLAB_FLOATS, SLAB_FLOATS - 0.012, SLAB_FLOATS - 0.004]
 	for i in pieces.size():
 		var middle := Vector2.ZERO
 		for corner in pieces[i]:
@@ -571,7 +576,7 @@ static func _add_plate_slab(kit: MeshKit) -> void:
 	# The holes that gas left in it.
 	for hole: Vector3 in [Vector3(0.17, -0.2, 0.024), Vector3(0.23, -0.13, 0.014), Vector3(0.21, 0.04, 0.02), Vector3(-0.23, -0.1, 0.022),
 			Vector3(-0.17, -0.17, 0.013), Vector3(-0.1, 0.2, 0.022), Vector3(-0.19, 0.16, 0.014), Vector3(0.09, -0.12, 0.013)]:
-		kit.cone(hole.z, hole.z, 0.004, SLAB_STONE.darkened(0.45), Vector3(hole.x, 0.0, hole.y), Vector3.ZERO, 0.0)
+		kit.cone(hole.z, hole.z, 0.004, SLAB_STONE.darkened(0.45), Vector3(hole.x, SLAB_FLOATS, hole.y), Vector3.ZERO, 0.0)
 
 
 static var _magma: ShaderMaterial
@@ -609,6 +614,15 @@ static func make_lava_sheet(size: Vector2i) -> MeshInstance3D:
 	sheet.mesh.size = Vector2(size)
 	sheet.position.y = CrustArt.LAVA_TOP - 0.002
 	return sheet
+
+
+## The lava that a slab pushes out over its tile. How far it has run is the "spread" of its material.
+static func make_flood() -> MeshInstance3D:
+	var material := ShaderMaterial.new()
+	material.shader = FLOOD_SHADER
+	var flood := _flat_square(1.0, material)
+	flood.position.y = FLOOD_TOP
+	return flood
 
 
 static func _flat_square(wide: float, material: Material) -> MeshInstance3D:
@@ -1217,7 +1231,9 @@ func _add_floor(tile: Vector2i, at: Vector3) -> void:
 	if _is_hardened(tile):
 		color = CrustArt.STONE
 	_tile_color = color.darkened(_random.randf() * 0.05)
-	_kit.slab(Vector3(0.95, 0.24, 0.95), 0.05, _tile_color, at + Vector3(0, -0.12, 0), 0.45)
+	# Closer together where there is lava in the joints: it only has to peep through.
+	var wide := CrustArt.SLAB_SIZE if _is_hardened(tile) else 0.95
+	_kit.slab(Vector3(wide, 0.24, wide), 0.05, _tile_color, at + Vector3(0, -0.12, 0), 0.45)
 	if _room.spikes.has(tile):
 		_add_spike_plate(at)
 		return

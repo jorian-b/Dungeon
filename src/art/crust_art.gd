@@ -52,7 +52,7 @@ const FLOATS := 0.034
 const LIGHT := Vector3(-0.45, 0.35, -0.6)
 const BEVEL := 0.03
 ## The slab is as large and as rounded as any floor tile (DungeonArt._add_floor).
-const SLAB_SIZE := 0.95
+const SLAB_SIZE := 0.97
 const SLAB_ROUND := 0.05
 
 ## The meshes made so far, by pattern and quarter turn.
