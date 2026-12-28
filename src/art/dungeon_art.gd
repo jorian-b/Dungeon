@@ -611,7 +611,8 @@ static func make_lava_sheet(size: Vector2i) -> MeshInstance3D:
 		for part: Array in [["deep", Color(0.36, 0.09, 0.06)], ["plain", Color(0.52, 0.16, 0.07)], ["hot", Color(0.70, 0.27, 0.09)]]:
 			_cool_magma.set_shader_parameter(part[0], part[1])
 	var sheet := _flat_square(1.0, _cool_magma)
-	sheet.mesh.size = Vector2(size)
+	# In under the foot of the walls.
+	sheet.mesh.size = Vector2(size) + Vector2.ONE * 0.3
 	sheet.position.y = CrustArt.LAVA_TOP - 0.002
 	return sheet
 
@@ -807,7 +808,7 @@ func finish() -> Node3D:
 	var lights := DoorLights.new()
 	lights.name = "DoorLights"
 	for post in exit_posts(_room):
-		lights.add_flame(CritterPlan.tile_center(_room.exit, _room.size) + post + Vector3(0, POST_TOP + 0.01, 0))
+		lights.add_flame(CritterPlan.tile_center(_room.exit, _room.size) + post + Vector3(0, _post_top() + 0.01, 0))
 	root.add_child(lights)
 	if _pieces == null:
 		var stone := _stonework.build_node()
@@ -1494,8 +1495,6 @@ func _add_wall(tile: Vector2i, at: Vector3) -> void:
 		_cave().add_wall(tile)
 		if not _engraved.has(tile):
 			_add_litter(tile, at + Vector3(0, wall_top(_room, tile) + 0.05, 0))
-		if _shows_face(tile) and _critters.crevices.has(tile):
-			_kit.box(Vector3(0.24, 0.17, 0.05), 0.08, Color("0d0b18"), CritterPlan.crevice_center(tile, _room.size) + Vector3(0, 0.01, -0.015), Vector3.ZERO, 0.0)
 		return
 	# The body, the capstone and the lighter slab on it. Each has one colour for every wall, so
 	# that neighbours can run into each other without a seam.
@@ -1671,10 +1670,12 @@ func _add_stairs(at: Vector3) -> void:
 			_kit.box(Vector3(CrustArt.SLAB_SIZE, 0.24, CrustArt.SLAB_SIZE + 0.05), 0.04, stone, at + Vector3(0, -0.125, -0.025))
 		else:
 			_kit.box(Vector3(0.95, 0.24, 0.475 - DOOR_FRONT), 0.04, stone, at + Vector3(0, -0.12, (0.475 + DOOR_FRONT) / 2))
-		var deep := (DOOR_FRONT - DOOR_BACK) / PASSAGE_FLAGS
+		var front := -0.5 if _on_lava() else DOOR_FRONT
+		var half := 0.45 if _on_lava() else STAIR_HALF
+		var deep := (front - DOOR_BACK) / PASSAGE_FLAGS
 		for i in PASSAGE_FLAGS:
-			_kit.box(Vector3(STAIR_HALF * 2, 0.24, deep + 0.002), 0.0, stone.darkened(0.1 + 0.5 * i / (PASSAGE_FLAGS - 1.0)),
-				at + Vector3(0, -0.12, DOOR_FRONT - deep * (i + 0.5)), Vector3.ZERO, 0.0)
+			_kit.box(Vector3(half * 2, 0.24, deep + 0.002), 0.0, stone.darkened(0.1 + 0.5 * i / (PASSAGE_FLAGS - 1.0)),
+				at + Vector3(0, -0.12, front - deep * (i + 0.5)), Vector3.ZERO, 0.0)
 		if _on_lava():
 			# Rock runs in under the mouth, with no step.
 			return
@@ -1748,10 +1749,14 @@ static func exit_posts(room: RoomState) -> Array[Vector3]:
 	return posts
 
 
+func _post_top() -> float:
+	return 0.2 if _on_lava() else POST_TOP
+
+
 ## One of them, without its flame. Low, so it hides nothing.
 func _add_post(at: Vector3) -> void:
 	if _on_lava():
-		_cave().add_spire(at, POST_TOP)
+		_cave().add_spire(at, _post_top())
 		return
 	_kit.box(Vector3(0.17, 0.1, 0.17), 0.03, _doorstep().darkened(0.15), at + Vector3(0, 0.05, 0))
 	_kit.box(Vector3(0.12, 0.34, 0.12), 0.03, _doorstep(), at + Vector3(0, 0.2, 0))
@@ -1871,7 +1876,7 @@ func _add_fog(root: Node3D, at: Vector3) -> void:
 	var front := -0.56 if _on_lava() else DOOR_FRONT - 0.04
 	for i in layers:
 		var mesh := QuadMesh.new()
-		mesh.size = Vector2(STAIR_HALF * 2, 2.1)
+		mesh.size = Vector2(0.9 if _on_lava() else STAIR_HALF * 2, 2.1)
 		var layer := MeshInstance3D.new()
 		layer.mesh = mesh
 		layer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

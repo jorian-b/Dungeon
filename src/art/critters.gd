@@ -10,13 +10,22 @@ const SHELL_LIGHT := Color("4a4060")
 const BEETLE_SPEED := 0.12
 const SKIN := Color("2a1e2a")
 const SLUG := Color("46332f")
+const WET := Color("a79fb4")
+const TRAIL_LONG := 0.34
+const TRAIL_PARTS := 10
+## How far a foot of the salamander goes forward and back, before it is made larger.
+const STRIDE := 0.011
 
 var _size: Vector2i
 var _mice: Dictionary[Vector2i, Dictionary] = {}
 ## All that walks round a loop: beetles, the salamander and the slug.
 var _walkers: Array[Dictionary] = []
-## The two parts of the salamander's tail, which sway one after the other.
-var _tail: Array[Node3D] = []
+## What moves about the salamander as it walks: two pairs of legs, each a front leg and the hind leg across from
+## it, and its tail.
+var _legs: Array[Node3D] = []
+var _tail: Node3D
+## The trail behind the slug.
+var _trail: ImmediateMesh
 var _on_lava := false
 var _spider: Node3D
 var _thread: MeshInstance3D
@@ -65,8 +74,6 @@ func advance(delta: float) -> void:
 		_advance_mouse(_mice[tile], delta)
 	for walker in _walkers:
 		_advance_walker(walker, delta)
-	for i in _tail.size():
-		_tail[i].rotation.y = 0.45 * sin(_time * 2.6 - i * 1.1)
 	if _spider != null:
 		var drop := lerpf(0.15, 0.45, 0.5 + 0.5 * sin(_time * TAU / 9.0))
 		_spider.position.y = -drop
@@ -140,30 +147,43 @@ func _add_beetle(route: PackedVector3Array, up: Vector3) -> void:
 	_add_walker(node, route, up, BEETLE_SPEED, 5.0, Vector2(0.5, 2.0))
 
 
-## Plain black. It darts a little way and then sits still.
+## Plain black. It darts a little way and then sits still, tail and all.
 func _add_salamander(route: PackedVector3Array, up: Vector3) -> void:
 	var kit := MeshKit.new()
 	kit.ball(Vector3(0.021, 0.014, 0.042), SKIN, Vector3(0, 0.014, 0), Vector3.ZERO, 0.2, 10)
 	kit.ball(Vector3(0.019, 0.012, 0.022), SKIN.lightened(0.05), Vector3(0, 0.015, 0.052), Vector3.ZERO, 0.2, 10)
-	for side: int in [-1, 1]:
-		for end: int in [-1, 1]:
-			kit.box(Vector3(0.034, 0.006, 0.009), 0.0, SKIN, Vector3(side * 0.028, 0.005, end * 0.026), Vector3(0, side * end * -0.5, 0), 0.0)
 	var node := kit.build_node()
-	var joint: Node3D = node
-	for part: Array in [[Vector3(0, 0.012, -0.034), 0.014, 0.034], [Vector3(0, 0, -0.045), 0.009, 0.034]]:
-		var tail := MeshKit.new()
-		tail.ball(Vector3(part[1], float(part[1]) * 0.75, part[2]), SKIN, Vector3(0, 0, -0.022), Vector3.ZERO, 0.2, 8)
-		var piece := tail.build_node()
-		piece.position = part[0]
-		piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		joint.add_child(piece)
-		_tail.append(piece)
-		joint = piece
+	for pair: int in [-1, 1]:
+		var legs := MeshKit.new()
+		for side: int in [-1, 1]:
+			var end := side * pair
+			legs.box(Vector3(0.034, 0.006, 0.009), 0.0, SKIN, Vector3(side * 0.028, 0.005, end * 0.026), Vector3(0, side * end * -0.5, 0), 0.0)
+		_legs.append(_add_part(node, legs, Vector3.ZERO))
+	var tail := MeshKit.new()
+	tail.ball(Vector3(0.014, 0.01, 0.034), SKIN, Vector3(0, 0, -0.022), Vector3.ZERO, 0.2, 8)
+	tail.ball(Vector3(0.009, 0.007, 0.036), SKIN, Vector3(0, 0, -0.062), Vector3.ZERO, 0.2, 8)
+	_tail = _add_part(node, tail, Vector3(0, 0.012, -0.034))
 	node.scale = Vector3.ONE * 1.7
-	_add_walker(node, route, up, 0.38, 0.6, Vector2(1.5, 5.0))
+	_add_walker(node, route, up, 0.3, 0.8, Vector2(1.5, 5.0), _step_salamander)
 
 
-## Plain brown. It creeps over the top of a wall.
+func _add_part(node: Node3D, kit: MeshKit, at: Vector3) -> Node3D:
+	var part := kit.build_node()
+	part.position = at
+	part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.add_child(part)
+	return part
+
+
+## Its legs go by how far it has come, so its feet don't slide. Both pairs take turns, and the tail follows a little.
+func _step_salamander(walker: Dictionary) -> void:
+	var swing := sin(walker.walked * TAU / (STRIDE * 4 * 1.7))
+	for i in 2:
+		_legs[i].position.z = STRIDE * swing * (1 if i == 0 else -1)
+	_tail.rotation.y = 0.16 * swing
+
+
+## Plain brown. It creeps over the top of a wall and leaves a wet trail.
 func _add_slug(route: PackedVector3Array) -> void:
 	var kit := MeshKit.new()
 	kit.ball(Vector3(0.022, 0.017, 0.045), SLUG, Vector3(0, 0.012, 0), Vector3.ZERO, 0.2, 10)
@@ -171,15 +191,59 @@ func _add_slug(route: PackedVector3Array) -> void:
 		kit.box(Vector3(0.004, 0.02, 0.004), 0.0, SLUG, Vector3(side * 0.009, 0.026, 0.042), Vector3(0.5, 0, side * -0.3), 0.0)
 	var node := kit.build_node()
 	node.scale = Vector3.ONE * 1.6
-	_add_walker(node, route, Vector3.UP, 0.022, 20.0, Vector2(1.0, 3.0))
+	_trail = ImmediateMesh.new()
+	var trail := MeshInstance3D.new()
+	trail.mesh = _trail
+	var material := MeshKit.flat_material(Color(1, 1, 1, 0.99))
+	material.vertex_color_use_as_albedo = true
+	material.vertex_color_is_srgb = true
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	trail.material_override = material
+	trail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(trail)
+	_add_walker(node, route, Vector3.UP, 0.022, 20.0, Vector2(1.0, 3.0), _draw_trail)
+
+
+## The trail lies where the slug has crept, round the corners too, so it never hangs over the edge of the wall.
+func _draw_trail(walker: Dictionary) -> void:
+	_trail.clear_surfaces()
+	_trail.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	for i in TRAIL_PARTS + 1:
+		var part := i / float(TRAIL_PARTS)
+		var at := behind(walker, part * TRAIL_LONG)
+		var way := (behind(walker, part * TRAIL_LONG - 0.03) - behind(walker, part * TRAIL_LONG + 0.03)).normalized()
+		var side := Vector3.UP.cross(way) * 0.02
+		for edge: int in [-1, 1]:
+			_trail.surface_set_color(Color(WET, 0.3 * (1.0 - part)))
+			_trail.surface_add_vertex(at + side * edge + Vector3(0, 0.004, 0))
+	_trail.surface_end()
+
+
+## Where a walker was when it had this far to go to where it is now.
+static func behind(walker: Dictionary, far: float) -> Vector3:
+	var route: PackedVector3Array = walker.route
+	var leg: int = walker.leg
+	var turn := 1 if walker.back else -1
+	# How much of this leg lies behind it.
+	var from := route[(leg + 1) % route.size()] if walker.back else route[leg]
+	var at := route[leg].lerp(route[(leg + 1) % route.size()], walker.along)
+	while far > at.distance_to(from):
+		far -= at.distance_to(from)
+		at = from
+		leg = posmod(leg + turn, route.size())
+		from = route[(leg + 1) % route.size()] if walker.back else route[leg]
+	return at.move_toward(from, far) if far >= 0.0 else at
 
 
 ## `steady` is how many seconds it walks on average before it stops, for between `rest.x` and `rest.y` seconds.
-func _add_walker(node: Node3D, route: PackedVector3Array, up: Vector3, speed: float, steady: float, rest: Vector2) -> void:
+## `moved` is called whenever it has moved.
+func _add_walker(node: Node3D, route: PackedVector3Array, up: Vector3, speed: float, steady: float, rest: Vector2,
+		moved := Callable()) -> void:
 	(node as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
 	var walker := {node = node, route = route, up = up, leg = randi() % route.size(),
-		along = randf(), pause = 0.0, back = randf() < 0.5, speed = speed, steady = steady, rest = rest, size = node.scale}
+		along = randf(), pause = 0.0, back = randf() < 0.5, speed = speed, steady = steady, rest = rest, size = node.scale,
+		walked = 0.0, moved = moved}
 	_walkers.append(walker)
 	_advance_walker(walker, 0.0)
 
@@ -192,6 +256,7 @@ func _advance_walker(walker: Dictionary, delta: float) -> void:
 	if walker.pause > 0.0:
 		walker.pause -= delta
 	else:
+		walker.walked += delta * walker.speed
 		walker.along += delta * walker.speed / from.distance_to(to) * (-1.0 if walker.back else 1.0)
 		if delta > 0.0 and randf() < delta / walker.steady:
 			walker.pause = randf_range(walker.rest.x, walker.rest.y)
@@ -208,6 +273,8 @@ func _advance_walker(walker: Dictionary, delta: float) -> void:
 	var aim := Basis(up.cross(ahead), up, ahead)
 	var turned := aim if delta == 0.0 else node.basis.orthonormalized().slerp(aim, minf(1.0, delta * 10.0)).orthonormalized()
 	node.basis = turned.scaled_local(walker.size)
+	if walker.moved.is_valid() and walker.pause <= 0.0:
+		walker.moved.call(walker)
 
 
 func _add_spider(at: Vector3) -> void:

@@ -508,7 +508,9 @@ func test_lava_runs_on_under_the_floor(t) -> void:
 	var gap := 1.0 - CrustArt.SLAB_SIZE
 	t.check((lava.mesh as PlaneMesh).size.x >= 1.0 + gap - 0.001, "the lava of a tile reaches the tiles around it")
 	var sheet := DungeonArt.make_lava_sheet(Vector2i(5, 7))
-	t.check((sheet.mesh as PlaneMesh).size == Vector2(5, 7), "and there is lava under the rest")
+	var over := (sheet.mesh as PlaneMesh).size - Vector2(5, 7)
+	t.check(over.x >= 0.0 and over.x < CaveRock.RIM * 4 and over.is_equal_approx(Vector2(over.x, over.x)),
+		"and there is lava under the rest, but not outside the walls: %s" % over)
 	t.check(sheet.position.y < lava.position.y, "just under that of the tile")
 	lava.free()
 	sheet.free()
@@ -547,3 +549,12 @@ func test_cave_walls_fit_together(t) -> void:
 	var right: Array[Vector3] = edge.call(Vector2i(2, 2))
 	t.check(left.size() == CaveRock.CELLS + 1 and left.all(func(point: Vector3) -> bool: return right.has(point)),
 		"%d and %d points at the seam" % [left.size(), right.size()])
+
+
+## The slug's trail lies where it came from, round the corners of its way too: it never hangs over the edge of a wall.
+func test_the_trail_of_the_slug_follows_its_way(t) -> void:
+	var route := PackedVector3Array([Vector3.ZERO, Vector3(1, 0, 0), Vector3(1, 0, 1), Vector3(0, 0, 1)])
+	var walker := {route = route, leg = 1, along = 0.25, back = false}
+	t.check(Critters.behind(walker, 0.5).is_equal_approx(Vector3(0.75, 0, 0)), "%s after a corner" % Critters.behind(walker, 0.5))
+	walker.back = true
+	t.check(Critters.behind(walker, 1.0).is_equal_approx(Vector3(0.75, 0, 1)), "%s the other way round" % Critters.behind(walker, 1.0))

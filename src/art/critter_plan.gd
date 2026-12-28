@@ -36,7 +36,8 @@ static func make(room: RoomState, taken := {}, by_lava := false) -> CritterPlan:
 		var below := tile + Vector2i.DOWN
 		return below.y < room.size.y and not room.walls.has(below) and below != room.exit)
 	shuffle(facing_floor, random)
-	plan.crevices.assign(facing_floor.slice(0, clampi(ceili(facing_floor.size() / 3.0), 0, MOST_CREVICES)))
+	# No mouse lives in the hot rock.
+	plan.crevices.assign(facing_floor.slice(0, 0 if by_lava else clampi(ceili(facing_floor.size() / 3.0), 0, MOST_CREVICES)))
 	plan.crevices.sort()
 
 	var tops := walls.filter(func(tile: Vector2i) -> bool: return not taken.has(tile))
