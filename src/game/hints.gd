@@ -167,7 +167,7 @@ static var SHORTEST: Dictionary[int, String] = {
 	51: "Stab the patrol too.",
 	46: "Stab the guard.",
 	34: "Step on the plate twice, and wait there the second time.",
-	20: "You can lure the bottom hunter from the tile next to the plate.",
+	20: "The first time, you lure the bottom hunter faster by not standing on the plate.",
 	49: "The spike gate can take one of the hunters.",
 	21: "The top guard is the one for the plate.",
 }
