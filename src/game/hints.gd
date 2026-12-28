@@ -169,7 +169,7 @@ static var SHORTEST: Dictionary[int, String] = {
 	34: "Step on the plate twice, and wait there the second time.",
 	20: "The first time, you lure the bottom hunter faster by not standing on the plate.",
 	48: "Don't wait on the way: you reach the spikes just in time.",
-	49: "The spike gate can take one of the hunters.",
+	49: "Shadow step as soon as the upper hunter is on the plate.",
 	21: "The top guard is the one for the plate.",
 }
 
