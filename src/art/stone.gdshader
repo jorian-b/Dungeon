@@ -75,12 +75,24 @@ void fragment() {
 	if (fire > 0.0) {
 		float edge = mix(0.5, -0.25, fire);
 		burning = smoothstep(edge, edge + 0.6, patches) * (0.4 + 0.55 * fire);
-		burning *= step(abs(place.x), room.x) * step(abs(place.z), room.y);
+		float inside = step(abs(place.x), room.x) * step(abs(place.z), room.y);
+		burning *= inside;
 		flicker = 0.88 + 0.12 * sin(TIME * 1.3 + at.x * 2.1 + at.y * 1.7);
 		// Soot, in wisps along its rim, and only low on the walls.
 		float wisps = 0.13 * sin(at.x * 9.1 + 2.0 * sin(at.y * 4.3)) * sin(at.y * 10.3 + 2.0 * sin(at.x * 5.1));
 		float soot = smoothstep(edge - 0.45, edge + 0.55, patches + wisps);
-		color *= 1.0 - 0.36 * soot * (0.45 + 0.55 * fire) * smoothstep(0.75, 0.1, place.y);
+		float low = smoothstep(0.75, 0.1, place.y) * inside;
+		// Only pale stone changes colour: crust stays as dark and even as it is.
+		float pale = low * smoothstep(0.32, 0.5, COLOR.g);
+		// The stone itself was baked: rusty in one place, ashen and cooler in the next.
+		float baked = sin(at.x * 1.5 - at.y * 0.8 + 1.3) * sin(at.y * 1.7 + at.x * 0.5 + 0.4) + 0.8 * wisps;
+		color *= mix(vec3(1.0), baked > 0.0 ? vec3(1.12, 0.94, 0.80) : vec3(0.90, 0.95, 1.04),
+			smoothstep(0.0, 0.9, abs(baked)) * (0.4 + 0.6 * fire) * pale);
+		color *= 1.0 - 0.3 * soot * (0.45 + 0.55 * fire) * low;
+		// Where it burnt longest the soot is darkest: a few spots that thin out softly.
+		float spots = sin(at.x * 2.9 + 1.1 * sin(at.y * 1.9)) * sin(at.y * 3.2 + 1.1 * sin(at.x * 2.1) + 0.8) + 1.2 * wisps;
+		color *= 1.0 - vec3(0.54, 0.57, 0.58) * smoothstep(0.25, 1.1, spots) * smoothstep(0.1, 0.8, soot)
+			* (0.7 + 0.3 * fire) * pale;
 		// It lights the foot of the walls and the rims of the tiles from below.
 		float side = 1.0 - abs(normalize(up).y);
 		lit += vec3(1.0, 0.26, 0.06) * (burning * flicker * 1.5 * side * smoothstep(0.4, -0.05, place.y));
