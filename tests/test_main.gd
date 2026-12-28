@@ -285,6 +285,7 @@ func test_the_map_of_a_floor(t) -> void:
 		var beyond := plan.path[-1] + plan.onward * FloorMap.PLACE
 		t.check(not plan.stairs or not plan.path.any(func(place: Vector2) -> bool: return place.is_equal_approx(beyond)),
 			"the stairs of floor %d lead to an empty place" % floor_number)
+		t.check(not plan.stairs or plan.onward == Vector2.RIGHT, "to the right of the boss, clear of its skulls: floor %d" % floor_number)
 	t.check(map.tiles[101].icon == FloorMap.BOSS and map.tiles[101].text == "", "the boss is a skull")
 	t.check(map.tiles[7].text == "1" and map.tiles[21].text == "4", "that start again on every floor")
 	map.free()
@@ -1519,10 +1520,18 @@ func test_reset_or_continue_after_a_room(t) -> void:
 		for i in 200:
 			await t.process_frame
 		t.check(game.result.visible, "they wait for you")
+		var goals := Stars.of(16, BestTurns.tell(game.session.start()))
+		for i in goals.size():
+			game._tip_text.text = ""
+			tap(t, game.result_stars.global_position + game.result_stars.middle_of(i))
+			await t.process_frame
+			t.check(game.result.visible and game.tip.is_visible_in_tree() and game._tip_text.text == goals[i][2],
+				"a tap on skull %d tells how to get it and does not go on" % i)
 		tap(t, center_of(game.continue_button if go_on else game.again_button))
 		for i in 5:
 			await t.process_frame
 		t.check(not game.result.visible and game.floor_map.visible == go_on, "Continue goes to the map, Restart does not")
+		t.check(not game.tip.is_visible_in_tree(), "and what a skull told goes with the screen")
 		if not go_on:
 			t.check(game.session.state.status == RoomState.Status.PLAYING and game.session.turns() == 0, "Restart starts the room again")
 			t.check(Progress.stars("rogue").get(16, 0) & 3 == 3, "and you keep what you earned")

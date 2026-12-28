@@ -28,7 +28,8 @@ var floor_map := FloorMap.new()
 var boss_intro := BossIntro.new()
 ## The stars of this room, above the menu.
 var menu_stars := StarBanner.new()
-## What comes up at the top of the screen when you tap a skull in the menu: how to get it.
+## What comes up at the top of the screen when you tap a skull in the menu, or when you are out: how
+## to get it.
 var tip := MarginContainer.new()
 var _tip_text := Label.new()
 var _tip_fade: Tween
@@ -76,6 +77,8 @@ var _buttons: Dictionary[HeroAction.Kind, AbilityButton] = {}
 @onready var retry_button: Button = %Retry
 @onready var hero_button: Button = %Hero
 @onready var map_button: Button = %ToMap
+## Only in a room from the builder that is tried out: back to building it.
+@onready var edit_option: Button = %ToEdit
 ## Covers the game after you are caught, with undo and reset in the middle.
 @onready var fallen: Control = %Fallen
 @onready var big_undo_button: Button = %BigUndo
@@ -172,6 +175,7 @@ func _ready() -> void:
 	builder.closed.connect(_open_heroes)
 	builder.test_asked.connect(play_built)
 	builder.edit_button.pressed.connect(_leave_test)
+	edit_option.pressed.connect(_leave_test)
 	turn_counter.visible = OS.is_debug_build()
 	_make_fps_counter()
 	# Every screen lies wholly over the ones before it, also over a ribbon, which has two layers of its own.
@@ -308,6 +312,10 @@ func _make_tip() -> void:
 
 ## How to get a skull, for a few seconds.
 func _show_tip(how: String) -> void:
+	# Over the screen whose skull was tapped.
+	var over: Control = result if result.visible else menu
+	if tip.get_parent() != over:
+		tip.reparent(over, false)
 	_tip_text.text = how
 	tip.show()
 	tip.modulate.a = 0.0
@@ -324,6 +332,7 @@ func _show_menu_stars() -> void:
 	menu_stars.visible = _has_stars()
 	_under_ribbon.visible = _has_stars()
 	map_button.visible = _has_stars()
+	edit_option.visible = builder.is_testing()
 	if menu.visible and _has_stars():
 		var got: int = Progress.stars(_hero_id).get(_room_number, 0)
 		# In how few turns it can be done is for whoever got out before.
@@ -373,6 +382,11 @@ func _make_result() -> void:
 	again_button.pressed.connect(retry)
 	continue_button.pressed.connect(func() -> void: _go_on = true)
 	middle.add_child(column)
+	# A tap on a skull tells how to get it, and does not go on.
+	result_stars.taps_on = Control.new()
+	result_stars.taps_on.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	result.add_child(result_stars.taps_on)
+	result_stars.asked.connect(_show_tip)
 	result.hide()
 	_screen.add_sibling(result)
 
@@ -390,6 +404,7 @@ func _show_result() -> void:
 	var showing := _shown
 	while not _go_on and _shown == showing:
 		await get_tree().process_frame
+	tip.hide()
 	result.hide()
 
 

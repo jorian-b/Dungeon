@@ -20,7 +20,7 @@ static var TURNS: Dictionary[int, int] = {
 	4224201087: 36, # rogue:102
 	2640831353: 38, # rogue:103
 	3477701593: 14, # rogue:11
-	2204429002: 4, # rogue:12
+	847864439: 4, # rogue:12
 	1707932239: 5, # rogue:13
 	1720551935: 8, # rogue:14
 	3340419529: 15, # rogue:15
@@ -36,12 +36,12 @@ static var TURNS: Dictionary[int, int] = {
 	1558166765: 16, # rogue:28
 	96449643: 8, # rogue:29
 	1175344606: 11, # rogue:31
-	1725386727: 10, # rogue:32
+	1783863087: 10, # rogue:32
 	3174581671: 15, # rogue:33
 	1911259296: 14, # rogue:34
-	1621034037: 9, # rogue:35
+	2097318197: 9, # rogue:35
 	807728304: 8, # rogue:36
-	2608906593: 9, # rogue:37
+	3867996479: 9, # rogue:37
 	3885281784: 10, # rogue:38
 	823935550: 10, # rogue:39
 	2637713901: 9, # rogue:40
@@ -50,7 +50,7 @@ static var TURNS: Dictionary[int, int] = {
 	2113001371: 10, # rogue:43
 	1266291696: 9, # rogue:44
 	3732068271: 13, # rogue:45
-	416435568: 11, # rogue:46
+	2780022692: 11, # rogue:46
 	2457879063: 12, # rogue:47
 	108126115: 24, # rogue:48
 	2096642474: 14, # rogue:49
@@ -74,7 +74,7 @@ static var TURNS: Dictionary[int, int] = {
 	2910935006: -1, # two_tiles:102
 	3512089080: -1, # two_tiles:103
 	646251960: 25, # two_tiles:11
-	3075686729: -1, # two_tiles:12
+	1719122166: -1, # two_tiles:12
 	2291791566: -1, # two_tiles:13
 	2304411262: 5, # two_tiles:14
 	2027153448: -1, # two_tiles:15
@@ -90,12 +90,12 @@ static var TURNS: Dictionary[int, int] = {
 	3982677518: 18, # two_tiles:28
 	1805904171: -1, # two_tiles:29
 	4041584445: -1, # two_tiles:31
-	2784204231: -1, # two_tiles:32
+	470597006: -1, # two_tiles:32
 	3231632648: 7, # two_tiles:33
 	1968310273: 9, # two_tiles:34
-	730359317: -1, # two_tiles:35
+	1206643477: -1, # two_tiles:35
 	187043472: -1, # two_tiles:36
-	2931193377: -1, # two_tiles:37
+	2361355775: -1, # two_tiles:37
 	184118232: -1, # two_tiles:38
 	3393965405: -1, # two_tiles:39
 	1838002125: -1, # two_tiles:40
@@ -104,7 +104,7 @@ static var TURNS: Dictionary[int, int] = {
 	4114027899: -1, # two_tiles:43
 	878183983: -1, # two_tiles:44
 	790772784: 9, # two_tiles:45
-	60068849: 8, # two_tiles:46
+	2423655973: 8, # two_tiles:46
 	1130009176: 11, # two_tiles:47
 	949822084: 34, # two_tiles:48
 	4058666602: 7, # two_tiles:49

@@ -18,10 +18,12 @@ const EASY := 0.25
 const TOO_LONG := 200
 const MOST_TIME := 60000
 
-## Every state of the room, and from each one the steps [to, turns, goals it breaks]. `to` is OUT for the way out.
+## Every state of the room, and from each one the steps [to, turns, goals it breaks, goals it makes happen].
+## `to` is OUT for the way out. A goal that has to happen counts as broken until it does.
 const OUT := -1
 var _states: Array[RoomState] = []
 var _steps: Array[Array] = []
+var _not_yet := 0
 
 
 func _initialize() -> void:
@@ -75,6 +77,9 @@ func _explore(start: RoomState) -> bool:
 	var number := {start.key(): 0}
 	_states.assign([start])
 	_steps.clear()
+	_not_yet = 0
+	for goal: RoomGoal.Kind in RoomGoal.MUST_HAPPEN:
+		_not_yet |= 1 << goal
 	while _steps.size() < _states.size():
 		if Time.get_ticks_msec() > until:
 			return false
@@ -83,9 +88,12 @@ func _explore(start: RoomState) -> bool:
 		for way in Solver.ways_on(before):
 			var after: RoomState = way[1]
 			var broken := 0
+			var happened := 0
 			for goal: RoomGoal.Kind in Stars.NAMES:
 				if RoomGoal.breaks(goal, start, before, after):
 					broken |= 1 << goal
+				if RoomGoal.happens(goal, start, after):
+					happened |= 1 << goal
 			var to := OUT
 			if after.status != RoomState.Status.WON:
 				if not number.has(way[2]):
@@ -94,7 +102,7 @@ func _explore(start: RoomState) -> bool:
 				to = number[way[2]]
 			var action: HeroAction = way[0]
 			# Only a shadow step takes no turn.
-			steps.append([to, 0 if action.kind == HeroAction.Kind.SHADOW_STEP else 1, broken])
+			steps.append([to, 0 if action.kind == HeroAction.Kind.SHADOW_STEP else 1, broken, happened])
 		_steps.append(steps)
 	return true
 
@@ -121,13 +129,13 @@ func _fewest(goal: RoomGoal.Kind) -> Array[int]:
 	var found: Array[int] = [-1, -1]
 	# Every state twice: with the goal still whole, and with it broken.
 	var out := _states.size() * 2
-	_spread([0],
+	_spread([_not_yet >> goal & 1],
 		func(at: int) -> Array:
 			if at >= out:
 				return []
 			var ways := []
 			for step: Array in _steps[at >> 1]:
-				var broken: int = (at & 1) | (step[2] >> goal & 1)
+				var broken: int = ((at & 1) | (step[2] >> goal & 1)) & ~(step[3] >> goal & 1)
 				ways.append([(out if step[0] == OUT else step[0] * 2) + broken, step[1]])
 			return ways,
 		func(at: int, turns: int) -> void:
@@ -167,7 +175,7 @@ func _play(left: PackedInt32Array, skill: float) -> PackedFloat32Array:
 	var wins := 0
 	for run in RUNS:
 		var at := 0
-		var broken := 0
+		var broken := _not_yet
 		var turns := 0
 		while at != OUT and turns < TOO_LONG:
 			var weights := PackedFloat32Array()
@@ -176,7 +184,7 @@ func _play(left: PackedInt32Array, skill: float) -> PackedFloat32Array:
 				var further := left[step[0]]
 				weights.append(0.0 if further < 0 else exp(-skill * (step[1] + further - left[at])))
 			var step: Array = _steps[at][_pick(weights)]
-			broken |= step[2]
+			broken = (broken | step[2]) & ~step[3]
 			turns += step[1]
 			at = step[0]
 		if at != OUT:

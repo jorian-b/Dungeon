@@ -274,6 +274,55 @@ func test_scenery_in_pieces_is_what_a_fresh_build_makes(t) -> void:
 		t.check(wrong.is_empty() and kept.size() == fresh.size(), "after change %d nothing old is left: %s" % [i, wrong])
 
 
+func test_a_room_of_another_size_keeps_its_tiles(t) -> void:
+	var room := RoomParser.parse("#E....\n......\n..##..\nS....#\n......\n...#..\n")
+	var kept := {}
+	DungeonArt.build(room, false, 3, kept).free()
+	for size: Vector2i in [Vector2i(7, 6), Vector2i(7, 7), Vector2i(8, 8), Vector2i(6, 6)]:
+		var was := room.size
+		var before := {}
+		for tile: Variant in kept:
+			before[tile] = kept[tile].mesh
+		room.size = size
+		var fresh := {}
+		var mine := DungeonArt.build(room, false, 3, kept)
+		var theirs := DungeonArt.build(room, false, 3, fresh)
+		# Only a tile that was or is at the edge can look different: it runs into the outer wall.
+		# And a wall, when what lives in the room chose another one for its hole.
+		var edge := func(tile: Vector2i, of: Vector2i) -> bool:
+			return tile.x == 0 or tile.y == 0 or tile.x >= of.x - 1 or tile.y >= of.y - 1
+		var anew := kept.keys().filter(func(tile: Variant) -> bool:
+			return tile is Vector2i and before.get(tile) != kept[tile].mesh and not room.walls.has(tile) \
+					and not edge.call(tile, was) and not edge.call(tile, size))
+		t.check(anew.is_empty(), "to %s no floor inside the room is made anew: %s" % [size, anew])
+		var wrong := fresh.keys().filter(func(tile: Variant) -> bool:
+			return not _same_stone(_stone_of(mine, kept[tile].mesh), _stone_of(theirs, fresh[tile].mesh)))
+		t.check(wrong.is_empty() and kept.size() == fresh.size(), "to %s it is the room a fresh build makes: %s" % [size, wrong])
+		mine.free()
+		theirs.free()
+
+
+## Where every point of this mesh is in the room, and its colour.
+func _stone_of(root: Node, mesh: Mesh) -> Array:
+	for node: MeshInstance3D in root.find_children("*", "MeshInstance3D", false, false):
+		if node.mesh == mesh:
+			var arrays := mesh.surface_get_arrays(0)
+			var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			for i in points.size():
+				points[i] += node.position
+			return [points, arrays[Mesh.ARRAY_COLOR], arrays[Mesh.ARRAY_INDEX]]
+	return []
+
+
+func _same_stone(a: Array, b: Array) -> bool:
+	if a.is_empty() or b.is_empty() or a[0].size() != b[0].size() or a[1] != b[1] or a[2] != b[2]:
+		return false
+	for i in a[0].size():
+		if not a[0][i].is_equal_approx(b[0][i]):
+			return false
+	return true
+
+
 func test_a_wall_tile_at_the_edge_runs_into_the_outer_wall(t) -> void:
 	var reach := func(map: String, tile: Vector2i) -> Rect2:
 		var art := DungeonArt.new()

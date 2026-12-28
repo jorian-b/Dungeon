@@ -11,7 +11,9 @@ const STONE := Color("a0a4b8")
 const DOORSTEP := Color("b4b7c6")
 ## How high the round doorstep of a level exit lies, and how far it reaches from the doorway.
 const DOORSTEP_TOP := 0.066
-const DOORSTEP_REACH := 0.36
+const DOORSTEP_REACH := 0.46
+## The second step lies on the first and reaches less far.
+const DOORSTEP_UPPER_REACH := 0.33
 ## How far the posts of the exit stand from the middle of its tile: in its two front corners.
 const POST_OUT := Vector2(0.41, 0.4)
 const POST_TOP := 0.415
@@ -89,6 +91,9 @@ var _pieces: Variant = null
 var _heat := 0.0
 ## Where the stone glows on the floor: smoke and sparks rise there.
 var _vents := PackedVector3Array()
+## Where the first tile of the room is. A room of another size has it somewhere else, and what does
+## not go by the size is laid out from here, so that it stays the same.
+var _corner := Vector3.ZERO
 var _engravings: Array = []
 ## The tiles they lie on.
 var _engraved := {}
@@ -158,6 +163,7 @@ static func begin(room: RoomState, stairs_down := false, own_look: Variant = nul
 	art._look = look(room) if own_look == null else own_look
 	art._pieces = pieces
 	art._room = room
+	art._corner = CritterPlan.tile_center(Vector2i.ZERO, room.size)
 	art._critters = CritterPlan.make(room, art._engraved)
 	if pieces == null:
 		art._to_do.append_array(art._surroundings())
@@ -708,7 +714,8 @@ func _add_pieces(root: Node3D) -> void:
 ## Everything the look of this tile depends on.
 func _tile_key(tile: Vector2i) -> Array:
 	var wall := _room.walls.has(tile)
-	var key := [_look, _room.size, wall]
+	# Not the size of the room: only whether the tile is at an edge, where it runs into the outer wall.
+	var key := [_look, wall, tile.x == 0, tile.y == 0, tile.x == _room.size.x - 1, tile.y == _room.size.y - 1]
 	if wall:
 		# It runs on into the walls to its right and below it, and its bricks into those beside it.
 		return key + [_room.walls.has(tile + Vector2i.DOWN), _critters.crevices.has(tile),
@@ -727,9 +734,11 @@ func _add_piece(root: Node3D, name: Variant, key: Array, add: Callable) -> void:
 		_kit = MeshKit.new()
 		add.call()
 		_kit.drop_hidden(TO_CAMERA)
-		known = {key = key, mesh = _kit.build()}
+		known = {key = key, mesh = _kit.build(), corner = _corner}
 		_pieces[name] = known
 	var stone := MeshKit.node_of(known.mesh)
+	# Made for a room of another size, it lies as far from the first tile as it did there.
+	stone.position = _corner - known.corner
 	stone.material_override = _stone_material()
 	root.add_child(stone)
 
@@ -882,7 +891,7 @@ func _add_cobweb(corner: Vector3, inward: float) -> void:
 
 func _add_strand(from: Vector3, to: Vector3, color: Color) -> void:
 	var step := to - from
-	_kit.box(Vector3(step.length(), 0.008, 0.004), 0.001, color, (from + to) / 2,
+	_kit.box(Vector3(step.length(), 0.008, 0.004), 0.0, color, (from + to) / 2,
 		Vector3(0, 0, atan2(step.y, step.x)), 0.0)
 
 
@@ -1295,11 +1304,12 @@ const BRICK_START := -(RoomParser.LARGEST.y / 2.0 + 1.0)
 func _add_bricks(at: Vector3, width: float, top: float) -> void:
 	var rows := roundi(top / 0.17)
 	var high := top / rows
-	var from := at.x - width / 2
-	var to := at.x + width / 2
+	# Counted from the first tile, so that a room of another size keeps its bricks.
+	var from := at.x - _corner.x - width / 2
+	var to := from + width
 	var dice := RandomNumberGenerator.new()
 	for row in rows:
-		dice.seed = hash([_look, roundi(at.z * 100), row])
+		dice.seed = hash([_look, roundi((at.z - _corner.z) * 100), row])
 		var x := BRICK_START - BRICK_SHORT * dice.randf()
 		while x < to:
 			var end := x + dice.randf_range(BRICK_SHORT, BRICK_LONG)
@@ -1309,7 +1319,7 @@ func _add_bricks(at: Vector3, width: float, top: float) -> void:
 			var right := end - MORTAR / 2 if end <= to else to
 			if right - left >= 0.02:
 				_kit.box(Vector3(right - left, high - MORTAR, 0.05), 0.0, WALL.lightened(pale),
-					Vector3((left + right) / 2, at.y + (row + 0.5) * high, at.z))
+					Vector3(_corner.x + (left + right) / 2, at.y + (row + 0.5) * high, at.z))
 			x = end
 
 
@@ -1331,9 +1341,11 @@ func _add_stairs(at: Vector3) -> void:
 			_kit.box(Vector3(STAIR_HALF * 2, 0.24, deep + 0.002), 0.0, stone.darkened(0.1 + 0.5 * i / (PASSAGE_FLAGS - 1.0)),
 				at + Vector3(0, -0.12, DOOR_FRONT - deep * (i + 0.5)), Vector3.ZERO, 0.0)
 		# Its shadow on the floor, its edge and its top.
-		_add_half_round(at, DOORSTEP_REACH + 0.04, 0.004, DOORSTEP.darkened(0.3))
-		_add_half_round(at, DOORSTEP_REACH, DOORSTEP_TOP - 0.006, DOORSTEP.darkened(0.12))
-		_add_half_round(at, DOORSTEP_REACH - 0.03, DOORSTEP_TOP, DOORSTEP.lightened(0.3))
+		_add_half_round(at, DOORSTEP_REACH + 0.02, 0.004, DOORSTEP.darkened(0.3))
+		# Two low steps, each with its edge and its top.
+		for step: Vector2 in [Vector2(DOORSTEP_REACH, DOORSTEP_TOP), Vector2(DOORSTEP_UPPER_REACH, DOORSTEP_TOP * 2)]:
+			_add_half_round(at, step.x, step.y - 0.006, DOORSTEP.darkened(0.12))
+			_add_half_round(at, step.x - 0.03, step.y, DOORSTEP.lightened(0.3))
 		return
 	_kit.box(Vector3(0.95, 0.24, 0.475 - top + 0.03), 0.04, stone, at + Vector3(0, -0.12, (0.475 + top) / 2))
 	for side in [-1, 1]:

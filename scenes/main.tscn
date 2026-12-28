@@ -573,6 +573,13 @@ layout_mode = 2
 focus_mode = 0
 text = "Back to map"
 
+[node name="ToEdit" type="Button" parent="UI/Menu/Center/Column/Panel/Options"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(560, 140)
+layout_mode = 2
+focus_mode = 0
+text = "Back to edit"
+
 [node name="Hero" type="Button" parent="UI/Menu/Center/Column/Panel/Options"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(560, 110)
