@@ -28,7 +28,7 @@ static var TEXT: Dictionary[int, String] = {
 	101: "Not every charge has to end in a hit: one is just to get it in the right place.",
 	# Floor 2.
 	7: "Tap the ability button to make the near guard turn its back to you.",
-	8: "The left side leads nowhere.",
+	8: "One noise can distract both the guard and the patrol.",
 	9: "The middle hunter has to turn its back to you.",
 	10: "Save the pebble for the guard.",
 	11: "The hunter has to come down before you step behind it.",
