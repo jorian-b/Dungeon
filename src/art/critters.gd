@@ -8,8 +8,8 @@ const EYE := Color("d8d2c0")
 const SHELL := Color("2b2438")
 const SHELL_LIGHT := Color("4a4060")
 const BEETLE_SPEED := 0.12
-const SKIN := Color("2a1e2a")
-const SLUG := Color("46332f")
+const SKIN := Color("5a4852")
+const SLUG := Color("6e564c")
 const WET := Color("a79fb4")
 const TRAIL_LONG := 0.34
 const TRAIL_PARTS := 10
@@ -147,7 +147,7 @@ func _add_beetle(route: PackedVector3Array, up: Vector3) -> void:
 	_add_walker(node, route, up, BEETLE_SPEED, 5.0, Vector2(0.5, 2.0))
 
 
-## Plain black. It darts a little way and then sits still, tail and all.
+## One plain colour. It darts a little way and then sits still, tail and all.
 func _add_salamander(route: PackedVector3Array, up: Vector3) -> void:
 	var kit := MeshKit.new()
 	kit.pod(Vector3(0.021, 0.014, 0.042), SKIN, Vector3(0, 0.014, 0), 0.2)
