@@ -162,11 +162,12 @@ func _add_spider(at: Vector3) -> void:
 	_thread.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	hook.add_child(_thread)
 	var kit := MeshKit.new()
-	kit.ball(Vector3(0.032, 0.03, 0.036), SHELL, Vector3(0, -0.03, 0))
-	kit.ball(Vector3(0.018, 0.016, 0.018), SHELL_LIGHT, Vector3(0, -0.005, 0.01))
+	# A few pixels wide in a room, so it is made of few triangles.
+	kit.ball(Vector3(0.032, 0.03, 0.036), SHELL, Vector3(0, -0.03, 0), Vector3.ZERO, 0.25, 14)
+	kit.ball(Vector3(0.018, 0.016, 0.018), SHELL_LIGHT, Vector3(0, -0.005, 0.01), Vector3.ZERO, 0.25, 10)
 	for side in [-1, 1]:
 		for i in 4:
-			kit.box(Vector3(0.05, 0.004, 0.004), 0.001, SHELL, Vector3(side * 0.035, -0.012, 0.008),
+			kit.box(Vector3(0.05, 0.004, 0.004), 0.0, SHELL, Vector3(side * 0.035, -0.012, 0.008),
 				Vector3(0, side * (i - 1.5) * 0.45, side * -0.5), 0.0)
 	_spider = kit.build_node()
 	_spider.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
