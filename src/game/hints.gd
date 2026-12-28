@@ -39,7 +39,7 @@ static var TEXT: Dictionary[int, String] = {
 	14: "With a noise you can get the guard to chase you.",
 	44: "The two hunters at the door can die on the spikes.",
 	35: "The pebble belongs on the spikes.",
-	31: "The shadow step comes before the noise.",
+	31: "Save the noise for the guard.",
 	15: "Start with a shadow step behind the patrol.",
 	32: "Start with a shadow step behind the nearest hunter.",
 	51: "One pebble can turn two backs to you.",
