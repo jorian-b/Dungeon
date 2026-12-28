@@ -44,6 +44,8 @@ const SCORCH_FINE := 96
 const GLOW_SHADER := preload("res://src/art/heat_glow.gdshader")
 ## What the light of the lava does to the colour of the stone, by how hot the room is.
 const HEAT_TINT := Vector3(0.78, 0.55, 0.46)
+## The stone is a good deal darker long before there is much soot or fire: with a heat of 0.1 it is halfway.
+const TINTS_EARLY := 0.3
 ## How high the outer wall at the sides and the front is: low, as a wall inside the room.
 const WALL_TOP := LOW_TOP
 ## How high a wall inside the room is, and a low wall between tiles: you see over it.
@@ -796,7 +798,7 @@ func finish() -> Node3D:
 		step()
 	var root := Node3D.new()
 	for stone: ShaderMaterial in [_stone_material(), fading_stone_material()]:
-		stone.set_shader_parameter("heat", Vector3.ONE.lerp(HEAT_TINT, _heat))
+		stone.set_shader_parameter("heat", Vector3.ONE.lerp(HEAT_TINT, pow(_heat, TINTS_EARLY)))
 		stone.set_shader_parameter("fire", _heat)
 	var burns: Texture2D = null
 	if _heat > 0.0:

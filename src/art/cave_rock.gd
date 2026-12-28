@@ -4,8 +4,9 @@ extends RefCounted
 ## It is a net over the tops of the walls, the outer wall round the room and all the faces between them. Where a
 ## point of the net lies goes by the look of the room and its place only, so that tiles made apart fit together.
 
-const FACE := Color("4d4a63")
-const TOP := Color("6b6880")
+## Darker than the floor, as on the other floors: what is dark is wall.
+const FACE := Color("312f42")
+const TOP := Color("3c3a4d")
 ## Four cells to a tile, and two narrow ones over the outer wall.
 const CELLS := 4
 const RIM := 0.13
