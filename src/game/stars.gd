@@ -19,12 +19,12 @@ static var GOALS: Dictionary[int, Array] = {
 	15: [RoomGoal.Kind.KILL_ONE], 32: [RoomGoal.Kind.KILL_ALL],
 	43: [RoomGoal.Kind.KILL_ALL, RoomGoal.Kind.KILL_NONE], 44: [RoomGoal.Kind.KILL_NONE, RoomGoal.Kind.KILL_ALL],
 	45: [RoomGoal.Kind.KILL_ALL, RoomGoal.Kind.ONLY_DAGGER], 49: [RoomGoal.Kind.KILL_NONE],
-	20: [RoomGoal.Kind.KILL_NONE], 41: [RoomGoal.Kind.KILL_ALL],
+	60: [RoomGoal.Kind.KILL_NONE], 41: [RoomGoal.Kind.KILL_ALL],
 	21: [RoomGoal.Kind.NO_DAGGER], 50: [RoomGoal.Kind.NINJA], 51: [RoomGoal.Kind.NINJA],
 }
 ## How many goals a room had before those it has now. Their bits are not used again, or whoever earned an old goal
 ## would have the new one.
-static var GONE: Dictionary[int, int] = {8: 1, 9: 2, 11: 1, 12: 1, 15: 2, 16: 1, 41: 1, 42: 2, 45: 1}
+static var GONE: Dictionary[int, int] = {8: 1, 9: 2, 11: 1, 12: 1, 15: 2, 16: 1, 20: 1, 41: 1, 42: 2, 45: 1}
 const NAMES: Dictionary[RoomGoal.Kind, String] = {
 	RoomGoal.Kind.KILL_ALL: "Massacre", RoomGoal.Kind.KILL_NONE: "Pacifist",
 	RoomGoal.Kind.NEVER_CHASED: "Undetected", RoomGoal.Kind.NO_DAGGER: "Clean hands",

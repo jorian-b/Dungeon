@@ -34,12 +34,12 @@ Four heroes deal with enemies differently, so the same room reads differently de
 |---|---|---|
 | 1 | 1, 2, 3, 25, 4, 26, 5, 6, 27, 28, 42, 45 | The tutorial: moving, backstabs, spikes, luring |
 | 2 | 7 to 12, 43, 29, 13, 14, 44, 35, 31, 15, 32, 51 | Noise and shadow step |
-| 3 | 16, 17, 18, 46, 33, 36, 47, 19, 37, 34, 20, 38, 48, 40, 49, 39, 41, 21, 50 | The pressure plate and its gate, later with the abilities |
+| 3 | 16, 17, 18, 46, 33, 36, 58, 59, 37, 34, 20, 38, 60, 40, 49, 39, 41, 21, 50 | The pressure plate and its gate, later with the abilities |
 | 4 (trial) | 52, 57, 56, 53, 55, 54 | Crust on lava. The last floor of the rogue for now; its boss is still to be made |
 
 The floor stands above the room title. Back to map in the menu opens the map of the floor you are on, a screen of its own where you choose the room. The map is a plan of the floor: a corridor that winds across the screen, differently on every floor, with the rooms along it as numbered chambers in the order you play them, a few dead ends, stairs coming in at the first room and stairs down after a boss. The stairs down are to the right of the boss, because its skulls are under it; only a floor with no room there has them elsewhere. (Decided) Stairs up get wider away from the room, stairs down narrower. (Decided) The boss is a skull instead of a number. Arrows turn to the other floors. All rooms of a floor lie next to each other, so only the boss has stairs: down, at its exit. No other room has stairs, in or out (decided). On screen, every floor starts again at room 1 (Decided). This document, the room files and the code use the number of the file instead: room 16 here is room 1 of floor 3 on screen. That number says nothing about the order, so a new room can go in between without renaming the others. The order is in `src/game/floors.gd`.
 
-**Difficulty climbs in small steps (Decided):** the user played all floors and found that they got hard too fast. Practise a mechanic in an easy room before a hard room needs it, and before a boss needs it. Rooms 25 to 41 were added for that. A practice room that plays like the rooms around it adds nothing (the user dropped two of those); a new room needs an idea of its own. On floor 3, 46 to 48 have a patrol whose round crosses the plate, and 47 has two gates on one plate. The easy ones, 46 and 47, are only worth it because 48 asks for the same in a hard room (the user's condition). Rooms with several solutions are fine.
+**Difficulty climbs in small steps (Decided):** the user played all floors and found that they got hard too fast. Practise a mechanic in an easy room before a hard room needs it, and before a boss needs it. Rooms 25 to 41 were added for that. A practice room that plays like the rooms around it adds nothing (the user dropped two of those); a new room needs an idea of its own. On floor 3, 58, 59 and 60 build up to one trick: be the bait on the plate, and shadow step behind whoever chases you just before they step on it. 58 shows it, in 59 it also matters from which side the hunter comes, and in 60 you have to choose who it is for (the user played and chose them on 2026-12-28). They took the place of 47, 19 and 48. 46 has a patrol whose round crosses the plate. It was only worth it because the hard room 48 asked for the same (the user's condition), and that one is gone, so whether 46 stays is open. Rooms with several solutions are fine.
 
 **Bosses (the user likes the idea):** each floor ends with a boss that takes several hits, by backstabs or by the terrain. A boss room has no room number: it has a skull instead of a number, above the room and on the map (Decided), and its file is `rooms/101.txt` for floor 1 `rooms/102.txt` for floor 2 and `rooms/103.txt` for floor 3. Nothing explains the boss before you start; you find out how to beat it. (Decided)
 
@@ -124,7 +124,7 @@ Each level gives you one hero. Later levels add shrine tiles where you swap to a
 
 **Fixed kit:** each room decides which hero and abilities you have. Unlocking an ability opens new rooms built around it, and never changes the old ones. So old rooms can be replayed without becoming easier.
 
-**Decided:** each character has its own floors. Everything there is now belongs to the rogue: rooms 1 to 21, 25 to 29, 31 to 51 and the bosses. Each room decides which of the character's abilities you have there: none on floor 1, in rooms 16 to 20, 33, 34 and 46 to 48 and against the bull, noise in 7 to 10, 43, 35, 36, 38, 40 and 51, shadow step in 29, 37 and 49, and both in 11 to 15, 21, 31, 32, 39, 41, 44, 50 and against the Bell Ringer and the Warden. In room 11 the path along the bottom and up the right side is a trap: a patrol walks the first part and a hunter looks down the second. So you lure the hunter away from its post with a noise and shadow step to it. Without shadow step the rogue can't win it. Room 10 is about luring a hunter away from its post, around a pillar, and running past. Room 29 introduces the shadow step onto spikes, and in room 13 you have to turn the guard with a noise first. In room 14 you have to lure the guard there first, and the finale in room 15 turns it around: you shadow step first to get across, throw the noise onto the spikes so the hunter dies checking it, and let the guard at the exit chase you over the same spikes. Rooms 30 and 31 practise that: in 30 a noise and a chase each bring a hunter onto the spikes, in 31 you shadow step first and save the noise. Three rooms build up to beating an enemy with a noise on the spikes (Decided): in room 35 nothing else works, because the spikes lie in a dead end where you can't lead the guard yourself; in room 31 it is only the fastest way; in room 15 you need it again, together with the rest. Four rooms practise the abilities with the plate and the gate, because room 21 was the first to combine them (first version, Proposed): in room 36 a noise puts a guard on the plate, in room 37 you shadow step into the gate while a hunter holds it, in room 38 a guard that chases you holds it while another one dies in it, and room 39 is room 21 in small: shadow step first, then a noise, then a guard on the plate. Room 40 practises the trick with the guard in room 21, without the hunter that is a red herring there (Decided; this layout is a first version, Proposed): a noise draws the guard from its post, you step into its sight, and it chases you over the plate. Room 41 is the step between that and room 21 (Decided; layout Proposed): the same challenge with both abilities, but without a red herring. You shadow step past the first guard, and then draw the second one out. Room 32 comes right before the Bell Ringer and leaves the start wide open (Decided): the first shadow step can take you to nine places, and one noise both calls the guard from the exit and sets the hunter behind you after you, so each dies on other spikes. You never start a room on a square an enemy is watching.
+**Decided:** each character has its own floors. Everything there is now belongs to the rogue: rooms 1 to 18, 20, 21, 25 to 29, 31 to 46, 49 to 51, 58 to 60 and the bosses. Each room decides which of the character's abilities you have there: none on floor 1, in rooms 16 to 18, 20, 33, 34 and 46 and against the bull, noise in 7 to 10, 43, 35, 36, 38, 40 and 51, shadow step in 29, 37, 49, 58 and 59, and both in 11 to 15, 21, 31, 32, 39, 41, 44, 50, 60 and against the Bell Ringer and the Warden. In room 11 the path along the bottom and up the right side is a trap: a patrol walks the first part and a hunter looks down the second. So you lure the hunter away from its post with a noise and shadow step to it. Without shadow step the rogue can't win it. Room 10 is about luring a hunter away from its post, around a pillar, and running past. Room 29 introduces the shadow step onto spikes, and in room 13 you have to turn the guard with a noise first. In room 14 you have to lure the guard there first, and the finale in room 15 turns it around: you shadow step first to get across, throw the noise onto the spikes so the hunter dies checking it, and let the guard at the exit chase you over the same spikes. Rooms 30 and 31 practise that: in 30 a noise and a chase each bring a hunter onto the spikes, in 31 you shadow step first and save the noise. Three rooms build up to beating an enemy with a noise on the spikes (Decided): in room 35 nothing else works, because the spikes lie in a dead end where you can't lead the guard yourself; in room 31 it is only the fastest way; in room 15 you need it again, together with the rest. Four rooms practise the abilities with the plate and the gate, because room 21 was the first to combine them (first version, Proposed): in room 36 a noise puts a guard on the plate, in room 37 you shadow step into the gate while a hunter holds it, in room 38 a guard that chases you holds it while another one dies in it, and room 39 is room 21 in small: shadow step first, then a noise, then a guard on the plate. Room 40 practises the trick with the guard in room 21, without the hunter that is a red herring there (Decided; this layout is a first version, Proposed): a noise draws the guard from its post, you step into its sight, and it chases you over the plate. Room 41 is the step between that and room 21 (Decided; layout Proposed): the same challenge with both abilities, but without a red herring. You shadow step past the first guard, and then draw the second one out. Room 32 comes right before the Bell Ringer and leaves the start wide open (Decided): the first shadow step can take you to nine places, and one noise both calls the guard from the exit and sets the hunter behind you after you, so each dies on other spikes. You never start a room on a square an enemy is watching.
 
 | Hero | Basic rule | Abilities |
 |---|---|---|
@@ -313,8 +313,6 @@ Checked on 2026-12-22, rooms 12, 21 and 25 to 34 on 2026-12-26 ("moves" is the s
 | 18 | 11 | Guard (1, 1) | Watches the way to the exit | 7 moves |
 | 18 | 11 | Guard (2, 3) | Watches the way to the gate | Four shortest solutions instead of one |
 | 18 | 11 | Hunter (3, 6) | Has to hold the gate open for you | Can't be solved |
-| 19 | 17 | Hunter (1, 6) | One of the two that block each other | Can't be solved |
-| 19 | 17 | Hunter (5, 6) | One of the two that block each other | Can't be solved |
 | 20 | 18 | Hunter (3, 3) | Stands behind the gate | 11 moves |
 | 20 | 18 | Guard (5, 3) | Watches the way up on the right | 9 moves |
 | 20 | 18 | Hunter (1, 7) | Has to hold the gate open for you | Can't be solved |
@@ -376,6 +374,11 @@ Checked on 2026-12-22, rooms 12, 21 and 25 to 34 on 2026-12-26 ("moves" is the s
 | 51 | 12 | Patrol (4, 2) | Walks in front of the exit | 10 moves |
 | 51 | 12 | Hunter (4, 4) | Watches the row you come in by, and stands in the way up | 9 moves |
 | 51 | 12 | Guard (2, 6) | Watches the short way in from the start | 9 moves |
+| 58 | 17 | Hunter (5, 2) | Stands in the way out, and has to hold the gate open for you: shadow step behind it | Can't be solved |
+| 58 | 17 | Hunter (1, 5) | Watches the row of the plate, until it chases you over the spikes | 9 moves |
+| 59 | 28 | Hunter (5, 6) | Has to hold the gate open for you, and to come to the plate from the gate's side | Can't be solved |
+| 60 | 16 | Guard (1, 5) | Stands in the way down. For Pacifist it has to hold the gate open | As long, 39 solutions instead of 9 |
+| 60 | 16 | Hunter (4, 5) | Has to hold the gate open for you: shadow step behind it | 17 moves |
 
 Room 4 has only spikes.
 
@@ -404,9 +407,10 @@ A room needs a principle if you can't win without it. New principles so far:
 | Send an enemy onto spikes with a noise | Room 35 |
 | Send an enemy onto the plate with a noise | Room 36 |
 | Shadow step into a gate that is held open | Room 37 |
+| Shadow step behind whoever is about to open the gate | Room 58 |
 | Draw a guard from its post with a noise, so that it chases you | Room 40 |
 
-Room 1 teaches moving and staying off the red squares. Rooms 6, 8, 10, 15, 18, 20, 25, 27, 31, 32, 34, 38, 39, 41 to 45, 50 and 51 combine earlier principles. In room 20 the obvious way is exactly one turn too slow.
+Room 1 teaches moving and staying off the red squares. Rooms 6, 8, 10, 15, 18, 20, 25, 27, 31, 32, 34, 38, 39, 41 to 45, 50, 51, 59 and 60 combine earlier principles. In room 20 the obvious way is exactly one turn too slow.
 
 Rooms with both abilities also need their own trick: what you do with the abilities, in order. "Noise, then shadow step onto the spikes" is the trick of rooms 13 and 14. Room 15 had it too, and the user called it the same level again: a third room with it feels like the same room, whatever it looks like.
 
@@ -430,7 +434,7 @@ The generator only changes tiles and enemies; the abilities follow from the plac
 
 **What makes a room good:** unless it teaches something, a room needs a click: a solution that is hard to figure out. A goal must put a twist on the room, so that you tackle it with another idea, not with 20 extra moves. (Decided)
 
-**How hard a room is:** the chance that someone who wanders about without dying, leaning towards the exit, gets out within 60 moves. The number of moves says little: rooms of 20 and 28 moves turned out to be easy. Those had a chance above 1 in 100. The rooms that felt hard are below 1 in 10,000.
+**How hard a room is:** first, how much there is to go wrong. Four rooms with only 117 to 407 different situations were all too easy for the user, though two of them had a chance by luck below 1 in 900. The great rooms have more than 1,500, or mostly dead ends (F3-15). `find_hard_rooms.gd` turns down rooms with hardly a choice. Then the chance that someone who wanders about without dying, leaning towards the exit, gets out within 60 moves. The number of moves says little: rooms of 20 and 28 moves turned out to be easy. Those had a chance above 1 in 100. The rooms that felt hard are below 1 in 10,000.
 
 The generator finds rooms that are fair and need the right principles. It can't tell whether they are fun, so play a room before it goes in the game. A new ability needs a line in `PRINCIPLES` and in `TAUGHT_IN` in `tools/room_check.gd`.
 
@@ -464,7 +468,7 @@ Goals that fit now, checked with the solver. Rooms as on screen, with the number
 | Goal | Rooms |
 |---|---|
 | Massacre | F1-9 (27, 18 turns instead of 12), F1-11 (42, 22 instead of 16), F2-1 (7, 15 instead of 13), F2-2 (8, 36 instead of 19), F2-6 (12, 19 instead of 4), F2-7 (43, 19 instead of 10), F2-11 (44, 16 instead of 9), F2-15 (32, 22 instead of 10), F1-12 (45, 17 instead of 13), F3-9 (37, 22 instead of 9), F3-17 (41, 15 instead of 11) |
-| Pacifist (no kills) | F1-8 (6, 20 instead of 14), F3-11 (20, 20 instead of 18), F3-15 (49, 25 instead of 14), F2-4 (10, 26 instead of 20), F2-5 (11, 24 instead of 14), F2-7 (43, 17 instead of 10), F2-11 (44, 13 instead of 9), F2-12 (35, 18 instead of 9) |
+| Pacifist (no kills) | F1-8 (6, 20 instead of 14), F3-13 (60, 16 instead of 15), F3-15 (49, 25 instead of 14), F2-4 (10, 26 instead of 20), F2-5 (11, 24 instead of 14), F2-7 (43, 17 instead of 10), F2-11 (44, 13 instead of 9), F2-12 (35, 18 instead of 9) |
 | Undetected | None now: where it was, you got it nearly for free |
 | Clean hands (no kill with the dagger) | F3-4 (46, 19 instead of 11), F3-18 (21, 18 instead of 16) |
 | Assassin (kill everyone, each with the dagger; Decided) | F1-12 (45, 27 instead of 13) |
@@ -502,9 +506,9 @@ The hint is for the next star you lack (the user's idea): first for getting out,
 | F1-12 (45) | getting out, killing everyone, and doing that with only the dagger each take another plan (Decided) | |
 | F2-14 (15) | the hardest of the floor | 30 |
 | F2-16 (51) | the way out stabs the two in the middle column, and Ninja lures one out and takes the column next to it (Decided) | |
-| F3-8 (19) | long, 21 turns, and a steep step | |
+| F3-8 (59) | long, 27 turns: a lap with one hunter behind you (Decided) | |
 | F3-11 (20) | the obvious way is one turn short | |
-| F3-13 (48) | the hard room of the patrol on the plate: 24 turns, a chase, a stab, spikes and then the timing | |
+| F3-13 (60) | the hard room of the shadow step behind whoever is about to open the gate, and Pacifist needs the other enemy for it (Decided) | |
 | F3-15 (49) | shadow step to a lured dog, then hide behind it | |
 | F3-18 (21) | the hardest of the floor | 50 |
 | F3-19 (50) | the way out kills the patrol that stands in it, and Ninja needs another way past (Decided) | |
