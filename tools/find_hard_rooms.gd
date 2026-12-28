@@ -10,6 +10,8 @@ extends "res://tools/make_rooms.gd"
 ## gate     with a pressure plate and a gate
 ## gap      no way on foot from the start to the exit, so the shadow step is needed. Finds rooms much sooner.
 ## luck     how likely it may be to get out by luck, 0.002 if you leave it out
+## events   how many things have to happen in the fastest way out, such as events=3: a stab, a lure, an enemy on spikes.
+##          With one or two the room is often only a matter of timing. No rule: F2-7 is great with two.
 ## replace  the number of a room we have that this one is to replace
 ## near     a room file to start from, for a room that is nearly right
 ## seconds, count  how long to look, and how many rooms to keep at most
@@ -27,13 +29,18 @@ const MOST_OUT := 12000
 ## The good rooms we have keep to these. Without them the search ends up in cramped little rooms, which are quick to try.
 const MOST_WALLS := 17
 const LEAST_TURNS := 10
+## Of those who get out by luck, how many may meet the goal without knowing it.
+const MOST_UNAWARE := 0.3
 const JUDGE_MOST := 60000
 const LEAST_LANDINGS := 2
+## A start with fewer tiles to walk to is boxed in, and then needs one place more for the shadow step.
+const BOXED_IN := 4
 
 var _goal := -1
 var _abilities := "both"
 var _gap := false
 var _near := ""
+var _events := 0
 var _luck_limit := 0.002
 var _stages := {}
 ## Score and grid of the rooms that came close, best first.
@@ -64,6 +71,8 @@ func _initialize() -> void:
 				_luck_limit = value.to_float()
 			"replace":
 				replace = value.to_int()
+			"events":
+				_events = value.to_int()
 			"near":
 				_near = _read(value).substr(0, 41)
 			"seconds":
@@ -246,7 +255,8 @@ func _rate(grid: String, least: float) -> float:
 	if _gap and RoomCheck.reachable(room, room.hero).has(room.exit):
 		return _at("no gap", -170.0)
 	var landings := RoomCheck.landings(room).size() if room.shadow_steps > 0 else LEAST_LANDINGS
-	if _gap and landings < LEAST_LANDINGS:
+	var boxed := room.shadow_steps > 0 and RoomCheck.reachable(room, room.hero).size() < BOXED_IN
+	if _gap and landings < LEAST_LANDINGS or boxed and landings <= LEAST_LANDINGS:
 		return _at("one way to begin", -160.0 + landings)
 	var alike := _alike(grid)
 	if alike > 0:
@@ -273,6 +283,9 @@ func _rate(grid: String, least: float) -> float:
 	var whole := RoomCheck.best(room, Callable(), MOST_OUT, known)
 	if whole.length == 0:
 		return _at("too big", -78.0)
+	var happens := Plan.of(room, whole.actions).size()
+	if happens < _events:
+		return _almost("too little happens", -78.0 + 6.0 * happens, grid)
 	var pace := RoomCheck.pace(room, whole.actions)
 	var score: float = mini(whole.length, 18) - 2.5 * log(float(whole.count)) + 3.0 * mini(landings, 3)
 	score -= 4.0 * maxi(0, pace.waits - 1) + 2.0 * maxi(0, pace.ending - 4)
@@ -284,6 +297,11 @@ func _rate(grid: String, least: float) -> float:
 	# The slowest by far, so only for what is left.
 	var luck := maxf(RoomCheck.luck(room, known), 1e-5)
 	score -= 6.0 * log(luck / 0.001)
+	if _goal >= 0 and not _goal in RoomGoal.MUST_HAPPEN:
+		var unaware := RoomCheck.luck(room, known, _goal) / luck
+		score -= 15.0 * maxf(0.0, unaware - MOST_UNAWARE)
+		if unaware > MOST_UNAWARE:
+			return _almost("the goal comes by itself", score, grid)
 	if luck > _luck_limit or whole.count > 16 or pace.waits > 2 or landings < LEAST_LANDINGS:
 		return _almost("too easy", score, grid)
 	if score + 20.0 < least:
@@ -447,6 +465,9 @@ func _judge_file(path: String) -> void:
 			met = {}
 		else:
 			_tell_way(Stars.NAMES[_goal].to_upper(), room, met)
+			if not _goal in RoomGoal.MUST_HAPPEN:
+				var unaware := RoomCheck.luck(room, known, _goal) / maxf(luck, 1e-9)
+				print("%sOf those who get out by luck, %d%% meet the goal without knowing it" % ["! " if unaware > MOST_UNAWARE else "", roundi(100 * unaware)])
 			print("A twist (a hint, no proof): %s" % ("yes" if has_twist(room, whole, _goal, met, known) else "! no: it is free, or the abilities used as in the fastest way out will do"))
 	print("")
 	for enemy in room.enemies:

@@ -143,3 +143,10 @@ func test_a_goal_you_get_on_the_way_has_no_twist(t) -> void:
 	var met := HardRooms.way_with(room, RoomGoal.Kind.KILL_NONE, {}, 1000)
 	t.check(met.length == out.length, "as short as getting out")
 	t.check(not HardRooms.has_twist(room, out, RoomGoal.Kind.KILL_NONE, met, {}), "no twist")
+
+
+func test_luck_with_a_goal_counts_only_who_meets_it(t) -> void:
+	var free := RoomParser.parse("S...E\n#####\nR....")
+	t.check(is_equal_approx(RoomCheck.luck(free, {}, RoomGoal.Kind.KILL_NONE), RoomCheck.luck(free)), "everyone, where you can't kill")
+	var guard := example("guard")
+	t.check(RoomCheck.luck(guard) > 0.0 and RoomCheck.luck(guard, {}, RoomGoal.Kind.KILL_NONE) == 0.0, "nobody, where you have to kill")

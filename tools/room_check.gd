@@ -205,7 +205,8 @@ static func ability_moments(room: RoomState, kind: HeroAction.Kind) -> Array[int
 ## The chance to get out within LUCK_MOVES for someone who wanders about, never dies and leans
 ## towards the exit. This matches how hard rooms feel far better than the number of moves does:
 ## rooms that were called easy are above 1 in 100, the hard ones below 1 in 10000.
-static func luck(room: RoomState, known := {}) -> float:
+## With a goal it is the chance to get out and meet that too. Not for goals that have to happen.
+static func luck(room: RoomState, known := {}, goal := -1) -> float:
 	var far := Solver.steps_to_exit(room)
 	var chances := {room.key(): 1.0}
 	var states := {room.key(): room}
@@ -232,6 +233,8 @@ static func luck(room: RoomState, known := {}) -> float:
 				total += weight
 			for j in weights.size():
 				var to: RoomState = known[key][j][1]
+				if goal >= 0 and RoomGoal.breaks(goal, room, from, to):
+					continue
 				var chance: float = chances[key] * weights[j] / total
 				if to.status == RoomState.Status.WON:
 					out += chance
