@@ -4,9 +4,9 @@ extends Node3D
 
 const STEP_TIME := 0.12
 ## How long the lava in a vent takes to come to the boil, to burst out and to cool.
-const SWELL_TIME := 0.9
+const SWELL_TIME := 0.5
 const BURST_TIME := 0.25
-const COOL_TIME := 1.1
+const COOL_TIME := 0.6
 ## How long after a move begins a blow on a boss lands.
 const HIT_TIME := STEP_TIME * 2.2
 ## A thrown pebble: how long it flies, how high, and the colour of its clatter.
