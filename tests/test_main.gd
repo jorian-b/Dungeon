@@ -1866,3 +1866,32 @@ func test_a_hint_opens_after_failed_tries(t) -> void:
 	t.check(game.get_node("%LearnedIcon").visible and game.get_node("%LearnedName").visible, "which an ability still has")
 	game.free()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
+
+
+func test_a_hint_for_a_star_you_lack(t) -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
+	Progress.add_stars("rogue", 9, Stars.FINISH)
+	var goal := Stars.bit(9, 0)
+	for i in Hints.TRIES - 1:
+		Progress.add_try("rogue", 9, goal)
+	var game := await open_room(t, 9)
+	# Nobody dies in this one, so it does not meet the goal.
+	game.start_room(RoomParser.parse("SE\nL."))
+	game.menu.show()
+	t.check(game.hint_button.text == "Hint after 1 more try", "shut at first")
+	game.menu.hide()
+	game.act(Vector2i.RIGHT)
+	await until_shown(t, game.result)
+	t.check(Hints.left("rogue", 9, goal) == 0, "getting out without the goal is a failed try at it")
+	game.retry()
+	game.menu.show()
+	t.check(not game.hint_button.disabled, "which opens its hint")
+	game._show_hint()
+	var name: Label = game.get_node("%LearnedName")
+	t.check(name.visible and name.text == Stars.NAMES[Stars.GOALS[9][0]] and game.get_node("%LearnedText").text == Hints.GOALS[9][Stars.GOALS[9][0]], "that says what it is for")
+	Progress.add_stars("rogue", 9, Stars.possible(9))
+	game.menu.hide()
+	game.menu.show()
+	t.check(not game.hint_button.visible, "with every star there is no hint left")
+	game.free()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))

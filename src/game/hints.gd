@@ -1,12 +1,13 @@
 class_name Hints
 extends RefCounted
-## The hint of every room, for whoever is stuck there. It opens after a number of failed tries, costs nothing and
-## stays open. The game never shows one by itself.
+## A hint for every star of a room, for whoever is stuck there. You get the one for the next star you lack: first for
+## getting out, then for the goals, then for the fewest turns. Each opens after a number of failed tries at that star,
+## costs nothing and stays open. The game never shows one by itself.
 
-## How many failed tries open the hint of a room.
-const TRIES := 5
+## How many failed tries open a hint. Only one for whoever makes the game.
+static var TRIES := 1 if OS.is_debug_build() else 5
 ## The first step of each room, solved. A room is mostly hard because there is so much to try at the start, so a hint
-## settles that, and what it is for. The rest is up to the player. It is about getting out, not about the goals.
+## settles that, and what it is for. The rest is up to the player. These are about getting out.
 ## Taken from the solver's way out. Look at it again after changing a room: it may no longer be true.
 ## A variable only so that the tests can bring hints of their own.
 static var TEXT: Dictionary[int, String] = {
@@ -73,6 +74,136 @@ static var TEXT: Dictionary[int, String] = {
 }
 
 
-## How many more failed tries it takes to open the hint of a room.
-static func left(hero_id: String, room: int) -> int:
-	return maxi(0, TRIES - Progress.tries(hero_id, room))
+## The same for the goals of a room.
+static var GOALS: Dictionary[int, Dictionary] = {
+	6: {
+		RoomGoal.Kind.KILL_NONE: "Let the hunter chase you down as before. Then turn a small circle at the bottom, and go back up on the right ahead of it.",
+	},
+	27: {
+		RoomGoal.Kind.KILL_ALL: "Take a step to the right first: the hunter comes all the way down, which gives you time for the guard. The hunter comes last, from above, once it is back home.",
+	},
+	42: {
+		RoomGoal.Kind.KILL_ALL: "Start with the hunter next to you, then take the top one from above. From there go straight on down to the last one: it looks away from you.",
+		RoomGoal.Kind.KILL_ONE: "Go around below the hunter next to you, but let it live. Go on to the left until the top hunter sees you, and lead it back over the spikes.",
+	},
+	45: {
+		RoomGoal.Kind.KILL_ALL: "Stab the guard next to you from below. With the hunter after you, do the same to the other guard. The spikes above that one are for the hunter.",
+		RoomGoal.Kind.ONLY_DAGGER: "Stab both guards from below, with the hunter after you. Then lose it on the left, and be above its post before it comes home.",
+	},
+	7: {
+		RoomGoal.Kind.KILL_ALL: "Stab the near guard as before and pass the other one. Then hide at the left edge until it is back at its post, with its back to you.",
+	},
+	8: {
+		RoomGoal.Kind.KILL_ALL: "The spikes at the bottom right can take both. Bring the patrol out of its row with the noise, so that it walks down there, and lead the guard after it.",
+	},
+	9: {
+		RoomGoal.Kind.KILL_ONE: "Don't stab the hunter in the middle: go up on the left and lure it over to that side. Then cross over, with a noise to turn the guard's head.",
+	},
+	10: {
+		RoomGoal.Kind.KILL_NONE: "Take the hunter around the walls as before. Then get the guard to chase you too, and run a small circle with both in the top left corner.",
+	},
+	11: {
+		RoomGoal.Kind.KILL_NONE: "Wait until the patrol walks to the left, then shadow step behind it and leave it be. That puts you below the hunter, and it comes down.",
+	},
+	12: {
+		RoomGoal.Kind.KILL_ALL: "Start with the pebble as before, but stab the guard above you before you use the shadow step on the one in the middle.",
+	},
+	43: {
+		RoomGoal.Kind.KILL_ALL: "Start with the guard: go down to its row, get it to notice you, and let it follow you over the spikes next to it. The hunter comes after that.",
+		RoomGoal.Kind.KILL_NONE: "Go to the middle and throw the pebble up instead of onto the spikes. The hunter comes out, and you can lead it around at the bottom.",
+	},
+	44: {
+		RoomGoal.Kind.KILL_NONE: "The first hunter has to look left this time: throw the pebble up. Shadow step behind it and leave it be, then lead the others around to the left.",
+		RoomGoal.Kind.KILL_ALL: "Take one step up and throw the pebble up, so that the first hunter looks left. Shadow step behind it and stab it at once. The spikes are for the others.",
+	},
+	35: {
+		RoomGoal.Kind.KILL_NONE: "Take one step and throw the pebble up instead of onto the spikes. The guard comes out: lead it around at the bottom and get back up ahead of it.",
+	},
+	15: {
+		RoomGoal.Kind.KILL_ONE: "The hunter goes onto the spikes as before, but the guard lives. Take it down into the middle, turn a small circle there, and go back up ahead of it.",
+	},
+	32: {
+		RoomGoal.Kind.KILL_ALL: "Use the shadow step on the nearest hunter and stab it. Then lure the one on the left over the spikes at the bottom. Keep the pebble for the guard.",
+	},
+	51: {
+		RoomGoal.Kind.NINJA: "Go up on the right as before, but on to the column to the left of the hunter. Throw the pebble right from there, and go up past them.",
+	},
+	46: {
+		RoomGoal.Kind.NO_DAGGER: "The gate takes the hunter as before. Then leave the guard alone: go up on the right when the patrol gives you room, and around the top.",
+	},
+	37: {
+		RoomGoal.Kind.KILL_ALL: "Get to the guard and stab it as before, but don't leave yet. Go back down on the right and lure the hunter up again, over the spikes.",
+	},
+	20: {
+		RoomGoal.Kind.KILL_NONE: "Do as before until you are through the gate. Then don't stab the hunter there: go past it on the right, and run for it.",
+	},
+	49: {
+		RoomGoal.Kind.KILL_NONE: "Save the shadow step. First lure the near hunter up into the top left corner. Then step back down behind it, and wake the other one.",
+	},
+	41: {
+		RoomGoal.Kind.KILL_ALL: "Shadow step behind the guard in your row, but don't stab it: let it chase you. Take both guards up with you, over the spikes on the left.",
+	},
+	21: {
+		RoomGoal.Kind.NO_DAGGER: "Use the shadow step on the guard at the top. From there, step into the hunter's sight and back up: the spikes in between take it.",
+	},
+	50: {
+		RoomGoal.Kind.NINJA: "Wait until the lower patrol has walked to the bottom, then shadow step behind it and leave it be. The pebble brings the other one to the row with the plate.",
+	},
+}
+## Only for rooms where the fewest turns take an idea that you can get out without. In the others the hint for getting
+## out is about the fastest way already.
+static var SHORTEST: Dictionary[int, String] = {
+	42: "After the hunter next to you, go up on the right and take the top one from above. Going through it is shorter than going around.",
+	8: "Don't wait until the way is clear. Throw the pebble with the patrol right above you, and stay just ahead of whoever comes after you.",
+	10: "Don't lead the guard away. Once the noise has turned its back to you, stab it and go straight on along the top.",
+	44: "Don't lead the other two around. Run over the spikes on the right with both behind you: they die there, and the way up is free.",
+	31: "Get the pebble onto the spikes on the left. The guard that goes to look is out of the way for good.",
+	15: "The spikes on the left are not only for the hunter. Get the guard at the exit to chase you, and lead it over them too.",
+	32: "Once the pebble has landed, stay where you are, next to the spikes. The guard comes to you and dies there, and you walk straight on.",
+	51: "Stab the hunter and the patrol above it right after each other, while the noise still keeps their backs to you.",
+	46: "Once the gate has shut on the hunter, the guard on the left has its back to you. Stab it and go out that way.",
+	20: "Behind the gate, don't go around the hunter: it has its back to you. Go straight through it.",
+	49: "Don't shake the hunters off. Go through the gate with both right behind you, and it shuts on one of them.",
+	21: "With the hunter gone, let the guard at the top see you, and run back over the plate. It steps on it for you.",
+}
+
+
+## The next star to give a hint for, with the stars you `got` in this room. 0 if there is no hint to give.
+static func star(room: int, got: int) -> int:
+	if not got & Stars.FINISH:
+		return Stars.FINISH if TEXT.has(room) else 0
+	var goals: Array = Stars.GOALS.get(room, [])
+	for i in goals.size():
+		if not got & Stars.bit(room, i) and GOALS.get(room, {}).has(goals[i]):
+			return Stars.bit(room, i)
+	var can_be_faster := Stars.possible(room) & Stars.SHORTEST and not got & Stars.SHORTEST
+	return Stars.SHORTEST if can_be_faster and (SHORTEST.has(room) or TEXT.has(room)) else 0
+
+
+static func text(room: int, for_star: int) -> String:
+	match _counted_as(room, for_star):
+		Stars.FINISH:
+			return TEXT[room]
+		Stars.SHORTEST:
+			return SHORTEST[room]
+	var goals: Array = Stars.GOALS[room]
+	for i in goals.size():
+		if Stars.bit(room, i) == for_star:
+			return GOALS[room][goals[i]]
+	return ""
+
+
+## How many more failed tries it takes to open the hint for a star.
+static func left(hero_id: String, room: int, for_star := Stars.FINISH) -> int:
+	return maxi(0, TRIES - Progress.tries(hero_id, room, _counted_as(room, for_star)))
+
+
+## You tried for this star and did not get it.
+static func fail(hero_id: String, room: int, for_star: int) -> void:
+	if for_star != 0:
+		Progress.add_try(hero_id, room, _counted_as(room, for_star))
+
+
+## Without a hint of its own, the fewest turns share the one for getting out, and what opens it.
+static func _counted_as(room: int, for_star: int) -> int:
+	return Stars.FINISH if for_star == Stars.SHORTEST and not SHORTEST.has(room) else for_star

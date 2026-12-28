@@ -51,16 +51,21 @@ static func add_stars(hero_id: String, number: int, got: int) -> void:
 	file.save(path)
 
 
-## How often this character failed in a room. Not counted on once that opened the hint.
-static func tries(hero_id: String, number: int) -> int:
-	return _load().get_value("tries", _key(hero_id, number), 0)
+## Under what name the failed tries at a star of a room are kept.
+static func _try_key(hero_id: String, number: int, star: int) -> String:
+	return "%s_%d" % [_key(hero_id, number), star]
 
 
-static func add_try(hero_id: String, number: int) -> void:
-	var failed := tries(hero_id, number)
+## How often this character failed to get a star of a room. Not counted on once that opened the hint.
+static func tries(hero_id: String, number: int, star := Stars.FINISH) -> int:
+	return _load().get_value("tries", _try_key(hero_id, number, star), 0)
+
+
+static func add_try(hero_id: String, number: int, star := Stars.FINISH) -> void:
+	var failed := tries(hero_id, number, star)
 	if failed < Hints.TRIES:
 		var file := _load()
-		file.set_value("tries", _key(hero_id, number), failed + 1)
+		file.set_value("tries", _try_key(hero_id, number, star), failed + 1)
 		file.save(path)
 
 
@@ -69,9 +74,12 @@ static func wipe(hero_id: String) -> void:
 	var file := _load()
 	for number in Floors.of_hero(hero_id):
 		var key := _key(hero_id, number)
-		for section: String in ["stars", "tries"]:
-			if file.has_section_key(section, key):
-				file.erase_section_key(section, key)
+		if file.has_section_key("stars", key):
+			file.erase_section_key("stars", key)
+		for star in Stars.of(number):
+			var failed := _try_key(hero_id, number, star[0])
+			if file.has_section_key("tries", failed):
+				file.erase_section_key("tries", failed)
 	if file.has_section_key("rooms", hero_id):
 		file.erase_section_key("rooms", hero_id)
 	file.set_value("testing", "all_open", false)

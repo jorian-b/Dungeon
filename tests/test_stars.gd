@@ -232,3 +232,23 @@ func test_failed_tries_are_kept(t) -> void:
 	Progress.wipe("rogue")
 	t.check(Hints.left("rogue", 9) == Hints.TRIES, "wiping shuts it again")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
+
+
+func test_the_hint_is_for_the_next_star_you_lack(t) -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
+	var goal := Stars.bit(9, 0)
+	var other := Stars.bit(9, 1)
+	t.check(Hints.star(9, 0) == Stars.FINISH and Hints.text(9, Stars.FINISH) == Hints.TEXT[9], "first for getting out")
+	t.check(Hints.star(9, Stars.FINISH) == goal and Hints.text(9, goal) == "Spare nobody.", "then for the first goal")
+	t.check(Hints.star(9, Stars.FINISH | goal) == other and Hints.text(9, other) == "Use the spikes.", "and the second")
+	t.check(Hints.star(9, Stars.FINISH | other) == goal, "whichever you lack")
+	t.check(Hints.star(9, Stars.FINISH | goal | other) == Stars.SHORTEST and Hints.text(9, Stars.SHORTEST) == "Take the short cut.", "then for the fewest turns")
+	t.check(Hints.star(9, Stars.possible(9)) == 0 and Hints.star(1, 0) == 0, "none when you have it all, or without a hint")
+	t.check(Hints.star(3, Stars.FINISH) == Stars.SHORTEST and Hints.text(3, Stars.SHORTEST) == Hints.TEXT[3], "the fewest turns can share the hint for getting out")
+	Hints.fail("rogue", 9, goal)
+	t.check(Hints.left("rogue", 9, goal) == Hints.TRIES - 1 and Hints.left("rogue", 9) == Hints.TRIES, "each star has its own tries")
+	Hints.fail("rogue", 3, Stars.SHORTEST)
+	t.check(Hints.left("rogue", 3) == Hints.TRIES - 1, "but a shared hint opens once")
+	Progress.wipe("rogue")
+	t.check(Hints.left("rogue", 9, goal) == Hints.TRIES, "wiping shuts them all")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))

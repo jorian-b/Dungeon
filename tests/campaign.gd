@@ -51,6 +51,10 @@ const MOMENTS: Dictionary[int, Array] = {
 	11: [182980850, 326953224, 531856777, 781155373, 1061415020, 1341674667, 1433277926, 1521923911, 1621934314, 1640672364, 1920932011, 2201191658, 2390130800, 2481451305, 2500189355, 2780449002, 3060708649, 3359706346, 3426949833, 3434039473, 3639965993, 4219223337],
 }
 const HINTS: Dictionary[int, String] = {3: "Wait for it.", 9: "Look behind you.", 16: "Mind the gate."}
+const GOAL_HINTS: Dictionary[int, Dictionary] = {
+	9: {RoomGoal.Kind.KILL_ALL: "Spare nobody.", RoomGoal.Kind.NO_DAGGER: "Use the spikes."},
+}
+const SHORTEST_HINTS: Dictionary[int, String] = {9: "Take the short cut."}
 const FOLDER := "res://tests/rooms"
 
 static var _game := []
@@ -58,7 +62,7 @@ static var _game := []
 
 static func use() -> void:
 	if _game.is_empty():
-		_game = [Floors.ROOMS, Floors.BOSSES, Floors.SIDE, Floors.FOLDER, Stars.GOALS, BestTurns.TURNS, AbilityMoments.MOMENTS, Stars.GONE, Floors.BOSS_STARS, Hints.TEXT]
+		_game = [Floors.ROOMS, Floors.BOSSES, Floors.SIDE, Floors.FOLDER, Stars.GOALS, BestTurns.TURNS, AbilityMoments.MOMENTS, Stars.GONE, Floors.BOSS_STARS, Hints.TEXT, Hints.GOALS, Hints.SHORTEST, Hints.TRIES]
 	Floors.ROOMS = ROOMS
 	Floors.BOSSES = BOSSES
 	Floors.SIDE = SIDE
@@ -69,6 +73,10 @@ static func use() -> void:
 	BestTurns.TURNS = TURNS
 	AbilityMoments.MOMENTS = MOMENTS
 	Hints.TEXT = HINTS
+	Hints.GOALS = GOAL_HINTS
+	Hints.SHORTEST = SHORTEST_HINTS
+	# As in the released game.
+	Hints.TRIES = 5
 
 
 ## The game's own again.
@@ -85,3 +93,6 @@ static func leave() -> void:
 	Stars.GONE = _game[7]
 	Floors.BOSS_STARS = _game[8]
 	Hints.TEXT = _game[9]
+	Hints.GOALS = _game[10]
+	Hints.SHORTEST = _game[11]
+	Hints.TRIES = _game[12]

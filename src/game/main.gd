@@ -365,8 +365,9 @@ func _make_hint_buttons() -> void:
 
 ## The menu also tells how many failed tries it still takes. When you are caught, only a hint you can read shows up.
 func _update_hint_buttons() -> void:
-	var has_hint := _has_stars() and Hints.TEXT.has(_room_number)
-	var left := Hints.left(_hero_id, _room_number)
+	var star := _hinted_star()
+	var has_hint := star != 0
+	var left := Hints.left(_hero_id, _room_number, star)
 	hint_button.visible = has_hint
 	hint_button.disabled = left > 0
 	hint_button.text = "Hint" if left == 0 else "Hint after 1 more try" if left == 1 else "Hint after %d more tries" % left
@@ -378,18 +379,28 @@ func _update_hint_buttons() -> void:
 	fallen_hint.visible = has_hint and left == 0
 
 
+## The star that the hint is for: the next one you lack here. 0 if there is no hint.
+func _hinted_star() -> int:
+	return Hints.star(_room_number, Progress.stars(_hero_id).get(_room_number, 0)) if _has_stars() else 0
+
+
 func _show_hint() -> void:
+	var star := _hinted_star()
 	%LearnedHeading.text = "Hint"
 	%LearnedIcon.hide()
-	%LearnedName.hide()
-	%LearnedText.text = Hints.TEXT[_room_number]
+	# Getting out goes without saying.
+	%LearnedName.visible = star != Stars.FINISH
+	for one in Stars.of(_room_number, _fewest_turns):
+		if one[0] == star:
+			%LearnedName.text = one[1]
+	%LearnedText.text = Hints.text(_room_number, star)
 	learned.show()
 
 
 ## You were caught, or went back to the start. Both after each other are one failed try.
 func _fail() -> void:
-	if _trying and _has_stars():
-		Progress.add_try(_hero_id, _room_number)
+	if _trying:
+		Hints.fail(_hero_id, _room_number, _hinted_star())
 	_trying = false
 
 
@@ -449,6 +460,10 @@ func _make_result() -> void:
 func _show_result() -> void:
 	var had: int = Progress.stars(_hero_id).get(_room_number, 0)
 	var got := Stars.earned(_room_number, session)
+	# Getting out without the star that you still lack is a failed try at that one.
+	var wanted := _hinted_star()
+	if not got & wanted:
+		Hints.fail(_hero_id, _room_number, wanted)
 	Progress.add_stars(_hero_id, _room_number, got)
 	var turns := session.turns()
 	_result_turns.text = "1 turn" if turns == 1 else "%d turns" % turns
