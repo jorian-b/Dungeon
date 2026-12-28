@@ -288,7 +288,7 @@ static func _roughened(outline: PackedVector2Array) -> PackedVector2Array:
 
 
 ## Fine cracks where the slab is going to break, so that you can tell that it will. A few seams do not show
-## yet. They are a dull red, and at up to four places brighter, where they come in from the edge.
+## yet. They glow red, wide enough to see on a phone, and at up to four places brighter, where they come in from the edge.
 func _add_slab_cracks(cells: Array[PackedVector2Array]) -> void:
 	var seams := _seams(cells)
 	var hot: Array[Vector2] = []
@@ -363,10 +363,10 @@ func _add_slab_crack(from: Vector2, to: Vector2, hot: Array[Vector2], loose: Pac
 	var side := (line[-1] - line[0]).orthogonal().normalized()
 	var strips: Array[Array] = []
 	for point in line:
-		var heat := 0.25
+		var heat := 0.5
 		for start in hot:
-			heat = maxf(heat, 0.8 * (1.0 - point.distance_to(start) / 0.35))
-		var wide := lerpf(0.0065, 0.013, heat)
+			heat = maxf(heat, 0.95 * (1.0 - point.distance_to(start) / 0.6))
+		var wide := lerpf(0.007, 0.018, heat)
 		if loose.has(point):
 			wide = 0.0
 		var lit := minf(1.0, heat * 1.5)
