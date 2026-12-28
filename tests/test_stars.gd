@@ -2,31 +2,33 @@ extends "res://tests/helper.gd"
 ## The stars of a room, and which rooms they open.
 
 
-## Stars are kept per room number, so this needs a room of the game: 27, where killing both takes
-## longer than getting out. How many turns either takes is the room's business, not this test's.
+## Goals are kept per room number, and 27 of the tests' own rooms has "kill all". The room played here is a tiny one,
+## where killing the guard takes longer than getting out.
 func test_only_the_shortest_way_is_the_fastest(t) -> void:
-	var start := load_room(27)
-	var session := RoomSession.new(start)
-	for action in Solver.solve(start):
-		session.perform(action)
-	var fewest := session.turns()
+	var start := RoomParser.parse("S..E\n.R..")
+	var shortest := Solver.solve(start)
+	BestTurns.TURNS = {BestTurns.fingerprint(start): shortest.size()}
+	var session := _played(start, shortest)
 	t.check(Stars.earned(27, session) == Stars.FINISH | Stars.SHORTEST, "the fastest way out misses the goal")
 	t.check(not RoomGoal.is_met(RoomGoal.Kind.ONLY_DAGGER, session.run()), "an assassin leaves nobody alive")
-	var way := _way_with(start, RoomGoal.Kind.KILL_ALL)
-	session = RoomSession.new(start)
-	for action in way:
-		session.perform(action)
-	t.check(session.turns() > fewest and Stars.earned(27, session) == Stars.FINISH | Stars.GOAL, "the fastest way that kills all only earns the goal")
+	session = _played(start, _way_with(start, RoomGoal.Kind.KILL_ALL))
+	t.check(session.turns() > shortest.size() and Stars.earned(27, session) == Stars.FINISH | Stars.GOAL, "the fastest way that kills all only earns the goal")
 	t.check(RoomGoal.is_met(RoomGoal.Kind.ONLY_DAGGER, session.run()), "all of them with the dagger")
-	var spiked := RoomSession.new(example("many_states"))
-	for action in _way_with(example("many_states"), RoomGoal.Kind.KILL_ALL):
-		spiked.perform(action)
+	# The hunter comes for you over the spikes.
+	var corridor := RoomParser.parse("S.x.<\nE####")
+	var spiked := _played(corridor, _way_with(corridor, RoomGoal.Kind.KILL_ALL))
 	t.check(RoomGoal.is_met(RoomGoal.Kind.KILL_ALL, spiked.run()) and not RoomGoal.is_met(RoomGoal.Kind.ONLY_DAGGER, spiked.run()), "spikes are no dagger")
-	session = RoomSession.new(start)
-	session.act(Rules.WAIT)
+	session = _played(start, [HeroAction.move(Rules.WAIT)] as Array[HeroAction])
 	for action in Solver.solve(session.state):
 		session.perform(action)
 	t.check(Stars.earned(27, session) == Stars.FINISH, "a slower one only the first")
+
+
+func _played(start: RoomState, way: Array[HeroAction]) -> RoomSession:
+	var session := RoomSession.new(start)
+	for action in way:
+		session.perform(action)
+	return session
 
 
 ## A shortest way out that meets the goal, for a room without shadow steps.
