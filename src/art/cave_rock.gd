@@ -18,15 +18,11 @@ const GAP := 0.36
 const COMES_DOWN := 0.75
 ## The rock runs on this far to the left and the right, off the screen.
 const ASIDE := 6.0
-## The mouth of the way out, from its left foot to its right one, by `mouth`.
-const MOUTHS: Array[Array] = [
-	# A split in the rock.
-	[Vector2(-0.36, 0), Vector2(-0.33, 0.3), Vector2(-0.2, 0.52), Vector2(-0.17, 0.82), Vector2(0.03, 1.16), Vector2(0.09, 0.86), Vector2(0.22, 0.66), Vector2(0.27, 0.34), Vector2(0.36, 0)],
-	# Wide and low, with stalactites.
-	[Vector2(-0.43, 0), Vector2(-0.44, 0.4), Vector2(-0.36, 0.72), Vector2(-0.16, 0.86), Vector2(0.12, 0.88), Vector2(0.34, 0.76), Vector2(0.44, 0.42), Vector2(0.43, 0)],
-	# Between two great stones, with a third across.
-	[Vector2(-0.34, 0), Vector2(-0.34, 0.85), Vector2(0.34, 0.85), Vector2(0.34, 0)]]
-static var mouth := 1
+## The mouth of the way out, wide and low, from its left foot to its right one.
+const MOUTH: Array[Vector2] = [Vector2(-0.43, 0), Vector2(-0.44, 0.4), Vector2(-0.36, 0.72), Vector2(-0.16, 0.86),
+	Vector2(0.12, 0.88), Vector2(0.34, 0.76), Vector2(0.44, 0.42), Vector2(0.43, 0)]
+## The stalactites in it: how far from its middle, how long and how thick.
+const TEETH: Array[Vector3] = [Vector3(-0.3, 0.3, 0.075), Vector3(-0.15, 0.2, 0.055), Vector3(0.17, 0.26, 0.065), Vector3(0.32, 0.36, 0.08)]
 
 var _kit: MeshKit
 var _room: RoomState
@@ -120,7 +116,7 @@ func add_mouth(tile: Vector2i) -> void:
 		outer.append(_on_face(first + Vector2i(CELLS, 0), row, DungeonArt.BACK_TOP))
 	var middle := CritterPlan.tile_center(tile, _room.size) + Vector3(0, 0, -0.5)
 	var last := outer.size() - 1
-	var hole := _along(MOUTHS[mouth], outer.size())
+	var hole := _along(MOUTH, outer.size())
 	var lip: Array[Vector3] = []
 	var throat: Array[Vector3] = []
 	var end: Array[Vector3] = []
@@ -136,20 +132,15 @@ func add_mouth(tile: Vector2i) -> void:
 		_cell([outer[i], outer[i + 1], lip[i + 1], lip[i]], FACE.darkened(0.28 * clampf(1.0 - high / DungeonArt.BACK_TOP, 0.0, 1.0)), Vector2i(i, 101))
 		_cell([lip[i], lip[i + 1], throat[i + 1], throat[i]], FACE.darkened(0.4), Vector2i(i, 102), true)
 		_cell([throat[i], throat[i + 1], end[i + 1], end[i]], Color.BLACK, Vector2i(i, 103), true)
-	if mouth == 1:
-		for tooth: Vector3 in [Vector3(-0.3, 0.3, 0.075), Vector3(-0.15, 0.2, 0.055), Vector3(0.17, 0.26, 0.065), Vector3(0.32, 0.36, 0.08)]:
-			var root := middle + Vector3(tooth.x, 0.92, -0.06)
-			add_rock(root, root + Vector3(0, -tooth.y - 0.1, 0.0), tooth.z, 0.006, FACE)
-	elif mouth == 2:
-		for side: int in [-1, 1]:
-			add_rock(middle + Vector3(side * 0.42, -0.04, 0.0), middle + Vector3(side * 0.37, 0.9, 0.0), 0.15, 0.12, TOP)
-		add_rock(middle + Vector3(-0.56, 0.93, 0.02), middle + Vector3(0.55, 0.99, 0.02), 0.15, 0.13, TOP)
+	for tooth in TEETH:
+		var root := middle + Vector3(tooth.x, 0.92, -0.06)
+		add_rock(root, root + Vector3(0, -tooth.y - 0.1, 0.0), tooth.z, 0.006, FACE)
 
 
 ## So many points along this line, as far from each other.
-static func _along(line: Array, count: int) -> Array[Vector2]:
+static func _along(line: Array[Vector2], count: int) -> Array[Vector2]:
 	var curve := Curve2D.new()
-	for point: Vector2 in line:
+	for point in line:
 		curve.add_point(point)
 	var points: Array[Vector2] = []
 	for i in count:
