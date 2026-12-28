@@ -811,6 +811,7 @@ func finish() -> Node3D:
 		lights.add_flame(CritterPlan.tile_center(_room.exit, _room.size) + post + Vector3(0, _post_top() + 0.01, 0))
 	root.add_child(lights)
 	if _pieces == null:
+		_stonework.put_nearest_first()
 		var stone := _stonework.build_node()
 		stone.material_override = _stone_material()
 		root.add_child(stone)

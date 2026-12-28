@@ -571,3 +571,29 @@ func test_a_pod_is_closed_and_costs_little(t) -> void:
 		if (faces[i + 2] - faces[i]).cross(faces[i + 1] - faces[i]).dot(faces[i] + faces[i + 1] + faces[i + 2]) <= 0.0:
 			inward += 1
 	t.check(inward == 0, "%d triangles face inward" % inward)
+
+
+## Stone behind other stone costs a phone nothing if it comes after it.
+func test_stone_is_drawn_nearest_first(t) -> void:
+	var under := MeshKit.new()
+	under.box(Vector3(4, 0.1, 4), 0.0, Color.RED, Vector3(0, -0.5, 0))
+	var over := MeshKit.new()
+	over.box(Vector3(1, 0.1, 1), 0.0, Color.GREEN, Vector3(0, 0, -1))
+	var both := MeshKit.new()
+	both.add_visible(under, DungeonArt.TO_CAMERA)
+	both.add_visible(over, DungeonArt.TO_CAMERA)
+	var count := 0
+	for kit: MeshKit in [under, over]:
+		kit.drop_hidden(DungeonArt.TO_CAMERA)
+		count += kit._indices.size()
+	both.put_nearest_first()
+	t.check(both._indices.size() == count, "no triangle is lost: %d of %d" % [both._indices.size(), count])
+	var last_over := 0
+	var first_under := count
+	for i in count:
+		var point := both._indices[i]
+		if both._colors[point].g > 0.0:
+			last_over = i
+		elif both._normals[point].y > 0.9:
+			first_under = mini(first_under, i)
+	t.check(last_over < first_under, "the top of the slab under it comes after all of it: %d, %d" % [last_over, first_under])
