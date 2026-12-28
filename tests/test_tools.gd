@@ -150,3 +150,10 @@ func test_luck_with_a_goal_counts_only_who_meets_it(t) -> void:
 	t.check(is_equal_approx(RoomCheck.luck(free, {}, RoomGoal.Kind.KILL_NONE), RoomCheck.luck(free)), "everyone, where you can't kill")
 	var guard := example("guard")
 	t.check(RoomCheck.luck(guard) > 0.0 and RoomCheck.luck(guard, {}, RoomGoal.Kind.KILL_NONE) == 0.0, "nobody, where you have to kill")
+
+
+func test_it_counts_turns_as_the_turn_counter_does(t) -> void:
+	for name: String in ["patrol_without_a_purpose", "both_abilities", "spikes"]:
+		var room := example(name)
+		var turns := HardRooms.turns_of(room, RoomCheck.best(room).actions)
+		t.check(turns == Solver.fewest_turns(room, 60000), "%d turns, with %s" % [turns, name])

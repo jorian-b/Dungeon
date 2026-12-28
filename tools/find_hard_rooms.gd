@@ -353,11 +353,12 @@ static func has_twist(room: RoomState, whole: Dictionary, goal: RoomGoal.Kind, m
 		return action.kind == HeroAction.Kind.MOVE or used.has(_use(from, action))).length == 0
 
 
+## As the turn counter counts them: the step out is a turn too, though the enemies no longer get theirs.
 static func turns_of(room: RoomState, actions: Array[HeroAction]) -> int:
 	var state := room
 	for action in actions:
 		state = Rules.perform(state, action)
-	return state.turn - room.turn
+	return state.turn - room.turn + (1 if state.status == RoomState.Status.WON else 0)
 
 
 ## Whether a gate that never opens, or none at all, would change how you get out or meet the goal.
@@ -480,10 +481,7 @@ func _judge_file(path: String) -> void:
 
 func _tell_way(title: String, room: RoomState, way: Dictionary) -> void:
 	var state := room
-	for action: HeroAction in way.actions:
-		state = Rules.perform(state, action)
-	print("\n%s: %d turns, %d ways" % [title, state.turn - room.turn, way.count])
-	state = room
+	print("\n%s: %d turns, %d ways" % [title, turns_of(room, way.actions), way.count])
 	for action: HeroAction in way.actions:
 		state = Rules.perform(state, action)
 		var line := "  %-22s hero (%d, %d)" % [RoomCheck.tell(room, [action] as Array[HeroAction]), state.hero.x + 1, state.hero.y + 1]
