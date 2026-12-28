@@ -37,7 +37,7 @@ static var TEXT: Dictionary[int, String] = {
 	29: "Stab the guard next to you first.",
 	13: "Make the guard look down.",
 	14: "With a noise you can get the guard to chase you.",
-	44: "Turn the bottom hunter around before you shadow step.",
+	44: "The two hunters at the door can die on the spikes.",
 	35: "The pebble belongs on the spikes.",
 	31: "The shadow step comes before the noise.",
 	15: "Start with a shadow step behind the patrol.",
@@ -114,7 +114,7 @@ static var GOALS: Dictionary[int, Dictionary] = {
 		RoomGoal.Kind.KILL_NONE: "With good timing, the hunter can step on the spikes and live.",
 	},
 	44: {
-		RoomGoal.Kind.KILL_NONE: "Make the bottom hunter look left.",
+		RoomGoal.Kind.KILL_NONE: "Lure the two hunters at the door away to the left.",
 		RoomGoal.Kind.KILL_ALL: "The bottom hunter dies by your dagger.",
 	},
 	35: {
@@ -160,7 +160,7 @@ static var SHORTEST: Dictionary[int, String] = {
 	9: "Waiting a turn at the right moment lines up the spikes.",
 	10: "Stab the guard.",
 	11: "Don't let the hunter come all the way down before you shadow step.",
-	44: "The other two can die on the spikes.",
+	44: "Take both hunters at the door over the spikes in one go.",
 	31: "The guard dies on the spikes.",
 	15: "The guard dies on the spikes too.",
 	32: "Wait next to the spikes for the guard.",
