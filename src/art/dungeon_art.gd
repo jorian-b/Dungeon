@@ -605,6 +605,7 @@ func finish() -> Node3D:
 	for stone: ShaderMaterial in [_stone_material(), fading_stone_material()]:
 		stone.set_shader_parameter("heat", Vector3.ONE.lerp(HEAT_TINT, _heat))
 		stone.set_shader_parameter("fire", _heat)
+	_stone_material().set_shader_parameter("lava", _lava_map())
 	_add_fog(root, CritterPlan.tile_center(_room.exit, _room.size))
 	var lights := DoorLights.new()
 	lights.name = "DoorLights"
@@ -632,6 +633,16 @@ func finish() -> Node3D:
 	critters.name = "Critters"
 	root.add_child(critters)
 	return root
+
+
+## A picture of the room from above, with a white dot for every tile that has lava under it.
+func _lava_map() -> ImageTexture:
+	if _room.crust.is_empty():
+		return null
+	var map := Image.create_empty(_room.size.x, _room.size.y, false, Image.FORMAT_L8)
+	for tile: Vector2i in _room.crust:
+		map.set_pixelv(tile, Color.WHITE)
+	return ImageTexture.create_from_image(map)
 
 
 ## The tiles under something that is cut into the stone.

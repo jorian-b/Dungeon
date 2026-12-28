@@ -32,6 +32,8 @@ uniform vec3 heat = vec3(1.0);
 uniform float fire = 0.0;
 // Half the size of the room: outside it there is no fire.
 uniform vec2 room = vec2(100.0);
+// Which tiles have lava under them, see DungeonArt._lava_map. Between two tiles it runs from one into the other.
+uniform sampler2D lava : hint_default_black, filter_linear, repeat_disable;
 // A colour in the mesh with an alpha under 1 glows by itself: at 0 it takes no light at all.
 // Set to 0 where the alpha means something else.
 uniform float glowing = 1.0;
@@ -118,8 +120,12 @@ void fragment() {
 			float grain = blotches(at * 31.0) - 0.5;
 			// The fade is as long everywhere, so a lighter burn is paler too, not only narrower.
 			float burnt = clamp((reach - in_from_edge - 0.09 * ragged) / 0.46, 0.0, 1.0) * smoothstep(0.0, 0.1, reach);
+			// Next to lava a tile is burnt in any case, from the side of the lava.
+			float to_lava = 0.5 - texture(lava, (place.xz + room - 0.1) / (2.0 * room - 0.2)).r;
+			float by_lava = clamp((0.50 - to_lava - 0.24 * ragged) / 0.42, 0.0, 1.0) * smoothstep(0.5, 0.36, to_lava);
+			burnt = max(burnt, by_lava);
 			burnt = clamp(burnt + 0.22 * grain * smoothstep(0.0, 0.25, burnt) * smoothstep(1.0, 0.5, burnt), 0.0, 1.0);
-			color *= mix(vec3(1.0), mix(vec3(0.80, 0.71, 0.64), vec3(0.44, 0.39, 0.38), smoothstep(0.25, 0.95, burnt)), smoothstep(0.0, 0.6, burnt) * scorched * inside);
+			color *= mix(vec3(1.0), mix(vec3(0.80, 0.71, 0.64), vec3(0.44, 0.39, 0.38) - 0.08 * by_lava, smoothstep(0.25, 0.95, burnt)), smoothstep(0.0, 0.6, burnt) * scorched * inside);
 		}
 		// It lights the foot of the walls and the rims of the tiles from below.
 		float side = 1.0 - abs(normalize(up).y);

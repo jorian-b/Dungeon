@@ -380,10 +380,12 @@ func test_heat_shows_in_the_stone(t) -> void:
 	t.check(fires[0] == 0.0 and fires[1] > 0.0 and fires[2] > fires[1], "the hotter, the more fire: %s" % [fires])
 
 
-## A gap in whole crust would look like a crack.
-func test_whole_crust_has_no_gaps(t) -> void:
-	var area := 0.0
-	for chunk in CrustArt.outlines():
-		for i in chunk.size():
-			area += chunk[i].cross(chunk[(i + 1) % chunk.size()]) / 2.0
-	t.check(absf(absf(area) - 1.0) < 0.001, "the chunks fill the tile: %f" % area)
+## A gap would show lava before the crust breaks, and a chunk that is missing would leave a hole.
+func test_the_chunks_of_crust_fill_the_tile(t) -> void:
+	for pattern in CrustArt.PATTERNS.size():
+		var area := 0.0
+		for chunk in CrustArt.outlines(pattern):
+			t.check(chunk.size() > 2, "every chunk of pattern %d is there" % pattern)
+			for i in chunk.size():
+				area += chunk[i].cross(chunk[(i + 1) % chunk.size()]) / 2.0
+		t.check(absf(absf(area) - 1.0) < 0.001, "the chunks of pattern %d fill the tile: %f" % [pattern, area])
