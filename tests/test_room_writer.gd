@@ -31,8 +31,8 @@ func test_text(t) -> void:
 func test_fewest_turns(t) -> void:
 	t.check(Solver.fewest_turns(RoomParser.parse("S..E"), 1000) == 3, "three steps")
 	t.check(Solver.fewest_turns(RoomParser.parse("S#E"), 1000) == Solver.NO_WAY, "no way")
-	t.check(Solver.fewest_turns(example("many_states"), 50) == Solver.TOO_BIG, "too big to tell")
-	t.check(Solver.fewest_turns(example("many_states"), 0) == Solver.solve(example("many_states")).size(), "no limit")
+	t.check(Solver.fewest_turns(example("guard"), 10) == Solver.TOO_BIG, "too big to tell")
+	t.check(Solver.fewest_turns(example("guard"), 0) == Solver.solve(example("guard")).size(), "no limit")
 
 
 func test_a_search_can_be_called_off(t) -> void:
@@ -86,9 +86,13 @@ func test_a_state_as_numbers_tells_the_same_states_apart(t) -> void:
 func test_the_quick_search_finds_what_the_rules_find(t) -> void:
 	var rooms: Array[RoomState] = []
 	for file in DirAccess.get_files_at(Floors.FOLDER):
-		if file.ends_with(".txt"):
+		# Both would give up on these, which says nothing.
+		if file.ends_with(".txt") and not file.get_basename().to_int() in [9, 15, 21, 102, 103]:
 			rooms.append(RoomParser.parse(FileAccess.get_file_as_string(Floors.FOLDER + "/" + file)))
 	for text: String in [
+		# The two bosses that are left out above, in small.
+		"....\n..T.\n....\n.#..\n....\nE.L.\n.^.S\n\nshadow_step 1\n",
+		"E..#\n.W=.\n..o.\nS..U\n",
 		"....E.....\nDDDDDDDDDD\n.r......#.\n..........\n....#.....\n...S..d...\n",
 		"..E...\n.v..x.\n.r....\n...d..\nx...<.\n..S...\n",
 		"..E...\n.r..U.\n..#...\n.o.=..\n..S...\n\ndivider 0 2 down gate\ndivider 3 1 right wall\n",
