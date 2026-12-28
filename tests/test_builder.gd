@@ -591,6 +591,28 @@ func test_the_top_is_as_in_a_room(t) -> void:
 	game.free()
 
 
+func test_the_settings_of_a_try_out_lead_back(t) -> void:
+	var game := await _open(t)
+	var builder: Builder = game.builder
+	builder._test()
+	await t.process_frame
+	m.tap(t, m.center_of(game.settings_button))
+	await t.process_frame
+	await t.process_frame
+	t.check(game.menu.visible and game.edit_option.is_visible_in_tree() and game.edit_option.text == "Back to edit"
+		and not game.map_button.is_visible_in_tree(), "the settings of a try-out offer the way back")
+	m.tap(t, m.center_of(game.edit_option))
+	await t.process_frame
+	t.check(not game.menu.visible and game.session == null and builder.visible and not builder.is_testing(),
+		"and it leads back to the room you are building")
+	builder._close()
+	game.load_room(1)
+	game.menu.show()
+	await t.process_frame
+	t.check(not game.edit_option.is_visible_in_tree(), "a room of the game has no such way back")
+	game.free()
+
+
 func test_undo(t) -> void:
 	var game := await _open(t)
 	var builder: Builder = game.builder

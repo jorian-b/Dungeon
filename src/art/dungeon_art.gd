@@ -82,6 +82,9 @@ var _stairs_down := false
 var _stairs_in := false
 ## Null, or the meshes of an earlier build of this room: {key, mesh} by tile, and "around".
 var _pieces: Variant = null
+## Where the first tile of the room is. A room of another size has it somewhere else, and what does
+## not go by the size is laid out from here, so that it stays the same.
+var _corner := Vector3.ZERO
 var _engravings: Array = []
 ## The tiles they lie on.
 var _engraved := {}
@@ -148,6 +151,7 @@ static func begin(room: RoomState, stairs_down := false, own_look: Variant = nul
 	art._look = look(room) if own_look == null else own_look
 	art._pieces = pieces
 	art._room = room
+	art._corner = CritterPlan.tile_center(Vector2i.ZERO, room.size)
 	art._critters = CritterPlan.make(room, art._engraved)
 	if pieces == null:
 		art._to_do.append_array(art._surroundings())
@@ -634,7 +638,8 @@ func _add_pieces(root: Node3D) -> void:
 ## Everything the look of this tile depends on.
 func _tile_key(tile: Vector2i) -> Array:
 	var wall := _room.walls.has(tile)
-	var key := [_look, _room.size, wall]
+	# Not the size of the room: only whether the tile is at an edge, where it runs into the outer wall.
+	var key := [_look, wall, tile.x == 0, tile.y == 0, tile.x == _room.size.x - 1, tile.y == _room.size.y - 1]
 	if wall:
 		# It runs on into the walls to its right and below it, and its bricks into those beside it.
 		return key + [_room.walls.has(tile + Vector2i.DOWN), _critters.crevices.has(tile),
@@ -653,9 +658,11 @@ func _add_piece(root: Node3D, name: Variant, key: Array, add: Callable) -> void:
 		_kit = MeshKit.new()
 		add.call()
 		_kit.drop_hidden(TO_CAMERA)
-		known = {key = key, mesh = _kit.build()}
+		known = {key = key, mesh = _kit.build(), corner = _corner}
 		_pieces[name] = known
 	var stone := MeshKit.node_of(known.mesh)
+	# Made for a room of another size, it lies as far from the first tile as it did there.
+	stone.position = _corner - known.corner
 	stone.material_override = _stone_material()
 	root.add_child(stone)
 
@@ -1154,11 +1161,12 @@ const BRICK_START := -(RoomParser.LARGEST.y / 2.0 + 1.0)
 func _add_bricks(at: Vector3, width: float, top: float) -> void:
 	var rows := roundi(top / 0.17)
 	var high := top / rows
-	var from := at.x - width / 2
-	var to := at.x + width / 2
+	# Counted from the first tile, so that a room of another size keeps its bricks.
+	var from := at.x - _corner.x - width / 2
+	var to := from + width
 	var dice := RandomNumberGenerator.new()
 	for row in rows:
-		dice.seed = hash([_look, roundi(at.z * 100), row])
+		dice.seed = hash([_look, roundi((at.z - _corner.z) * 100), row])
 		var x := BRICK_START - BRICK_SHORT * dice.randf()
 		while x < to:
 			var end := x + dice.randf_range(BRICK_SHORT, BRICK_LONG)
@@ -1168,7 +1176,7 @@ func _add_bricks(at: Vector3, width: float, top: float) -> void:
 			var right := end - MORTAR / 2 if end <= to else to
 			if right - left >= 0.02:
 				_kit.box(Vector3(right - left, high - MORTAR, 0.05), 0.0, WALL.lightened(pale),
-					Vector3((left + right) / 2, at.y + (row + 0.5) * high, at.z))
+					Vector3(_corner.x + (left + right) / 2, at.y + (row + 0.5) * high, at.z))
 			x = end
 
 
