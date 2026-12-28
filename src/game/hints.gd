@@ -104,7 +104,7 @@ static var GOALS: Dictionary[int, Dictionary] = {
 		RoomGoal.Kind.KILL_NONE: "Save the noise until you are in the top row, with the hunter close behind you.",
 	},
 	11: {
-		RoomGoal.Kind.KILL_NONE: "Shadow step behind the patrol when it walks left.",
+		RoomGoal.Kind.KILL_NONE: "A noise can make the hunter lose your scent.",
 	},
 	12: {
 		RoomGoal.Kind.KILL_ALL: "Stab the guard above you first.",
