@@ -181,7 +181,7 @@ func test_paths(t) -> void:
 			t.check(Floors.is_open(number, stars) == (Floors.SIDE[number] == 0), "room %d opens on the way, or wants more stars" % number)
 			continue
 		if Floors.is_boss(number):
-			t.check(not Floors.is_open(number, stars), "boss %d wants a side room" % number)
+			t.check(not Floors.is_open(number, stars), "boss %d wants more stars than finishing the main path gives" % number)
 			var side: Array = Floors.rooms(Floors.of(number)).filter(func(room: int) -> bool:
 				return Floors.SIDE.has(room) and Floors.is_open(room, stars))
 			t.check(not side.is_empty(), "which is open by then: %s" % [side])
@@ -190,6 +190,23 @@ func test_paths(t) -> void:
 		t.check(Floors.is_open(number, stars), "room %d is open once you get there" % number)
 		stars[number] = Stars.FINISH
 	t.check(Floors.next(Floors.order()[-1]) == 0, "nothing after the last boss")
+
+
+func test_a_boss_wants_stars(t) -> void:
+	var stars: Dictionary[int, int] = {}
+	for number: int in Floors.rooms(1):
+		stars[number] = Stars.FINISH
+	var have := Floors.total(stars)
+	Floors.BOSS_STARS = {101: have + 1}
+	t.check(not Floors.is_open(101, stars), "every room done is not enough when it wants more")
+	stars[3] |= Stars.SHORTEST
+	t.check(Floors.is_open(101, stars), "one more star from a room you had finished opens it")
+	stars.erase(28)
+	stars[4] |= Stars.SHORTEST
+	t.check(Floors.total(stars) == have + 1 and not Floors.is_open(101, stars), "but the room before it has to be done")
+	Floors.BOSS_STARS = {101: 99}
+	stars[101] = Stars.FINISH
+	t.check(Floors.is_open(101, stars), "a boss you beat stays open")
 
 
 func test_stars_are_kept(t) -> void:

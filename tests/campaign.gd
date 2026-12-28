@@ -13,6 +13,8 @@ const ROOMS: Array[Array] = [
 	[16, 17, 20, 21],
 ]
 const BOSSES: Array[int] = [101, 102, 103]
+## What the main path gives when you only finish its rooms, and one more.
+const BOSS_STARS: Dictionary[int, int] = {101: 7, 102: 14, 103: 18}
 const SIDE: Dictionary[int, int] = {26: 0, 27: 0, 9: 0, 15: 30, 20: 0, 21: 50}
 const GOALS: Dictionary[int, Array] = {
 	27: [RoomGoal.Kind.KILL_ALL], 7: [RoomGoal.Kind.KILL_ALL], 8: [RoomGoal.Kind.NEVER_CHASED],
@@ -55,10 +57,11 @@ static var _game := []
 
 static func use() -> void:
 	if _game.is_empty():
-		_game = [Floors.ROOMS, Floors.BOSSES, Floors.SIDE, Floors.FOLDER, Stars.GOALS, BestTurns.TURNS, AbilityMoments.MOMENTS, Stars.GONE]
+		_game = [Floors.ROOMS, Floors.BOSSES, Floors.SIDE, Floors.FOLDER, Stars.GOALS, BestTurns.TURNS, AbilityMoments.MOMENTS, Stars.GONE, Floors.BOSS_STARS]
 	Floors.ROOMS = ROOMS
 	Floors.BOSSES = BOSSES
 	Floors.SIDE = SIDE
+	Floors.BOSS_STARS = BOSS_STARS
 	Floors.FOLDER = FOLDER
 	Stars.GOALS = GOALS
 	Stars.GONE = {}
@@ -78,3 +81,4 @@ static func leave() -> void:
 	BestTurns.TURNS = _game[5]
 	AbilityMoments.MOMENTS = _game[6]
 	Stars.GONE = _game[7]
+	Floors.BOSS_STARS = _game[8]

@@ -235,10 +235,8 @@ func _show_room(room: int) -> void:
 			row.add_child(StarBanner.icon(_stars.get(room, 0) & star[0] != 0, 34))
 	elif room in _held:
 		pass
-	elif Floors.is_boss(room) and _stars.has(Floors.before(room)):
-		row.add_child(_small("Do a side room"))
-	elif Floors.SIDE.get(room, 0) > 0:
-		row.add_child(_small(str(Floors.SIDE[room])))
+	elif Floors.wants(room) > 0:
+		row.add_child(_small(str(Floors.wants(room))))
 		row.add_child(StarBanner.icon(true, 34))
 
 

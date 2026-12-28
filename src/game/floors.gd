@@ -3,7 +3,7 @@ extends RefCounted
 ## The rogue's rooms in groups. Each floor brings something new: the basics, abilities, the pressure
 ## plate. Another character will get floors of its own.
 
-## The four below are what the game goes by. They are variables only so that the tests can bring floors and rooms of
+## The ones below are what the game goes by. They are variables only so that the tests can bring floors and rooms of
 ## their own (tests/campaign.gd): nothing in the game changes them.
 ##
 ## The rooms of each floor, in the order you play them. A room keeps the number of its file, so that
@@ -18,6 +18,8 @@ static var ROOMS: Array[Array] = [
 ## The boss after the last room of a floor. Bosses have numbers of their own, which only the code uses:
 ## the one on floor 1 is room 101, the one on floor 2 room 102, and so on.
 static var BOSSES: Array[int] = [101, 102, 103]
+## How many stars it takes to open each boss, counted over all floors.
+static var BOSS_STARS: Dictionary[int, int] = {101: 20, 102: 55, 103: 90}
 ## Where the room files are.
 static var FOLDER := "res://rooms"
 
@@ -113,8 +115,8 @@ static func before(room: int) -> int:
 
 
 ## Whether you may enter a room, with the stars you have in each room you finished. Finishing a
-## room of the main path opens the next one and the side rooms before that. A boss also wants one
-## side room of its floor done, and some side rooms want a number of stars.
+## room of the main path opens the next one and the side rooms before that. Bosses and some side
+## rooms also want a number of stars.
 static func is_open(room: int, stars: Dictionary[int, int]) -> bool:
 	# Whatever you finished once, you can play again.
 	if stars.has(room):
@@ -122,9 +124,12 @@ static func is_open(room: int, stars: Dictionary[int, int]) -> bool:
 	var needed := before(room)
 	if needed != 0 and not stars.has(needed):
 		return false
-	if is_boss(room):
-		return rooms(of(room)).any(func(other: int) -> bool: return SIDE.has(other) and stars.has(other))
-	return total(stars) >= SIDE.get(room, 0)
+	return total(stars) >= wants(room)
+
+
+## How many stars it takes to open a room, or 0 if it only wants the room before it done.
+static func wants(room: int) -> int:
+	return BOSS_STARS.get(room, 0) if is_boss(room) else SIDE.get(room, 0)
 
 
 static func total(stars: Dictionary[int, int]) -> int:
