@@ -71,7 +71,7 @@ static var TEXT: Dictionary[int, String] = {
 	56: "Let the left hunter chase you in a clockwise circle at the bottom.",
 	53: "Let the middle hunter follow you over the crust.",
 	55: "Lock the lower hunter up where you came in.",
-	54: "Get the lowest hunter stuck on the bottom row for a while.",
+	54: "Get the lowest hunter stuck on the bottom row.",
 }
 
 
