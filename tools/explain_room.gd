@@ -9,8 +9,6 @@ const RoomCheck := preload("res://tools/room_check.gd")
 const ARROWS: Dictionary[Vector2i, String] = {
 	Vector2i.UP: "up", Vector2i.RIGHT: "right", Vector2i.DOWN: "down", Vector2i.LEFT: "left", Vector2i.ZERO: "wait",
 }
-## The same in the table, where you read down a column of them.
-const EMOJI: Dictionary[String, String] = {"up": "⬆️", "right": "➡️", "down": "⬇️", "left": "⬅️", "wait": "⏳"}
 ## Give up on a way that takes more actions than this.
 const LONGEST := 45
 
@@ -81,9 +79,6 @@ func _print_costs() -> void:
 
 ## Lined up as well, so that it also reads as plain text.
 static func _print_table(rows: Array[PackedStringArray]) -> void:
-	for row in rows:
-		for column in row.size():
-			row[column] = " ".join(Array(row[column].split(" ")).map(func(word: String) -> String: return EMOJI.get(word, word)))
 	var widths: Array[int] = []
 	for column in rows[0].size():
 		widths.append(rows.map(func(row: PackedStringArray) -> int: return row[column].length()).max())
