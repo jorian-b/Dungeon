@@ -139,7 +139,7 @@ static var GOALS: Dictionary[int, Dictionary] = {
 		RoomGoal.Kind.KILL_NONE: "Go around the hunter behind the spike gate.",
 	},
 	49: {
-		RoomGoal.Kind.KILL_NONE: "The shadow step can wait.",
+		RoomGoal.Kind.KILL_NONE: "The shadow step can wait: do it from the alcove at the top left.",
 	},
 	41: {
 		RoomGoal.Kind.KILL_ALL: "They both die on the spikes.",
