@@ -12,6 +12,9 @@ const SHUT := preload("res://scenes/shut_button.tres")
 ## The plan is a grid of places. A corridor winds through it, and the rooms lie along it.
 const GRID := Vector2i(4, 6)
 const PLACE := Vector2(200, 200)
+## How many ways the corridor may wander before a floor gives up. A full floor needs hundreds, and all of them take
+## less than half a second on the phone.
+const TRIES := 3000
 const CHAMBER := Vector2(124, 124)
 const BOSS_CHAMBER := Vector2(150, 150)
 const SIDE_CHAMBER := Vector2(108, 108)
@@ -63,7 +66,8 @@ static func corridor(floor_number: int, count: int, spare := 0, attempt := 0) ->
 	var random := RandomNumberGenerator.new()
 	random.seed = hash(["floor map", floor_number] + ([attempt] if attempt > 0 else []))
 	# Longer than the stops need, so there are bends between them.
-	var length := mini(GRID.x * GRID.y - spare, count + count / 2 + 2)
+	# But never shorter, or stops would lie on top of each other.
+	var length := maxi(count, mini(GRID.x * GRID.y - spare, count + count / 2 + 2))
 	var path: Array[Vector2i] = [Vector2i(random.randi_range(0, GRID.x - 1), 0)]
 	_wander(path, length, random)
 	return path
@@ -370,7 +374,7 @@ func _make_plan(floor_number: int) -> Control:
 	var at: Array[int] = []
 	var sides: Dictionary[int, Array] = {}
 	# Wander again until every side room has a place beside the corridor and the stairs have one too, and less far if it takes long.
-	for attempt in 400:
+	for attempt in TRIES:
 		path = corridor(floor_number, main.size(), all.size() - main.size() + 1 + attempt / 60, attempt)
 		taken = path.duplicate()
 		# The stairs lead on from the boss, to where nothing else is: to the right, because the skulls are under it.
@@ -378,7 +382,7 @@ func _make_plan(floor_number: int) -> Control:
 		if plan.stairs:
 			plan.onward = Vector2.ZERO
 			var ways: Array[Vector2i] = [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.UP, Vector2i.DOWN]
-			for way in ways.slice(0, 1 if attempt < 300 else 2 if attempt < 350 else 4):
+			for way in ways.slice(0, 1 if attempt < TRIES - 600 else 2 if attempt < TRIES - 300 else 4):
 				if not path[-1] + way in taken:
 					plan.onward = Vector2(way)
 					taken.append(path[-1] + way)

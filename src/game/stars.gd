@@ -20,7 +20,7 @@ static var GOALS: Dictionary[int, Array] = {
 	43: [RoomGoal.Kind.KILL_ALL, RoomGoal.Kind.KILL_NONE], 44: [RoomGoal.Kind.KILL_NONE, RoomGoal.Kind.KILL_ALL],
 	45: [RoomGoal.Kind.KILL_ALL, RoomGoal.Kind.ONLY_DAGGER], 49: [RoomGoal.Kind.KILL_NONE],
 	20: [RoomGoal.Kind.KILL_NONE], 41: [RoomGoal.Kind.KILL_ALL],
-	21: [RoomGoal.Kind.NO_DAGGER],
+	21: [RoomGoal.Kind.NO_DAGGER], 50: [RoomGoal.Kind.NINJA], 51: [RoomGoal.Kind.NINJA],
 }
 ## How many goals a room had before those it has now. Their bits are not used again, or whoever earned an old goal
 ## would have the new one.

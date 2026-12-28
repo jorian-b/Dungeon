@@ -274,6 +274,7 @@ func test_the_map_of_a_floor(t) -> void:
 				"the corridor stays on the plan and never crosses itself")
 			t.check(i == 0 or (path[i] - path[i - 1]).length_squared() == 1, "and goes from place to place")
 	t.check(FloorMap.corridor(1, 7) != FloorMap.corridor(2, 7), "every floor has its own plan")
+	t.check(FloorMap.corridor(1, 14, 13).size() == 14, "never shorter than its stops, however much lies beside it")
 	var map := FloorMap.new()
 	for room: int in map.tiles:
 		var others: Array = map.tiles.keys().filter(func(other: int) -> bool:
