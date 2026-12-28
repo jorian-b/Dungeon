@@ -32,6 +32,9 @@ const WALL_INTO := 0.06
 ## How far the lighter slab on the outer wall stays from its edges.
 const RIM_EDGE := 0.05
 const STONE_SHADER := preload("res://src/art/stone.gdshader")
+const GEYSER_GLOW_SHADER := preload("res://src/art/geyser_glow.gdshader")
+const GEYSER_SMOKE_SHADER := preload("res://src/art/geyser_smoke.gdshader")
+const GEYSER_SHADER := preload("res://src/art/geyser.gdshader")
 const MAGMA_SHADER := preload("res://src/art/magma.gdshader")
 const SCORCH_SHADER := preload("res://src/art/scorch.gdshader")
 const STONE_PATCHES := preload("res://src/art/stone_patches.png")
@@ -46,7 +49,20 @@ const WALL_TOP := LOW_TOP
 const LOW_TOP := 0.42
 ## How high the spikes of a gate reach. Well above the timed ones, so you see that they shut the way.
 const GATE_TOP := 0.72
+## How far under the floor the lava is, that stands for spikes on the floor of hardened lava, while its vent is black.
+const BURST_TALL := 0.42
+## How high it bursts, and how high the lava stands that is a gate: always there, so it hides less.
+const BURST_HIGH := 1.4
+const GUSH_HIGH := 1.15
+const DROP := 0.034
+const BUBBLE := 0.075
+## How wide its vent is, from the middle.
+const VENT := 0.21
+## How far above the floor the lava lies in a vent.
+const VENT_LEVEL := 0.07
 const IRON := Color("6f7694")
+## Hardened lava, for what does not get its colour from the stone of the room, as light as it gets.
+const BASALT := Color("5d525c")
 ## How far from the middle of its tile the gate of a boss stands: at the edge you come from.
 const BARS_OUT := 0.36
 const BACK_TOP := 1.25
@@ -415,7 +431,10 @@ static func make_fence_gate() -> Node3D:
 	return MeshKit.node_of(_made_once(["fence gate"], kit))
 
 
-static func make_spikes() -> Node3D:
+## With `lava`, as on the floor where the lava has hardened: a vent that lava bursts out of.
+static func make_spikes(lava := false) -> Node3D:
+	if lava:
+		return _make_geyser(false, BURST_TALL, BURST_HIGH, 0.17)
 	if _made.has(["spikes"]):
 		return MeshKit.node_of(_made[["spikes"]])
 	var kit := MeshKit.new()
@@ -424,10 +443,86 @@ static func make_spikes() -> Node3D:
 	return MeshKit.node_of(_made_once(["spikes"], kit))
 
 
-## A stone panel that stands a little above the floor, until someone steps on it.
-static func make_plate() -> Node3D:
+## What the lava of a geyser is made of: the shader tells the parts apart by their blue, and moves them.
+static func _geyser_parts(square: bool, high: float, wide: float) -> MeshKit:
 	var kit := MeshKit.new()
-	kit.box(Vector3(0.68, 0.12, 0.68), 0.025, FLOOR.lightened(0.12), Vector3(0, -0.06, 0), Vector3.ZERO, 0.45)
+	if square:
+		kit.box(Vector3(0.64, 0.01, 0.64), 0.0, Color(0, 0, 0.5), Vector3(0, VENT_LEVEL, 0), Vector3.ZERO, 0.0)
+	else:
+		kit.cone(VENT, VENT, 0.01, Color(0, 0, 0.5), Vector3(0, VENT_LEVEL, 0), Vector3.ZERO, 0.0)
+		for i in 5:
+			kit.ball(Vector3.ONE * BUBBLE, Color(i / 5.0, fposmod(i * 0.382, 1.0), 0.7), Vector3(0, VENT_LEVEL, 0), Vector3.ZERO, 0.0, 12)
+		# Cracks in the tile around it, out from under the rocks to the edge.
+		for i in 8:
+			var way := Vector2.from_angle(TAU * (i + 0.5 + 0.25 * sin(i * 2.3)) / 8)
+			var far := (0.45 - 0.09 * (i % 2)) / maxf(absf(way.x), absf(way.y))
+			var path := PackedVector3Array()
+			for k in 5:
+				var at := way * lerpf(0.24, far, k / 4.0) + way.orthogonal() * 0.035 * sin(i * 3.1 + k * 2.4)
+				path.append(Vector3(at.x, 0.006, at.y))
+			var tint := PackedColorArray()
+			tint.resize(5)
+			tint.fill(Color(0, 0, 0.3))
+			kit.ribbon(path, PackedFloat32Array([0.017, 0.016, 0.012, 0.009, 0.0]), Vector3.UP, tint, tint)
+	var path := PackedVector3Array()
+	var radii := PackedFloat32Array()
+	for i in 10:
+		var part := i / 9.0
+		path.append(Vector3(0, high * part, 0))
+		radii.append(wide * lerpf(1.08, 0.85, part))
+	kit.sleeve(path, radii, Color(0, 0, 0), 32)
+	for i in 26:
+		kit.ball(Vector3.ONE * DROP, Color(i / 26.0, fposmod(i * 0.382, 1.0), 1.0), Vector3.ZERO, Vector3.ZERO, 0.0, 8)
+	return kit
+
+
+static func _make_geyser(square: bool, tall: float, high: float, wide: float) -> MeshInstance3D:
+	var key := ["geyser", square]
+	var node := MeshKit.node_of(_made[key] if _made.has(key) else _made_once(key, _geyser_parts(square, high, wide)))
+	var material := ShaderMaterial.new()
+	material.shader = GEYSER_SHADER
+	for part: Array in [["tall", tall], ["high", high], ["wide", wide], ["level", VENT_LEVEL], ["drop", DROP], ["bubble", BUBBLE]]:
+		material.set_shader_parameter(part[0], part[1])
+	node.material_override = material
+	# The shader moves it away from where the mesh is.
+	node.custom_aabb = AABB(Vector3(-0.9, -0.2, -0.9), Vector3(1.8, 3.0, 1.8))
+	var light := ShaderMaterial.new()
+	light.shader = GEYSER_GLOW_SHADER
+	light.set_shader_parameter("tall", tall)
+	# Under the signs on the floor.
+	light.render_priority = MeshKit.DRAWN_FIRST - 1
+	var glow := _flat_square(2.4, light)
+	glow.custom_aabb = AABB(Vector3(-1.2, -0.2, -1.2), Vector3(2.4, 1.4, 2.4))
+	node.add_child(glow)
+	node.add_child(_make_smoke(tall))
+	return node
+
+
+static func _make_smoke(tall: float) -> MeshInstance3D:
+	if not _made.has(["smoke"]):
+		var tool := SurfaceTool.new()
+		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for i in 3:
+			for corner: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]:
+				tool.set_color(Color(i / 3.0, 0, 0))
+				tool.set_uv(corner)
+				tool.add_vertex(Vector3.ZERO)
+		_made[["smoke"]] = tool.commit()
+	var smoke := MeshInstance3D.new()
+	smoke.mesh = _made[["smoke"]]
+	var material := ShaderMaterial.new()
+	material.shader = GEYSER_SMOKE_SHADER
+	material.set_shader_parameter("tall", tall)
+	smoke.material_override = material
+	smoke.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	smoke.custom_aabb = AABB(Vector3(-0.5, -0.2, -0.5), Vector3(1, 2.6, 1))
+	return smoke
+
+
+## A stone panel that stands a little above the floor, until someone steps on it.
+static func make_plate(lava := false) -> Node3D:
+	var kit := MeshKit.new()
+	kit.box(Vector3(0.68, 0.12, 0.68), 0.025, BASALT.lightened(0.38) if lava else FLOOR.lightened(0.12), Vector3(0, -0.06, 0), Vector3.ZERO, 0.45)
 	var node := kit.build_node()
 	# Its own, because it goes darker when it is pressed.
 	node.material_override = MeshKit.solid_material().duplicate()
@@ -466,7 +561,10 @@ static func _flat_square(wide: float, material: Material) -> MeshInstance3D:
 
 
 ## Tall spikes, close together, that shut the tile until they sink into the floor.
-static func make_gate() -> Node3D:
+## With `lava`, a geyser.
+static func make_gate(lava := false) -> Node3D:
+	if lava:
+		return _make_geyser(true, GATE_TOP, GUSH_HIGH, 0.27)
 	if _made.has(["gate"]):
 		return MeshKit.node_of(_made[["gate"]])
 	var kit := MeshKit.new()
@@ -1062,6 +1160,9 @@ func _add_floor(tile: Vector2i, at: Vector3) -> void:
 	if _room.spikes.has(tile):
 		_add_spike_plate(at)
 		return
+	if _room.gates.has(tile) and _room.plates.is_empty() and _on_lava():
+		# Rock lies on it, and leaves nothing behind.
+		return
 	if _room.gates.has(tile) and _room.plates.is_empty():
 		# The gate of a boss leaves a strip with three holes at the edge you come from.
 		var side := gate_side(_room, tile)
@@ -1090,8 +1191,28 @@ func _add_floor(tile: Vector2i, at: Vector3) -> void:
 		_add_moss(at + spot.rotated(Vector3.UP, (_random.randi() % 4) * PI / 2), Vector3(0.14, 0, 0.07))
 
 
+## Whether what stands in this room is of hardened lava too.
+func _on_lava() -> bool:
+	return _heat > 0.75
+
+
+## What you see down a hole in the floor: the dark, or a dull glow.
+func _deep() -> Color:
+	return Color(CrustArt.RED_HOT.darkened(0.25), 0.25) if _on_lava() else PIT.darkened(0.5)
+
+
 ## The dark plate with a hole for every spike.
 func _add_spike_plate(at: Vector3) -> void:
+	if _on_lava():
+		# A ring of rocks that lean towards the vent, low enough to walk over.
+		_kit.cone(0.33, 0.3, 0.03, CrustArt.STONE.darkened(0.25), at + Vector3(0, 0.012, 0), Vector3.ZERO, 0.3)
+		for i in 9:
+			var angle := TAU * (i + 0.5) / 9
+			var tall := 0.17 + 0.035 * sin(i * 2.9)
+			_kit.box(Vector3(0.185, tall, 0.1), 0.028, CrustArt.STONE.lightened(0.05 + 0.06 * (i * 2 % 3)),
+				at + Vector3(sin(angle), 0, cos(angle)) * (VENT + 0.05) + Vector3(0, tall / 2 - 0.02, 0),
+				Vector3(-0.42, angle, 0.06 * sin(i * 1.7)), 0.5)
+		return
 	_kit.box(Vector3(0.78, 0.03, 0.78), 0.015, PIT.lightened(0.12), at)
 	for offset in _spike_offsets():
 		_kit.cone(0.105, 0.105, 0.01, PIT.darkened(0.5), at + Vector3(offset.x, 0.016, offset.y))
@@ -1099,6 +1220,12 @@ func _add_spike_plate(at: Vector3) -> void:
 
 ## What you see of an open gate: a slab with holes.
 func _add_gate_slab(at: Vector3, color: Color) -> void:
+	if _on_lava():
+		# A square vent, like the plate that shuts it off: a round one is what bursts by itself.
+		for side in [-1, 1]:
+			_kit.box(Vector3(0.82, 0.08, 0.1), 0.02, CrustArt.STONE.lightened(0.12), at + Vector3(0, 0.01, side * 0.36))
+			_kit.box(Vector3(0.1, 0.08, 0.82), 0.02, CrustArt.STONE.lightened(0.12), at + Vector3(side * 0.36, 0.01, 0))
+		return
 	_kit.box(Vector3(0.88, 0.012, 0.88), 0.004, color.darkened(0.3), at, Vector3.ZERO, 0.0)
 	for offset in _gate_offsets():
 		_kit.cone(0.115, 0.115, 0.01, PIT.darkened(0.5), at + Vector3(offset.x, 0.006, offset.y))
@@ -1106,7 +1233,7 @@ func _add_gate_slab(at: Vector3, color: Color) -> void:
 
 ## The dark slot a plate sinks into, with a stone rim that a pressed plate lies below.
 func _add_plate_slot(at: Vector3, color: Color) -> void:
-	_kit.box(Vector3(0.76, 0.012, 0.76), 0.004, PIT.darkened(0.3), at, Vector3.ZERO, 0.0)
+	_kit.box(Vector3(0.76, 0.012, 0.76), 0.004, _deep() if _on_lava() else PIT.darkened(0.3), at, Vector3.ZERO, 0.0)
 	for side in [-1, 1]:
 		_kit.box(Vector3(0.92, 0.07, 0.1), 0.02, color.darkened(0.12), at + Vector3(0, 0.01, side * 0.41))
 		_kit.box(Vector3(0.1, 0.07, 0.92), 0.02, color.darkened(0.12), at + Vector3(side * 0.41, 0.01, 0))
@@ -1412,8 +1539,17 @@ func _add_bricks(at: Vector3, width: float, top: float) -> void:
 ## darker than the last. To the next room it is a level passage into the dark.
 ## The whole tile is paler than the floor, with a post in each front corner, so you see that it is
 ## no tile to shadow step onto. The three open sides stay free.
+## What the way out is built of.
+func _masonry() -> Color:
+	return CrustArt.STONE.lightened(0.12) if _on_lava() else STONE
+
+
+func _doorstep() -> Color:
+	return CrustArt.STONE.lightened(0.06) if _on_lava() else DOORSTEP
+
+
 func _add_stairs(at: Vector3) -> void:
-	var stone := DOORSTEP.darkened(0.06)
+	var stone := _doorstep().darkened(0.06)
 	for post in exit_posts(_room):
 		_add_post(at + post)
 	var top := 0.3
@@ -1426,11 +1562,11 @@ func _add_stairs(at: Vector3) -> void:
 			_kit.box(Vector3(STAIR_HALF * 2, 0.24, deep + 0.002), 0.0, stone.darkened(0.1 + 0.5 * i / (PASSAGE_FLAGS - 1.0)),
 				at + Vector3(0, -0.12, DOOR_FRONT - deep * (i + 0.5)), Vector3.ZERO, 0.0)
 		# Its shadow on the floor, its edge and its top.
-		_add_half_round(at, DOORSTEP_REACH + 0.02, 0.004, DOORSTEP.darkened(0.3))
+		_add_half_round(at, DOORSTEP_REACH + 0.02, 0.004, _deep() if _on_lava() else _doorstep().darkened(0.3))
 		# Two low steps, each with its edge and its top.
 		for step: Vector2 in [Vector2(DOORSTEP_REACH, DOORSTEP_TOP), Vector2(DOORSTEP_UPPER_REACH, DOORSTEP_TOP * 2)]:
-			_add_half_round(at, step.x, step.y - 0.006, DOORSTEP.darkened(0.12))
-			_add_half_round(at, step.x - 0.03, step.y, DOORSTEP.lightened(0.3))
+			_add_half_round(at, step.x, step.y - 0.006, _doorstep().darkened(0.12))
+			_add_half_round(at, step.x - 0.03, step.y, _doorstep().lightened(0.3))
 		return
 	_kit.box(Vector3(0.95, 0.24, 0.475 - top + 0.03), 0.04, stone, at + Vector3(0, -0.12, (0.475 + top) / 2))
 	for side in [-1, 1]:
@@ -1457,7 +1593,7 @@ func _add_stairs(at: Vector3) -> void:
 		outline.append_array(PackedVector2Array(wedges[i]))
 		var dark := 0.1 + i * 0.17
 		var high := -0.12 * (i + 1)
-		_kit.prism(outline, high, -1.4, STONE.darkened(dark), at, 0.5)
+		_kit.prism(outline, high, -1.4, _masonry().darkened(dark), at, 0.5)
 		# As on the straight steps, the edge you step down from catches the light.
 		var first: Vector2 = wedges[i][0]
 		var along := first - pivot
@@ -1465,7 +1601,7 @@ func _add_stairs(at: Vector3) -> void:
 		if inward.dot(Vector2(wedges[i][-1]) - first) < 0:
 			inward = -inward
 		var middle := pivot + along / 2 + inward
-		_kit.box(Vector3(0.032, 0.014, along.length() - 0.03), 0.002, STONE.darkened(maxf(0.0, dark - 0.16)),
+		_kit.box(Vector3(0.032, 0.014, along.length() - 0.03), 0.002, _masonry().darkened(maxf(0.0, dark - 0.16)),
 			at + Vector3(middle.x, high + 0.001, middle.y), Vector3(0, atan2(along.x, along.y), 0), 0.0)
 	var straight := STEPS - wedges.size()
 	for i in straight:
@@ -1497,9 +1633,9 @@ static func exit_posts(room: RoomState) -> Array[Vector3]:
 
 ## One of them, without its flame. Low, so it hides nothing.
 func _add_post(at: Vector3) -> void:
-	_kit.box(Vector3(0.17, 0.1, 0.17), 0.03, DOORSTEP.darkened(0.15), at + Vector3(0, 0.05, 0))
-	_kit.box(Vector3(0.12, 0.34, 0.12), 0.03, DOORSTEP, at + Vector3(0, 0.2, 0))
-	_kit.box(Vector3(0.17, 0.07, 0.17), 0.03, DOORSTEP.lightened(0.2), at + Vector3(0, POST_TOP - 0.035, 0))
+	_kit.box(Vector3(0.17, 0.1, 0.17), 0.03, _doorstep().darkened(0.15), at + Vector3(0, 0.05, 0))
+	_kit.box(Vector3(0.12, 0.34, 0.12), 0.03, _doorstep(), at + Vector3(0, 0.2, 0))
+	_kit.box(Vector3(0.17, 0.07, 0.17), 0.03, _doorstep().lightened(0.2), at + Vector3(0, POST_TOP - 0.035, 0))
 
 
 ## One straight step of the exit stairs. `index` counts along the run that starts at `from`, and
@@ -1507,12 +1643,12 @@ func _add_post(at: Vector3) -> void:
 func _add_step(at: Vector3, from: float, deep: float, index: int, down: int) -> void:
 	var dark := clampf(0.1 + down * 0.17, 0.0, 1.0)
 	var middle := at + Vector3(0, -0.12 * (down + 1), from - deep * (index + 0.5))
-	_kit.box(Vector3(STAIR_HALF * 2, 0.3, deep), 0.012, STONE.darkened(dark),
+	_kit.box(Vector3(STAIR_HALF * 2, 0.3, deep), 0.012, _masonry().darkened(dark),
 		middle + Vector3(0, -0.15, 0), Vector3.ZERO, 0.0)
 	# The step above throws a shadow, and the edge catches the light.
-	_kit.box(Vector3(STAIR_HALF * 2, 0.01, deep * 0.4), 0.002, STONE.darkened(minf(1.0, dark + 0.35)),
+	_kit.box(Vector3(STAIR_HALF * 2, 0.01, deep * 0.4), 0.002, _masonry().darkened(minf(1.0, dark + 0.35)),
 		middle + Vector3(0, 0.001, deep * 0.3), Vector3.ZERO, 0.0)
-	_kit.box(Vector3(STAIR_HALF * 2, 0.014, deep * 0.14), 0.002, STONE.darkened(maxf(0.0, dark - 0.12)),
+	_kit.box(Vector3(STAIR_HALF * 2, 0.014, deep * 0.14), 0.002, _masonry().darkened(maxf(0.0, dark - 0.12)),
 		middle + Vector3(0, 0.001, -deep * 0.42), Vector3.ZERO, 0.0)
 
 
@@ -1567,7 +1703,7 @@ func _make_way_in() -> MeshInstance3D:
 ## `deep` is how far the dark behind it goes down: far, where stairs lead down through it.
 func _add_doorway(at: Vector3, deep := true) -> void:
 	var front := at + Vector3(0, 0, DOOR_FRONT)
-	var body := STONE.darkened(0.42)
+	var body := _masonry().darkened(0.42)
 	for side in [-1, 1]:
 		_kit.box(Vector3(0.17, SPRING, 0.45), 0.02, body,
 			front + Vector3(side * 0.385, SPRING / 2, -0.26))
@@ -1585,16 +1721,24 @@ func _add_doorway(at: Vector3, deep := true) -> void:
 		for piece: Vector2 in [Vector2(0.76, SPRING + 0.2), Vector2(0.5, SPRING + 0.38)]:
 			_kit.box(Vector3(piece.x, piece.y, 0.04), 0.001, Color.BLACK, at + Vector3(0, piece.y / 2, DOOR_FRONT - 0.3),
 				Vector3.ZERO, 0.0)
+	if _on_lava():
+		# It glows in the joints between the blocks.
+		for side in [-1, 1]:
+			_kit.box(Vector3(0.12, SPRING, 0.06), 0.0, _deep(), front + Vector3(side * 0.385, SPRING / 2, 0.02), Vector3.ZERO, 0.0)
+		for i in 14:
+			var angle := PI * (i + 0.5) / 14
+			_kit.box(Vector3(0.1, 0.13, 0.06), 0.0, _deep(), front + Vector3(-cos(angle) * 0.375, SPRING + sin(angle) * 0.375, 0.02),
+				Vector3(0, 0, PI / 2 - angle), 0.0)
 	for i in 7:
 		var angle := PI * (i + 0.5) / 7
 		var key := i == 3
 		_kit.box(Vector3(0.17, 0.2 if not key else 0.25, 0.14), 0.035,
-			STONE.lightened(0.18 if key else _random.randf() * 0.08),
+			_masonry().lightened(0.18 if key else _random.randf() * 0.08),
 			front + Vector3(-cos(angle) * 0.375, SPRING + sin(angle) * 0.375, 0),
 			Vector3(0, 0, PI / 2 - angle), 0.15)
 	for side in [-1, 1]:
 		for i in 3:
-			_kit.box(Vector3(0.17, SPRING / 3 - 0.015, 0.14), 0.035, STONE.lightened(_random.randf() * 0.08),
+			_kit.box(Vector3(0.17, SPRING / 3 - 0.015, 0.14), 0.035, _masonry().lightened(_random.randf() * 0.08),
 				front + Vector3(side * 0.385, SPRING * (i + 0.5) / 3, 0), Vector3.ZERO, 0.15)
 
 

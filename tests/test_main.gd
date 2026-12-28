@@ -586,6 +586,26 @@ func test_a_gate_breaks_on_the_warden(t) -> void:
 	game.free()
 
 
+## Where the lava has hardened, the way out is shut by molten rock. It falls apart instead of sinking.
+func test_molten_rock_falls_apart(t) -> void:
+	var game := await open(t, EXAMPLES["warden"])
+	game.view.heat = 1.0
+	game.start_room(RoomParser.parse(EXAMPLES["warden"]))
+	game.view.skip_intro()
+	await settle(t, game)
+	var exit: Vector2i = game.session.state.exit
+	var gate: Node3D = game.view._lids[exit]
+	t.check(gate is MoltenGate and is_zero_approx(gate.position.y), "rock before the way out")
+	var beaten: RoomState = game.session.state.copy()
+	beaten.enemies.clear()
+	game.view._tween = game.view.create_tween().set_parallel(true)
+	game.view._move_lids(beaten)
+	await game.view._tween.finished
+	t.check(gate._rocks.all(func(rock: Node3D) -> bool: return rock.scale.x < 0.1), "nothing is left of the rocks")
+	t.check(gate.position.y < -0.4, "and the way out is free")
+	game.free()
+
+
 func test_a_stuck_bull_sees_stars(t) -> void:
 	var game := await open(t, "S...E\n.....\nB....")
 	var view: RoomView = game.view

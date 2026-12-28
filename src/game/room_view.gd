@@ -924,7 +924,7 @@ func _build_dungeon(state: RoomState) -> void:
 		_dungeon_plan = plan
 		add_child(_dungeon)
 	for tile: Vector2i in state.spikes:
-		var spike := DungeonArt.make_spikes()
+		var spike := DungeonArt.make_spikes(heat > 0.75)
 		spike.position = to_world(tile) + Vector3(0, SPIKE_HEIGHTS[state.spike_phase()], 0)
 		_pieces.add_child(spike)
 		_spikes.append(spike)
@@ -942,14 +942,14 @@ func _build_dungeon(state: RoomState) -> void:
 	for tile: Vector2i in state.plates.keys() + state.gates.keys():
 		var lid: Node3D
 		if state.plates.has(tile):
-			lid = DungeonArt.make_plate()
+			lid = DungeonArt.make_plate(heat > 0.75)
 		elif state.plates.is_empty():
 			# No plate opens it: it waits for the boss to fall, and looks like nothing else.
-			lid = DungeonArt.make_bars(DungeonArt.gate_side(state, tile))
+			lid = _boss_gate(DungeonArt.gate_side(state, tile))
 		elif state.broken.has(tile):
 			lid = DungeonArt.make_broken_gate()
 		else:
-			lid = DungeonArt.make_gate()
+			lid = DungeonArt.make_gate(heat > 0.75)
 		lid.position = to_world(tile) + Vector3(0, _lid_height(state, tile), 0)
 		_pieces.add_child(lid)
 		if state.plates.has(tile):
@@ -959,14 +959,19 @@ func _build_dungeon(state: RoomState) -> void:
 		# The bars stand on the line between the exit and the tile before it, clear of the stairs.
 		var side := DungeonArt.gate_side(state, state.exit)
 		var line := to_world(state.exit) + Vector3(side.x, 0, side.y) * 0.5
-		var bars := DungeonArt.make_bars(side)
+		var bars := _boss_gate(side)
 		bars.position = line - Vector3(side.x, 0, side.y) * DungeonArt.BARS_OUT + Vector3(0, _lid_height(state, state.exit), 0)
 		var slot := DungeonArt.make_bars_slot()
 		slot.position = line
 		slot.rotation.y = 0.0 if side.x == 0 else PI / 2
+		slot.visible = not bars is MoltenGate
 		for part: Node3D in [bars, slot]:
 			_pieces.add_child(part)
 		_lids[state.exit] = bars
+
+
+func _boss_gate(side: Vector2i) -> Node3D:
+	return MoltenGate.make(side) if heat > 0.75 else DungeonArt.make_bars(side)
 
 
 func _stone(state: RoomState) -> ShaderMaterial:
@@ -1113,6 +1118,10 @@ func _slide(thing: Node3D, height: float, by_hero: bool, is_plate := false) -> v
 	if is_equal_approx(thing.position.y, height):
 		return
 	var delay := STEP_TIME * (2.0 if height > thing.position.y else 0.7 if by_hero else 1.6)
+	if thing is MoltenGate:
+		(thing as MoltenGate).crumble(_tween, delay)
+		_tween.tween_property(thing, "position:y", height, 0.0).set_delay(delay + MoltenGate.TIME * 1.8)
+		return
 	if is_plate:
 		_tween.tween_property(thing, "material_override:albedo_color", _plate_color(height), STEP_TIME).set_delay(delay)
 	_tween.tween_property(thing, "position:y", height, STEP_TIME).set_delay(delay) \

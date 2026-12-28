@@ -292,6 +292,23 @@ func prism(outline: PackedVector2Array, top: float, bottom: float, color: Color,
 	_add(points, normals, indices, color, at, Vector3.ZERO, shade)
 
 
+## Like `tube`, but open at both ends and standing straight: for a shape that is seen from inside too.
+func sleeve(path: PackedVector3Array, radii: PackedFloat32Array, color: Color, sides: int) -> void:
+	var first := _points.size()
+	for i in path.size():
+		for side in sides:
+			var out := Vector3(sin(TAU * side / sides), 0, cos(TAU * side / sides))
+			_points.append(path[i] + out * radii[i])
+			_normals.append(out)
+			_colors.append(color)
+	for i in path.size() - 1:
+		for side in sides:
+			var a := first + i * sides + side
+			var b := first + i * sides + (side + 1) % sides
+			_wind(a, b, b + sides)
+			_wind(a, b + sides, a + sides)
+
+
 ## A flat strip along a bent line, which lies on what `up` points away from. Half as wide at each point as its
 ## number there, so with 0 at the end it runs out in a point. It has a colour at each point, and another along its edges.
 func ribbon(path: PackedVector3Array, halves: PackedFloat32Array, up: Vector3, middle: PackedColorArray, edge: PackedColorArray) -> void:
