@@ -43,14 +43,16 @@ const PATTERNS: Array[Dictionary] = [
 		Vector3(0.13, -0.45, 0.0), Vector3(0.38, -0.44, 0.0), Vector3(-0.42, 0.44, 0.0), Vector3(-0.2, 0.45, 0.0),
 		Vector3(0.06, 0.41, 0.0), Vector3(0.36, 0.41, 0.01)], sinks = [3], core = [], afloat = [5, 6]}]
 ## How far the broken chunks draw back from the seams between them.
-const GAP := 0.034
+const GAP := 0.027
+## And how far they move apart in all, so that together they are as large as any floor tile.
+const SPREAD := 1.03
 ## The chunks lie this far down and this much closer together at first, so that whole crust hides them.
 const HIDDEN := Vector3(0.9, 0.06, 0.9)
 ## How far a rock that floats stands out of the lava, from its middle.
 const FLOATS := 0.034
 ## Where the light seems to come from: the edges of a chunk that face it are lighter.
 const LIGHT := Vector3(-0.45, 0.35, -0.6)
-const BEVEL := 0.03
+const BEVEL := 0.014
 ## The slab is as large and as rounded as any floor tile (DungeonArt._add_floor).
 const SLAB_SIZE := 0.97
 const SLAB_ROUND := 0.05
@@ -205,7 +207,7 @@ func _pose(chunk: int, under: bool) -> Transform3D:
 	var tilt := minf(0.05, 0.007 / reach)
 	var turned := Vector3(sin(chunk * 2.4) * tilt, sin(chunk * 5.1) * tilt * 1.5, cos(chunk * 3.7) * tilt)
 	var size := 1.0 - GAP / reach
-	var at := middle + Vector3(0, -0.008 - 0.008 * absf(sin(chunk * 1.9)), 0)
+	var at := middle * SPREAD + Vector3(0, -0.008 - 0.008 * absf(sin(chunk * 1.9)), 0)
 	if under:
 		var stays: bool = _pattern.afloat.has(chunk)
 		size = 0.11 / reach if stays else 0.5
@@ -214,7 +216,7 @@ func _pose(chunk: int, under: bool) -> Transform3D:
 	elif _pattern.core.has(chunk):
 		# These draw back together, as if they were one chunk.
 		turned = Vector3.ZERO
-		size = 0.87
+		size = 0.89
 		at = middle * size + Vector3(0, -0.01, 0)
 	return Transform3D(Basis.from_euler(turned).scaled_local(Vector3(size, 1, size)), at) * Transform3D(Basis.IDENTITY, -middle)
 
@@ -230,11 +232,11 @@ func _add_slab() -> void:
 		_chunk.append(-1)
 
 
-## A chunk with chiselled edges.
+## A flat chunk, as smooth as the tile it was, with a narrow worn edge.
 func _add_chunk(chunk: int, outline: PackedVector2Array) -> void:
 	var middle := _middles[chunk]
-	var color := STONE.lightened(0.035 * posmod(chunk * 3, 4)).darkened(0.05 * posmod(chunk, 2))
-	var peak := Vector3(middle.x + 0.02 * sin(chunk * 4.0), 0.012, middle.y + 0.02 * cos(chunk * 3.0))
+	var color := STONE.lightened(0.012 * posmod(chunk * 3, 4))
+	var peak := Vector3(middle.x, 0.006, middle.y)
 	for i in outline.size():
 		var from := outline[i]
 		var to := outline[(i + 1) % outline.size()]
@@ -245,7 +247,7 @@ func _add_chunk(chunk: int, outline: PackedVector2Array) -> void:
 		var top: Array[Vector3] = []
 		var rim: Array[Vector3] = []
 		var glow: Array[Color] = []
-		var edge := color.darkened(0.22) if out.dot(LIGHT) < 0 else color.lightened(0.1)
+		var edge := color.darkened(0.14) if out.dot(LIGHT) < 0 else color.lightened(0.04)
 		edge = edge.lerp(color, 0.4 * (1.0 - absf(out.dot(LIGHT))))
 		var foot := edge.darkened(0.3)
 		for corner: Vector2 in [from, to]:
@@ -253,9 +255,7 @@ func _add_chunk(chunk: int, outline: PackedVector2Array) -> void:
 			top.append(Vector3(inner.x, 0.006, inner.y))
 			rim.append(Vector3(corner.x, -0.022, corner.y))
 			glow.append(foot if _closed.has(_key((from + to) / 2)) else _embers(foot, 0.35))
-		# The top is not quite flat: every side of it catches the light a little differently.
-		var facet := color.lightened(0.035) if out.dot(LIGHT) > 0.2 else color.darkened(0.05) if out.dot(LIGHT) < -0.2 else color
-		_triangle(chunk, [peak, top[0], top[1]], [facet.lightened(0.03), facet.darkened(0.07), facet.darkened(0.07)], Vector3.UP)
+		_triangle(chunk, [peak, top[0], top[1]], [color, color, color], Vector3.UP)
 		_quad(chunk, [top[0], top[1], rim[1], rim[0]], [edge, edge, glow[1], glow[0]], (out + Vector3.UP).normalized())
 		if out.z < -0.5:
 			# Its back is never seen.

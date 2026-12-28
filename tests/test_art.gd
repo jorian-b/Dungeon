@@ -109,7 +109,10 @@ func test_the_hero_fits_behind_every_enemy(t) -> void:
 ## On the floor they could be taken for something in the puzzle.
 func test_beetles_never_walk_on_the_floor(t) -> void:
 	for room in numbered_rooms():
-		for route in CritterPlan.make(room).beetle_routes:
+		var by_lava := CritterPlan.make(room, {}, true)
+		var routes := CritterPlan.make(room).beetle_routes + by_lava.beetle_routes
+		routes.append_array([by_lava.salamander_route, by_lava.slug_route])
+		for route in routes:
 			for point in route:
 				var tile := Vector2i(roundi(point.x + (room.size.x - 1) / 2.0),
 					roundi(point.z + (room.size.y - 1) / 2.0))
@@ -526,3 +529,21 @@ func test_walls_near_lava_are_of_another_rock(t) -> void:
 	t.check(wrong.is_empty(), "nothing of the cool room is left: %s" % [wrong])
 	t.check(CritterPlan.make(room).spider.is_finite() and not CritterPlan.make(room, {}, true).spider.is_finite(),
 		"a spider in the cool room only")
+
+
+## The walls of a cave are made apart, tile by tile: where two meet, their edges have to be the same.
+func test_cave_walls_fit_together(t) -> void:
+	var room := RoomParser.parse("....E\n.....\n.##..\nS....\n")
+	var edge := func(tile: Vector2i) -> Array[Vector3]:
+		var kit := MeshKit.new()
+		CaveRock.new(kit, room, 3).add_wall(tile)
+		var found: Array[Vector3] = []
+		for point in kit._points:
+			# The seam between the two walls, on top.
+			if absf(point.x + 0.5) < 0.08 and point.y > DungeonArt.LOW_TOP - 0.035 and not found.has(point):
+				found.append(point)
+		return found
+	var left: Array[Vector3] = edge.call(Vector2i(1, 2))
+	var right: Array[Vector3] = edge.call(Vector2i(2, 2))
+	t.check(left.size() == CaveRock.CELLS + 1 and left.all(func(point: Vector3) -> bool: return right.has(point)),
+		"%d and %d points at the seam" % [left.size(), right.size()])

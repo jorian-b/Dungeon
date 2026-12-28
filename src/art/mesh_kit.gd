@@ -292,6 +292,17 @@ func prism(outline: PackedVector2Array, top: float, bottom: float, color: Color,
 	_add(points, normals, indices, color, at, Vector3.ZERO, shade)
 
 
+## One flat triangle, seen from the side its normal points to. The light falls on it as if it faced `lit_as`.
+func facet(corners: Array, normal: Vector3, color: Color, lit_as: Vector3) -> void:
+	var points := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var indices := PackedInt32Array()
+	var face: Array[Vector3] = [corners[0], corners[1], corners[2]]
+	_face(points, normals, indices, face, normal)
+	normals.fill(lit_as)
+	_add(points, normals, indices, color, Vector3.ZERO, Vector3.ZERO, 0.0)
+
+
 ## Like `tube`, but open at both ends and standing straight: for a shape that is seen from inside too.
 func sleeve(path: PackedVector3Array, radii: PackedFloat32Array, color: Color, sides: int) -> void:
 	var first := _points.size()
