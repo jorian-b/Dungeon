@@ -157,6 +157,7 @@ static var SHORTEST: Dictionary[int, String] = {
 	101: "The shorter its charge, the sooner you are behind it.",
 	42: "Stab the middle one too, from above.",
 	8: "Don't wait for the way to be clear.",
+	9: "Waiting a turn at the right moment lines up the spikes.",
 	10: "Stab the guard.",
 	44: "The other two can die on the spikes.",
 	31: "The guard dies on the spikes.",
