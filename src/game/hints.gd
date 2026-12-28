@@ -52,7 +52,7 @@ static var TEXT: Dictionary[int, String] = {
 	33: "The two hunters can block each other on the way home.",
 	36: "The pebble belongs on the plate.",
 	47: "Go through the lower spike gate first.",
-	19: "Start with the hunter on the right.",
+	19: "The hunter on the right is the one for the plate.",
 	37: "The hunter is the one for the plate.",
 	34: "The top hunter has to die in the spike gate.",
 	20: "Be on the plate when the hunter gets home.",
