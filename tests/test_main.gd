@@ -1495,7 +1495,33 @@ func test_a_shut_boss_opens_the_map(t) -> void:
 	t.check(game._title.text == "Room 8" and game.session.state.status == RoomState.Status.PLAYING, "but you can play it again")
 	Progress.add_stars("rogue", 27, Stars.FINISH)
 	game._open_map(1)
-	t.check(not map.tiles[101].disabled, "a side room opens the boss")
+	t.check(not map.tiles[101].disabled, "one more star opens the boss")
+	game.free()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
+
+
+func test_a_boss_tells_how_many_stars_it_wants(t) -> void:
+	Progress.wipe("rogue")
+	Floors.BOSS_STARS = {101: 12}
+	for number: int in Floors.rooms(1):
+		if number != 27:
+			Progress.add_stars("rogue", number, Stars.FINISH)
+	var before := Progress.stars("rogue")
+	Progress.add_stars("rogue", 27, Stars.FINISH)
+	var game := await start(t)
+	game.load_room(27)
+	game._open_map_after(before)
+	var map: FloorMap = game.floor_map
+	await t.create_timer(0.6).timeout
+	t.check(map.tiles[101].disabled and map._under[101].get_child(0).text == "12", "the number is under the shut boss")
+	t.check(map.visible and not map.play_button.visible, "with no new room left the map points at none")
+	before = Progress.stars("rogue")
+	Progress.add_stars("rogue", 27, Stars.possible(27))
+	Progress.add_stars("rogue", 3, Stars.possible(3))
+	Progress.add_stars("rogue", 4, Stars.possible(4))
+	game._open_map_after(before)
+	await rolled(t, game)
+	t.check(not map.tiles[101].disabled and map.play_button.visible, "stars from rooms you had finished open it")
 	game.free()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
 

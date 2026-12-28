@@ -250,8 +250,10 @@ func _open_map_after(before: Dictionary[int, int]) -> void:
 	# After a room you had finished before, you go on where you had got to.
 	if before.has(_room_number) or stars.has(next):
 		next = Floors.reached(stars)
-	# When the boss is still shut, a side room is the way on.
+	# When the boss is still shut, a side room is the way on. With none left you need more stars from rooms you
+	# finished, and which ones is up to you.
 	if next != 0 and not Progress.all_open() and not Floors.is_open(next, stars):
+		next = 0
 		for room: int in Floors.rooms(here):
 			if Floors.SIDE.has(room) and Floors.is_open(room, stars) and not stars.has(room):
 				next = room
