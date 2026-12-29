@@ -52,8 +52,10 @@ const THROW_REST := 0.5
 const THROW_DOTS := 0.28
 const THROW_WIDE := 1.5
 ## Rings a second, and how many there are at once.
-const THROW_PACE := 0.7
+const THROW_PACE := 0.35
 const THROW_WAVES := 2
+## How clear a ring is when it starts.
+const THROW_CLEAR := 0.5
 ## How high over an enemy it says that it would come: about where its marks are, clear of its helmet.
 const FORESEEN_HIGH := 1.86
 const SPIKE_HEIGHTS := {
@@ -678,7 +680,7 @@ func show_throws(state: RoomState) -> void:
 			coming.append(AirArt.faint_question())
 			coming[-1].position = _enemies[id].position + Vector3(0, FORESEEN_HIGH, 0)
 			held.add_child(coming[-1])
-		_throws[way] = {rest = rest, held = held, waves = waves, coming = coming}
+		_throws[way] = {tile = tile, rest = rest, held = held, waves = waves, coming = coming}
 	hover_throw(Vector2i.ZERO)
 
 
@@ -690,6 +692,15 @@ func hover_throw(way: Vector2i) -> void:
 		if other == way and not _throws[other].held.visible:
 			_spread(_throws[other].waves)
 		_throws[other].held.visible = other == way
+
+
+## Where on the screen the marked tile of each throw is. One that lands on the hero's own tile has none.
+func throw_screen_positions() -> Dictionary[Vector2i, Vector2]:
+	var at: Dictionary[Vector2i, Vector2] = {}
+	for way in _throws:
+		if _throws[way].rest.get_child_count() > 0:
+			at[way] = _camera.unproject_position(to_world(_throws[way].tile))
+	return at
 
 
 ## Marks a tile where a noise lands.
@@ -730,7 +741,7 @@ func _spread(waves: Array[MeshInstance3D]) -> void:
 		var gone := fposmod(_time * THROW_PACE + float(i) / waves.size(), 1.0)
 		var wide := THROW_WIDE * lerpf(0.2, 1.0, 1.0 - pow(1.0 - gone, 2.0))
 		waves[i].scale = Vector3(wide, 1, wide)
-		waves[i].material_override.albedo_color.a = 1.0 - gone
+		waves[i].material_override.albedo_color.a = THROW_CLEAR * (1.0 - gone)
 
 
 ## Where a pebble comes to lie: at the foot of the wall it hit.
