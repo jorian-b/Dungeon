@@ -292,6 +292,38 @@ func _usual_tint() -> Color:
 	return STEALTH_TINT if faded else Color.WHITE
 
 
+## How a mark over a head looks.
+static func _dress_mark(mark: Label3D) -> void:
+	mark.position.y = 1.72
+	mark.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	mark.no_depth_test = true
+	mark.outline_render_priority = MeshKit.DRAWN_LAST + 1
+	mark.render_priority = MeshKit.DRAWN_LAST + 2
+	mark.font_size = 160
+	mark.outline_size = 48
+	mark.outline_modulate = Color("2a1c14")
+	mark.pixel_size = 0.004
+	mark.modulate = Color("ffd24a")
+
+
+## The question mark this enemy would get, to put over it while a noise is aimed: a pale one that you see through.
+## Higher if it has a mark already. RoomView lets it pulse with `pulse_mark`.
+func foreseen_mark() -> Label3D:
+	var mark := Label3D.new()
+	_dress_mark(mark)
+	mark.text = "?"
+	pulse_mark(mark, 0.0)
+	mark.position += position + Vector3(0, 0.55 if _mark.text != "" else 0.0, 0)
+	return mark
+
+
+## `clear` goes from 0, the faintest, to 1.
+static func pulse_mark(mark: Label3D, clear: float) -> void:
+	mark.modulate = Color("fff5de", lerpf(0.17, 0.35, clear))
+	mark.outline_modulate = Color("2a1c14", lerpf(0.08, 0.18, clear))
+	mark.scale = Vector3.ONE * lerpf(0.94, 1.0, clear)
+
+
 ## `distracted` is how many turns the distraction still lasts. The marks count it down.
 func set_mark(enemy: EnemyState, distracted: int) -> void:
 	_mode = enemy.mode
@@ -584,17 +616,8 @@ func _init(art: CharacterArt) -> void:
 	var star := kit.build()
 	for i in 3:
 		_add_flat(_stars, star, STAR_COLOR, Vector3.ZERO).hide()
-	_mark.position.y = 1.72
-	_mark.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_mark.no_depth_test = true
+	_dress_mark(_mark)
 	# Over everything, also a see-through hero standing right behind it, which is drawn late.
-	_mark.outline_render_priority = MeshKit.DRAWN_LAST + 1
-	_mark.render_priority = MeshKit.DRAWN_LAST + 2
-	_mark.font_size = 160
-	_mark.outline_size = 48
-	_mark.outline_modulate = Color("2a1c14")
-	_mark.pixel_size = 0.004
-	_mark.modulate = Color("ffd24a")
 	add_child(_mark)
 
 

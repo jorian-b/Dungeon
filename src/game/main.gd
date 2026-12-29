@@ -701,12 +701,15 @@ func _set_aim(kind: HeroAction.Kind) -> void:
 	for id in targets:
 		if Rules.perform(state, HeroAction.shadow_step(id)).status == RoomState.Status.DEAD:
 			deadly[targets[id]] = true
-	view.show_targets(targets, deadly)
+	if kind == HeroAction.Kind.NOISE:
+		view.show_throws(state)
+	else:
+		view.show_targets(targets, deadly)
 	_message.text = {
 		HeroAction.Kind.MOVE: "",
 		HeroAction.Kind.SHADOW_STEP: "Tap an enemy",
 		HeroAction.Kind.DISTRACT: "Swipe a direction",
-		HeroAction.Kind.NOISE: "Swipe a direction",
+		HeroAction.Kind.NOISE: "Tap a square or swipe",
 	}[kind]
 	_show_cue()
 
@@ -886,6 +889,7 @@ func _building() -> bool:
 
 
 func _release(at: Vector2) -> void:
+	view.hover_throw(Vector2i.ZERO)
 	if Time.get_ticks_msec() < _undo_taps_until and SwipeInput.classify(_press_start, at) == Vector2i.ZERO:
 		_undo_taps_until = Time.get_ticks_msec() + UNDO_TAPS_TIME
 		undo()
@@ -898,6 +902,8 @@ func _release(at: Vector2) -> void:
 			perform(HeroAction.shadow_step(target))
 		return
 	var direction := SwipeInput.classify(_press_start, at)
+	if _aiming == HeroAction.Kind.NOISE and direction == Vector2i.ZERO:
+		direction = _throw_way(at)
 	if direction != Vector2i.ZERO:
 		_use_direction(direction)
 	elif _aiming == HeroAction.Kind.MOVE and view.is_in_dungeon(_press_start) and view.is_in_dungeon(at):
@@ -920,6 +926,24 @@ func _use_direction(direction: Vector2i) -> void:
 func _hover(at: Vector2) -> void:
 	if _aiming == HeroAction.Kind.SHADOW_STEP and not view.busy:
 		view.hover_target(_target_near(at))
+	elif _aiming == HeroAction.Kind.NOISE and not view.busy:
+		view.hover_throw(_throw_way(at))
+
+
+## Which way a noise goes when the finger is lifted here: the way of the swipe, or to the marked tile you tap.
+## ZERO is neither.
+func _throw_way(at: Vector2) -> Vector2i:
+	var way := SwipeInput.classify(_press_start, at) if _pressing else Vector2i.ZERO
+	if way != Vector2i.ZERO:
+		return way
+	var distance := TAP_RADIUS
+	var tiles := view.throw_screen_positions()
+	for other in tiles:
+		var away := at.distance_to(tiles[other])
+		if away < distance:
+			distance = away
+			way = other
+	return way
 
 
 ## The enemy a shadow step can reach that is nearest to this point on the screen, or -1.
