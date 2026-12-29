@@ -229,7 +229,7 @@ func test_settings_menu(t) -> void:
 	t.check(game.session.state.turn == 1, "no moves behind the menu")
 	var options: Array = game.menu.find_children("*", "Button", true, false).filter(func(button: Button) -> bool: return button.is_visible_in_tree() and button.text != "")
 	options.sort_custom(func(a: Button, b: Button) -> bool: return center_of(a).y < center_of(b).y)
-	t.check(options.map(func(button: Button) -> String: return button.text) == ["Resume", "Reset room", "Back to map", "Quit to main menu"],
+	t.check(options.map(func(button: Button) -> String: return button.text) == ["Resume", "Reset room", "Sound: on", "Back to map", "Quit to main menu"],
 		"what you can do")
 	tap(t, center_of(options[0]))
 	t.check(game.session.state.turn == 1 and not game.menu.visible, "Resume only closes it")
