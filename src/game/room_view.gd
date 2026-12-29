@@ -48,16 +48,6 @@ const FRAME_HOVERED := 1.14
 const LANDING_REST := 0.45
 ## While a noise is aimed: how clearly the tile shows where each way lands, before the finger points there.
 const THROW_REST := 0.5
-## How far apart the dots of the throw are, in tiles, and how wide the rings where it lands grow.
-const THROW_DOTS := 0.28
-## How clear those dots are.
-const THROW_DOTS_CLEAR := 0.55
-const THROW_WIDE := 1.5
-## Rings a second, and how many there are at once.
-const THROW_PACE := 0.35
-const THROW_WAVES := 2
-## How clear a ring is when it starts.
-const THROW_CLEAR := 0.5
 ## How high over an enemy it says that it would come: about where its marks are, clear of its helmet.
 const FORESEEN_HIGH := 1.86
 const SPIKE_HEIGHTS := {
@@ -126,7 +116,7 @@ var _landings: Node3D
 var _targets: Dictionary[int, Dictionary] = {}
 var _hovered := -1
 ## Where a noise can land: for each direction what lies there while you choose, what shows when the finger points
-## that way, the rings in that, and the marks over the enemies that would come.
+## that way, and the marks over the enemies that would come.
 var _throws: Dictionary[Vector2i, Dictionary] = {}
 var _time := 0.0
 var _pieces := Node3D.new()
@@ -655,7 +645,6 @@ func show_throws(state: RoomState) -> void:
 	_finish_rewind()
 	for way: Vector2i in [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]:
 		var tile := Rules.pebble_lands(state, way)
-		var spot := _pebble_spot(tile, way)
 		var rest := Node3D.new()
 		var held := Node3D.new()
 		_landings.add_child(rest)
@@ -664,35 +653,20 @@ func show_throws(state: RoomState) -> void:
 		if tile != state.hero:
 			rest.add_child(_tint(tile, THROW_REST))
 		held.add_child(_tint(tile, 1.0))
-		_add_arc(held, to_world(state.hero) + Vector3(0, 0.5, 0), spot)
-		var pebble := AirArt.pebble()
-		pebble.position = spot
-		pebble.scale = Vector3.ONE * 1.6
-		# As light as on its button, or it gets lost against the stone.
-		pebble.material_override = MeshKit.drawn_over_terrain(MeshKit.flat_material(PEBBLE_SOUND))
-		held.add_child(pebble)
-		var waves: Array[MeshInstance3D] = []
-		for i in THROW_WAVES:
-			var wave := AirArt.sound_wave(PEBBLE_SOUND)
-			wave.position = spot
-			held.add_child(wave)
-			waves.append(wave)
 		var coming: Array[MeshInstance3D] = []
 		for id in Rules.called_to(state, tile):
 			coming.append(AirArt.faint_question())
 			coming[-1].position = _enemies[id].position + Vector3(0, FORESEEN_HIGH, 0)
 			held.add_child(coming[-1])
-		_throws[way] = {tile = tile, rest = rest, held = held, waves = waves, coming = coming}
+		_throws[way] = {tile = tile, rest = rest, held = held, coming = coming}
 	hover_throw(Vector2i.ZERO)
 
 
-## The direction the finger points in, or ZERO for none yet. Only that throw shows then: its way through the air, the
-## sound where it lands, and a mark over everyone who would walk to it.
+## The direction the finger points in, or ZERO for none yet. The tile of that throw lights up, with a mark over
+## everyone who would walk to it. The other tiles stay as they are.
 func hover_throw(way: Vector2i) -> void:
 	for other in _throws:
-		_throws[other].rest.visible = way == Vector2i.ZERO
-		if other == way and not _throws[other].held.visible:
-			_spread(_throws[other].waves)
+		_throws[other].rest.visible = other != way
 		_throws[other].held.visible = other == way
 
 
@@ -712,40 +686,6 @@ func _tint(tile: Vector2i, strength: float) -> MeshInstance3D:
 	return marker
 
 
-## The way of a pebble through the air, in dots that get smaller towards the hand.
-func _add_arc(on: Node3D, from: Vector3, to: Vector3) -> void:
-	var count := maxi(2, roundi(from.distance_to(to) / THROW_DOTS))
-	var ball := SphereMesh.new()
-	ball.radius = 0.06
-	ball.height = 0.12
-	ball.radial_segments = 10
-	ball.rings = 5
-	var material := MeshKit.drawn_over_terrain(MeshKit.flat_material(Color(PEBBLE_SOUND, THROW_DOTS_CLEAR)))
-	for i in range(1, count):
-		var along := float(i) / count
-		var dot := MeshInstance3D.new()
-		dot.mesh = ball
-		dot.material_override = material
-		dot.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		dot.position = _in_the_air(from, to, along)
-		dot.scale = Vector3.ONE * lerpf(0.55, 1.0, along)
-		on.add_child(dot)
-
-
-## Where a pebble is on its way.
-static func _in_the_air(from: Vector3, to: Vector3, along: float) -> Vector3:
-	return from.lerp(to, along) + Vector3(0, PEBBLE_ARC * 4.0 * along * (1.0 - along), 0)
-
-
-## The rings go out from where it lands, one after the other, and fade.
-func _spread(waves: Array[MeshInstance3D]) -> void:
-	for i in waves.size():
-		var gone := fposmod(_time * THROW_PACE + float(i) / waves.size(), 1.0)
-		var wide := THROW_WIDE * lerpf(0.2, 1.0, 1.0 - pow(1.0 - gone, 2.0))
-		waves[i].scale = Vector3(wide, 1, wide)
-		waves[i].material_override.albedo_color.a = THROW_CLEAR * (1.0 - gone)
-
-
 ## Where a pebble comes to lie: at the foot of the wall it hit.
 func _pebble_spot(tile: Vector2i, thrown: Vector2i) -> Vector3:
 	return to_world(tile) + Vector3(thrown.x, 0, thrown.y) * 0.42 + Vector3(0, 0.07, 0)
@@ -755,9 +695,6 @@ func _process(delta: float) -> void:
 	_time += delta
 	if not _targets.is_empty():
 		_move_frames(delta)
-	for way in _throws:
-		if _throws[way].held.visible:
-			_spread(_throws[way].waves)
 	if _coming != null and not (busy or _rewinding or is_entering() or is_introducing()):
 		_coming.step()
 
@@ -970,7 +907,7 @@ func _throw(state: RoomState, thrown: Vector2i) -> void:
 	hero_facing = thrown
 	_hero.toss(thrown)
 	_tween.tween_method(func(along: float) -> void:
-		pebble.position = _in_the_air(from, to, along)
+		pebble.position = from.lerp(to, along) + Vector3(0, PEBBLE_ARC * 4.0 * along * (1.0 - along), 0)
 		pebble.rotation.x = along * 9.0, 0.0, 1.0, PEBBLE_TIME)
 	_shake(PEBBLE_TIME, 0.4)
 	_sound(_pieces, to, PEBBLE_TIME, PEBBLE_SOUND, 3.2)

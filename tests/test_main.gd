@@ -769,13 +769,12 @@ func test_aiming_a_noise_shows_where_it_lands(t) -> void:
 	t.check(view._throws.size() == 4, "one for every direction")
 	var right: Dictionary = view._throws[Vector2i.RIGHT]
 	var down: Dictionary = view._throws[Vector2i.DOWN]
-	t.check(is_equal_approx(right.waves[0].position.z, view.to_world(Vector2i(3, 0)).z)
-		and right.waves[0].position.x > view.to_world(Vector2i(3, 0)).x, "at the foot of the wall it hits")
+	t.check(right.tile == Vector2i(3, 0) and down.tile == Vector2i(0, 4), "at the wall it hits")
 	t.check(right.rest.visible and down.rest.visible and not right.held.visible, "at first only the tiles")
 	t.check(right.rest.get_child_count() == 1 and view._throws[Vector2i.UP].rest.get_child_count() == 0, "but not the one you stand on")
 	mouse(t, FROM, true)
 	mouse(t, RIGHT)
-	t.check(right.held.visible and not down.rest.visible, "pointing that way shows only that throw")
+	t.check(right.held.visible and not right.rest.visible and down.rest.visible, "pointing that way lights up that tile")
 	t.check(right.coming.size() == 1 and right.coming[0].get_aabb().size.y > 0.3
 		and is_equal_approx(right.coming[0].position.x, view.enemy_position(0).x), "with a mark over who would come")
 	mouse(t, DOWN)
