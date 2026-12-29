@@ -3,8 +3,8 @@
     & "C:/Program Files/Blender Foundation/Blender 5.3/blender.exe" -b --factory-startup -P tools/make_hunter.py
 
 The bare skull of a small mastiff on a round red hide: a wide, low head with pointed ears and a flat muzzle, over a jaw
-that is wider and sticks out further, with two fangs. Two parts: the body around the middle of its foot, and the head
-with its collar around the neck.
+that is wider and sticks out further, with two fangs. Two parts: the body with a leather collar around the middle
+of its foot, and the head around the neck.
 """
 import math
 import os
@@ -27,17 +27,17 @@ def make_body():
         high, wide = between(HIDE, r / 10)
         line.append((high, wide, -0.12 - 0.12 * smooth(0.36, 0.48, high) - 0.36 * smooth(0.3, 0.0, high)))
     part.lathe([(0.5, 0.0, -0.4)] + line + [(0.0, 0.0, -0.6)], RED, 30)
+    # A leather collar with spikes all round, but not right under the jaw.
+    part.lathe([(0.41, 0.17, -0.5), (0.415, 0.207, -0.35), (0.445, 0.216, -0.2), (0.475, 0.205, -0.25), (0.48, 0.16, -0.5)], LEATHER, 22)
+    for i in range(1, 7):
+        way = math.tau * i / 7
+        out = Vector((math.sin(way), 0, math.cos(way)))
+        part.spike(STEEL, out * 0.2 + Vector((0, 0.445, 0)), out * 0.292 + Vector((0, 0.44, 0)), 0.026)
     part.make()
 
 
 def make_head():
     part = Part("Head")
-    # A small collar right under the skull, that goes where the head goes.
-    part.lathe([(-0.045, 0.16, -0.55), (-0.045, 0.2, -0.42), (-0.01, 0.21, -0.32), (0.025, 0.2, -0.32), (0.03, 0.15, -0.5)], RED, 24, lambda p: p + Vector((0, 0, -0.02)))
-    for i in range(6):
-        way = math.tau * (i + 0.5) / 6
-        out = Vector((math.sin(way), 0, math.cos(way)))
-        part.spike(STEEL, out * 0.195 + Vector((0, -0.01, -0.02)), out * 0.265 + Vector((0, -0.01, -0.02)), 0.022)
     # Wide and heavy, and low.
     part.dome(BONE, put((0, 0.2, 0), scale=(0.262, 0.203, 0.213)), 0.02, 0.26, 24, 12)
     square = lambda v: math.copysign(abs(v) ** 0.55, v)
