@@ -17,6 +17,8 @@ uniform float throb = 0.0;
 instance uniform float strength = 1.0;
 // How dark a band lies under the edge, for floor that is as bright as the edge itself.
 instance uniform float backing = 0.0;
+// How far the middle is left clear, to show the pressure plate it lies on. The edge and the skull stay.
+instance uniform float window = 0.0;
 
 float cover(float distance_to_shape) {
 	float blur = max(fwidth(distance_to_shape), 0.0001);
@@ -43,8 +45,10 @@ void fragment() {
 	if (skull) {
 		line = max(line, texture(skull_picture, clamp(at + 0.5, 0.0, 1.0)).a);
 	}
+	float inside = cover(box(at, vec2(0.74))) * window;
 	float band = cover(abs(outside + width + 0.005) - width * 2.2) * backing;
-	vec4 color = mix(mix(fill, vec4(0.03, 0.01, 0.015, 1.0), band), edge, line);
+	vec4 ground = vec4(fill.rgb, mix(fill.a, fill.a * 0.3, inside));
+	vec4 color = mix(mix(ground, vec4(0.03, 0.01, 0.015, 1.0), band), edge, line);
 	ALBEDO = color.rgb * (1.0 + throb * sin(TIME * 3.0));
 	ALPHA = color.a * cover(outside) * strength;
 }

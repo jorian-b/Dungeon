@@ -205,15 +205,25 @@ static func _make_noise(state: RoomState, direction: Vector2i) -> RoomState:
 	next.noises -= 1
 	var at := pebble_lands(next, direction)
 	_turn_heads(next, _towards.bind(at, direction))
-	# Who is near enough to come: one look around where it landed, for all of them.
-	var near := _steps_to(next, at, NOWHERE, true, NOISE_REACH)
+	var coming := called_to(next, at)
 	for enemy in next.enemies:
-		if (not enemy.kind in [EnemyState.Kind.BULL, EnemyState.Kind.RINGER] and enemy.pos != at
-				and near.has(enemy.pos)):
+		if enemy.id in coming:
 			enemy.mode = EnemyState.Mode.CALLED
 			enemy.target = at
 	_end_turn(next)
 	return next
+
+
+## The ids of the enemies near enough to walk to a pebble that lands here. The others only look.
+static func called_to(room: RoomState, at: Vector2i) -> Array[int]:
+	# One look around where it landed, for all of them.
+	var near := _steps_to(room, at, NOWHERE, true, NOISE_REACH)
+	var coming: Array[int] = []
+	for enemy in room.enemies:
+		if (not enemy.kind in [EnemyState.Kind.BULL, EnemyState.Kind.RINGER] and enemy.pos != at
+				and near.has(enemy.pos)):
+			coming.append(enemy.id)
+	return coming
 
 
 ## Where a pebble thrown from the hero comes down: against the first wall that way.

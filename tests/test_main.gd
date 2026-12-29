@@ -761,6 +761,63 @@ func test_shadow_step_by_tapping(t) -> void:
 	game.free()
 
 
+func test_aiming_a_noise_shows_where_it_lands(t) -> void:
+	# To the right it lands two steps from the guard, down it is out of its reach.
+	var game := await open(t, "S...#\n.##D.\n.##..\n.##..\n....E\n\nnoise 1")
+	var view: RoomView = game.view
+	tap(t, center_of(game.noise_button))
+	t.check(view._throws.size() == 4, "one for every direction")
+	var right: Dictionary = view._throws[Vector2i.RIGHT]
+	var down: Dictionary = view._throws[Vector2i.DOWN]
+	t.check(right.tile == Vector2i(3, 0) and down.tile == Vector2i(0, 4), "at the wall it hits")
+	t.check(right.rest.visible and down.rest.visible and not right.held.visible, "at first only the tiles")
+	t.check(right.rest.get_child_count() == 1 and view._throws[Vector2i.UP].rest.get_child_count() == 0, "but not the one you stand on")
+	mouse(t, FROM, true)
+	mouse(t, RIGHT)
+	t.check(right.held.visible and not right.rest.visible and down.rest.visible, "pointing that way lights up that tile")
+	t.check(right.coming.size() == 1 and right.coming[0].text == "?"
+		and is_equal_approx(right.coming[0].position.x, view.enemy_position(0).x), "with a mark over who would come")
+	mouse(t, DOWN)
+	t.check(down.held.visible and not right.held.visible and down.coming.is_empty(), "down nobody comes")
+	mouse(t, FROM)
+	mouse(t, FROM, false)
+	t.check(game.session.state.noises == 1 and not down.held.visible and down.rest.visible, "lifted where it came down: still aiming")
+	drag(t, FROM, RIGHT)
+	t.check(game.session.state.noises == 0 and view._throws.is_empty(), "thrown, and the preview is gone")
+	t.check(game.session.state.enemies[0].mode == EnemyState.Mode.CALLED, "and the one with the mark comes")
+	await settle(t, game)
+	game.free()
+
+
+func test_a_noise_goes_to_the_marked_tile_you_tap(t) -> void:
+	var game := await open(t, "S...#\n.##D.\n.##..\n.##..\n....E\n\nnoise 1")
+	var view: RoomView = game.view
+	tap(t, center_of(game.noise_button))
+	var tiles := view.throw_screen_positions()
+	t.check(tiles.size() == 2 and tiles.has(Vector2i.RIGHT) and tiles.has(Vector2i.DOWN), "not the tile you stand on")
+	mouse(t, tiles[Vector2i.DOWN], true)
+	t.check(view._throws[Vector2i.DOWN].held.visible, "a finger on the tile shows that throw")
+	mouse(t, tiles[Vector2i.DOWN] + Vector2(0, -200))
+	t.check(view._throws[Vector2i.UP].held.visible, "but a swipe from there counts as a swipe")
+	mouse(t, tiles[Vector2i.DOWN], false, true)
+	t.check(game.session.state.noises == 1, "nothing is thrown yet")
+	tap(t, tiles[Vector2i.RIGHT])
+	t.check(game.session.state.noises == 0 and game.session.state.enemies[0].mode == EnemyState.Mode.CALLED, "a tap throws it there")
+	await settle(t, game)
+	game.free()
+
+
+func test_a_marking_leaves_the_plate_in_sight(t) -> void:
+	var game := await open(t, "S.o.D\n....E\n...=.")
+	var on_plate: MeshInstance3D = game.view._make_marker(Vector2i(2, 0), RoomView.Mark.CAUGHT, 0.03)
+	var on_floor: MeshInstance3D = game.view._make_marker(Vector2i(1, 0), RoomView.Mark.CAUGHT, 0.03)
+	t.check(on_plate.get_instance_shader_parameter("window") == 1.0, "clear in the middle on a plate")
+	t.check(on_floor.get_instance_shader_parameter("window") == 0.0, "but filled on the floor")
+	on_plate.free()
+	on_floor.free()
+	game.free()
+
+
 func test_hero_fades_only_in_stealth(t) -> void:
 	var game := await open(t, "S..<.\n....E")
 	t.check(not game.view._hero.faded, "in view of a hunter")

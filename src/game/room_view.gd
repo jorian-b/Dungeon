@@ -46,6 +46,10 @@ const FRAME_REST := 1.0
 const FRAME_HOVERED := 1.14
 ## How strongly the square you would land on shows until its target is hovered.
 const LANDING_REST := 0.45
+## While a noise is aimed: how clearly the tile shows where each way lands, before the finger points there.
+const THROW_REST := 0.5
+## How often a second the mark over who would come pulses.
+const FORESEEN_PACE := 0.6
 const SPIKE_HEIGHTS := {
 	RoomState.Spikes.FLAT: -0.42, RoomState.Spikes.TIPS: -0.2, RoomState.Spikes.UP: 0.06,
 }
@@ -63,7 +67,7 @@ const BACK_WALL := 0.7
 const MARKER := preload("res://src/art/marker.gdshader")
 const SKULL := preload("res://src/art/icons/boss.svg")
 
-enum Mark {CAUGHT, WARNING, SEEN, LANDING, TARGET}
+enum Mark {CAUGHT, WARNING, SEEN, LANDING, TARGET, SOUND}
 
 static var _mark_materials: Dictionary[Mark, ShaderMaterial] = {}
 
@@ -111,6 +115,9 @@ var _landings: Node3D
 ## What a shadow step can reach: for each enemy id, the frame round it and where you would land.
 var _targets: Dictionary[int, Dictionary] = {}
 var _hovered := -1
+## Where a noise can land: for each direction what lies there while you choose, what shows when the finger points
+## that way, and the marks over the enemies that would come.
+var _throws: Dictionary[Vector2i, Dictionary] = {}
 var _time := 0.0
 var _pieces := Node3D.new()
 ## Whether this room's way out goes down a floor. Set it before showing the room.
@@ -600,11 +607,10 @@ func show_targets(landings: Dictionary[int, Vector2i], deadly: Dictionary = {}) 
 	for child in _landings.get_children():
 		child.free()
 	_targets.clear()
+	_throws.clear()
 	_hovered = -1
 	for id in landings:
-		var frame := _make_marker(Vector2i.ZERO, Mark.TARGET, 0.05)
-		frame.position = Vector3(_enemies[id].position.x, frame.position.y, _enemies[id].position.z)
-		_landings.add_child(frame)
+		var frame := _add_frame(id)
 		var landing := _make_marker(landings[id],
 			Mark.CAUGHT if deadly.has(landings[id]) else Mark.LANDING, 0.045)
 		landing.set_instance_shader_parameter("strength", LANDING_REST)
@@ -625,10 +631,72 @@ func hovered_target() -> int:
 	return _hovered
 
 
+## The corners of a frame on the tile of an enemy.
+func _add_frame(id: int) -> MeshInstance3D:
+	var frame := _make_marker(Vector2i.ZERO, Mark.TARGET, 0.05)
+	frame.position = Vector3(_enemies[id].position.x, frame.position.y, _enemies[id].position.z)
+	_landings.add_child(frame)
+	return frame
+
+
+## Shows where a noise lands for each direction you can throw it. Takes the place of what show_targets shows.
+func show_throws(state: RoomState) -> void:
+	show_targets({})
+	_finish_rewind()
+	for way: Vector2i in [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]:
+		var tile := Rules.pebble_lands(state, way)
+		var rest := Node3D.new()
+		var held := Node3D.new()
+		_landings.add_child(rest)
+		_landings.add_child(held)
+		# Right next to you there is nothing to find out, and a tile under the hero says nothing.
+		if tile != state.hero:
+			rest.add_child(_tint(tile, THROW_REST))
+		held.add_child(_tint(tile, 1.0))
+		var coming: Array[Label3D] = []
+		for id in Rules.called_to(state, tile):
+			coming.append(_enemies[id].foreseen_mark())
+			held.add_child(coming[-1])
+		_throws[way] = {tile = tile, rest = rest, held = held, coming = coming}
+	hover_throw(Vector2i.ZERO)
+
+
+## The direction the finger points in, or ZERO for none yet. The tile of that throw lights up, with a mark over
+## everyone who would walk to it. The other tiles stay as they are.
+func hover_throw(way: Vector2i) -> void:
+	for other in _throws:
+		_throws[other].rest.visible = other != way
+		_throws[other].held.visible = other == way
+
+
+## Where on the screen the marked tile of each throw is. One that lands on the hero's own tile has none.
+func throw_screen_positions() -> Dictionary[Vector2i, Vector2]:
+	var at: Dictionary[Vector2i, Vector2] = {}
+	for way in _throws:
+		if _throws[way].rest.get_child_count() > 0:
+			at[way] = _camera.unproject_position(to_world(_throws[way].tile))
+	return at
+
+
+## Marks a tile where a noise lands.
+func _tint(tile: Vector2i, strength: float) -> MeshInstance3D:
+	var marker := _make_marker(tile, Mark.SOUND, 0.04)
+	marker.set_instance_shader_parameter("strength", strength)
+	return marker
+
+
+## Where a pebble comes to lie: at the foot of the wall it hit.
+func _pebble_spot(tile: Vector2i, thrown: Vector2i) -> Vector3:
+	return to_world(tile) + Vector3(thrown.x, 0, thrown.y) * 0.42 + Vector3(0, 0.07, 0)
+
+
 func _process(delta: float) -> void:
 	_time += delta
 	if not _targets.is_empty():
 		_move_frames(delta)
+	for way in _throws:
+		for mark: Label3D in _throws[way].coming:
+			PieceView.pulse_mark(mark, 0.5 + 0.5 * sin(_time * TAU * FORESEEN_PACE))
 	if _coming != null and not (busy or _rewinding or is_entering() or is_introducing()):
 		_coming.step()
 
@@ -834,8 +902,7 @@ func _sound(on: Node3D, at: Vector3, delay: float, color: Color, size: float, tw
 ## sound everyone turns to.
 func _throw(state: RoomState, thrown: Vector2i) -> void:
 	var from := _hero.position + Vector3(0, 0.5, 0)
-	var way := Vector3(thrown.x, 0, thrown.y)
-	var to := to_world(Rules.pebble_lands(state, thrown)) + way * 0.42 + Vector3(0, 0.07, 0)
+	var to := _pebble_spot(Rules.pebble_lands(state, thrown), thrown)
 	var pebble := AirArt.pebble()
 	pebble.position = from
 	_pieces.add_child(pebble)
@@ -1273,12 +1340,13 @@ func _make_marker(tile: Vector2i, mark: Mark, height: float) -> MeshInstance3D:
 	marker.material_override = _mark_material(mark)
 	marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	marker.set_instance_shader_parameter("backing", 0.8 if _crust.has(tile) else 0.0)
+	marker.set_instance_shader_parameter("window", 1.0 if _plates.has(tile) else 0.0)
 	# On top of a plate, not hidden under it.
 	marker.position = to_world(tile) + Vector3(0, height + (PLATE_UP if _plates.has(tile) else 0.0), 0)
 	return marker
 
 
-## Red with a cross: you get caught here. Dashed orange: you get seen here.
+## Cream: a noise you aim lands here. Red with a cross: you get caught here. Dashed orange: you get seen here.
 ## Dashed orange with a skull: an enemy looks back, turns around or walks up to here this turn,
 ## or stands before you while it chases you or walks back. Or a gate comes up here this turn. Move away, or it catches you.
 static func _mark_material(mark: Mark) -> ShaderMaterial:
@@ -1293,6 +1361,7 @@ static func _mark_material(mark: Mark) -> ShaderMaterial:
 			Mark.SEEN: [Color("f0a13a", 0.35), Color("ffd08a")],
 			Mark.LANDING: [Color("48d19a", 0.6), Color("c4ffe4")],
 			Mark.TARGET: [Color("48d19a", 0.0), Color("c4ffe4")],
+			Mark.SOUND: [Color("fff5de", 0.25), Color("fff5de")],
 		}[mark]
 		material.set_shader_parameter("corners", mark == Mark.TARGET)
 		material.set_shader_parameter("width", 0.075 if mark == Mark.TARGET else 0.045)
