@@ -157,7 +157,7 @@ func test_after_being_caught(t) -> void:
 	drag(t, NOWHERE, NOWHERE + Vector2(200, 0))
 	t.check(game.session.state.status == RoomState.Status.DEAD, "a swipe does nothing")
 	for way: Callable in [func() -> void: tap(t, center_of(game.big_undo_button)),
-			func() -> void: tap(t, FROM), func() -> void: press_key(t, KEY_SPACE)]:
+			func() -> void: tap(t, NOWHERE), func() -> void: press_key(t, KEY_SPACE)]:
 		t.check(game.fallen.visible and game.big_undo_button.is_visible_in_tree(), "the choices are shown")
 		way.call()
 		t.check(game.session.state.hero == Vector2i(1, 0) and not game.fallen.visible, "takes back one move")
@@ -187,27 +187,9 @@ func test_tapping_the_big_undo_twice_undoes_twice(t) -> void:
 	tap(t, at)
 	t.check(game.session.state.hero == Vector2i(0, 0) and game.session.state.turn == 0, "the second is no wait")
 	game._undo_taps_until = 0
-	tap(t, game.view.hero_screen_position())
+	tap(t, at)
 	t.check(game.session.state.turn == 1, "but later a tap waits again")
 	await settle(t, game)
-	game.free()
-
-
-## The abilities come up where the undo button was.
-func test_undo_taps_do_not_press_an_ability(t) -> void:
-	var game := await open(t, "S..L.\n....E" + KIT)
-	await game.act(Vector2i.RIGHT)
-	await game.act(Vector2i.RIGHT)
-	await t.process_frame
-	tap(t, center_of(game.big_undo_button))
-	await t.process_frame
-	var ability: Vector2 = center_of(game.shadow_button)
-	tap(t, ability)
-	t.check(game._aiming == HeroAction.Kind.MOVE and game.session.state.hero == Vector2i(0, 0), "a quick second tap is an undo")
-	game._undo_taps_until = 0
-	await t.process_frame
-	tap(t, ability)
-	t.check(game._aiming == HeroAction.Kind.SHADOW_STEP, "later it is the ability again")
 	game.free()
 
 
@@ -776,23 +758,6 @@ func test_shadow_step_by_tapping(t) -> void:
 	await settle(t, game)
 	t.check(stands_on(game, Vector2i(3, 0)) and looks(view._hero, Vector2i.LEFT), "shown there, facing its back")
 	t.check(game.shadow_button.disabled, "used up")
-	game.free()
-
-
-func test_you_see_how_you_were_caught_first(t) -> void:
-	var game := await open(t, "S..LE")
-	await game.act(Vector2i.RIGHT)
-	game.act(Vector2i.RIGHT)
-	await settle(t, game)
-	t.check(game.session.state.status == RoomState.Status.DEAD and not game.fallen.visible, "caught, with nothing over the room yet")
-	game.undo()
-	await t.create_timer(game.FALLEN_WAIT + 0.1).timeout
-	t.check(not game.fallen.visible, "taken back before the choices came: they stay away")
-	await game.act(Vector2i.RIGHT)
-	t.check(game.fallen.visible, "otherwise they come")
-	await t.process_frame
-	var panel: Control = game.big_undo_button.get_parent().get_parent().get_parent()
-	t.check(panel.get_global_rect().position.y > game.view.enemy_screen_position(0).y, "below whoever caught you")
 	game.free()
 
 

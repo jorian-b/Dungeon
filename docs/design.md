@@ -98,7 +98,7 @@ The reference is **Snakebird**: small hand-made rooms where you plan every move,
 4. Traps trigger last, and hurt enemies as well as the hero.
 
 - One hit kills, for heroes and enemies alike. There is no health. The knight's front block is the only exception. (Decided)
-- Nobody visibly dies: a hero who is hit gets crosses for eyes, and half a second later, so that you see what happened, the game dims a little and Undo and Restart come up in a panel at the bottom of the screen, below whoever caught you. (Proposed; it was in the middle of the screen at once before.) Tapping next to them, or the space bar, is also an undo. "Kill" and "die" in this document mean this knockout. (Decided; doing the same for enemies is proposed)
+- Nobody visibly dies: a hero who is hit gets crosses for eyes, and the game fades behind an Undo and a Restart button in the middle of the screen. Tapping next to them, or the space bar, is also an undo. "Kill" and "die" in this document mean this knockout. (Decided; doing the same for enemies is proposed)
 - Swiping into a wall does nothing and does not use a turn.
 - Everything is predictable: the same moves always give the same result.
 - Restart is instant, and undo steps back one turn at a time, including after death.
