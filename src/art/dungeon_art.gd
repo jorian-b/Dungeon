@@ -823,7 +823,7 @@ func finish() -> Node3D:
 	if way_in != null:
 		root.add_child(way_in)
 	_add_torches(root)
-	root.add_child(StoneLight.new([_stone_material(), fading_stone_material()]))
+	root.add_child(StoneLight.new([_stone_material(), fading_stone_material()], not _on_lava()))
 	for engraving: Dictionary in _engravings:
 		root.add_child(_make_engraving(engraving))
 	root.add_child(AirArt.dust(_room.size))

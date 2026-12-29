@@ -38,6 +38,7 @@ The tools, each run with `& $godot --headless --path . -s tools/<name>.gd`:
 | `find_hard_rooms.gd` | Looks for rooms that are hard to get out of, with a goal that needs another idea, and judges one room with `judge=`. The skill `generate-room` uses it. Its arguments are at the top of the file. |
 | `play_room.gd` | Plays a room that `make_rooms.gd` found: add its file after `--`. Not headless. |
 | `make_stone_patches.gd` | Makes `src/art/stone_patches.png`, the lighter and darker patches on the walls. |
+| `make_rogue.py`, `make_guard.py`, `make_patrol.py`, `make_hunter.py`, `make_bull.py`, `make_ringer.py`, `make_warden.py` | Model the rogue and the enemies, and each writes its own `src/art/<name>.glb`. What they share is in `blender_kit.py`. They run in Blender, not Godot: the command is at the top of each file. Run `--import` and `make_piece_pictures.gd` after it. |
 | `make_piece_pictures.gd` | Makes the pictures in `src/art/pieces/` that the builder shows. Run it after changing how a piece looks. Not headless. |
 
 ## Phone build
@@ -62,7 +63,7 @@ One export at a time: two at once break each other. `build/` is not in git. adb 
 
 - `src/rules/`: the game logic and the solver. No nodes, scenes or drawing here.
 - `src/game/`: input, animation, moving between rooms, and the level builder. Asks `RoomSession` what happens and never decides a rule itself.
-- `src/art/`: models built in code with `MeshKit`.
+- `src/art/`: models built in code with `MeshKit`. The rogue and all enemies are real models, `rogue.glb`, `guard.glb` and so on, made in Blender by `tools/make_<name>.py`: change those scripts, not the files. `src/game/flow.gd` moves the cloth of the rogue, `src/game/heft.gd` rocks the guard and the Warden, and `src/game/gait.gd` makes the patrol sway, the hunter leap and the bull squash.
 - `rooms/NN.txt`: the rooms of the rogue. `rooms/two_tiles/` holds those of the second character.
 - `tools/`: scripts for making and checking rooms. Not part of the game.
 - `tests/test_*.gd`: every `test_*(t)` method runs automatically and reports with `t.check(condition, message)`.

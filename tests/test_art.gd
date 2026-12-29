@@ -151,6 +151,118 @@ func test_the_rogue_is_a_ghost_in_stealth(t) -> void:
 	hero.free()
 
 
+## Where a bone is now, in its model. Added up here: without a screen the skeleton itself keeps telling where it rests.
+func bone_at(skeleton: Skeleton3D, bone: int) -> Vector3:
+	var at := Transform3D.IDENTITY
+	while bone >= 0:
+		at = skeleton.get_bone_pose(bone) * at
+		bone = skeleton.get_bone_parent(bone)
+	return at.origin
+
+
+## How far the last bone of a tail of the scarf is behind the hero, who faces +z.
+func tail_behind(hero: PieceView) -> float:
+	var scarf := hero._dangle as Skeleton3D
+	return -bone_at(scarf, scarf.find_bone("left_2")).z
+
+
+func test_the_cloth_of_the_rogue_stays_behind_and_comes_to_rest(t) -> void:
+	var hero := PieceView.make_hero()
+	for i in 60:
+		hero.idle(1.0 / 60)
+	var resting := tail_behind(hero)
+	for i in 12:
+		hero.position.z += 0.08
+		hero.idle(1.0 / 60)
+	t.check(tail_behind(hero) > resting + 0.02, "the scarf streams out behind it")
+	for i in 240:
+		hero.idle(1.0 / 60)
+	t.check(hero._flow._tails.pull.length() < 0.01, "and hangs again when it stands still")
+	hero.position.z += 3.0
+	hero.idle(1.0 / 60)
+	t.check(hero._flow._tails.pull.length() < 0.01, "being put somewhere else is no wind")
+	# One very slow frame must not make it fly apart.
+	hero.position.z += 0.7
+	hero.idle(0.5)
+	t.check(hero._flow._tails.pull.length() < 1.5, "nor does a slow frame shake it loose")
+	hero.free()
+
+
+func test_the_hem_never_goes_into_the_floor(t) -> void:
+	var hero := PieceView.make_hero()
+	var robe := hero._robe.get_parent() as Skeleton3D
+	var lowest := INF
+	var highest := 0.0
+	for i in 120:
+		hero.position += Vector3(0.1 * sin(i * 0.3), 0, 0.1 * cos(i * 0.2))
+		hero.idle(1.0 / 30)
+		for bone in range(1, robe.get_bone_count()):
+			var lifted := bone_at(robe, bone).y - robe.get_bone_global_rest(bone).origin.y
+			lowest = minf(lowest, lifted)
+			highest = maxf(highest, lifted)
+	t.check(highest > 0.005 and lowest > -0.001, "it only ever lifts: %.3f to %.3f" % [lowest, highest])
+	hero.free()
+
+
+func test_a_heavy_piece_tips_as_it_goes_and_then_stands_dead_still(t) -> void:
+	var guard := PieceView.make_enemy(EnemyState.new())
+	for i in 30:
+		guard.idle(1.0 / 60)
+	t.check(guard._idle.transform.is_equal_approx(Transform3D.IDENTITY), "it does not sway while it stands")
+	for i in 7:
+		guard.position.z += 1.0 / 7
+		guard.idle(1.0 / 60)
+	t.check(guard._idle.basis.y.z > 0.1, "it tips the way it goes")
+	var back := 0.0
+	var jolted := 0.0
+	for i in 60:
+		guard.idle(1.0 / 60)
+		back = minf(back, guard._idle.basis.y.z)
+		jolted = maxf(jolted, absf(guard._shield.position.y - guard._art.shield_at.y))
+	t.check(back < -0.01, "comes down and rocks back once")
+	t.check(jolted > 0.004, "which jolts its shield")
+	t.check(guard._idle.basis.y.y > 0.99999, "and stands still again within a second")
+	guard.free()
+
+
+func test_what_a_piece_wears_decides_how_it_goes_and_then_it_is_still(t) -> void:
+	for kind: Gait.Kind in [Gait.Kind.SWAY, Gait.Kind.LEAP, Gait.Kind.SQUASH]:
+		var name: String = Gait.Kind.keys()[kind]
+		var gait := Gait.new(kind)
+		var at := Transform3D.IDENTITY
+		t.check(gait.advance(1.0 / 60, at) == Transform3D.IDENTITY, "%s: nothing happens while it stands" % name)
+		var most := 0.0
+		var lowest := 0.0
+		var sides: Array[float] = []
+		for step in 2:
+			var aside := 0.0
+			for i in 60:
+				if i < 7:
+					at.origin.z += 1.0 / 7
+				var pose := gait.advance(1.0 / 60, at)
+				most = maxf(most, (pose.basis.y - Vector3.UP).length() + pose.origin.y)
+				lowest = minf(lowest, pose.origin.y)
+				if absf(pose.basis.y.x) > absf(aside):
+					aside = pose.basis.y.x
+			sides.append(aside)
+			t.check(gait.advance(1.0 / 60, at) == Transform3D.IDENTITY, "%s: still again within a second" % name)
+		t.check(most > 0.08, "%s: you see it go" % name)
+		t.check(lowest > -0.001, "%s: never into the floor" % name)
+		if kind == Gait.Kind.SWAY:
+			t.check(sides[0] * sides[1] < 0.0, "a coat swings to the other side with every step")
+		at.origin.x += 3.0
+		t.check(gait.advance(1.0 / 60, at) == Transform3D.IDENTITY, "%s: being put elsewhere is no step" % name)
+
+
+func test_a_rocking_foot_never_goes_into_the_floor(t) -> void:
+	for lean: Vector2 in [Vector2(0.25, 0), Vector2(0, -0.25), Vector2(-0.15, 0.2)]:
+		var on_edge := Heft.on_edge(lean)
+		var lowest := INF
+		for i in 32:
+			lowest = minf(lowest, (on_edge * (Vector3(Heft.FOOT, 0, 0).rotated(Vector3.UP, TAU * i / 32))).y)
+		t.check(absf(lowest) < 0.003, "the lowest edge stays on the floor: %.3f" % lowest)
+
+
 func test_a_horn_is_one_smooth_shape(t) -> void:
 	var kit := MeshKit.new()
 	kit.tube(PackedVector3Array([Vector3.ZERO, Vector3(0, 0.2, 0), Vector3(0, 0.4, 0)]),

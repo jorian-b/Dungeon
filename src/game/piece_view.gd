@@ -48,12 +48,21 @@ var faded := false
 
 var _art: CharacterArt
 var _meshes: Array[MeshInstance3D] = []
+## How it carries itself as it goes: see `Gait`. Everything it is made of is inside this one.
+var _carried := Node3D.new()
 ## Standing still moves this one. The tweens for turning, striking and falling move the body
 ## inside it, so the two never fight.
 var _idle := Node3D.new()
 var _body := Node3D.new()
 var _head := Node3D.new()
-var _dangle: MeshInstance3D
+var _dangle: Node3D
+## Moves the parts that bend, or null.
+var _flow: Flow
+## Rocks a heavy piece, or null.
+var _heft: Heft
+## Sways, leaps or squashes, or null.
+var _gait: Gait
+var _shield: MeshInstance3D
 var _weapon: MeshInstance3D
 ## The body, which a ghost swaps for another.
 var _robe: MeshInstance3D
@@ -150,6 +159,15 @@ func turn(direction: Vector2i, tween: Tween = null, delay := 0.0) -> void:
 	var time := 0.14 if absf(angle) < 2.0 else 0.2
 	tween.tween_property(self, "rotation:y", rotation.y + angle, time).set_delay(delay) \
 		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	if _heft != null:
+		# Too heavy to hop: it leans back onto the edge of its foot and drops flat again.
+		tween.tween_callback(_heft.rock).set_delay(delay)
+		return
+	if _gait != null:
+		tween.tween_callback(_gait.turned.bind(angle)).set_delay(delay)
+		if _gait.kind == Gait.Kind.SWAY:
+			# The coat is too long to hop in.
+			return
 	tween.tween_property(_body, "position:y", 0.09, time / 2).set_delay(delay).set_ease(Tween.EASE_OUT) \
 		.set_trans(Tween.TRANS_QUAD)
 	tween.tween_property(_body, "position:y", 0.0, time / 2).set_delay(delay + time / 2) \
@@ -203,7 +221,8 @@ func swallow(tween: Tween, delay: float, time: float) -> void:
 
 ## Squashes for a moment, as its feet touch the floor.
 func land(tween: Tween, delay: float) -> void:
-	tween.tween_property(_body, "scale", Vector3(1.1, 0.86, 1.1), 0.04).set_delay(delay)
+	var squash := Vector3(1.02, 0.96, 1.02) if _heft != null or _gait != null else Vector3(1.1, 0.86, 1.1)
+	tween.tween_property(_body, "scale", squash, 0.04).set_delay(delay)
 	tween.tween_property(_body, "scale", Vector3.ONE, 0.1).set_delay(delay + 0.04)
 
 
@@ -244,10 +263,26 @@ func idle(delta: float) -> void:
 		var rattling := _cock_in < 0.0 and _cock_in > -RATTLE_TIME
 		_idle.position.x = 0.008 * sin(_time * 55.0) if rattling else 0.0
 		_head.position.y = _art.neck + (0.008 * absf(sin(_time * 40.0)) if rattling else 0.0)
-	if _dangle != null:
+	if _flow != null:
+		_head.position.y = _art.neck + 0.008 * sin(_time * 2.3 - 0.9)
+		_flow.advance(delta, _time, (global_transform if is_inside_tree() else transform) * _idle.transform * _body.transform, _floating / FLOAT)
+	elif _dangle != null:
 		_dangle.rotation = Vector3(_art.dangle_lean + 0.22 * sin(_time * 2.1), 0, 0.14 * sin(_time * 1.6 + 1.0)) * sway
 		_swing = move_toward(_swing, 0.0, delta * 0.9)
-		_dangle.rotation.x += 0.9 * _swing * sin(_time * 16.0)
+		# The bell swings out behind him, and hardly to the front: his head is there.
+		_dangle.rotation.x += _swing * (0.35 + 0.5 * sin(_time * 16.0))
+	if _heft != null:
+		var rattle := _idle.position.x
+		_idle.transform = _heft.advance(delta, global_transform if is_inside_tree() else transform)
+		_idle.position.x += rattle
+		if _shield != null:
+			_shield.position = _art.shield_at - Vector3(0, _heft.jolt, 0)
+			_shield.rotation.x = _art.shield_turn.x + _heft.jolt * 3.0
+		if _dangle != null:
+			_dangle.position = _art.dangle_at - Vector3(0, _heft.jolt * 0.6, 0)
+			_dangle.rotation.x += _heft.jolt * 5.0
+	if _gait != null:
+		_carried.transform = _gait.advance(delta, global_transform if is_inside_tree() else transform)
 	if _art.blinks:
 		_blink_in -= delta
 		if _blink_in < -0.1:
@@ -368,6 +403,9 @@ func strike(delay: float) -> float:
 	for step: Array in steps:
 		tween.tween_property(_body, "position:z", step[0], step[2]).set_delay(at)
 		tween.tween_property(_body, "rotation:x", step[1], step[2]).set_delay(at)
+		if _heft != null:
+			# Over the edge of its foot, which stays on the floor.
+			tween.tween_property(_body, "position:y", _heft.lifted(step[1]), step[2]).set_delay(at)
 		at += step[2]
 	return delay + 0.15
 
@@ -510,12 +548,15 @@ func _show_crosses() -> void:
 	_out = true
 	set_process(false)
 	_idle.transform = Transform3D.IDENTITY
+	_carried.transform = Transform3D.IDENTITY
 	_head.rotation = Vector3(HEAD_TILT, 0, 0)
 	_head.position.y = _art.neck
 	_eyes.hide()
 	_crosses.show()
 	_mark.text = ""
 	_show_stars(0)
+	if _flow != null:
+		_flow.settle()
 
 
 ## With its shape, the parts of a see-through piece hide each other. Without, it is only colour.
@@ -538,7 +579,8 @@ func _tint(color: Color, time: float, tween: Tween, delay := 0.0) -> void:
 
 func _init(art: CharacterArt) -> void:
 	_art = art
-	add_child(_idle)
+	add_child(_carried)
+	_carried.add_child(_idle)
 	_idle.add_child(_body)
 	_add_mesh(_body, art.body)
 	_robe = _meshes.back()
@@ -547,7 +589,8 @@ func _init(art: CharacterArt) -> void:
 		_armour.append(_meshes.back())
 	if art.dangle != null:
 		_add_mesh(_head if art.dangle_on_head else _body, art.dangle)
-		_dangle = _meshes.back()
+		# One that bends goes where its bones go.
+		_dangle = _meshes.back().get_parent() if art.rigs.has(art.dangle) else _meshes.back()
 		_dangle.position = art.dangle_at
 		if art.armour_on_dangle:
 			for part in _armour:
@@ -561,6 +604,15 @@ func _init(art: CharacterArt) -> void:
 			light.position = art.glow_at
 			light.add_to_group(StoneLight.GROUP)
 			_dangle.add_child(light)
+	if art.weight > 0.0:
+		_heft = Heft.new(art.weight)
+	if art.gait != Gait.Kind.NONE:
+		_gait = Gait.new(art.gait)
+	if art.shield != null:
+		_add_mesh(_body, art.shield)
+		_shield = _meshes.back()
+		_shield.position = art.shield_at
+		_shield.rotation = art.shield_turn
 	if art.weapon != null:
 		_add_mesh(_body, art.weapon)
 		_weapon = _meshes.back()
@@ -585,6 +637,8 @@ func _init(art: CharacterArt) -> void:
 	head.rotation.x = HEAD_TILT
 	_body.add_child(head)
 	_add_mesh(head, art.head)
+	if not art.rigs.is_empty():
+		_flow = Flow.new(_robe.get_parent(), _meshes.back().get_parent(), _dangle)
 	head.add_child(_eyes)
 	head.add_child(_crosses)
 	_crosses.hide()
@@ -625,6 +679,13 @@ func _add_mesh(parent: Node3D, mesh: ArrayMesh) -> void:
 	var instance := MeshInstance3D.new()
 	instance.mesh = mesh
 	instance.material_override = MeshKit.piece_material()
+	if _art.rigs.has(mesh):
+		var rig := _art.rigs[mesh]
+		var skeleton := rig.make_skeleton()
+		parent.add_child(skeleton)
+		parent = skeleton
+		instance.skin = rig.skin
+		instance.skeleton = ^".."
 	parent.add_child(instance)
 	_meshes.append(instance)
 

@@ -13,15 +13,19 @@ const AMBIENT_ENERGY := 0.62
 const SUN := Color(1, 0.96, 0.9)
 const SUN_ENERGY := 0.75
 const SUN_TURN := Vector3(-55, -35, 0)
+## The stone gets less of both than whoever stands on it, so that everyone stands out against the floor. The torches
+## stay as bright, and warm it more. Not near lava: the stone is dark enough there.
+const DIM_AMBIENT := 0.84
+const DIM_SUN := 0.74
 
 var _stone: Array[ShaderMaterial]
 
 
 ## Every material here is of the stone shader, or of one made from it.
-func _init(stone: Array[ShaderMaterial]) -> void:
+func _init(stone: Array[ShaderMaterial], dim := true) -> void:
 	_stone = stone
-	_tell("ambient", _bright(AMBIENT, AMBIENT_ENERGY))
-	_tell("sun", _bright(SUN, SUN_ENERGY))
+	_tell("ambient", _bright(AMBIENT, AMBIENT_ENERGY * (DIM_AMBIENT if dim else 1.0)))
+	_tell("sun", _bright(SUN, SUN_ENERGY * (DIM_SUN if dim else 1.0)))
 	var turn := Basis.from_euler(SUN_TURN * PI / 180.0)
 	_tell("sun_way", turn.z)
 

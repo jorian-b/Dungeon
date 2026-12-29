@@ -1,0 +1,80 @@
+"""Models the Warden: src/art/warden.glb. Run it after changing the shape, and run Godot's --import after it:
+
+    & "C:/Program Files/Blender Foundation/Blender 5.3/blender.exe" -b --factory-startup -P tools/make_warden.py
+
+A brute in a plain coat, with plates of steel over it that the gates knock off him. The bar over his nose runs on over
+his helmet, like the ridge of the guard, so you see from behind which way he looks. Parts: the coat with the shoulder pads
+that stay on it, the shell and the band that come off, and the head around the neck.
+"""
+import math
+import os
+import sys
+
+from mathutils import Vector
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from blender_kit import *  # noqa: E402
+
+# Darker than the floor, or he is lost against it.
+PLATE = (0x6C, 0x77, 0x93)
+COAT = (0x8A, 0x76, 0x55)
+
+
+def make_pad(part, side):
+    """A shoulder pad, as big as his whole chest."""
+    place = put((side * 0.425, 0.6, 0), (0, 0, -side * 0.5))
+    size = lambda p: place((p[0] * 0.82, p[1] * 1.15, p[2] * 1.14))
+    part.lathe([(0.0, 0.0, -0.8), (-0.03, 0.19, -0.7), (-0.05, 0.225, -0.35), (-0.03, 0.244, -0.02), (-0.005, 0.244, 0.12), (0.012, 0.227, 0.0)], GOLD, 24, size)
+    part.lathe([(0.0, 0.228, -0.25), (0.05, 0.212, -0.02), (0.105, 0.167, 0.12), (0.14, 0.1, 0.2), (0.155, 0.0, 0.24)], PLATE, 24, size)
+
+
+def make_body():
+    part = Part("Body")
+    # A plain, broad bag like the others have, with a belt.
+    part.lathe([(0.69, 0.0, -0.6), (0.69, 0.13, -0.6), (0.65, 0.21, -0.45), (0.57, 0.3, -0.12), (0.47, 0.35, 0.03), (0.36, 0.372, 0.04), (0.25, 0.38, 0.0),
+        (0.14, 0.376, -0.1), (0.06, 0.355, -0.25), (0.012, 0.315, -0.42), (0.0, 0.25, -0.5), (0.0, 0.0, -0.5)], COAT, 30)
+    part.lathe([(0.32, 0.36, -0.5), (0.315, 0.386, -0.1), (0.285, 0.394, 0.06), (0.255, 0.388, -0.15), (0.25, 0.36, -0.5)], LEATHER, 30)
+    for side in (-1, 1):
+        make_pad(part, side)
+    part.make()
+
+
+def make_shell():
+    part = Part("Shell")
+    # A gorget that his neck is far too thin for: you look down into the dark. Then the shell, with a rolled edge in gold.
+    part.lathe([(0.7, 0.0, -0.85), (0.7, 0.2, -0.85), (0.73, 0.245, -0.6), (0.785, 0.262, -0.1), (0.79, 0.285, 0.2), (0.76, 0.302, 0.05), (0.72, 0.298, -0.4)], PLATE, 26, squash=0.96)
+    part.lathe([(0.735, 0.26, -0.35), (0.71, 0.325, 0.0), (0.65, 0.385, 0.06), (0.57, 0.428, 0.02), (0.49, 0.44, -0.1), (0.445, 0.44, -0.3)], PLATE, 30, squash=0.96)
+    part.lathe([(0.47, 0.43, -0.35), (0.462, 0.455, 0.05), (0.442, 0.464, 0.1), (0.422, 0.455, -0.15), (0.415, 0.41, -0.55)], GOLD, 30, squash=0.96)
+    part.make()
+
+
+def make_band():
+    part = Part("Band")
+    part.lathe([(0.39, 0.37, -0.55), (0.395, 0.398, 0.1), (0.375, 0.412, 0.12), (0.3, 0.417, -0.08), (0.2, 0.424, -0.16), (0.11, 0.43, -0.25), (0.09, 0.42, -0.5)], PLATE, 30)
+    part.lathe([(0.1, 0.41, -0.4), (0.095, 0.44, 0.0), (0.06, 0.446, -0.02), (0.02, 0.44, -0.25), (0.0, 0.42, -0.5), (0.0, 0.36, -0.7)], GOLD, 30)
+    part.make()
+
+
+def make_head():
+    part = Part("Head")
+    part.skull(top=0.32, under=-0.2, teeth=False)
+    # A plain round helmet: the dome of dark iron, the rim of plate.
+    part.lathe([(0.27, 0.24, -0.5), (0.264, 0.268, -0.25), (0.28, 0.285, 0.06), (0.305, 0.286, 0.2), (0.325, 0.27, 0.16), (0.325, 0.25, -0.3)], PLATE, 26, squash=0.95)
+    part.lathe([(0.32, 0.252, 0.02), (0.365, 0.24, 0.12), (0.41, 0.21, 0.14), (0.45, 0.16, 0.17), (0.474, 0.09, 0.2), (0.482, 0.0, 0.2)], IRON, 26, squash=0.95)
+    path, outs = [], []
+    for i in range(13):
+        angle = math.pi * (0.03 + 0.92 * i / 12)
+        path.append((0, 0.31 + math.sin(angle) ** 0.9 * 0.17, math.cos(angle) * 0.246))
+        outs.append((0, math.sin(angle), math.cos(angle) * 0.8))
+    part.ridge(path, outs, lambda t: 0.03 - 0.006 * t, lambda t: 0.026, PLATE, 0.14)
+    part.ridge([(0, 0.335, 0.266), (0, 0.26, 0.262), (0, 0.19, 0.25), (0, 0.13, 0.238)], [(0, 0.15, 1)] * 4, lambda t: 0.029 - 0.006 * t, lambda t: 0.014, PLATE, 0.12)
+    part.make()
+
+
+start()
+make_body()
+make_shell()
+make_band()
+make_head()
+save("warden.glb")
