@@ -18,7 +18,7 @@ from blender_kit import *  # noqa: E402
 
 WAX = (0xF2, 0xD6, 0x9A)
 # Where the wax ran down his skull, and how far: from the front, on towards his left hand.
-DRIPS = ((0.75, 0.2), (-0.55, 0.3), (1.75, 0.34), (2.75, 0.2), (3.6, 0.36), (4.55, 0.26))
+DRIPS = ((0.95, 0.18), (-0.95, 0.46), (1.9, 0.44), (2.9, 0.16), (4.0, 0.34))
 HAND = Vector((0.27, 0.38, 0.1))
 PIKE = 1.25
 PIKE_TILT = 0.16
@@ -80,7 +80,7 @@ def make_body():
         t = i / LONG * 2 - 1
         angle = math.pi + t * 2.62
         back = 1 - abs(t) ** 2.4
-        low, high = 0.4, 0.475 + 0.215 * back
+        low, high = 0.4, 0.47 + 0.165 * back
         foot, top = 0.165, 0.2 + 0.115 * back + 0.02 * (1 - back)
         way = Vector((math.sin(angle), 0, math.cos(angle)))
         loops.append([part.add(way * w + Vector((0, y, 0)), color(BLUE, light)) for w, y, light in (
@@ -88,7 +88,7 @@ def make_body():
             (top - 0.02, high - 0.004, 0.16), (foot + (top - foot) * 0.5 - 0.03, low + (high - low) * 0.5, -0.45), (foot - 0.03, low, -0.6))])
     part.skin(loops)
     # The clasp that holds it at the back.
-    part.ridge([(0, 0.665, -0.314), (0, 0.6, -0.287), (0, 0.53, -0.245), (0, 0.46, -0.2)], [(0, 0.35, -1)] * 4, lambda t: 0.03 - 0.008 * t, lambda t: 0.016, GOLD, 0.02)
+    part.ridge([(0, 0.615, -0.314), (0, 0.565, -0.29), (0, 0.51, -0.25), (0, 0.45, -0.2)], [(0, 0.35, -1)] * 4, lambda t: 0.03 - 0.008 * t, lambda t: 0.016, GOLD, 0.02)
 
     # The pike, in his right hand: its butt by the foot, its point high above his head and a little ahead.
     along = Vector((0, math.cos(PIKE_TILT), math.sin(PIKE_TILT)))
@@ -111,7 +111,7 @@ def make_body():
 
 def make_head():
     part = Part("Head")
-    part.skull(top=0.0, under=-0.1)
+    part.skull(top=0.0, under=-0.05, teeth=False)
     # The wax that ran out over his skull, in one skin with an uneven edge.
     SIDES = 40
     loops = []
@@ -119,22 +119,26 @@ def make_head():
         loop = []
         for i in range(SIDES if up else 1):
             angle = math.tau * i / SIDES
-            run = 0.54 + sum(long * math.exp(-(math.remainder(angle - way, math.tau) / 0.2) ** 2) for way, long in DRIPS)
+            run = 0.54 + sum(long * math.exp(-(math.remainder(angle - way, math.tau) / 0.24) ** 2) for way, long in DRIPS)
             tilt = up * run * 1.25
             thick = 1.08 if light > 0.05 else 1.06 if light > -0.2 else 0.98
             loop.append(part.add((math.sin(tilt) * math.sin(angle) * 0.236 * thick, 0.21 + math.cos(tilt) * 0.205 * thick, math.sin(tilt) * math.cos(angle) * 0.222 * thick),
                 color(WAX, light)))
         loops.append(loop)
     part.skin(loops)
+    # A fat drop at the end of each.
+    for way, long in DRIPS:
+        tilt = (0.49 + long) * 1.25
+        part.dome(WAX, put((math.sin(tilt) * math.sin(way) * 0.232, 0.21 + math.cos(tilt) * 0.2, math.sin(tilt) * math.cos(way) * 0.218), scale=(0.042, 0.046, 0.042)), 0.12, 0.08, 10, 6)
     # The stub that is left, and its wick.
-    part.lathe([(0.4, 0.075, -0.1), (0.44, 0.064, 0.02), (0.53, 0.057, 0.1), (0.546, 0.05, 0.2), (0.535, 0.03, -0.1), (0.53, 0.0, -0.15)], WAX, 12)
+    part.lathe([(0.395, 0.115, -0.05), (0.43, 0.082, 0.02), (0.53, 0.074, 0.1), (0.546, 0.066, 0.2), (0.535, 0.04, -0.1), (0.53, 0.0, -0.15)], WAX, 12)
     part.lathe([(0.52, 0.009, 0.0), (0.565, 0.007, 0.0), (0.567, 0.0, 0.0)], SOCKET, 6)
     part.make()
 
 
 def make_flame():
     part = Part("Flame")
-    part.lathe([(-0.005, 0.0, 0.3), (0.008, 0.03, 0.2), (0.035, 0.042, 0.1), (0.07, 0.03, -0.02), (0.105, 0.012, -0.08), (0.135, 0.0, -0.1)], (0xFF, 0xBE, 0x58), 10)
+    part.lathe([(-0.005, 0.0, 0.3), (0.008, 0.038, 0.2), (0.04, 0.055, 0.1), (0.08, 0.04, -0.02), (0.125, 0.016, -0.08), (0.165, 0.0, -0.1)], (0xFF, 0xBE, 0x58), 10)
     part.make()
 
 

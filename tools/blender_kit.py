@@ -163,9 +163,10 @@ class Part:
                 for x, h, shade in ((-1, -0.015, -0.25), (-0.8, high * 0.75, -0.05), (0, high, 0.12), (0.8, high * 0.75, -0.05), (1, -0.015, -0.25))])
         self.skin(loops)
 
-    def skull(self, top=0.32, under=-0.22, place=lambda p: p, sides=20, rows=9):
+    def skull(self, top=0.32, under=-0.22, place=lambda p: p, sides=20, rows=9, teeth=True):
         """The skull they all have, around the neck: round on top, drawn in below the cheekbones. `top` leaves out what
-        is under a cap, from 0 for all of it, and `under` is the shade a cap throws."""
+        is under a cap, from 0 for all of it, and `under` is the shade a cap throws. Without `teeth` it is
+        the milder one: a small jaw and bigger sockets."""
         put_ = lambda x, y, z: place(Vector((x, y, z)))
         loops = []
         for r in range(rows + 1):
@@ -175,7 +176,7 @@ class Part:
             for i in range(sides if r < rows and out > 0.001 else 1):
                 angle = math.tau * i / sides
                 side, front = math.sin(angle), math.cos(angle)
-                narrow = 1 - 0.2 * smooth(-0.35, -0.9, up) * max(0.0, front)
+                narrow = 1 - (0.2 if teeth else 0.08) * smooth(-0.35, -0.9, up) * max(0.0, front)
                 loop.append(self.add(put_(side * out * 0.236 * narrow, 0.21 + up * 0.205, front * out * 0.222),
                     color(BONE, -0.3 * smooth(-0.1, -0.9, up) + under * smooth(0.12, 0.45, up))))
             loops.append(loop)
@@ -184,13 +185,15 @@ class Part:
         loops = []
         square = lambda v: math.copysign(abs(v) ** 0.55, v)
         for y, wide, deep, light in ((0.115, 0.118, 0.1, -0.12), (0.06, 0.122, 0.104, -0.04), (0.005, 0.108, 0.094, -0.12), (-0.018, 0.085, 0.074, -0.32)):
+            wide *= 1.0 if teeth else 0.88
             loops.append([self.add(put_(square(math.sin(math.tau * i / 16)) * wide, y, 0.09 + square(math.cos(math.tau * i / 16)) * deep), color(BONE, light))
                 for i in range(16)])
         loops.append([self.add(put_(0, -0.022, 0.09), color(BONE, -0.35))])
         self.skin(loops)
         # Three gaps between the teeth, the sockets and the nose.
-        hollow = [((x, 0.032, 0.19), (0.007, 0.03, 0.008), 6, 4) for x in (-0.05, 0.0, 0.05)]
-        hollow += [((side * 0.09, 0.2, 0.188), (0.064, 0.07, 0.04), 14, 7) for side in (-1, 1)] + [((0, 0.115, 0.203), (0.021, 0.028, 0.014), 8, 5)]
+        hollow = [((x, 0.032, 0.19), (0.007, 0.03, 0.008), 6, 4) for x in (-0.05, 0.0, 0.05)] if teeth else []
+        wide, high = (0.064, 0.07) if teeth else (0.073, 0.081)
+        hollow += [((side * 0.09, 0.2, 0.188), (wide, high, 0.04), 14, 7) for side in (-1, 1)] + [((0, 0.115, 0.203), (0.021, 0.028, 0.014), 8, 5)]
         for at, radii, around, high in hollow:
             first = len(self.points)
             self.ball(at, radii, lambda up: color(SOCKET), around, high)

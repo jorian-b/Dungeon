@@ -98,7 +98,7 @@ def make_band():
 
 def make_head():
     part = Part("Head")
-    part.skull(top=0.32, under=-0.3)
+    part.skull(top=0.32, under=-0.2, teeth=False)
     # A plain round helmet: the dome of dark iron, the rim of plate.
     part.lathe([(0.27, 0.24, -0.5), (0.264, 0.268, -0.25), (0.28, 0.285, 0.06), (0.305, 0.286, 0.2), (0.325, 0.27, 0.16), (0.325, 0.25, -0.3)], PLATE, 26, squash=0.95)
     part.lathe([(0.32, 0.252, 0.02), (0.365, 0.24, 0.12), (0.41, 0.21, 0.14), (0.45, 0.16, 0.17), (0.474, 0.09, 0.2), (0.482, 0.0, 0.2)], IRON, 26, squash=0.95)

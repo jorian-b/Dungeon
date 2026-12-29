@@ -22,8 +22,9 @@ PINK = (0xE8, 0xB0, 0xA8)
 BELT_AT = 0.3
 NOSTRIL = 0.085
 RING = 0.1
-SKULL = [(-0.29, 0.25, 0.0, 0.0), (-0.272, 0.25, 0.13, 0.11), (-0.2, 0.252, 0.235, 0.2), (-0.09, 0.254, 0.3, 0.244), (0.02, 0.25, 0.308, 0.244), (0.11, 0.235, 0.278, 0.218),
-         (0.18, 0.2, 0.215, 0.178), (0.24, 0.158, 0.172, 0.138), (0.3, 0.125, 0.156, 0.108), (0.335, 0.115, 0.13, 0.084), (0.35, 0.11, 0.075, 0.048), (0.355, 0.11, 0.0, 0.0)]
+# Half how wide, high and deep the round skull is, and where its middle is.
+SKULL = Vector((0.312, 0.25, 0.275))
+MIDDLE = Vector((0, 0.25, -0.02))
 
 
 def make_body():
@@ -63,29 +64,22 @@ def make_plate(name, side):
 
 
 def make_head():
-    SIDES, ROWS = 26, 20
     part = Part("Head")
-    loops = []
-    for r in range(ROWS + 1):
-        z, y, wide, high = between(SKULL, r / ROWS)
-        ends = r in (0, ROWS)
-        loop = []
-        for i in range(1 if ends else SIDES):
-            angle = math.tau * i / SIDES
-            s, c = math.sin(angle), math.cos(angle)
-            # The muzzle is boxier than the skull.
-            boxy = 1 - 0.28 * smooth(0.14, 0.26, z)
-            s, c = math.copysign(abs(s) ** boxy, s), math.copysign(abs(c) ** boxy, c)
-            light = 0.02 - 0.32 * smooth(0.05, -0.9, c) - 0.08 * smooth(0.13, 0.2, z) * smooth(0.27, 0.2, z) - 0.03 * smooth(0.2, 0.3, z)
-            loop.append(part.add((0 if ends else s * wide, y + (0 if ends else c * high), z), color(BONE, light)))
-        loops.append(loop)
+    part.dome(BONE, put(MIDDLE, scale=SKULL), 0.02, 0.32, 28, 13)
+    # The muzzle: short and boxy, clearly apart from the skull.
+    boxy = lambda v: math.copysign(abs(v) ** 0.62, v)
+    loops = [[part.add((0, 0.11, 0.1), color(BONE, -0.2))]]
+    for z, wide, high, light in ((0.1, 0.13, 0.09, -0.22), (0.2, 0.146, 0.1, -0.12), (0.28, 0.15, 0.1, -0.02), (0.325, 0.137, 0.088, 0.03), (0.344, 0.105, 0.062, 0.04)):
+        loops.append([part.add((boxy(math.sin(math.tau * i / 20)) * wide, 0.105 + boxy(math.cos(math.tau * i / 20)) * high, z),
+            color(BONE, light - 0.26 * smooth(0.0, -0.9, math.cos(math.tau * i / 20)))) for i in range(20)])
+    loops.append([part.add((0, 0.105, 0.347), color(BONE, 0.03))])
     part.skin(loops)
     for side in (-1, 1):
-        part.dome(SOCKET, put((side * 0.142, 0.272, 0.158), (-0.25, side * 0.42, 0), (0.108, 0.11, 0.074)), sides=18, rows=8, shade=0)
+        part.dome(SOCKET, put((side * 0.14, 0.28, 0.178), (-0.12, side * 0.4, 0), (0.106, 0.11, 0.06)), sides=18, rows=8, shade=0)
         part.dome(SOCKET, put((side * NOSTRIL, 0.12, 0.328), (0, side * 0.35, 0), (0.036, 0.042, 0.026)), sides=10, rows=5, shade=0)
         # Ears: a leaf, hollow and pink in front.
         ear = put((side * 0.27, 0.225, -0.01), (0, side * 0.25, side * 0.3))
-        rows = [(0.0, 0.03), (0.05, 0.056), (0.11, 0.062), (0.17, 0.046), (0.215, 0.0)]
+        rows = [(0.0, 0.036), (0.05, 0.068), (0.12, 0.078), (0.19, 0.058), (0.238, 0.0)]
         loops = []
         for x, high in rows:
             loops.append([part.add(ear((side * x, h * high, z)), rgba) for h, z, rgba in (
@@ -103,9 +97,7 @@ def make_head():
         part.tube([path[6], path[7], path[8], path[9], end], [radii[6] + 0.007, radii[7] + 0.007, radii[8] + 0.003, radii[9] * 0.8, 0.0], [-0.1, 0.0, 0.08, 0.15, 0.25], GOLD, 12)
     # The strip of hide, from its brow to the back of its head.
     def top_of(z):
-        t = next(i / 300 for i in range(301) if between(SKULL, i / 300)[0] >= z)
-        _, y, _, high = between(SKULL, t)
-        return y + high
+        return MIDDLE.y + SKULL.y * math.sqrt(max(0.0, 1 - ((z - MIDDLE.z) / SKULL.z) ** 2))
     zs = [0.13, 0.08, 0.02, -0.05, -0.12, -0.18, -0.23, -0.262]
     part.ridge([(0, top_of(z) - 0.004, z) for z in zs], [(0, 1, 0.5), (0, 1, 0.3), (0, 1, 0.1), (0, 1, 0), (0, 1, -0.3), (0, 1, -0.6), (0, 1, -1), (0, 0.6, -1)],
         lambda t: 0.018 + 0.03 * math.sin(math.pi * (0.08 + 0.7 * t)), lambda t: 0.026 * math.sin(math.pi * (0.08 + 0.84 * t)) + 0.004, HIDE, 0.0)

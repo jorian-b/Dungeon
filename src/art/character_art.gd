@@ -173,17 +173,19 @@ func _make_patrol() -> void:
 	gait = Gait.Kind.SWAY
 
 
-## The one that runs you down, modelled in Blender by tools/make_hunter.py. It carries nothing: it bites. The spikes
-## from its brow down its back point where it looks.
+## The one that runs you down, modelled in Blender by tools/make_hunter.py. It carries nothing: it bites. Its tail
+## shows from behind where it looks.
 func _make_hunter() -> void:
 	var file := HUNTER.instantiate()
 	body = _take(file, "Body")
 	head = _take(file, "Head")
+	dangle = _take(file, "Tail")
 	file.free()
+	dangle_at = Vector3(0, 0.17, -0.27)
 	neck = 0.47
-	eye = Vector3(0.132, 0.249, 0.178)
+	eye = Vector3(0.128, 0.266, 0.196)
 	eye_color = GLOW
-	eye_size = Vector3(0.035, 0.04, 0.02)
+	eye_size = Vector3(0.045, 0.05, 0.024)
 	sway = 0.7
 	blinks = false
 	gait = Gait.Kind.LEAP
@@ -203,7 +205,7 @@ func _make_bull() -> void:
 	dangle_at = Vector3(0, 0.12, 0.335)
 	neck = 0.58
 	eye_color = GLOW
-	eye = Vector3(0.16, 0.286, 0.216)
+	eye = Vector3(0.152, 0.285, 0.23)
 	eye_size = Vector3(0.048, 0.052, 0.03)
 	sway = 0.7
 	blinks = false
@@ -225,9 +227,9 @@ func _make_ringer() -> void:
 	dangle_lean = 0.05
 	armour_on_dangle = true
 	neck = 0.42
-	eye = Vector3(0.101, 0.219, 0.56)
+	eye = Vector3(0.104, 0.223, 0.588)
 	eye_color = GLOW
-	eye_size = Vector3(0.042, 0.046, 0.026)
+	eye_size = Vector3(0.047, 0.052, 0.026)
 	sway = 0.6
 	blinks = false
 
@@ -245,7 +247,7 @@ func _make_warden() -> void:
 	neck = 0.66
 	eye_color = Color("ff8a3c")
 	eye = Vector3(0.09, 0.2, 0.215)
-	eye_size = Vector3(0.034, 0.04, 0.02)
+	eye_size = Vector3(0.041, 0.047, 0.02)
 	sway = 0.5
 	blinks = false
 	weight = 1.35

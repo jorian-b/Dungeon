@@ -70,8 +70,8 @@ def make_body():
     curl = [hook + Vector(p) for p in ((0, 0, 0), (0.03, 0.09, 0.07), (0.07, 0.145, 0.2), (0.115, 0.135, 0.36), (0.14, 0.07, 0.465), (0.14, 0.0, 0.48))]
     part.tube(curl, [0.024, 0.024, 0.022, 0.02, 0.016, 0.012], [-0.1, 0.0, 0.15, 0.15, 0.1, 0.0], DARK, 7)
     lamp = hook + Vector((0.14, -0.15, 0.48))
-    part.lathe([(0.15, 0.0, 0.0), (0.145, 0.022, 0.0), (0.125, 0.022, -0.1), (0.12, 0.045, 0.1), (0.075, 0.098, 0.12), (0.062, 0.096, -0.2), (0.062, 0.06, -0.4)], GOLD, 12, put(lamp))
-    part.lathe([(0.066, 0.062, 0.2), (0.03, 0.072, 0.38), (-0.03, 0.072, 0.38), (-0.07, 0.06, 0.12)], GLOW, 12, put(lamp))
+    part.lathe([(0.15, 0.0, 0.0), (0.145, 0.022, 0.0), (0.125, 0.022, -0.1), (0.12, 0.04, 0.1), (0.095, 0.066, 0.12), (0.085, 0.064, -0.2), (0.085, 0.05, -0.4)], GOLD, 12, put(lamp))
+    part.lathe([(0.09, 0.05, 0.3), (0.06, 0.082, 0.42), (-0.03, 0.09, 0.42), (-0.07, 0.066, 0.2)], GLOW, 12, put(lamp))
     part.lathe([(-0.062, 0.06, -0.2), (-0.066, 0.09, 0.05), (-0.085, 0.09, -0.1), (-0.11, 0.05, -0.3), (-0.115, 0.0, -0.3)], GOLD, 12, put(lamp))
     part.make()
 
@@ -79,7 +79,7 @@ def make_body():
 def make_head():
     part = Part("Head")
     front = Vector((0, 0, FORWARD))
-    part.skull(top=0.12, under=-0.3, place=lambda p: Vector((p[0] * 1.12, p[1] * 1.12 - 0.005, p[2] * 1.1)) + front)
+    part.skull(top=0.0, under=-0.06, place=lambda p: Vector((p[0] * 1.16, p[1] * 1.14 - 0.005, p[2] * 1.12 + 0.03)) + front, teeth=False)
     # The hood, from inside the rim round his face to its pointed top. How far to the front, how high, half how wide and
     # high it is, and how light. Its edge comes furthest forward over his brow.
     rings = [(0.1, 0.25, 0.262, 0.235, -0.75), (0.15, 0.25, 0.268, 0.245, -0.5), (0.185, 0.25, 0.285, 0.264, 0.05), (0.18, 0.25, 0.312, 0.292, 0.3), (0.14, 0.25, 0.328, 0.306, 0.16),
@@ -92,7 +92,7 @@ def make_head():
         for i in range(SIDES):
             angle = math.tau * i / SIDES
             s, c = math.sin(angle), math.cos(angle)
-            over = (0.065 * max(0.0, c) ** 1.5 - 0.02 * max(0.0, -c)) if n < 6 else 0.0
+            over = (0.035 * max(0.0, c) ** 1.5 - 0.02 * max(0.0, -c)) if n < 6 else 0.0
             shade = light - 0.32 * smooth(0.0, -0.95, c)
             loop.append(part.add(front + Vector((s * wide, y + c * high, z + over)), color(ROBE, max(shade - 0.08, -0.8))))
         loops.append(loop)
