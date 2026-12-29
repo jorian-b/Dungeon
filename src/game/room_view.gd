@@ -16,10 +16,6 @@ const PEBBLE_TIME := 0.22
 const PEBBLE_ARC := 0.7
 const PEBBLE_SOUND := Color("fff5de")
 const LEAVE_TIME := 0.55
-## When in a move its sound comes. The others come when the step is done.
-const SOUND_DELAYS: Dictionary[String, float] = {
-	"stab": PieceView.STAB_LANDS - 0.05, "pebble": PEBBLE_TIME, "shadow_step": 0.0, "spotted": STEP_TIME * 2,
-}
 ## How long an enemy takes to strike and stand up straight again.
 const STRIKE_TIME := 0.42
 ## How long a gate that only stabs stays up before it sinks back.
@@ -78,8 +74,6 @@ static var _mark_materials: Dictionary[Mark, ShaderMaterial] = {}
 var busy := false
 ## The showing of a boss is over, or was cut short.
 signal introduced
-## The moment in a move at which its sound belongs: the one that was given to animate_to.
-signal sounded(what: String)
 ## The boss that is being shown has landed and does what it is known for.
 signal boss_shown
 ## Which way the hero looks, or will once it has finished moving.
@@ -219,15 +213,12 @@ func show_room(state: RoomState, facing := Vector2i.DOWN) -> void:
 
 ## The hero moves first, then the enemies and spikes, the same order as the rules.
 ## `thrown` is the way a pebble was thrown this turn, if one was.
-func animate_to(state: RoomState, thrown := Vector2i.ZERO, sound := "") -> void:
+func animate_to(state: RoomState, thrown := Vector2i.ZERO) -> void:
 	_finish_rewind()
 	busy = true
 	_stop_entering()
 	_stop_intro()
 	_tween = create_tween().set_parallel()
-	# When you are caught, _fall knows when the blow lands.
-	if sound != "" and state.status != RoomState.Status.DEAD:
-		_tween.tween_callback(sounded.emit.bind(sound)).set_delay(SOUND_DELAYS.get(sound, STEP_TIME))
 	_wear_crust(state)
 	_show_watched(state, true)
 	_tell_critters(state)
@@ -781,7 +772,6 @@ func _fall(state: RoomState, striker: PieceView, arrival: float) -> void:
 		_hero.impale(impact)
 	_burst(to_world(state.hero), impact)
 	_shake(impact)
-	_tween.tween_callback(sounded.emit.bind("caught")).set_delay(impact)
 	_tween.tween_interval(impact + 0.55)
 
 

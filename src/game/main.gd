@@ -358,7 +358,7 @@ func _show_menu_stars() -> void:
 
 func _make_sound_button() -> void:
 	add_child(sounds)
-	view.sounded.connect(sounds.play)
+	result_stars.landed.connect(sounds.skull)
 	Buttons.plain(sound_button, "", retry_button.custom_minimum_size)
 	retry_button.add_sibling(sound_button)
 	sound_button.pressed.connect(func() -> void:
@@ -655,7 +655,7 @@ func perform(action: HeroAction) -> void:
 	_shown += 1
 	var showing := _shown
 	var throws := action.kind in [HeroAction.Kind.DISTRACT, HeroAction.Kind.NOISE]
-	view.animate_to(session.state, action.direction if throws else Vector2i.ZERO, Sounds.of_turn(before, session.state))
+	view.animate_to(session.state, action.direction if throws else Vector2i.ZERO)
 	# The skull over the room comes off when the blow lands.
 	%BossIcon.show_hits(_boss_hits(), RoomView.HIT_TIME)
 	# Out: what comes next opens by itself.

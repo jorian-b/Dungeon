@@ -6,6 +6,8 @@ extends Control
 
 ## Someone tapped a skull, and this is how to get it.
 signal asked(how: String)
+## A new skull lands, and with it you have this many. It comes as much early as the sound takes to come out.
+signal landed(have: int)
 
 const PICTURE := preload("res://src/art/icons/boss.svg")
 const GOLD := Color(0.96, 0.72, 0.3)
@@ -136,7 +138,14 @@ func _place_taps() -> void:
 
 func _process(delta: float) -> void:
 	var moving := false
+	var heard := FALL - minf(AudioServer.get_output_latency(), 0.1)
+	# Those that were there before count first, whatever their place on the ribbon.
+	var have := _age.count(INF) - _have.count(false)
 	for i in _age.size():
+		if _age[i] != INF:
+			have += 1
+			if _age[i] < heard and _age[i] + delta >= heard and is_visible_in_tree():
+				landed.emit(have)
 		_age[i] += delta
 		moving = moving or _age[i] < FALL + DUST_TIME
 	_tails.position.y = _dip()

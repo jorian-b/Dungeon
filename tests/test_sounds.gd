@@ -3,48 +3,33 @@ extends RefCounted
 const MAIN := preload("res://tests/test_main.gd")
 
 
-func heard(map: String, action: HeroAction, set_up := Callable()) -> String:
-	var room := RoomParser.parse(map)
-	if set_up.is_valid():
-		set_up.call(room)
-	return Sounds.of_turn(room, Rules.perform(room, action))
+## What is heard while these skulls drop onto the ribbon. The bits stand for three skulls.
+func heard(t, have: int, fresh: int) -> Array[int]:
+	var ribbon := StarBanner.new()
+	t.root.add_child(ribbon)
+	var all: Array[int] = []
+	ribbon.landed.connect(func(number: int) -> void: all.append(number))
+	ribbon.fill([[1, "a", ""], [2, "b", ""], [4, "c", ""]], have, fresh)
+	ribbon.set_process(false)
+	for i in 40:
+		ribbon._process(0.05)
+	ribbon.free()
+	return all
 
 
-func test_a_turn_has_the_sound_of_what_matters_most_in_it(t) -> void:
-	var right := HeroAction.move(Vector2i.RIGHT)
-	t.check(heard("S..E", right) == "step", "a step")
-	t.check(heard("S..E", HeroAction.move(Rules.WAIT)) == "", "waiting is silent")
-	t.check(heard("SE..", right) == "solved", "out")
-	t.check(heard("SR..E", right) == "stab", "a stab, not also a step")
-	t.check(heard("S.L.E", right) == "caught", "caught")
-	t.check(heard("S..E\n...R\n\nnoise 1", HeroAction.noise(Vector2i.RIGHT)) == "pebble", "a pebble")
-	t.check(heard("S..R.E\n\nshadow_step 1", HeroAction.shadow_step(0)) == "shadow_step", "a shadow step")
+func test_every_new_skull_is_heard_once(t) -> void:
+	t.check(str(heard(t, 7, 7)) == "[1, 2, 3]", "three new ones")
+	t.check(str(heard(t, 7, 1)) == "[3]", "the first on the ribbon can be the last you get")
+	t.check(str(heard(t, 5, 4)) == "[2]", "one is still missing")
+	t.check(heard(t, 3, 0).is_empty(), "nothing new")
 
 
-func test_you_hear_a_chase_begin_but_not_go_on(t) -> void:
-	var room := RoomParser.parse("S....\n.....\n#...<\nE....")
-	var seen := Rules.step(room, Vector2i.DOWN)
-	seen = Rules.step(seen, Vector2i.RIGHT)
-	var before := seen
-	var spotted := 0
-	for way: Vector2i in [Vector2i.DOWN, Vector2i.UP, Vector2i.UP]:
-		var next := Rules.step(before, way)
-		if next == null or next.status != RoomState.Status.PLAYING:
-			break
-		spotted += 1 if Sounds.of_turn(before, next) == "spotted" else 0
-		before = next
-	t.check(spotted == 1, "once: %d" % spotted)
-
-
-func test_only_spikes_near_you_are_heard(t) -> void:
-	for far: bool in [false, true]:
-		var room := RoomParser.parse("S.....x\nE......" if far else "S.x....\nE......")
-		var sounds := {}
-		for i in 6:
-			var next := Rules.step(room, Rules.WAIT)
-			sounds[Sounds.of_turn(room, next)] = true
-			room = next
-		t.check(sounds.has("spikes") != far, "far away: %s" % far)
+func test_a_skull_that_lands_plays_its_sound(t) -> void:
+	var game: Node = await MAIN.new().open(t)
+	t.check(game.sounds.players.all(func(player: AudioStreamPlayer) -> bool: return player.stream != null), "they are all there")
+	game.result_stars.landed.emit(2)
+	t.check(game.sounds.players.map(func(player: AudioStreamPlayer) -> bool: return player.playing) == [false, true, false, false], "the second")
+	game.free()
 
 
 func test_the_menu_turns_the_sound_off(t) -> void:
@@ -52,20 +37,9 @@ func test_the_menu_turns_the_sound_off(t) -> void:
 	t.check(game.sounds.on, "on at first")
 	game.sound_button.pressed.emit()
 	t.check(not game.sounds.on and not Progress.sound() and game.sound_button.text == "Sound: off", "off, and remembered")
+	game.result_stars.landed.emit(1)
+	t.check(not game.sounds.players[0].playing, "silent")
 	Progress.wipe("rogue")
 	t.check(not Progress.sound(), "also after wiping the progress")
 	Progress.set_sound(true)
-	game.free()
-
-
-func test_a_move_plays_its_sound(t) -> void:
-	var game: Node = await MAIN.new().open(t, "SR..E")
-	var played: Array[String] = []
-	game.view.sounded.connect(func(what: String) -> void: played.append(what))
-	await game.act(Vector2i.RIGHT)
-	t.check(",".join(played) == "stab", "one sound: %s" % [played])
-	for what in Sounds.ALL:
-		var some: AudioStreamRandomizer = game.sounds._players[what].stream
-		t.check(some.streams_count == Sounds.ALL[what][0] and range(some.streams_count).all(func(i: int) -> bool:
-			return some.get_stream(i) != null), "every variation of " + what)
 	game.free()
