@@ -46,16 +46,15 @@ def make_body():
             color(ROBE, light)) for i in range(SIDES)])
     part.skin(loops)
     part.lathe([(0.345, 0.355, 0.0), (0.342, 0.378, 0.12), (0.325, 0.383, 0.02), (0.308, 0.376, -0.2), (0.31, 0.33, -0.5)], GOLD, 32, lambda p: p + Vector((0, 0, 0.02)))
+    # The cloth between his shoulders and the hood, or his head seems to float in front of him.
+    path = [Vector(p) for p in ((0, 0.4, -0.02), (0, 0.47, 0.06), (0, 0.54, 0.16), (0, 0.6, 0.27))]
+    part.tube(path, [0.25, 0.235, 0.225, 0.22], [-0.05, -0.1, -0.2, -0.4], ROBE, 22)
     # The seam down his front.
     part.ridge([(0, 0.3, 0.352), (0, 0.24, 0.366), (0, 0.16, 0.362), (0, 0.09, 0.335), (0, 0.04, 0.29)], [(0, 0.2, 1), (0, 0, 1), (0, -0.1, 1), (0, -0.4, 1), (0, -0.7, 1)],
         lambda t: 0.02, lambda t: 0.012, GOLD, -0.05)
     at = lambda up: HOLD + Vector((0, up, -up * LEAN))
     for side in (-1, 1):
         out = Vector((side * POST, 0, 0))
-        # The strap over his shoulder, with its buckle.
-        part.ridge([(side * 0.2, 0.49, 0.13), (side * 0.215, 0.45, 0.235), (side * 0.215, 0.4, 0.305), (side * 0.205, 0.35, 0.335)],
-            [(side * 0.3, 1, 0.6), (side * 0.3, 0.9, 0.8), (side * 0.3, 0.5, 1), (side * 0.3, 0.4, 1)], lambda t: 0.034, lambda t: 0.018, LEATHER, 0.05)
-        part.dome(GOLD, put((side * 0.212, 0.375, 0.337), (-0.5, side * 0.45, 0), (0.05, 0.042, 0.024)), 0.12, sides=4, rows=3)
         # The post, with bands where it holds the bell and where the strut comes in, and a gold point.
         part.tube([at(-0.68) + out, at(-0.3) + out, at(0) + out, at(0.5) + out], [0.046, 0.045, 0.043, 0.04], [-0.3, -0.12, 0.0, 0.1], WOOD, 8)
         place = lambda up: put(at(up) + out, (-math.atan(LEAN), 0, 0))
@@ -81,7 +80,7 @@ def make_head():
     part = Part("Head")
     front = Vector((0, 0, FORWARD))
     # The hood throws a shadow over his forehead. The back of the skull is flat: the bell needs the room.
-    part.skull(top=0.0, under=-0.34, place=lambda p: Vector((p[0] * 1.16, p[1] * 1.14 - 0.005, p[2] * (1.12 if p[2] > 0 else 0.72) + 0.03)) + front, teeth=False)
+    part.skull(top=0.0, under=-0.19, place=lambda p: Vector((p[0] * 1.16, p[1] * 1.14 - 0.005, p[2] * (1.12 if p[2] > 0 else 0.72) + 0.03)) + front, teeth=False)
     # The hood, from inside the rim round his face to its pointed top. How far to the front, how high, half how wide and
     # high it is, and how light. Its edge comes furthest forward over his brow.
     rings = [(0.1, 0.25, 0.262, 0.235, -0.75), (0.15, 0.25, 0.268, 0.245, -0.5), (0.185, 0.25, 0.285, 0.264, 0.05), (0.18, 0.25, 0.312, 0.292, 0.3), (0.14, 0.25, 0.328, 0.306, 0.16),

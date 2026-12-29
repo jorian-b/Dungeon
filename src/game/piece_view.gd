@@ -40,9 +40,6 @@ const BUMP_TIME := 0.42
 ## And how wide: a small detail.
 const ANGER_AT := Vector3(0.13, 1.3, 0.1)
 const ANGER_SIZE := 0.15
-## The faint round shadow under everyone: how wide, and how dark in the middle.
-const BLOB := 0.43
-const BLOB_COLOR := Color(0.07, 0.05, 0.2, 0.34)
 const STREAK_COLOR := Color(1, 1, 1, 0.95)
 ## The blade points straight ahead.
 const STAB_TURN := Vector3(-PI / 2, 0, 0)
@@ -71,11 +68,6 @@ var _weapon: MeshInstance3D
 var _robe: MeshInstance3D
 ## The white streak a stab leaves in the air.
 var _streak: MeshInstance3D
-var _blob := MeshInstance3D.new()
-
-static var _blob_mesh: ArrayMesh
-static var _blob_material: StandardMaterial3D
-
 var _floating := 0.0
 ## How far its eyes have gone from open to those of stealth, from 0 to 1.
 var _sly := 0.0
@@ -83,6 +75,10 @@ var _sly := 0.0
 var _wisps: CPUParticles3D
 var _mode := EnemyState.Mode.CALM
 var _armour: Array[MeshInstance3D] = []
+## The shoulder pads of the Warden, and for how many hits left his armour hangs as it does.
+var _pads: Array[MeshInstance3D] = []
+var _slipped := 3
+var _slipping: Tween
 ## The bull lowers its head before it charges, and hangs it while it is stuck.
 var _bow := 0.0
 var _leaning := 0.0
@@ -129,6 +125,32 @@ func show_hits(hits: int, flung := false) -> void:
 		if flung and _armour[i].visible and not stays and is_inside_tree():
 			_fling(_armour[i])
 		_armour[i].visible = stays
+	if not _pads.is_empty():
+		_slip(clampi(hits, 1, 3), flung)
+
+
+## What is left of the armour of the Warden sinks as he loses it. Without the band the shell drops down around him, with
+## the shoulder pads. Without the shell the pads slide over his back, and he no longer weighs what he did.
+func _slip(hits: int, seen: bool) -> void:
+	if hits == _slipped:
+		return
+	_slipped = hits
+	var bare := hits < 2
+	_heft = Heft.new(_art.bare_weight if bare else _art.weight)
+	if _slipping != null:
+		_slipping.kill()
+		_slipping = null
+	var down := Transform3D(Basis.IDENTITY, Vector3(0, -_art.slump if hits == 2 else 0.0, 0))
+	var goes: Dictionary[MeshInstance3D, Transform3D] = {_armour[0]: down}
+	for i in _pads.size():
+		goes[_pads[i]] = _art.pads_bare[i] if bare else down * _art.pads_at[i]
+	for part in goes:
+		if seen and part.visible and is_inside_tree():
+			if _slipping == null:
+				_slipping = create_tween().set_parallel()
+			_slipping.tween_property(part, "transform", goes[part], 0.45).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+		else:
+			part.transform = goes[part]
 
 
 ## A copy of a piece of armour flies off, bounces through the room and is gone.
@@ -218,7 +240,6 @@ func set_faded(value: bool, tween: Tween = null) -> void:
 ## The dark takes the hero in, from the outline to the eyes.
 func swallow(tween: Tween, delay: float, time: float) -> void:
 	_tint(Color.BLACK, time * 0.7, tween, delay)
-	tween.tween_callback(_blob.hide).set_delay(delay)
 	# Once it is all black its parts can show through each other unseen. Its shape must go by
 	# then: that keeps the dark of the doorway from being drawn where it stands, which showed
 	# the lit stone behind it as a grey figure while it faded.
@@ -319,7 +340,6 @@ func _squint(open: float) -> void:
 func emerge(tween: Tween, time: float) -> void:
 	_tint(Color.BLACK, 0.0, null)
 	_tint(_usual_tint(), time, tween)
-	_blob.show()
 
 
 ## Its usual colours at once, for when coming out of the dark is cut short.
@@ -557,7 +577,6 @@ func _tint(color: Color, time: float, tween: Tween, delay := 0.0) -> void:
 
 func _init(art: CharacterArt) -> void:
 	_art = art
-	_add_blob()
 	add_child(_carried)
 	_carried.add_child(_idle)
 	_idle.add_child(_body)
@@ -566,6 +585,10 @@ func _init(art: CharacterArt) -> void:
 	for part in art.armour:
 		_add_mesh(_body, part)
 		_armour.append(_meshes.back())
+	for i in art.pads.size():
+		_add_mesh(_body, art.pads[i])
+		_pads.append(_meshes.back())
+		_pads[i].transform = art.pads_at[i]
 	if art.dangle != null:
 		_add_mesh(_head if art.dangle_on_head else _body, art.dangle)
 		# One that bends goes where its bones go.
@@ -661,43 +684,6 @@ func _init(art: CharacterArt) -> void:
 	_mark.pixel_size = 0.004
 	_mark.modulate = Color("ffd24a")
 	add_child(_mark)
-
-
-## A round shadow right under it that fades out to its edge. Not one that falls to a side: the user found that it took
-## more than it gave. It stays on the floor while the rest hops, and only shows close to it.
-func _add_blob() -> void:
-	const SIDES := 20
-	if _blob_mesh == null:
-		var points := PackedVector3Array([Vector3.ZERO])
-		var colors := PackedColorArray([BLOB_COLOR])
-		var order := PackedInt32Array()
-		for ring: Array in [[0.62, 0.85], [0.82, 0.35], [1.0, 0.0]]:
-			for i in SIDES:
-				points.append(Vector3(0, 0, BLOB * ring[0]).rotated(Vector3.UP, TAU * i / SIDES))
-				colors.append(Color(BLOB_COLOR, BLOB_COLOR.a * ring[1]))
-		for i in SIDES:
-			var next := (i + 1) % SIDES
-			order.append_array([0, 1 + next, 1 + i])
-			for ring in 2:
-				var a := 1 + ring * SIDES
-				order.append_array([a + i, a + next, a + SIDES + i, a + next, a + SIDES + next, a + SIDES + i])
-		var arrays := []
-		arrays.resize(Mesh.ARRAY_MAX)
-		arrays[Mesh.ARRAY_VERTEX] = points
-		arrays[Mesh.ARRAY_COLOR] = colors
-		arrays[Mesh.ARRAY_INDEX] = order
-		_blob_mesh = ArrayMesh.new()
-		_blob_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-		_blob_material = MeshKit.flat_material(Color(1, 1, 1, 0.999))
-		_blob_material.vertex_color_use_as_albedo = true
-		_blob_material.vertex_color_is_srgb = true
-		_blob_material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_blob.name = "Blob"
-	_blob.mesh = _blob_mesh
-	_blob.material_override = _blob_material
-	_blob.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_blob.position.y = 0.012
-	add_child(_blob)
 
 
 func _add_mesh(parent: Node3D, mesh: ArrayMesh) -> void:

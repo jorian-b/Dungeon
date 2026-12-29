@@ -254,6 +254,24 @@ func test_what_a_piece_wears_decides_how_it_goes_and_then_it_is_still(t) -> void
 		t.check(gait.advance(1.0 / 60, at) == Transform3D.IDENTITY, "%s: being put elsewhere is no step" % name)
 
 
+func test_what_is_left_of_his_armour_sinks_and_comes_back(t) -> void:
+	var enemy := EnemyState.new()
+	enemy.kind = EnemyState.Kind.WARDEN
+	enemy.hits = 3
+	var piece := PieceView.make_enemy(enemy)
+	var shell := piece._armour[0]
+	var before: Array = [shell.transform, piece._pads[0].transform, piece._pads[1].transform]
+	piece.show_hits(2)
+	t.check(shell.visible and shell.position.y < -0.2, "without the band under it the shell drops")
+	t.check(is_equal_approx(piece._pads[0].position.y - before[1].origin.y, shell.position.y), "and the pads go down with it")
+	piece.show_hits(1)
+	t.check(piece._pads.all(func(pad: Node3D) -> bool: return pad.visible and pad.position.z < 0.0 and absf(pad.position.x) < 0.1),
+		"without the shell both pads hang over his back")
+	piece.show_hits(3)
+	t.check([shell.transform, piece._pads[0].transform, piece._pads[1].transform] == before, "undo puts everything back")
+	piece.free()
+
+
 func test_a_rocking_foot_never_goes_into_the_floor(t) -> void:
 	for lean: Vector2 in [Vector2(0.25, 0), Vector2(0, -0.25), Vector2(-0.15, 0.2)]:
 		var on_edge := Heft.on_edge(lean)
