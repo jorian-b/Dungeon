@@ -48,8 +48,8 @@ const FRAME_HOVERED := 1.14
 const LANDING_REST := 0.45
 ## While a noise is aimed: how clearly the tile shows where each way lands, before the finger points there.
 const THROW_REST := 0.5
-## How high over an enemy it says that it would come: about where its marks are, clear of its helmet.
-const FORESEEN_HIGH := 1.86
+## How often a second the mark over who would come pulses.
+const FORESEEN_PACE := 0.6
 const SPIKE_HEIGHTS := {
 	RoomState.Spikes.FLAT: -0.42, RoomState.Spikes.TIPS: -0.2, RoomState.Spikes.UP: 0.06,
 }
@@ -653,10 +653,9 @@ func show_throws(state: RoomState) -> void:
 		if tile != state.hero:
 			rest.add_child(_tint(tile, THROW_REST))
 		held.add_child(_tint(tile, 1.0))
-		var coming: Array[MeshInstance3D] = []
+		var coming: Array[Label3D] = []
 		for id in Rules.called_to(state, tile):
-			coming.append(AirArt.faint_question())
-			coming[-1].position = _enemies[id].position + Vector3(0, FORESEEN_HIGH, 0)
+			coming.append(_enemies[id].foreseen_mark())
 			held.add_child(coming[-1])
 		_throws[way] = {tile = tile, rest = rest, held = held, coming = coming}
 	hover_throw(Vector2i.ZERO)
@@ -695,6 +694,9 @@ func _process(delta: float) -> void:
 	_time += delta
 	if not _targets.is_empty():
 		_move_frames(delta)
+	for way in _throws:
+		for mark: Label3D in _throws[way].coming:
+			PieceView.pulse_mark(mark, 0.5 + 0.5 * sin(_time * TAU * FORESEEN_PACE))
 	if _coming != null and not (busy or _rewinding or is_entering() or is_introducing()):
 		_coming.step()
 
