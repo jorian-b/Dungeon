@@ -2,8 +2,7 @@
 
     & "C:/Program Files/Blender Foundation/Blender 5.3/blender.exe" -b --factory-startup -P tools/make_patrol.py
 
-A watchman in a long, heavy coat that flares out to the floor. Its stand-up collar is open in front and has a gold clasp
-at the back, so you see from behind which way he goes. Three parts: the body, with the pike, around the middle of the
+A watchman in a long, heavy coat that flares out to the floor. Its stand-up collar is open in front, so you see from behind which way he goes. Three parts: the body, with the pike, around the middle of the
 hem, the head with the candle around the neck, and the flame around the wick.
 """
 import math
@@ -18,7 +17,7 @@ from blender_kit import *  # noqa: E402
 
 WAX = (0xF2, 0xD6, 0x9A)
 # Where the wax ran down his skull, and how far: from the front, on towards his left hand.
-DRIPS = ((0.95, 0.18), (-0.95, 0.46), (1.9, 0.44), (2.9, 0.16), (4.0, 0.34))
+DRIPS = ((-0.95, 0.44), (2.2, 0.36))
 HAND = Vector((0.27, 0.38, 0.1))
 PIKE = 1.25
 PIKE_TILT = 0.16
@@ -27,10 +26,8 @@ COAT = [(0.5, 0.13), (0.43, 0.165), (0.34, 0.187), (0.24, 0.217), (0.14, 0.257),
 
 
 def coat_width(angle, t):
-    """Two wide folds on each side, and the slit at the back that opens towards the hem."""
-    out = 0.013 * smooth(0.3, 1.0, t) * math.cos(4 * angle)
-    behind = abs((angle % math.tau) - math.pi)
-    return out - 0.03 * smooth(0.35, 1.0, t) * smooth(0.16, 0.0, behind)
+    """Two wide, shallow folds on each side."""
+    return 0.009 * smooth(0.3, 1.0, t) * math.cos(4 * angle)
 
 
 def make_body():
@@ -51,27 +48,9 @@ def make_body():
         loops.append([part.add((math.sin(math.tau * i / SIDES) * 0.3 * scale, y, math.cos(math.tau * i / SIDES) * 0.3 * scale), color(BLUE, light))
             for i in range(SIDES if scale else 1)])
     part.skin(loops)
-    # Where the coat closes in front: the edge of the upper half, with a row of buttons on both sides.
-    path, outs = [], []
-    for i in range(7):
-        y, wide = between(COAT, 0.12 + 0.86 * i / 6)
-        path.append((0, y, wide + 0.012 * smooth(0.3, 1.0, 0.12 + 0.86 * i / 6)))
-        outs.append((0, 0.4, 1))
-    part.ridge(path, outs, lambda t: 0.012, lambda t: 0.004, BLUE, -0.55)
-    for y in (0.335, 0.24, 0.145):
-        t = next(i / 60 for i in range(61) if between(COAT, i / 60)[0] <= y)
-        wide = between(COAT, t)[1] + 0.01
-        for side in (-1, 1):
-            angle = side * 0.055 / wide
-            part.dome(GOLD, put((math.sin(angle) * wide, y, math.cos(angle) * wide), scale=(0.02, 0.02, 0.014)), 0.12, sides=8, rows=4)
-    # The half belt at the back, with a buckle over the slit.
-    path, outs = [], []
-    for i in range(9):
-        angle = math.pi + 1.0 * (i / 4 - 1)
-        wide = between(COAT, 0.44)[1] + 0.012
-        path.append((math.sin(angle) * wide, 0.265, math.cos(angle) * wide))
-        outs.append((math.sin(angle), 0.3, math.cos(angle)))
-    part.ridge(path, outs, lambda t: 0.024, lambda t: 0.012, GOLD, -0.05)
+    # A belt all round.
+    around = between(COAT, 0.44)[1]
+    part.lathe([(0.29, around - 0.02, -0.5), (0.286, around + 0.012, 0.0), (0.262, around + 0.022, 0.06), (0.238, around + 0.02, -0.1), (0.234, around - 0.01, -0.5)], GOLD, 26)
 
     # The collar: it stands up behind his head and comes down to two points in front.
     LONG = 24
@@ -80,16 +59,13 @@ def make_body():
         t = i / LONG * 2 - 1
         angle = math.pi + t * 2.62
         back = 1 - abs(t) ** 2.4
-        low, high = 0.4, 0.47 + 0.165 * back
-        foot, top = 0.165, 0.2 + 0.115 * back + 0.02 * (1 - back)
+        low, high = 0.4, 0.47 + 0.12 * back
+        foot, top = 0.165, 0.2 + 0.095 * back + 0.02 * (1 - back)
         way = Vector((math.sin(angle), 0, math.cos(angle)))
         loops.append([part.add(way * w + Vector((0, y, 0)), color(BLUE, light)) for w, y, light in (
             (foot, low, -0.5), (foot + (top - foot) * 0.55, low + (high - low) * 0.5, -0.12), (top + 0.012, high - 0.012, 0.1), (top + 0.004, high + 0.006, 0.36),
             (top - 0.02, high - 0.004, 0.16), (foot + (top - foot) * 0.5 - 0.03, low + (high - low) * 0.5, -0.45), (foot - 0.03, low, -0.6))])
     part.skin(loops)
-    # The clasp that holds it at the back.
-    part.ridge([(0, 0.615, -0.314), (0, 0.565, -0.29), (0, 0.51, -0.25), (0, 0.45, -0.2)], [(0, 0.35, -1)] * 4, lambda t: 0.03 - 0.008 * t, lambda t: 0.016, GOLD, 0.02)
-
     # The pike, in his right hand: its butt by the foot, its point high above his head and a little ahead.
     along = Vector((0, math.cos(PIKE_TILT), math.sin(PIKE_TILT)))
     butt = HAND - along * 0.32

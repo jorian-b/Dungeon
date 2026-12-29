@@ -2,7 +2,7 @@
 
     & "C:/Program Files/Blender Foundation/Blender 5.3/blender.exe" -b --factory-startup -P tools/make_bull.py
 
-A round red bag with a studded belt under a big round skull with horns, after pictures the user brought. A strip of hide
+A round red bag with a belt under a big round skull with horns, after pictures the user brought. A strip of hide
 over the middle of the skull shows from behind which way it looks. Parts: the body, the two shoulder plates that come
 off (PlateLeft is at -x), the head around the neck, and the ring around the holes of its nose.
 """
@@ -38,16 +38,6 @@ def make_body():
     part.lathe(line, HIDE, 32)
     part.lathe([(BELT_AT - 0.05, 0.37, -0.5), (BELT_AT - 0.045, 0.398, -0.22), (BELT_AT - 0.02, 0.41, 0.0), (BELT_AT + 0.02, 0.41, 0.08), (BELT_AT + 0.045, 0.397, 0.2),
         (BELT_AT + 0.05, 0.37, -0.3)], GOLD, 32)
-    for i in range(12):
-        way = math.tau * (i + 0.5) / 12
-        part.dome(GOLD, put((math.sin(way) * 0.41, BELT_AT, math.cos(way) * 0.41), (0, way, 0), (0.026, 0.026, 0.02)), 0.35, sides=8, rows=4)
-    # The buckle.
-    square = lambda v: math.copysign(abs(v) ** 0.4, v)
-    loops = []
-    for z, big, light in ((0.39, 1.0, -0.4), (0.425, 1.0, 0.1), (0.436, 0.86, 0.3), (0.43, 0.6, -0.25)):
-        loops.append([part.add((square(math.sin(math.tau * i / 16)) * 0.082 * big, BELT_AT + square(math.cos(math.tau * i / 16)) * 0.062 * big, z), color(GOLD, light)) for i in range(16)])
-    loops.append([part.add((0, BELT_AT, 0.43), color(GOLD, -0.25))])
-    part.skin(loops)
     part.make()
 
 
@@ -58,7 +48,6 @@ def make_plate(name, side):
     size = lambda p: place((p[0] * 0.93, p[1], p[2] * 1.02))
     part.lathe([(-0.045, 0.17, -0.6), (-0.05, 0.212, -0.35), (-0.03, 0.232, -0.05), (0.0, 0.232, 0.15), (0.02, 0.214, 0.1), (0.02, 0.2, -0.3)], GOLD, 22, size)
     part.lathe([(0.015, 0.21, -0.3), (0.05, 0.198, -0.1), (0.1, 0.16, 0.02), (0.135, 0.1, 0.1), (0.15, 0.0, 0.14)], ARMOR, 22, size)
-    part.lathe([(0.12, 0.078, -0.35), (0.15, 0.072, 0.0), (0.16, 0.05, 0.1)], GOLD, 10, place)
     part.spike(STEEL, place((side * 0.01, 0.14, 0)), place((side * 0.05, 0.32, 0)), 0.055, 8, -0.1)
     part.make()
 

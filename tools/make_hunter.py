@@ -62,6 +62,13 @@ def make_head():
         part.dome(SOCKET, put((side * 0.118, 0.262, 0.158), (-0.12, side * 0.42, 0), (0.083, 0.084, 0.05)), sides=16, rows=7, shade=0)
         # Small round ears.
         part.lathe([(0.0, 0.082, -0.25), (0.05, 0.07, -0.06), (0.095, 0.045, 0.02), (0.12, 0.02, 0.08), (0.126, 0.0, 0.1)], BONE, 12, put((side * 0.17, 0.335, -0.03), (-0.1, 0, -side * 0.55)), 0.65)
+    # One stripe over its skull shows from behind which way it looks.
+    path, outs = [], []
+    for i in range(12):
+        angle = 0.95 + (2.75 - 0.95) * i / 11
+        path.append((0, 0.215 + math.sin(angle) * 0.208, math.cos(angle) * 0.22))
+        outs.append((0, math.sin(angle), math.cos(angle)))
+    part.ridge(path, outs, lambda t: 0.016 + 0.03 * math.sin(math.pi * (0.08 + 0.7 * t)), lambda t: 0.004 + 0.018 * math.sin(math.pi * (0.08 + 0.84 * t)), RED, -0.25)
     part.dome(SOCKET, put((0, 0.178, 0.272), scale=(0.046, 0.034, 0.026)), sides=12, rows=6, shade=0)
     part.make()
 

@@ -188,7 +188,7 @@ func _make_hunter() -> void:
 	gait = Gait.Kind.LEAP
 
 
-## A round red bag with a studded belt, under a big round skull with grey horns tipped with gold. After pictures the
+## A round red bag with a belt, under a big round skull with grey horns tipped with gold. After pictures the
 ## user brought. Modelled in Blender by tools/make_bull.py.
 func _make_bull() -> void:
 	var file := BULL.instantiate()
