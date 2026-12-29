@@ -144,7 +144,7 @@ func _make_guard() -> void:
 	file.free()
 	neck = 0.47
 	eye_color = SOCKET
-	eye = Vector3(0.09, 0.2, 0.215)
+	eye = Vector3(0.078, 0.2, 0.215)
 	eye_size = Vector3(0.03, 0.035, 0.02)
 	sway = 0.5
 	weight = 1.0
@@ -180,9 +180,9 @@ func _make_hunter() -> void:
 	head = _take(file, "Head")
 	file.free()
 	neck = 0.47
-	eye = Vector3(0.128, 0.266, 0.196)
+	eye = Vector3(0.112, 0.245, 0.2)
 	eye_color = GLOW
-	eye_size = Vector3(0.045, 0.05, 0.024)
+	eye_size = Vector3(0.038, 0.043, 0.02)
 	sway = 0.7
 	blinks = false
 	gait = Gait.Kind.LEAP

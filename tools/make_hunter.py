@@ -2,9 +2,9 @@
 
     & "C:/Program Files/Blender Foundation/Blender 5.3/blender.exe" -b --factory-startup -P tools/make_hunter.py
 
-The bare skull of a small mastiff on a tight hide that is tucked in under it: a big round head with a short muzzle, an
-underbite and big eyes. Two parts: the body around the middle of its foot and
-the head around the neck.
+The bare skull of a small mastiff on a round red hide: a wide, low head with pointed ears and a flat muzzle, over a jaw
+that is wider and sticks out further, with two fangs. Two parts: the body around the middle of its foot, and the head
+with its collar around the neck.
 """
 import math
 import os
@@ -16,60 +16,44 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from blender_kit import *  # noqa: E402
 
-HIDE = [(0.5, 0.13), (0.43, 0.185), (0.33, 0.24), (0.22, 0.288), (0.12, 0.302), (0.045, 0.28), (0.008, 0.235)]
+HIDE = [(0.5, 0.13), (0.42, 0.18), (0.33, 0.235), (0.23, 0.28), (0.13, 0.303), (0.05, 0.29), (0.008, 0.245)]
+FANG = (0xFA, 0xF6, 0xEA)
 
 
 def make_body():
-    SIDES, ROWS = 30, 9
     part = Part("Body")
-    loops = []
-    for r in range(ROWS + 1):
-        high, wide = between(HIDE, r / ROWS)
-        loop = []
-        for i in range(SIDES):
-            angle = math.tau * i / SIDES
-            # Haunches: it bulges out at the sides, a little to the back.
-            out = 0.022 * smooth(0.4, 0.15, high) * max(0.0, math.cos(2 * (abs((angle + math.pi) % math.tau - math.pi) - 1.9)))
-            loop.append(part.add((math.sin(angle) * (wide + out), high, math.cos(angle) * (wide + out)),
-                color(RED, -0.5 * smooth(0.34, 0.46, high) - 0.42 * smooth(0.2, 0.0, high) + 3.0 * out)))
-        loops.append(loop)
-    loops.append([part.add((0, 0, 0), color(RED, -0.6))])
-    part.skin(loops)
-    # The collar.
-    part.lathe([(0.41, 0.17, -0.5), (0.415, 0.207, -0.35), (0.445, 0.216, -0.2), (0.475, 0.205, -0.25), (0.48, 0.16, -0.5)], LEATHER, 22)
-    for i in range(7):
-        way = math.tau * i / 7 + math.tau / 14 * 0
-        if i == 0:
-            continue
-        out = Vector((math.sin(way), 0.0, math.cos(way)))
-        part.spike(STEEL, out * 0.2 + Vector((0, 0.445, 0)), out * 0.292 + Vector((0, 0.44, 0)), 0.026)
+    line = []
+    for r in range(11):
+        high, wide = between(HIDE, r / 10)
+        line.append((high, wide, -0.12 - 0.12 * smooth(0.36, 0.48, high) - 0.36 * smooth(0.3, 0.0, high)))
+    part.lathe([(0.5, 0.0, -0.4)] + line + [(0.0, 0.0, -0.6)], RED, 30)
     part.make()
 
 
 def make_head():
     part = Part("Head")
-    part.dome(BONE, put((0, 0.215, 0), scale=(0.268, 0.21, 0.222)), 0.02, 0.32, 24, 12)
-    square = lambda v, much=0.6: math.copysign(abs(v) ** much, v)
-    def box(rows, rgb, middle):
-        loops = [[part.add((square(math.sin(math.tau * i / 18)) * wide, y, middle + square(math.cos(math.tau * i / 18)) * deep), color(rgb, light))
-            for i in range(18)] for y, wide, deep, light in rows]
-        part.skin([[part.add((0, rows[0][0] + 0.004, middle), color(rgb, rows[0][3]))]] + loops + [[part.add((0, rows[-1][0] - 0.004, middle), color(rgb, rows[-1][3]))]])
-    # A short muzzle, and under it the jaw, that sticks out a little further.
-    box([(0.198, 0.07, 0.075, 0.08), (0.18, 0.1, 0.108, 0.03), (0.13, 0.112, 0.12, -0.05), (0.095, 0.105, 0.112, -0.25)], BONE, 0.16)
-    box([(0.088, 0.135, 0.12, -0.32), (0.076, 0.148, 0.134, -0.06), (0.035, 0.148, 0.134, -0.12), (0.0, 0.122, 0.11, -0.32)], BONE, 0.16)
+    # A small collar right under the skull, that goes where the head goes.
+    part.lathe([(-0.045, 0.16, -0.55), (-0.045, 0.2, -0.42), (-0.01, 0.21, -0.32), (0.025, 0.2, -0.32), (0.03, 0.15, -0.5)], RED, 24, lambda p: p + Vector((0, 0, -0.02)))
+    for i in range(6):
+        way = math.tau * (i + 0.5) / 6
+        out = Vector((math.sin(way), 0, math.cos(way)))
+        part.spike(STEEL, out * 0.195 + Vector((0, -0.01, -0.02)), out * 0.265 + Vector((0, -0.01, -0.02)), 0.022)
+    # Wide and heavy, and low.
+    part.dome(BONE, put((0, 0.2, 0), scale=(0.262, 0.203, 0.213)), 0.02, 0.26, 24, 12)
+    square = lambda v: math.copysign(abs(v) ** 0.55, v)
+    def box(rows, middle):
+        loops = [[part.add((square(math.sin(math.tau * i / 20)) * wide, y, middle + square(math.cos(math.tau * i / 20)) * deep), color(BONE, light))
+            for i in range(20)] for y, wide, deep, light in rows]
+        part.skin([[part.add((0, rows[0][0] + 0.003, middle), color(BONE, rows[0][3]))]] + loops + [[part.add((0, rows[-1][0] - 0.003, middle), color(BONE, rows[-1][3]))]])
+    # A flat muzzle, and under it a jaw that is wider and sticks out further.
+    box([(0.19, 0.078, 0.055, 0.04), (0.175, 0.098, 0.07, 0.0), (0.12, 0.102, 0.074, -0.06), (0.09, 0.1, 0.07, -0.2)], 0.17)
+    box([(0.1, 0.132, 0.095, -0.16), (0.085, 0.15, 0.112, -0.08), (0.03, 0.15, 0.112, -0.14), (0.0, 0.128, 0.092, -0.3)], 0.13)
     for side in (-1, 1):
-        part.spike((0xFA, 0xF6, 0xEA), (side * 0.104, 0.07, 0.268), (side * 0.108, 0.165, 0.285), 0.03, 8, 0.05)
-        part.dome(SOCKET, put((side * 0.118, 0.262, 0.158), (-0.12, side * 0.42, 0), (0.083, 0.084, 0.05)), sides=16, rows=7, shade=0)
-        # Small round ears.
-        part.lathe([(0.0, 0.082, -0.25), (0.05, 0.07, -0.06), (0.095, 0.045, 0.02), (0.12, 0.02, 0.08), (0.126, 0.0, 0.1)], BONE, 12, put((side * 0.17, 0.335, -0.03), (-0.1, 0, -side * 0.55)), 0.65)
-    # One stripe over its skull shows from behind which way it looks.
-    path, outs = [], []
-    for i in range(12):
-        angle = 0.95 + (2.75 - 0.95) * i / 11
-        path.append((0, 0.215 + math.sin(angle) * 0.208, math.cos(angle) * 0.22))
-        outs.append((0, math.sin(angle), math.cos(angle)))
-    part.ridge(path, outs, lambda t: 0.016 + 0.03 * math.sin(math.pi * (0.08 + 0.7 * t)), lambda t: 0.004 + 0.018 * math.sin(math.pi * (0.08 + 0.84 * t)), RED, -0.25)
-    part.dome(SOCKET, put((0, 0.178, 0.272), scale=(0.046, 0.034, 0.026)), sides=12, rows=6, shade=0)
+        part.spike(FANG, (side * 0.104, 0.08, 0.218), (side * 0.104, 0.182, 0.23), 0.029, 8, 0.05)
+        part.dome(SOCKET, put((side * 0.11, 0.24, 0.168), (-0.1, side * 0.35, 0), (0.066, 0.065, 0.042)), sides=16, rows=7, shade=0)
+        # Small pointed ears.
+        part.spike(BONE, (side * 0.17, 0.325, -0.035), (side * 0.232, 0.44, -0.045), 0.07, 10, -0.04)
+    part.dome(SOCKET, put((0, 0.172, 0.24), scale=(0.046, 0.035, 0.026)), sides=12, rows=6, shade=0)
     part.make()
 
 

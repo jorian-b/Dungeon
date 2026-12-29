@@ -37,7 +37,7 @@ def make_body():
 
 def make_head():
     part = Part("Head")
-    part.skull()
+    part.skull(teeth=False, eyes=(0.078, 0.058, 0.07))
     # The cap: snug on the skull, with a rolled rim just above the eyes.
     part.lathe([(0.275, 0.24, -0.5), (0.272, 0.262, -0.15), (0.288, 0.279, 0.12), (0.31, 0.281, 0.3), (0.326, 0.268, 0.26), (0.325, 0.252, -0.1),
         (0.36, 0.243, 0.0), (0.4, 0.215, 0.02), (0.435, 0.165, 0.05), (0.457, 0.095, 0.07), (0.464, 0.0, 0.08)], ARMOR, 26, squash=0.95)
