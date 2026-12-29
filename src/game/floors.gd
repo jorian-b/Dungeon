@@ -19,7 +19,7 @@ static var ROOMS: Array[Array] = [
 ## the one on floor 1 is room 101, the one on floor 2 room 102, and so on.
 static var BOSSES: Array[int] = [101, 102, 103]
 ## How many stars it takes to open each boss, counted over all floors.
-static var BOSS_STARS: Dictionary[int, int] = {101: 20, 102: 55, 103: 90}
+static var BOSS_STARS: Dictionary[int, int] = {101: 12, 102: 28, 103: 46}
 ## Where the room files are.
 static var FOLDER := "res://rooms"
 
