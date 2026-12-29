@@ -16,6 +16,7 @@ const RED := Color("c94a45")
 const GLOW := Color("ffc63d")
 const HERO := -1
 const ROGUE := preload("res://src/art/rogue.glb")
+const GUARD := preload("res://src/art/guard.glb")
 const GUARD_HAND := Vector3(0.27, 0.36, 0.1)
 
 static var _made: Dictionary[int, CharacterArt] = {}
@@ -45,6 +46,10 @@ var weapon: ArrayMesh
 var weapon_at: Vector3
 ## How the hand holds it at rest.
 var weapon_turn: Vector3
+## What it carries on its other arm, or null, where that is and how it is held.
+var shield: ArrayMesh
+var shield_at: Vector3
+var shield_turn: Vector3
 ## Pieces that come off one by one, with every hit but the last.
 var armour: Array[ArrayMesh] = []
 ## The light the loose part gives off. See-through means none.
@@ -56,6 +61,8 @@ var sway := 1.0
 var blinks := true
 ## Skeletons cock their skull now and then, with a rattle.
 var rattles := false
+## It stands dead still and rocks when it moves, see `Heft`.
+var heavy := false
 ## The bones of the parts that bend.
 var rigs: Dictionary[Mesh, Rig] = {}
 
@@ -115,36 +122,25 @@ func _take(file: Node, part: String) -> ArrayMesh:
 	return node.mesh
 
 
+## Modelled in Blender, by tools/make_guard.py. A stiff bell of leather on an iron foot, which `Heft` rocks like a
+## heavy chess piece.
 func _make_guard() -> void:
-	var kit := MeshKit.new()
-	# A bag like the others, down to the floor and without legs, in worn leather: next to it the
-	# skull reads as bone.
-	kit.ball(Vector3(0.25, 0.07, 0.25), LEATHER.darkened(0.3), Vector3(0, 0.07, 0))
-	kit.cone(0.25, 0.15, 0.42, LEATHER, Vector3(0, 0.27, 0), Vector3.ZERO, 0.35)
-	kit.cone(0.215, 0.205, 0.06, ARMOR, Vector3(0, 0.27, 0))
-	kit.cone(0.18, 0.18, 0.05, ARMOR, Vector3(-0.19, 0.32, 0.23), Vector3(PI / 2 - 0.25, -0.2, 0), 0.1)
-	kit.ball(Vector3(0.06, 0.06, 0.05), GOLD, Vector3(-0.195, 0.33, 0.26))
-	body = kit.build()
-
-	# The sword and the hand that holds it, which weighs it while standing still. The blade ends
-	# in a slight point.
-	kit = MeshKit.new()
-	kit.ball(Vector3.ONE * 0.06, BONE, Vector3(0, -0.02, 0))
-	kit.cone(0.024, 0.024, 0.14, WOOD, Vector3.ZERO, Vector3(PI / 2, 0, 0), 0.0)
-	kit.box(Vector3(0.16, 0.04, 0.04), 0.015, GOLD, Vector3(0, 0, 0.08))
-	kit.box(Vector3(0.07, 0.025, 0.34), 0.008, STEEL, Vector3(0, 0, 0.27), Vector3.ZERO, 0.0)
-	kit.box(Vector3(0.0495, 0.025, 0.0495), 0.0, STEEL, Vector3(0, 0, 0.44), Vector3(0, PI / 4, 0), 0.0)
-	dangle = kit.build()
+	var file := GUARD.instantiate()
+	body = _take(file, "Body")
+	head = _take(file, "Head")
+	shield = _take(file, "Shield")
+	shield_at = Vector3(-0.2, 0.32, 0.24)
+	shield_turn = Vector3(-0.25, -0.2, 0)
+	# The sword and the hand that holds it, which weighs it while standing still.
+	dangle = _take(file, "Sword")
 	dangle_at = GUARD_HAND + Vector3(0, 0.02, 0)
-
-	kit = MeshKit.new()
-	_add_skull(kit)
-	# A cap straight on the skull and shaped like it, with its rim just above the eyes.
-	kit.ball(Vector3(0.25, 0.16, 0.23), ARMOR, Vector3(0, 0.3, 0))
-	kit.cone(0.275, 0.255, 0.045, ARMOR.lightened(0.15), Vector3(0, 0.305, 0))
-	kit.ball(Vector3(0.04, 0.05, 0.04), ARMOR.lightened(0.25), Vector3(0, 0.46, 0))
-	head = kit.build()
+	file.free()
+	neck = 0.47
+	eye_color = SOCKET
+	eye = Vector3(0.09, 0.2, 0.215)
+	eye_size = Vector3(0.03, 0.035, 0.02)
 	sway = 0.5
+	heavy = true
 
 
 ## The one that walks its round. A candle is stuck on its skull in its own wax and lights its way,

@@ -204,6 +204,36 @@ func test_the_hem_never_goes_into_the_floor(t) -> void:
 	hero.free()
 
 
+func test_a_heavy_piece_tips_as_it_goes_and_then_stands_dead_still(t) -> void:
+	var guard := PieceView.make_enemy(EnemyState.new())
+	for i in 30:
+		guard.idle(1.0 / 60)
+	t.check(guard._idle.transform.is_equal_approx(Transform3D.IDENTITY), "it does not sway while it stands")
+	for i in 7:
+		guard.position.z += 1.0 / 7
+		guard.idle(1.0 / 60)
+	t.check(guard._idle.basis.y.z > 0.1, "it tips the way it goes")
+	var back := 0.0
+	var jolted := 0.0
+	for i in 60:
+		guard.idle(1.0 / 60)
+		back = minf(back, guard._idle.basis.y.z)
+		jolted = maxf(jolted, absf(guard._shield.position.y - guard._art.shield_at.y))
+	t.check(back < -0.01, "comes down and rocks back once")
+	t.check(jolted > 0.004, "which jolts its shield")
+	t.check(guard._idle.basis.y.y > 0.99999, "and stands still again within a second")
+	guard.free()
+
+
+func test_a_rocking_foot_never_goes_into_the_floor(t) -> void:
+	for lean: Vector2 in [Vector2(0.25, 0), Vector2(0, -0.25), Vector2(-0.15, 0.2)]:
+		var on_edge := Heft.on_edge(lean)
+		var lowest := INF
+		for i in 32:
+			lowest = minf(lowest, (on_edge * (Vector3(Heft.FOOT, 0, 0).rotated(Vector3.UP, TAU * i / 32))).y)
+		t.check(absf(lowest) < 0.003, "the lowest edge stays on the floor: %.3f" % lowest)
+
+
 func test_a_horn_is_one_smooth_shape(t) -> void:
 	var kit := MeshKit.new()
 	kit.tube(PackedVector3Array([Vector3.ZERO, Vector3(0, 0.2, 0), Vector3(0, 0.4, 0)]),

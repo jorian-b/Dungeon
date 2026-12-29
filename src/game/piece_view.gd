@@ -56,6 +56,9 @@ var _head := Node3D.new()
 var _dangle: Node3D
 ## Moves the parts that bend, or null.
 var _flow: Flow
+## Rocks a heavy piece, or null.
+var _heft: Heft
+var _shield: MeshInstance3D
 var _weapon: MeshInstance3D
 ## The body, which a ghost swaps for another.
 var _robe: MeshInstance3D
@@ -152,6 +155,10 @@ func turn(direction: Vector2i, tween: Tween = null, delay := 0.0) -> void:
 	var time := 0.14 if absf(angle) < 2.0 else 0.2
 	tween.tween_property(self, "rotation:y", rotation.y + angle, time).set_delay(delay) \
 		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	if _heft != null:
+		# Too heavy to hop: it leans back onto the edge of its foot and drops flat again.
+		tween.tween_callback(_heft.rock).set_delay(delay)
+		return
 	tween.tween_property(_body, "position:y", 0.09, time / 2).set_delay(delay).set_ease(Tween.EASE_OUT) \
 		.set_trans(Tween.TRANS_QUAD)
 	tween.tween_property(_body, "position:y", 0.0, time / 2).set_delay(delay + time / 2) \
@@ -205,7 +212,8 @@ func swallow(tween: Tween, delay: float, time: float) -> void:
 
 ## Squashes for a moment, as its feet touch the floor.
 func land(tween: Tween, delay: float) -> void:
-	tween.tween_property(_body, "scale", Vector3(1.1, 0.86, 1.1), 0.04).set_delay(delay)
+	var squash := Vector3(1.02, 0.96, 1.02) if _heft != null else Vector3(1.1, 0.86, 1.1)
+	tween.tween_property(_body, "scale", squash, 0.04).set_delay(delay)
 	tween.tween_property(_body, "scale", Vector3.ONE, 0.1).set_delay(delay + 0.04)
 
 
@@ -253,6 +261,14 @@ func idle(delta: float) -> void:
 		_dangle.rotation = Vector3(_art.dangle_lean + 0.22 * sin(_time * 2.1), 0, 0.14 * sin(_time * 1.6 + 1.0)) * sway
 		_swing = move_toward(_swing, 0.0, delta * 0.9)
 		_dangle.rotation.x += 0.9 * _swing * sin(_time * 16.0)
+	if _heft != null:
+		var rattle := _idle.position.x
+		_idle.transform = _heft.advance(delta, global_transform if is_inside_tree() else transform)
+		_idle.position.x += rattle
+		_shield.position = _art.shield_at - Vector3(0, _heft.jolt, 0)
+		_shield.rotation.x = _art.shield_turn.x + _heft.jolt * 3.0
+		_dangle.position = _art.dangle_at - Vector3(0, _heft.jolt * 0.6, 0)
+		_dangle.rotation.x += _heft.jolt * 5.0
 	if _art.blinks:
 		_blink_in -= delta
 		if _blink_in < -0.1:
@@ -341,6 +357,9 @@ func strike(delay: float) -> float:
 	for step: Array in steps:
 		tween.tween_property(_body, "position:z", step[0], step[2]).set_delay(at)
 		tween.tween_property(_body, "rotation:x", step[1], step[2]).set_delay(at)
+		if _heft != null:
+			# Over the edge of its foot, which stays on the floor.
+			tween.tween_property(_body, "position:y", Heft.FOOT * sin(absf(step[1])), step[2]).set_delay(at)
 		at += step[2]
 	return delay + 0.15
 
@@ -537,6 +556,13 @@ func _init(art: CharacterArt) -> void:
 			light.position = art.glow_at
 			light.add_to_group(StoneLight.GROUP)
 			_dangle.add_child(light)
+	if art.heavy:
+		_heft = Heft.new()
+	if art.shield != null:
+		_add_mesh(_body, art.shield)
+		_shield = _meshes.back()
+		_shield.position = art.shield_at
+		_shield.rotation = art.shield_turn
 	if art.weapon != null:
 		_add_mesh(_body, art.weapon)
 		_weapon = _meshes.back()
