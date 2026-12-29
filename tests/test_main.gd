@@ -157,7 +157,7 @@ func test_after_being_caught(t) -> void:
 	drag(t, NOWHERE, NOWHERE + Vector2(200, 0))
 	t.check(game.session.state.status == RoomState.Status.DEAD, "a swipe does nothing")
 	for way: Callable in [func() -> void: tap(t, center_of(game.big_undo_button)),
-			func() -> void: tap(t, NOWHERE), func() -> void: press_key(t, KEY_SPACE)]:
+			func() -> void: tap(t, FROM), func() -> void: press_key(t, KEY_SPACE)]:
 		t.check(game.fallen.visible and game.big_undo_button.is_visible_in_tree(), "the choices are shown")
 		way.call()
 		t.check(game.session.state.hero == Vector2i(1, 0) and not game.fallen.visible, "takes back one move")
@@ -187,9 +187,27 @@ func test_tapping_the_big_undo_twice_undoes_twice(t) -> void:
 	tap(t, at)
 	t.check(game.session.state.hero == Vector2i(0, 0) and game.session.state.turn == 0, "the second is no wait")
 	game._undo_taps_until = 0
-	tap(t, at)
+	tap(t, game.view.hero_screen_position())
 	t.check(game.session.state.turn == 1, "but later a tap waits again")
 	await settle(t, game)
+	game.free()
+
+
+## The abilities come up where the undo button was.
+func test_undo_taps_do_not_press_an_ability(t) -> void:
+	var game := await open(t, "S..L.\n....E" + KIT)
+	await game.act(Vector2i.RIGHT)
+	await game.act(Vector2i.RIGHT)
+	await t.process_frame
+	tap(t, center_of(game.big_undo_button))
+	await t.process_frame
+	var ability: Vector2 = center_of(game.shadow_button)
+	tap(t, ability)
+	t.check(game._aiming == HeroAction.Kind.MOVE and game.session.state.hero == Vector2i(0, 0), "a quick second tap is an undo")
+	game._undo_taps_until = 0
+	await t.process_frame
+	tap(t, ability)
+	t.check(game._aiming == HeroAction.Kind.SHADOW_STEP, "later it is the ability again")
 	game.free()
 
 
@@ -758,6 +776,61 @@ func test_shadow_step_by_tapping(t) -> void:
 	await settle(t, game)
 	t.check(stands_on(game, Vector2i(3, 0)) and looks(view._hero, Vector2i.LEFT), "shown there, facing its back")
 	t.check(game.shadow_button.disabled, "used up")
+	game.free()
+
+
+func test_you_see_how_you_were_caught_first(t) -> void:
+	var game := await open(t, "S..LE")
+	await game.act(Vector2i.RIGHT)
+	game.act(Vector2i.RIGHT)
+	await settle(t, game)
+	t.check(game.session.state.status == RoomState.Status.DEAD and not game.fallen.visible, "caught, with nothing over the room yet")
+	game.undo()
+	await t.create_timer(game.FALLEN_WAIT + 0.1).timeout
+	t.check(not game.fallen.visible, "taken back before the choices came: they stay away")
+	await game.act(Vector2i.RIGHT)
+	t.check(game.fallen.visible, "otherwise they come")
+	await t.process_frame
+	var panel: Control = game.big_undo_button.get_parent().get_parent().get_parent()
+	t.check(panel.get_global_rect().position.y > game.view.enemy_screen_position(0).y, "below whoever caught you")
+	game.free()
+
+
+func test_aiming_a_noise_shows_where_it_lands(t) -> void:
+	# To the right it lands two steps from the guard, down it is out of its reach.
+	var game := await open(t, "S...#\n.##D.\n.##..\n.##..\n....E\n\nnoise 1")
+	var view: RoomView = game.view
+	tap(t, center_of(game.noise_button))
+	t.check(view._throws.size() == 4, "one for every direction")
+	var right: Dictionary = view._throws[Vector2i.RIGHT]
+	t.check(is_equal_approx(right.mark.position.z, view.to_world(Vector2i(3, 0)).z)
+		and right.mark.position.x > view.to_world(Vector2i(3, 0)).x, "at the foot of the wall it hits")
+	t.check(right.frames.size() == 1 and not right.frames[0].visible, "nobody is framed before you point")
+	mouse(t, FROM, true)
+	mouse(t, RIGHT)
+	t.check(right.pebble.visible and right.frames[0].visible, "pointing that way frames who would come")
+	mouse(t, DOWN)
+	t.check(not right.frames[0].visible and view._throws[Vector2i.DOWN].frames.is_empty()
+		and view._throws[Vector2i.DOWN].pebble.visible, "down nobody comes")
+	mouse(t, FROM)
+	mouse(t, FROM, false)
+	t.check(game.session.state.noises == 1 and not view._throws[Vector2i.DOWN].pebble.visible and view._throws.size() == 4,
+		"lifted where it came down: still aiming")
+	drag(t, FROM, RIGHT)
+	t.check(game.session.state.noises == 0 and view._throws.is_empty(), "thrown, and the preview is gone")
+	t.check(game.session.state.enemies[0].mode == EnemyState.Mode.CALLED, "and the one that was framed comes")
+	await settle(t, game)
+	game.free()
+
+
+func test_a_marking_leaves_the_plate_in_sight(t) -> void:
+	var game := await open(t, "S.o.D\n....E\n...=.")
+	var on_plate: MeshInstance3D = game.view._make_marker(Vector2i(2, 0), RoomView.Mark.CAUGHT, 0.03)
+	var on_floor: MeshInstance3D = game.view._make_marker(Vector2i(1, 0), RoomView.Mark.CAUGHT, 0.03)
+	t.check(on_plate.get_instance_shader_parameter("window") == 1.0, "clear in the middle on a plate")
+	t.check(on_floor.get_instance_shader_parameter("window") == 0.0, "but filled on the floor")
+	on_plate.free()
+	on_floor.free()
 	game.free()
 
 

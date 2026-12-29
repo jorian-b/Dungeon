@@ -46,6 +46,11 @@ const FRAME_REST := 1.0
 const FRAME_HOVERED := 1.14
 ## How strongly the square you would land on shows until its target is hovered.
 const LANDING_REST := 0.45
+## The same for the rings where a pebble would land: at rest, and for the way the finger points.
+const THROW_REST := 0.35
+const THROW_CHOSEN := 1.0
+## How wide those rings are, in tiles.
+const THROW_RINGS: Array[float] = [0.34, 0.66]
 const SPIKE_HEIGHTS := {
 	RoomState.Spikes.FLAT: -0.42, RoomState.Spikes.TIPS: -0.2, RoomState.Spikes.UP: 0.06,
 }
@@ -111,6 +116,8 @@ var _landings: Node3D
 ## What a shadow step can reach: for each enemy id, the frame round it and where you would land.
 var _targets: Dictionary[int, Dictionary] = {}
 var _hovered := -1
+## Where a noise can land: for each direction the rings there, and the frames round the enemies that would come.
+var _throws: Dictionary[Vector2i, Dictionary] = {}
 var _time := 0.0
 var _pieces := Node3D.new()
 ## Whether this room's way out goes down a floor. Set it before showing the room.
@@ -600,11 +607,10 @@ func show_targets(landings: Dictionary[int, Vector2i], deadly: Dictionary = {}) 
 	for child in _landings.get_children():
 		child.free()
 	_targets.clear()
+	_throws.clear()
 	_hovered = -1
 	for id in landings:
-		var frame := _make_marker(Vector2i.ZERO, Mark.TARGET, 0.05)
-		frame.position = Vector3(_enemies[id].position.x, frame.position.y, _enemies[id].position.z)
-		_landings.add_child(frame)
+		var frame := _add_frame(id)
 		var landing := _make_marker(landings[id],
 			Mark.CAUGHT if deadly.has(landings[id]) else Mark.LANDING, 0.045)
 		landing.set_instance_shader_parameter("strength", LANDING_REST)
@@ -623,6 +629,54 @@ func hover_target(id: int) -> void:
 
 func hovered_target() -> int:
 	return _hovered
+
+
+## The corners of a frame on the tile of an enemy.
+func _add_frame(id: int) -> MeshInstance3D:
+	var frame := _make_marker(Vector2i.ZERO, Mark.TARGET, 0.05)
+	frame.position = Vector3(_enemies[id].position.x, frame.position.y, _enemies[id].position.z)
+	_landings.add_child(frame)
+	return frame
+
+
+## Shows faintly where a noise lands for each direction you can throw it: a pebble with two rings, like its button.
+## Takes the place of what show_targets shows.
+func show_throws(state: RoomState) -> void:
+	show_targets({})
+	_finish_rewind()
+	for way: Vector2i in [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]:
+		var tile := Rules.pebble_lands(state, way)
+		var mark := Node3D.new()
+		mark.position = _pebble_spot(tile, way)
+		_landings.add_child(mark)
+		var pebble := AirArt.pebble()
+		mark.add_child(pebble)
+		for wide in THROW_RINGS:
+			var ring := AirArt.sound_wave(PEBBLE_SOUND)
+			ring.scale = Vector3(wide, 1, wide)
+			mark.add_child(ring)
+		var frames: Array[MeshInstance3D] = []
+		for id in Rules.called_to(state, tile):
+			frames.append(_add_frame(id))
+		_throws[way] = {mark = mark, pebble = pebble, frames = frames}
+	hover_throw(Vector2i.ZERO)
+
+
+## The direction the finger points in, or ZERO for none yet. Where the noise lands that way shows in full, with a
+## frame round everyone who would walk to it.
+func hover_throw(way: Vector2i) -> void:
+	for other in _throws:
+		var chosen := other == way
+		_throws[other].pebble.visible = chosen
+		for ring: Node in _throws[other].mark.get_children().slice(1):
+			ring.material_override.albedo_color.a = THROW_CHOSEN if chosen else THROW_REST
+		for frame: MeshInstance3D in _throws[other].frames:
+			frame.visible = chosen
+
+
+## Where a pebble comes to lie: at the foot of the wall it hit.
+func _pebble_spot(tile: Vector2i, thrown: Vector2i) -> Vector3:
+	return to_world(tile) + Vector3(thrown.x, 0, thrown.y) * 0.42 + Vector3(0, 0.07, 0)
 
 
 func _process(delta: float) -> void:
@@ -834,8 +888,7 @@ func _sound(on: Node3D, at: Vector3, delay: float, color: Color, size: float, tw
 ## sound everyone turns to.
 func _throw(state: RoomState, thrown: Vector2i) -> void:
 	var from := _hero.position + Vector3(0, 0.5, 0)
-	var way := Vector3(thrown.x, 0, thrown.y)
-	var to := to_world(Rules.pebble_lands(state, thrown)) + way * 0.42 + Vector3(0, 0.07, 0)
+	var to := _pebble_spot(Rules.pebble_lands(state, thrown), thrown)
 	var pebble := AirArt.pebble()
 	pebble.position = from
 	_pieces.add_child(pebble)
@@ -1273,6 +1326,7 @@ func _make_marker(tile: Vector2i, mark: Mark, height: float) -> MeshInstance3D:
 	marker.material_override = _mark_material(mark)
 	marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	marker.set_instance_shader_parameter("backing", 0.8 if _crust.has(tile) else 0.0)
+	marker.set_instance_shader_parameter("window", 1.0 if _plates.has(tile) else 0.0)
 	# On top of a plate, not hidden under it.
 	marker.position = to_world(tile) + Vector3(0, height + (PLATE_UP if _plates.has(tile) else 0.0), 0)
 	return marker

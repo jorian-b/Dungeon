@@ -9,6 +9,8 @@ const IDLE_FPS := 30
 ## and falling pieces that go on after a move.
 const LIVELY_TIME := 1200
 const TAP_RADIUS := 110.0
+## How long you see how you were caught before the choices come up, in seconds.
+const FALLEN_WAIT := 0.5
 ## How long after a hit on the Bell Ringer the abilities start coming back: when the dagger lands.
 const ICONS := {
 	HeroAction.Kind.SHADOW_STEP: preload("res://src/art/icons/shadow_step.svg"),
@@ -198,7 +200,15 @@ func _ready() -> void:
 	_open_heroes()
 
 
+## The abilities come back where the big undo button was. While taps still mean undo they go through them.
+func _let_undo_taps_through() -> void:
+	var through := Time.get_ticks_msec() < _undo_taps_until
+	for kind in _buttons:
+		_buttons[kind].mouse_filter = Control.MOUSE_FILTER_IGNORE if through else Control.MOUSE_FILTER_STOP
+
+
 func _process(_delta: float) -> void:
+	_let_undo_taps_through()
 	if view.busy or view.is_rewinding() or view.is_entering() or _pressing or floor_map.is_rolling() \
 			or result.visible and result_stars.is_processing():
 		_stay_lively()
@@ -356,7 +366,7 @@ func _make_hint_buttons() -> void:
 	Buttons.plain(hint_button, "Hint", retry_button.custom_minimum_size)
 	retry_button.add_sibling(hint_button)
 	Buttons.plain(fallen_hint, "Hint", big_undo_button.custom_minimum_size)
-	big_undo_button.get_parent().add_sibling(fallen_hint)
+	big_undo_button.get_parent().add_child(fallen_hint)
 	for button: Button in [hint_button, fallen_hint]:
 		button.pressed.connect(_show_hint)
 	for screen: Control in [menu, fallen]:
@@ -654,7 +664,10 @@ func perform(action: HeroAction) -> void:
 			if next != null:
 				perform(next)
 		RoomState.Status.DEAD:
-			fallen.show()
+			await get_tree().create_timer(FALLEN_WAIT).timeout
+			# Undone or started again before that.
+			if _shown == showing:
+				fallen.show()
 		RoomState.Status.WON:
 			undo_button.disabled = true
 			retry_button.disabled = true
@@ -701,7 +714,10 @@ func _set_aim(kind: HeroAction.Kind) -> void:
 	for id in targets:
 		if Rules.perform(state, HeroAction.shadow_step(id)).status == RoomState.Status.DEAD:
 			deadly[targets[id]] = true
-	view.show_targets(targets, deadly)
+	if kind == HeroAction.Kind.NOISE:
+		view.show_throws(state)
+	else:
+		view.show_targets(targets, deadly)
 	_message.text = {
 		HeroAction.Kind.MOVE: "",
 		HeroAction.Kind.SHADOW_STEP: "Tap an enemy",
@@ -753,6 +769,7 @@ func _update_abilities() -> void:
 func undo() -> void:
 	if fallen.visible:
 		_undo_taps_until = Time.get_ticks_msec() + UNDO_TAPS_TIME
+		_let_undo_taps_through()
 	if _tutorial != null and session != null and not _tutorial.allows_undo(session.state):
 		cues.nudge()
 		return
@@ -886,6 +903,7 @@ func _building() -> bool:
 
 
 func _release(at: Vector2) -> void:
+	view.hover_throw(Vector2i.ZERO)
 	if Time.get_ticks_msec() < _undo_taps_until and SwipeInput.classify(_press_start, at) == Vector2i.ZERO:
 		_undo_taps_until = Time.get_ticks_msec() + UNDO_TAPS_TIME
 		undo()
@@ -920,6 +938,8 @@ func _use_direction(direction: Vector2i) -> void:
 func _hover(at: Vector2) -> void:
 	if _aiming == HeroAction.Kind.SHADOW_STEP and not view.busy:
 		view.hover_target(_target_near(at))
+	elif _aiming == HeroAction.Kind.NOISE and _pressing:
+		view.hover_throw(SwipeInput.classify(_press_start, at))
 
 
 ## The enemy a shadow step can reach that is nearest to this point on the screen, or -1.
@@ -944,7 +964,7 @@ func _avoid_cutout() -> void:
 		var scale_y := get_viewport().get_visible_rect().size.y / window.y
 		top = safe.position.y * scale_y
 		bottom = maxf(0.0, window.y - safe.end.y) * scale_y
-	for screen: MarginContainer in [_screen, %HeroScreen, floor_map.screen, builder.screen, licences.screen, tip]:
+	for screen: MarginContainer in [_screen, %FallenScreen, %HeroScreen, floor_map.screen, builder.screen, licences.screen, tip]:
 		screen.add_theme_constant_override("margin_top", int(top) + 20)
 		screen.add_theme_constant_override("margin_bottom", int(bottom) + 60)
 	fps_screen.add_theme_constant_override("margin_bottom", int(bottom) + 8)
