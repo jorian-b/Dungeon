@@ -20,12 +20,13 @@ ROBE = (0x7A, 0x42, 0x5C)
 DARK = (0x4A, 0x46, 0x58)
 BRONZE = (0xC7, 0x9A, 0x45)
 GLOW = (0xFF, 0xC6, 0x3D)
-SIZE = 0.62
-POST = 0.33
-HOLD = Vector((0, 0.92, -0.27))
+SIZE = 0.56
+# Wider apart than the mouth of the bell, so that it swings between them.
+POST = 0.4
+HOLD = Vector((0, 0.98, -0.295))
 HELD = 0.38
 LEAN = 0.2
-FORWARD = 0.32
+FORWARD = 0.345
 UP = HELD * SIZE
 
 
@@ -56,14 +57,14 @@ def make_body():
             [(side * 0.3, 1, 0.6), (side * 0.3, 0.9, 0.8), (side * 0.3, 0.5, 1), (side * 0.3, 0.4, 1)], lambda t: 0.034, lambda t: 0.018, LEATHER, 0.05)
         part.dome(GOLD, put((side * 0.212, 0.375, 0.337), (-0.5, side * 0.45, 0), (0.05, 0.042, 0.024)), 0.12, sides=4, rows=3)
         # The post, with bands where it holds the bell and where the strut comes in, and a gold point.
-        part.tube([at(-0.62) + out, at(-0.3) + out, at(0) + out, at(0.5) + out], [0.046, 0.045, 0.043, 0.04], [-0.3, -0.12, 0.0, 0.1], WOOD, 8)
+        part.tube([at(-0.68) + out, at(-0.3) + out, at(0) + out, at(0.5) + out], [0.046, 0.045, 0.043, 0.04], [-0.3, -0.12, 0.0, 0.1], WOOD, 8)
         place = lambda up: put(at(up) + out, (-math.atan(LEAN), 0, 0))
         for up, wide, tall in ((0.0, 0.066, 0.05), (-0.2, 0.058, 0.034)):
             part.lathe([(-tall, 0.04, -0.4), (-tall, wide, -0.2), (0, wide + 0.006, 0.05), (tall, wide, 0.15), (tall, 0.04, -0.2)], GOLD, 10, place(up))
         part.lathe([(-0.03, 0.04, -0.3), (-0.02, 0.066, -0.15), (0.015, 0.07, 0.1), (0.05, 0.052, 0.1), (0.13, 0.0, 0.25)], GOLD, 10, place(0.5))
         part.tube([at(-0.2) + out, Vector((side * 0.24, 0.5, -0.02))], [0.035, 0.035], [-0.2, -0.05], WOOD, 7)
     # The bar across his back that the posts stand in.
-    feet = at(-0.58)
+    feet = at(-0.64)
     part.tube([feet + Vector((-POST - 0.07, 0, 0)), feet + Vector((POST + 0.07, 0, 0))], [0.052, 0.052], [-0.15, -0.15], WOOD, 8)
     # The lantern on its curled hook, beside his head.
     hook = at(0.42) + Vector((POST, 0, 0))
@@ -79,12 +80,13 @@ def make_body():
 def make_head():
     part = Part("Head")
     front = Vector((0, 0, FORWARD))
-    part.skull(top=0.0, under=-0.06, place=lambda p: Vector((p[0] * 1.16, p[1] * 1.14 - 0.005, p[2] * 1.12 + 0.03)) + front, teeth=False)
+    # The hood throws a shadow over his forehead. The back of the skull is flat: the bell needs the room.
+    part.skull(top=0.0, under=-0.34, place=lambda p: Vector((p[0] * 1.16, p[1] * 1.14 - 0.005, p[2] * (1.12 if p[2] > 0 else 0.72) + 0.03)) + front, teeth=False)
     # The hood, from inside the rim round his face to its pointed top. How far to the front, how high, half how wide and
     # high it is, and how light. Its edge comes furthest forward over his brow.
     rings = [(0.1, 0.25, 0.262, 0.235, -0.75), (0.15, 0.25, 0.268, 0.245, -0.5), (0.185, 0.25, 0.285, 0.264, 0.05), (0.18, 0.25, 0.312, 0.292, 0.3), (0.14, 0.25, 0.328, 0.306, 0.16),
-             (0.1, 0.25, 0.318, 0.298, -0.12), (0.02, 0.255, 0.322, 0.3, 0.0), (-0.07, 0.27, 0.3, 0.285, 0.0), (-0.15, 0.31, 0.238, 0.235, 0.02), (-0.215, 0.37, 0.16, 0.165, 0.05),
-             (-0.262, 0.435, 0.088, 0.095, 0.08), (-0.292, 0.5, 0.03, 0.035, 0.12)]
+             (0.1, 0.25, 0.318, 0.298, -0.12), (0.02, 0.255, 0.322, 0.3, 0.0), (-0.06, 0.275, 0.3, 0.285, 0.0), (-0.12, 0.32, 0.24, 0.232, 0.02), (-0.16, 0.385, 0.165, 0.165, 0.05),
+             (-0.185, 0.455, 0.09, 0.095, 0.08), (-0.2, 0.515, 0.03, 0.035, 0.12)]
     SIDES = 26
     loops = []
     for n, (z, y, wide, high, light) in enumerate(rings):
@@ -96,7 +98,7 @@ def make_head():
             shade = light - 0.32 * smooth(0.0, -0.95, c)
             loop.append(part.add(front + Vector((s * wide, y + c * high, z + over)), color(ROBE, max(shade - 0.08, -0.8))))
         loops.append(loop)
-    loops.append([part.add(front + Vector((0, 0.545, -0.31)), color(ROBE, 0.1))])
+    loops.append([part.add(front + Vector((0, 0.56, -0.208)), color(ROBE, 0.1))])
     part.skin(loops)
     part.make()
 

@@ -111,7 +111,7 @@ def make_body():
 
 def make_head():
     part = Part("Head")
-    part.skull(top=0.0, under=-0.05, teeth=False)
+    part.skull(top=0.0, under=-0.05, teeth=False, eyes=(0.078, 0.058, 0.07))
     # The wax that ran out over his skull, in one skin with an uneven edge.
     SIDES = 40
     loops = []

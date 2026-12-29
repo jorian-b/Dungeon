@@ -3,8 +3,8 @@
     & "C:/Program Files/Blender Foundation/Blender 5.3/blender.exe" -b --factory-startup -P tools/make_hunter.py
 
 The bare skull of a small mastiff on a tight hide that is tucked in under it: a big round head with a short muzzle, an
-underbite and big eyes. Its stub of a tail, a bone, shows from behind which way it looks. Three parts: the body around the middle of its foot,
-the head around the neck and the tail around its root.
+underbite and big eyes. Two parts: the body around the middle of its foot and
+the head around the neck.
 """
 import math
 import os
@@ -46,15 +46,6 @@ def make_body():
     part.make()
 
 
-def make_tail():
-    """It wags: the game turns it about where it sits on the hide."""
-    part = Part("Tail")
-    part.tube([(0, -0.01, 0.02), (0, 0.03, -0.055), (0, 0.1, -0.1), (0, 0.175, -0.105)], [0.04, 0.036, 0.031, 0.03], [-0.35, -0.12, 0.0, 0.05], BONE, 9)
-    for side in (-1, 1):
-        part.dome(BONE, put((side * 0.034, 0.195, -0.102), scale=(0.043, 0.043, 0.04)), 0.08, 0.15, 10, 6)
-    part.make()
-
-
 def make_head():
     part = Part("Head")
     part.dome(BONE, put((0, 0.215, 0), scale=(0.268, 0.21, 0.222)), 0.02, 0.32, 24, 12)
@@ -77,6 +68,5 @@ def make_head():
 
 start()
 make_body()
-make_tail()
 make_head()
 save("hunter.glb")

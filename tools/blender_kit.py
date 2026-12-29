@@ -163,10 +163,11 @@ class Part:
                 for x, h, shade in ((-1, -0.015, -0.25), (-0.8, high * 0.75, -0.05), (0, high, 0.12), (0.8, high * 0.75, -0.05), (1, -0.015, -0.25))])
         self.skin(loops)
 
-    def skull(self, top=0.32, under=-0.22, place=lambda p: p, sides=20, rows=9, teeth=True):
+    def skull(self, top=0.32, under=-0.22, place=lambda p: p, sides=20, rows=9, teeth=True, eyes=None):
         """The skull they all have, around the neck: round on top, drawn in below the cheekbones. `top` leaves out what
         is under a cap, from 0 for all of it, and `under` is the shade a cap throws. Without `teeth` it is
-        the milder one: a small jaw and bigger sockets."""
+        the milder one: a small jaw and bigger sockets. `eyes`: how far each socket is from
+        the middle, and half how wide and high it is."""
         put_ = lambda x, y, z: place(Vector((x, y, z)))
         loops = []
         for r in range(rows + 1):
@@ -192,8 +193,8 @@ class Part:
         self.skin(loops)
         # Three gaps between the teeth, the sockets and the nose.
         hollow = [((x, 0.032, 0.19), (0.007, 0.03, 0.008), 6, 4) for x in (-0.05, 0.0, 0.05)] if teeth else []
-        wide, high = (0.064, 0.07) if teeth else (0.073, 0.081)
-        hollow += [((side * 0.09, 0.2, 0.188), (wide, high, 0.04), 14, 7) for side in (-1, 1)] + [((0, 0.115, 0.203), (0.021, 0.028, 0.014), 8, 5)]
+        apart, wide, high = eyes or ((0.09, 0.064, 0.07) if teeth else (0.09, 0.073, 0.081))
+        hollow += [((side * apart, 0.2, 0.188), (wide, high, 0.04), 14, 7) for side in (-1, 1)] + [((0, 0.115, 0.203), (0.021, 0.028, 0.014), 8, 5)]
         for at, radii, around, high in hollow:
             first = len(self.points)
             self.ball(at, radii, lambda up: color(SOCKET), around, high)

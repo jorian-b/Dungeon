@@ -278,7 +278,8 @@ func idle(delta: float) -> void:
 	elif _dangle != null:
 		_dangle.rotation = Vector3(_art.dangle_lean + 0.22 * sin(_time * 2.1), 0, 0.14 * sin(_time * 1.6 + 1.0)) * sway
 		_swing = move_toward(_swing, 0.0, delta * 0.9)
-		_dangle.rotation.x += 0.9 * _swing * sin(_time * 16.0)
+		# The bell swings out behind him, and hardly to the front: his head is there.
+		_dangle.rotation.x += _swing * (0.35 + 0.5 * sin(_time * 16.0))
 	if _heft != null:
 		var rattle := _idle.position.x
 		_idle.transform = _heft.advance(delta, global_transform if is_inside_tree() else transform)
