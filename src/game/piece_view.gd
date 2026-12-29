@@ -319,8 +319,8 @@ func foreseen_mark() -> Label3D:
 
 ## `clear` goes from 0, the faintest, to 1.
 static func pulse_mark(mark: Label3D, clear: float) -> void:
-	mark.modulate = Color("fff5de", lerpf(0.35, 0.7, clear))
-	mark.outline_modulate = Color("2a1c14", lerpf(0.15, 0.35, clear))
+	mark.modulate = Color("fff5de", lerpf(0.17, 0.35, clear))
+	mark.outline_modulate = Color("2a1c14", lerpf(0.08, 0.18, clear))
 	mark.scale = Vector3.ONE * lerpf(0.94, 1.0, clear)
 
 
