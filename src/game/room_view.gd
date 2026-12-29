@@ -50,6 +50,8 @@ const LANDING_REST := 0.45
 const THROW_REST := 0.5
 ## How far apart the dots of the throw are, in tiles, and how wide the rings where it lands grow.
 const THROW_DOTS := 0.28
+## How clear those dots are.
+const THROW_DOTS_CLEAR := 0.55
 const THROW_WIDE := 1.5
 ## Rings a second, and how many there are at once.
 const THROW_PACE := 0.35
@@ -718,7 +720,7 @@ func _add_arc(on: Node3D, from: Vector3, to: Vector3) -> void:
 	ball.height = 0.12
 	ball.radial_segments = 10
 	ball.rings = 5
-	var material := MeshKit.drawn_over_terrain(MeshKit.flat_material(PEBBLE_SOUND))
+	var material := MeshKit.drawn_over_terrain(MeshKit.flat_material(Color(PEBBLE_SOUND, THROW_DOTS_CLEAR)))
 	for i in range(1, count):
 		var along := float(i) / count
 		var dot := MeshInstance3D.new()
