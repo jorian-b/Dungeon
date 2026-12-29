@@ -34,7 +34,7 @@ def make_body():
     for r in range(ROWS + 1):
         up = math.cos(math.pi * r / ROWS)
         y = 0.31 + up * 0.31
-        line.append((max(y, 0.0), 0.385 * math.sqrt(max(0.0, 1 - up * up)) ** 0.85, -0.08 * smooth(0.46, 0.6, y) - 0.24 * smooth(0.2, 0.0, y)))
+        line.append((max(y, 0.0), 0.385 * math.sqrt(max(0.0, 1 - up * up)) ** 0.85, 0.06 - 0.22 * smooth(0.4, 0.56, y) - 0.5 * smooth(0.36, 0.04, y)))
     part.lathe(line, HIDE, 32)
     part.lathe([(BELT_AT - 0.05, 0.37, -0.5), (BELT_AT - 0.045, 0.398, -0.22), (BELT_AT - 0.02, 0.41, 0.0), (BELT_AT + 0.02, 0.41, 0.08), (BELT_AT + 0.045, 0.397, 0.2),
         (BELT_AT + 0.05, 0.37, -0.3)], GOLD, 32)
