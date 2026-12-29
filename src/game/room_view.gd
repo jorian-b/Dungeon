@@ -46,11 +46,14 @@ const FRAME_REST := 1.0
 const FRAME_HOVERED := 1.14
 ## How strongly the square you would land on shows until its target is hovered.
 const LANDING_REST := 0.45
-## The same for the rings where a pebble would land: at rest, and for the way the finger points.
-const THROW_REST := 0.35
-const THROW_CHOSEN := 1.0
-## How wide those rings are, in tiles.
-const THROW_RINGS: Array[float] = [0.34, 0.66]
+## While a noise is aimed: how clearly the tile shows where each way lands, before the finger points there.
+const THROW_REST := 0.5
+## How far apart the dots of the throw are, in tiles, and how wide the rings where it lands grow.
+const THROW_DOTS := 0.28
+const THROW_WIDE := 1.5
+## Rings a second, and how many there are at once.
+const THROW_PACE := 0.7
+const THROW_WAVES := 2
 const SPIKE_HEIGHTS := {
 	RoomState.Spikes.FLAT: -0.42, RoomState.Spikes.TIPS: -0.2, RoomState.Spikes.UP: 0.06,
 }
@@ -68,7 +71,7 @@ const BACK_WALL := 0.7
 const MARKER := preload("res://src/art/marker.gdshader")
 const SKULL := preload("res://src/art/icons/boss.svg")
 
-enum Mark {CAUGHT, WARNING, SEEN, LANDING, TARGET}
+enum Mark {CAUGHT, WARNING, SEEN, LANDING, TARGET, SOUND}
 
 static var _mark_materials: Dictionary[Mark, ShaderMaterial] = {}
 
@@ -116,7 +119,8 @@ var _landings: Node3D
 ## What a shadow step can reach: for each enemy id, the frame round it and where you would land.
 var _targets: Dictionary[int, Dictionary] = {}
 var _hovered := -1
-## Where a noise can land: for each direction the rings there, and the frames round the enemies that would come.
+## Where a noise can land: for each direction what lies there while you choose, what shows when the finger points
+## that way, the rings in that, and the marks over the enemies that would come.
 var _throws: Dictionary[Vector2i, Dictionary] = {}
 var _time := 0.0
 var _pieces := Node3D.new()
@@ -639,39 +643,91 @@ func _add_frame(id: int) -> MeshInstance3D:
 	return frame
 
 
-## Shows faintly where a noise lands for each direction you can throw it: a pebble with two rings, like its button.
-## Takes the place of what show_targets shows.
+## Shows where a noise lands for each direction you can throw it. Takes the place of what show_targets shows.
 func show_throws(state: RoomState) -> void:
 	show_targets({})
 	_finish_rewind()
 	for way: Vector2i in [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]:
 		var tile := Rules.pebble_lands(state, way)
-		var mark := Node3D.new()
-		mark.position = _pebble_spot(tile, way)
-		_landings.add_child(mark)
+		var spot := _pebble_spot(tile, way)
+		var rest := Node3D.new()
+		var held := Node3D.new()
+		_landings.add_child(rest)
+		_landings.add_child(held)
+		# Right next to you there is nothing to find out, and a tile under the hero says nothing.
+		if tile != state.hero:
+			rest.add_child(_tint(tile, THROW_REST))
+		held.add_child(_tint(tile, 1.0))
+		_add_arc(held, to_world(state.hero) + Vector3(0, 0.5, 0), spot)
 		var pebble := AirArt.pebble()
-		mark.add_child(pebble)
-		for wide in THROW_RINGS:
-			var ring := AirArt.sound_wave(PEBBLE_SOUND)
-			ring.scale = Vector3(wide, 1, wide)
-			mark.add_child(ring)
-		var frames: Array[MeshInstance3D] = []
+		pebble.position = spot
+		pebble.scale = Vector3.ONE * 1.6
+		# As light as on its button, or it gets lost against the stone.
+		pebble.material_override = MeshKit.drawn_over_terrain(MeshKit.flat_material(PEBBLE_SOUND))
+		held.add_child(pebble)
+		var waves: Array[MeshInstance3D] = []
+		for i in THROW_WAVES:
+			var wave := AirArt.sound_wave(PEBBLE_SOUND)
+			wave.position = spot
+			held.add_child(wave)
+			waves.append(wave)
+		var coming: Array[Label3D] = []
 		for id in Rules.called_to(state, tile):
-			frames.append(_add_frame(id))
-		_throws[way] = {mark = mark, pebble = pebble, frames = frames}
+			coming.append(_enemies[id].foreseen_mark())
+			held.add_child(coming[-1])
+		_throws[way] = {rest = rest, held = held, waves = waves, coming = coming}
 	hover_throw(Vector2i.ZERO)
 
 
-## The direction the finger points in, or ZERO for none yet. Where the noise lands that way shows in full, with a
-## frame round everyone who would walk to it.
+## The direction the finger points in, or ZERO for none yet. Only that throw shows then: its way through the air, the
+## sound where it lands, and a mark over everyone who would walk to it.
 func hover_throw(way: Vector2i) -> void:
 	for other in _throws:
-		var chosen := other == way
-		_throws[other].pebble.visible = chosen
-		for ring: Node in _throws[other].mark.get_children().slice(1):
-			ring.material_override.albedo_color.a = THROW_CHOSEN if chosen else THROW_REST
-		for frame: MeshInstance3D in _throws[other].frames:
-			frame.visible = chosen
+		_throws[other].rest.visible = way == Vector2i.ZERO
+		if other == way and not _throws[other].held.visible:
+			_spread(_throws[other].waves)
+		_throws[other].held.visible = other == way
+
+
+## Marks a tile where a noise lands.
+func _tint(tile: Vector2i, strength: float) -> MeshInstance3D:
+	var marker := _make_marker(tile, Mark.SOUND, 0.04)
+	marker.set_instance_shader_parameter("strength", strength)
+	return marker
+
+
+## The way of a pebble through the air, in dots that get smaller towards the hand.
+func _add_arc(on: Node3D, from: Vector3, to: Vector3) -> void:
+	var count := maxi(2, roundi(from.distance_to(to) / THROW_DOTS))
+	var ball := SphereMesh.new()
+	ball.radius = 0.06
+	ball.height = 0.12
+	ball.radial_segments = 10
+	ball.rings = 5
+	var material := MeshKit.drawn_over_terrain(MeshKit.flat_material(PEBBLE_SOUND))
+	for i in range(1, count):
+		var along := float(i) / count
+		var dot := MeshInstance3D.new()
+		dot.mesh = ball
+		dot.material_override = material
+		dot.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		dot.position = _in_the_air(from, to, along)
+		dot.scale = Vector3.ONE * lerpf(0.55, 1.0, along)
+		on.add_child(dot)
+
+
+## Where a pebble is on its way.
+static func _in_the_air(from: Vector3, to: Vector3, along: float) -> Vector3:
+	return from.lerp(to, along) + Vector3(0, PEBBLE_ARC * 4.0 * along * (1.0 - along), 0)
+
+
+## The rings go out from where it lands, one after the other, and fade.
+func _spread(waves: Array[MeshInstance3D]) -> void:
+	for i in waves.size():
+		var gone := fposmod(_time * THROW_PACE + float(i) / waves.size(), 1.0)
+		var wide := THROW_WIDE * lerpf(0.2, 1.0, 1.0 - pow(1.0 - gone, 2.0))
+		waves[i].scale = Vector3(wide, 1, wide)
+		waves[i].material_override.albedo_color.a = 1.0 - gone
 
 
 ## Where a pebble comes to lie: at the foot of the wall it hit.
@@ -683,6 +739,9 @@ func _process(delta: float) -> void:
 	_time += delta
 	if not _targets.is_empty():
 		_move_frames(delta)
+	for way in _throws:
+		if _throws[way].held.visible:
+			_spread(_throws[way].waves)
 	if _coming != null and not (busy or _rewinding or is_entering() or is_introducing()):
 		_coming.step()
 
@@ -895,7 +954,7 @@ func _throw(state: RoomState, thrown: Vector2i) -> void:
 	hero_facing = thrown
 	_hero.toss(thrown)
 	_tween.tween_method(func(along: float) -> void:
-		pebble.position = from.lerp(to, along) + Vector3(0, PEBBLE_ARC * 4.0 * along * (1.0 - along), 0)
+		pebble.position = _in_the_air(from, to, along)
 		pebble.rotation.x = along * 9.0, 0.0, 1.0, PEBBLE_TIME)
 	_shake(PEBBLE_TIME, 0.4)
 	_sound(_pieces, to, PEBBLE_TIME, PEBBLE_SOUND, 3.2)
@@ -1332,7 +1391,7 @@ func _make_marker(tile: Vector2i, mark: Mark, height: float) -> MeshInstance3D:
 	return marker
 
 
-## Red with a cross: you get caught here. Dashed orange: you get seen here.
+## Cream: a noise you aim lands here. Red with a cross: you get caught here. Dashed orange: you get seen here.
 ## Dashed orange with a skull: an enemy looks back, turns around or walks up to here this turn,
 ## or stands before you while it chases you or walks back. Or a gate comes up here this turn. Move away, or it catches you.
 static func _mark_material(mark: Mark) -> ShaderMaterial:
@@ -1347,6 +1406,7 @@ static func _mark_material(mark: Mark) -> ShaderMaterial:
 			Mark.SEEN: [Color("f0a13a", 0.35), Color("ffd08a")],
 			Mark.LANDING: [Color("48d19a", 0.6), Color("c4ffe4")],
 			Mark.TARGET: [Color("48d19a", 0.0), Color("c4ffe4")],
+			Mark.SOUND: [Color("fff5de", 0.25), Color("fff5de")],
 		}[mark]
 		material.set_shader_parameter("corners", mark == Mark.TARGET)
 		material.set_shader_parameter("width", 0.075 if mark == Mark.TARGET else 0.045)

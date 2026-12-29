@@ -768,22 +768,24 @@ func test_aiming_a_noise_shows_where_it_lands(t) -> void:
 	tap(t, center_of(game.noise_button))
 	t.check(view._throws.size() == 4, "one for every direction")
 	var right: Dictionary = view._throws[Vector2i.RIGHT]
-	t.check(is_equal_approx(right.mark.position.z, view.to_world(Vector2i(3, 0)).z)
-		and right.mark.position.x > view.to_world(Vector2i(3, 0)).x, "at the foot of the wall it hits")
-	t.check(right.frames.size() == 1 and not right.frames[0].visible, "nobody is framed before you point")
+	var down: Dictionary = view._throws[Vector2i.DOWN]
+	t.check(is_equal_approx(right.waves[0].position.z, view.to_world(Vector2i(3, 0)).z)
+		and right.waves[0].position.x > view.to_world(Vector2i(3, 0)).x, "at the foot of the wall it hits")
+	t.check(right.rest.visible and down.rest.visible and not right.held.visible, "at first only the tiles")
+	t.check(right.rest.get_child_count() == 1 and view._throws[Vector2i.UP].rest.get_child_count() == 0, "but not the one you stand on")
 	mouse(t, FROM, true)
 	mouse(t, RIGHT)
-	t.check(right.pebble.visible and right.frames[0].visible, "pointing that way frames who would come")
+	t.check(right.held.visible and not down.rest.visible, "pointing that way shows only that throw")
+	t.check(right.coming.size() == 1 and right.coming[0].text == "?"
+		and is_equal_approx(right.coming[0].position.x, view.enemy_position(0).x), "with a mark over who would come")
 	mouse(t, DOWN)
-	t.check(not right.frames[0].visible and view._throws[Vector2i.DOWN].frames.is_empty()
-		and view._throws[Vector2i.DOWN].pebble.visible, "down nobody comes")
+	t.check(down.held.visible and not right.held.visible and down.coming.is_empty(), "down nobody comes")
 	mouse(t, FROM)
 	mouse(t, FROM, false)
-	t.check(game.session.state.noises == 1 and not view._throws[Vector2i.DOWN].pebble.visible and view._throws.size() == 4,
-		"lifted where it came down: still aiming")
+	t.check(game.session.state.noises == 1 and not down.held.visible and down.rest.visible, "lifted where it came down: still aiming")
 	drag(t, FROM, RIGHT)
 	t.check(game.session.state.noises == 0 and view._throws.is_empty(), "thrown, and the preview is gone")
-	t.check(game.session.state.enemies[0].mode == EnemyState.Mode.CALLED, "and the one that was framed comes")
+	t.check(game.session.state.enemies[0].mode == EnemyState.Mode.CALLED, "and the one with the mark comes")
 	await settle(t, game)
 	game.free()
 
