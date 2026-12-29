@@ -56,8 +56,8 @@ def make_robe(rig, bones, torn):
     SIDES = 48 if torn else 42
     part = Part("Ghost" if torn else "Robe")
     # How high, how wide, and how deep the folds are there.
-    line = [(0.56, 0.12, 0.0), (0.47, 0.158, 0.0), (0.38, 0.187, 0.006), (0.29, 0.214, 0.01), (0.2, 0.243, 0.015),
-            (0.11, 0.272, 0.02), (0.05, 0.29, 0.024), (0.012, 0.296, 0.026)]
+    line = [(0.56, 0.12, 0.0), (0.47, 0.158, 0.0), (0.38, 0.187, 0.004), (0.29, 0.214, 0.007), (0.2, 0.243, 0.01),
+            (0.11, 0.272, 0.014), (0.05, 0.29, 0.018), (0.012, 0.296, 0.02)]
     rows = 10
     loops = []
     for r in range(rows + 1):
@@ -81,7 +81,7 @@ def make_robe(rig, bones, torn):
             else:
                 # The hem lifts a little where the cloth stands out.
                 y += 0.016 * smooth(0.75, 1.0, t) * (out + 1)
-            light = -0.36 * smooth(0.5, 0.0, y) + 0.17 * out * smooth(0.1, 0.8, t) - 0.5 * smooth(0.36, 0.46, y)
+            light = -0.36 * smooth(0.5, 0.0, y) + 0.07 * out * smooth(0.1, 0.8, t) - 0.5 * smooth(0.36, 0.46, y)
             if not torn:
                 light -= 0.12 * smooth(0.93, 1.0, t)
             loop.append(part.add((math.sin(angle) * w, y, math.cos(angle) * w),
@@ -93,7 +93,7 @@ def make_robe(rig, bones, torn):
             loop = []
             for i in range(SIDES):
                 angle = math.tau * i / SIDES
-                w = (0.296 + 0.026 * fold(angle)) * scale
+                w = (0.296 + 0.02 * fold(angle)) * scale
                 loop.append(part.add((math.sin(angle) * w, y, math.cos(angle) * w), color(GREEN, -0.72),
                     hem_weights(angle, 1.0 if scale > 0.9 else 0.3)))
             loops.append(loop)
