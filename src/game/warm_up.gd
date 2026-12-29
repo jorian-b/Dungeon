@@ -23,7 +23,7 @@ func _ready() -> void:
 	var guard := PieceView.make_enemy(enemy)
 	var ghost := PieceView.make_hero()
 	var effects: Array[Node3D] = [AirArt.puff(), AirArt.smoke(), AirArt.grit(), AirArt.wisps(),
-		AirArt.shadow(), AirArt.pebble(), AirArt.sound_wave(), AirArt.flash(), AirArt.anger(),
+		AirArt.shadow(), AirArt.pebble(), AirArt.sound_wave(), AirArt.faint_question(), AirArt.flash(), AirArt.anger(),
 		PieceView.make_hero(), guard, ghost]
 	for effect in effects:
 		add_child(effect)

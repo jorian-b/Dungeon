@@ -776,7 +776,7 @@ func test_aiming_a_noise_shows_where_it_lands(t) -> void:
 	mouse(t, FROM, true)
 	mouse(t, RIGHT)
 	t.check(right.held.visible and not down.rest.visible, "pointing that way shows only that throw")
-	t.check(right.coming.size() == 1 and right.coming[0].text == "?"
+	t.check(right.coming.size() == 1 and right.coming[0].get_aabb().size.y > 0.3
 		and is_equal_approx(right.coming[0].position.x, view.enemy_position(0).x), "with a mark over who would come")
 	mouse(t, DOWN)
 	t.check(down.held.visible and not right.held.visible and down.coming.is_empty(), "down nobody comes")

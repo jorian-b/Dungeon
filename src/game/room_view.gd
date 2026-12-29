@@ -54,6 +54,8 @@ const THROW_WIDE := 1.5
 ## Rings a second, and how many there are at once.
 const THROW_PACE := 0.7
 const THROW_WAVES := 2
+## How high over an enemy it says that it would come: about where its marks are, clear of its helmet.
+const FORESEEN_HIGH := 1.86
 const SPIKE_HEIGHTS := {
 	RoomState.Spikes.FLAT: -0.42, RoomState.Spikes.TIPS: -0.2, RoomState.Spikes.UP: 0.06,
 }
@@ -671,9 +673,10 @@ func show_throws(state: RoomState) -> void:
 			wave.position = spot
 			held.add_child(wave)
 			waves.append(wave)
-		var coming: Array[Label3D] = []
+		var coming: Array[MeshInstance3D] = []
 		for id in Rules.called_to(state, tile):
-			coming.append(_enemies[id].foreseen_mark())
+			coming.append(AirArt.faint_question())
+			coming[-1].position = _enemies[id].position + Vector3(0, FORESEEN_HIGH, 0)
 			held.add_child(coming[-1])
 		_throws[way] = {rest = rest, held = held, waves = waves, coming = coming}
 	hover_throw(Vector2i.ZERO)

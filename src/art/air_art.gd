@@ -4,7 +4,16 @@ extends RefCounted
 
 const ANGER_COLOR := Color("f0392b")
 
+const ANTS := preload("res://src/art/ants.gdshader")
+## The question mark of an enemy that would come: its line, how thick that is and how long a dash with its gap, in tiles.
+const ANTS_COLOR := Color("fff5de", 0.6)
+const ANTS_THICK := 0.04
+const ANTS_STEP := 0.15
+## The size of the letter. As large as the mark over an enemy with the dark edge that it has.
+const ANTS_PIXEL := 0.0056
+
 static var _puff_mesh: QuadMesh
+static var _question_mesh: ArrayMesh
 
 
 ## Slow motes all through the room. They are there from the first frame.
@@ -245,6 +254,93 @@ static func sound_wave(color := CharacterArt.GLOW) -> MeshInstance3D:
 	# A sound goes through walls: the ring shows over them, but stays behind the characters.
 	wave.material_override = MeshKit.drawn_over_terrain(MeshKit.flat_material(Color(color, 0.8)))
 	return wave
+
+
+## The outline of a question mark in faint dashes that walk round it, facing the camera: what would hang over an
+## enemy if you threw. Drawn over everything.
+static func faint_question() -> MeshInstance3D:
+	if _question_mesh == null:
+		_question_mesh = _dashed_letter("?")
+	var node := MeshInstance3D.new()
+	node.name = "FaintQuestion"
+	node.mesh = _question_mesh
+	node.basis = Basis.looking_at(-DungeonArt.TO_CAMERA)
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var material := ShaderMaterial.new()
+	material.shader = ANTS
+	material.render_priority = MeshKit.DRAWN_LAST
+	material.set_shader_parameter("color", ANTS_COLOR)
+	node.material_override = material
+	return node
+
+
+## A ribbon along the outline of a letter in the font of the marks, with its middle at zero.
+static func _dashed_letter(letter: String) -> ArrayMesh:
+	var lines := _outline_of(letter)
+	var bounds := Rect2(lines[0][0], Vector2.ZERO)
+	for line in lines:
+		for point in line:
+			bounds = bounds.expand(point)
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for line in lines:
+		var length := 0.0
+		for i in line.size():
+			length += line[i].distance_to(line[(i + 1) % line.size()])
+		# A whole number of dashes, or there is a seam.
+		var each := length / maxf(2.0, roundf(length / ANTS_STEP))
+		var gone := 0.0
+		var sides: Array[Array] = []
+		for i in line.size() + 1:
+			var here := line[i % line.size()]
+			var next := line[(i + 1) % line.size()]
+			var way := (next - line[posmod(i - 1, line.size())]).normalized()
+			var out := way.orthogonal() * ANTS_THICK / 2
+			sides.append([here - bounds.get_center() - out, here - bounds.get_center() + out, gone / each])
+			gone += here.distance_to(next)
+		for i in line.size():
+			for corner: Array in [[i, 0], [i, 1], [i + 1, 1], [i, 0], [i + 1, 1], [i + 1, 0]]:
+				var side: Array = sides[corner[0]]
+				tool.set_uv(Vector2(side[2], corner[1]))
+				tool.add_vertex(Vector3(side[corner[1]].x, side[corner[1]].y, 0))
+	return tool.commit()
+
+
+## The closed lines round a letter, in tiles. Its curves are cut into short pieces.
+static func _outline_of(letter: String) -> Array[PackedVector2Array]:
+	const SIZE := 160
+	var server := TextServerManager.get_primary_interface()
+	var font := ThemeDB.fallback_font.get_rids()[0]
+	var drawn := server.font_get_glyph_contours(font, SIZE, server.font_get_glyph_index(font, SIZE, letter.unicode_at(0), 0))
+	var lines: Array[PackedVector2Array] = []
+	var from := 0
+	for last: int in drawn.contours:
+		var points: Array[Vector3] = []
+		for point: Vector3 in drawn.points.slice(from, last + 1):
+			# A letter is measured downwards.
+			points.append(Vector3(point.x, -point.y, point.z))
+		from = last + 1
+		# Between two points that only bend the line, the line itself passes halfway.
+		var full: Array[Vector3] = []
+		for i in points.size():
+			var next := points[(i + 1) % points.size()]
+			full.append(points[i])
+			if points[i].z != TextServer.CONTOUR_CURVE_TAG_ON and next.z != TextServer.CONTOUR_CURVE_TAG_ON:
+				var half := (points[i] + next) / 2
+				full.append(Vector3(half.x, half.y, TextServer.CONTOUR_CURVE_TAG_ON))
+		var line := PackedVector2Array()
+		for i in full.size():
+			var here := Vector2(full[i].x, full[i].y)
+			if full[i].z == TextServer.CONTOUR_CURVE_TAG_ON:
+				line.append(here * ANTS_PIXEL)
+				continue
+			var before := full[i - 1]
+			var after := full[(i + 1) % full.size()]
+			for step in range(1, 5):
+				var along := step / 5.0
+				line.append(Vector2(before.x, before.y).lerp(here, along).lerp(here.lerp(Vector2(after.x, after.y), along), along) * ANTS_PIXEL)
+		lines.append(line)
+	return lines
 
 
 ## A white star with four points, one unit from its middle to a tip: where a dagger goes in.
