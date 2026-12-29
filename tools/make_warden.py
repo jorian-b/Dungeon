@@ -2,9 +2,9 @@
 
     & "C:/Program Files/Blender Foundation/Blender 5.3/blender.exe" -b --factory-startup -P tools/make_warden.py
 
-A skinny skeleton in armour that is far too big for it, which the gates knock off him. The bar over his nose runs on over
-his helmet, like the ridge of the guard, so you see from behind which way he looks. Parts: the narrow bag he is under it, the shell and
-the band that come off, the two shoulder pads, each around its own middle, and the head around the neck.
+A brute in a plain coat, with plates of steel over it that the gates knock off him. The bar over his nose runs on over
+his helmet, like the ridge of the guard, so you see from behind which way he looks. Parts: the coat with the shoulder pads
+that stay on it, the shell and the band that come off, and the head around the neck.
 """
 import math
 import os
@@ -18,24 +18,30 @@ from blender_kit import *  # noqa: E402
 
 # Darker than the floor, or he is lost against it.
 PLATE = (0x6C, 0x77, 0x93)
-LINEN = (0xC2, 0xAC, 0x86)
-
-
-def make_body():
-    part = Part("Body")
-    # A bag like the others have, but a narrow one: the shirt he wore under all that steel.
-    part.lathe([(0.69, 0.0, -0.6), (0.69, 0.085, -0.6), (0.63, 0.115, -0.5), (0.55, 0.142, -0.12), (0.45, 0.16, 0.05), (0.35, 0.172, 0.05), (0.25, 0.194, 0.02),
-        (0.15, 0.216, -0.06), (0.07, 0.224, -0.2), (0.02, 0.208, -0.38), (0.0, 0.17, -0.5), (0.0, 0.0, -0.5)], LINEN, 26)
-    # A rope round his middle, knotted in front.
-    part.lathe([(0.315, 0.172, -0.4), (0.318, 0.192, -0.1), (0.295, 0.204, 0.05), (0.272, 0.2, -0.15), (0.27, 0.18, -0.45)], LEATHER, 26)
-    part.dome(LEATHER, put((0.0, 0.295, 0.2), scale=(0.036, 0.032, 0.026)), 0.12, 0.2, 10, 6)
-    for x, end in ((-0.03, 0.17), (0.028, 0.2)):
-        part.tube([(x * 0.3, 0.285, 0.21), (x, 0.24, 0.217), (x * 1.3, end, 0.226)], [0.013, 0.013, 0.015], [0.05, 0.05, 0.12], LEATHER, 6)
-    part.make()
+COAT = (0x8A, 0x76, 0x55)
 
 
 def rivet(part, at, way):
     part.dome(STEEL, put(at, (0, way, 0), (0.027, 0.027, 0.02)), 0.0, sides=8, rows=4)
+
+
+def make_pad(part, side):
+    """A shoulder pad, as big as his whole chest."""
+    place = put((side * 0.425, 0.6, 0), (0, 0, -side * 0.5))
+    size = lambda p: place((p[0] * 0.82, p[1] * 1.15, p[2] * 1.14))
+    part.lathe([(0.0, 0.0, -0.8), (-0.03, 0.19, -0.7), (-0.05, 0.225, -0.35), (-0.03, 0.244, -0.02), (-0.005, 0.244, 0.12), (0.012, 0.227, 0.0)], GOLD, 24, size)
+    part.lathe([(0.0, 0.228, -0.25), (0.05, 0.212, -0.02), (0.105, 0.167, 0.12), (0.14, 0.1, 0.2), (0.155, 0.0, 0.24)], PLATE, 24, size)
+
+
+def make_body():
+    part = Part("Body")
+    # A plain, broad bag like the others have, with a belt.
+    part.lathe([(0.69, 0.0, -0.6), (0.69, 0.13, -0.6), (0.65, 0.21, -0.45), (0.57, 0.3, -0.12), (0.47, 0.35, 0.03), (0.36, 0.372, 0.04), (0.25, 0.38, 0.0),
+        (0.14, 0.376, -0.1), (0.06, 0.355, -0.25), (0.012, 0.315, -0.42), (0.0, 0.25, -0.5), (0.0, 0.0, -0.5)], COAT, 30)
+    part.lathe([(0.32, 0.36, -0.5), (0.315, 0.386, -0.1), (0.285, 0.394, 0.06), (0.255, 0.388, -0.15), (0.25, 0.36, -0.5)], LEATHER, 30)
+    for side in (-1, 1):
+        make_pad(part, side)
+    part.make()
 
 
 def make_shell():
@@ -49,18 +55,6 @@ def make_shell():
     for side in (-1, 1):
         for y, z in ((0.54, 0.406), (0.645, 0.36)):
             rivet(part, (side * 0.115, y, z), side * 0.3)
-    part.make()
-
-
-def make_pad(name):
-    """A shoulder pad, as big as his whole chest."""
-    part = Part(name)
-    size = lambda p: Vector((p[0] * 0.82, p[1] * 1.15, p[2] * 1.14))
-    part.lathe([(0.0, 0.0, -0.8), (-0.03, 0.19, -0.7), (-0.05, 0.225, -0.35), (-0.03, 0.244, -0.02), (-0.005, 0.244, 0.12), (0.012, 0.227, 0.0)], GOLD, 24, size)
-    part.lathe([(0.0, 0.228, -0.25), (0.05, 0.212, -0.02), (0.105, 0.167, 0.12), (0.14, 0.1, 0.2), (0.155, 0.0, 0.24)], PLATE, 24, size)
-    for i in range(6):
-        way = math.tau * (i + 0.5) / 6
-        rivet(part, size((math.sin(way) * 0.2, 0.068, math.cos(way) * 0.2)), way)
     part.make()
 
 
@@ -93,8 +87,6 @@ def make_head():
 start()
 make_body()
 make_shell()
-make_pad("PadLeft")
-make_pad("PadRight")
 make_band()
 make_head()
 save("warden.glb")

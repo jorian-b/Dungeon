@@ -75,10 +75,6 @@ var _sly := 0.0
 var _wisps: CPUParticles3D
 var _mode := EnemyState.Mode.CALM
 var _armour: Array[MeshInstance3D] = []
-## The shoulder pads of the Warden, and for how many hits left his armour hangs as it does.
-var _pads: Array[MeshInstance3D] = []
-var _slipped := 3
-var _slipping: Tween
 ## The bull lowers its head before it charges, and hangs it while it is stuck.
 var _bow := 0.0
 var _leaning := 0.0
@@ -125,32 +121,6 @@ func show_hits(hits: int, flung := false) -> void:
 		if flung and _armour[i].visible and not stays and is_inside_tree():
 			_fling(_armour[i])
 		_armour[i].visible = stays
-	if not _pads.is_empty():
-		_slip(clampi(hits, 1, 3), flung)
-
-
-## What is left of the armour of the Warden sinks as he loses it. Without the band the shell drops down around him, with
-## the shoulder pads. Without the shell the pads slide over his back, and he no longer weighs what he did.
-func _slip(hits: int, seen: bool) -> void:
-	if hits == _slipped:
-		return
-	_slipped = hits
-	var bare := hits < 2
-	_heft = Heft.new(_art.bare_weight if bare else _art.weight)
-	if _slipping != null:
-		_slipping.kill()
-		_slipping = null
-	var down := Transform3D(Basis.IDENTITY, Vector3(0, -_art.slump if hits == 2 else 0.0, 0))
-	var goes: Dictionary[MeshInstance3D, Transform3D] = {_armour[0]: down}
-	for i in _pads.size():
-		goes[_pads[i]] = _art.pads_bare[i] if bare else down * _art.pads_at[i]
-	for part in goes:
-		if seen and part.visible and is_inside_tree():
-			if _slipping == null:
-				_slipping = create_tween().set_parallel()
-			_slipping.tween_property(part, "transform", goes[part], 0.45).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
-		else:
-			part.transform = goes[part]
 
 
 ## A copy of a piece of armour flies off, bounces through the room and is gone.
@@ -585,10 +555,6 @@ func _init(art: CharacterArt) -> void:
 	for part in art.armour:
 		_add_mesh(_body, part)
 		_armour.append(_meshes.back())
-	for i in art.pads.size():
-		_add_mesh(_body, art.pads[i])
-		_pads.append(_meshes.back())
-		_pads[i].transform = art.pads_at[i]
 	if art.dangle != null:
 		_add_mesh(_head if art.dangle_on_head else _body, art.dangle)
 		# One that bends goes where its bones go.

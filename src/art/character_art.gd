@@ -57,14 +57,6 @@ var shield_at: Vector3
 var shield_turn: Vector3
 ## Pieces that come off one by one, with every hit but the last.
 var armour: Array[ArrayMesh] = []
-## How far the first piece of armour, with the pads, sinks once the piece that held it up is gone.
-var slump := 0.0
-## Shoulder pads that never come off: where they sit, and where they hang once all armour is gone. Then the piece weighs
-## `bare_weight`, see `weight`.
-var pads: Array[ArrayMesh] = []
-var pads_at: Array[Transform3D] = []
-var pads_bare: Array[Transform3D] = []
-var bare_weight := 0.0
 ## The light the loose part gives off. See-through means none.
 var glow := Color(0, 0, 0, 0)
 ## Where that light is, counted from the loose part.
@@ -239,24 +231,15 @@ func _make_ringer() -> void:
 	blinks = false
 
 
-## A skinny skeleton in armour that is far too big for it. Two gates knock it off him. They come from below, so first the
-## band round his foot goes, and the shell sinks down around him. Then the shell goes too, and the shoulder pads slide
-## down over his back. No arms, no weapon and no keys: he is no jailer. Modelled in Blender by tools/make_warden.py.
+## A brute in layers. Under the steel is a plain coat that is hardly narrower, so he stays as big as he was: he is as
+## dangerous at the last hit as at the first. The gates come from below, so first the band round his foot goes, then the
+## shell over his chest. The shoulder pads stay. No arms, no weapon and no keys: he is no
+## jailer. Modelled in Blender by tools/make_warden.py.
 func _make_warden() -> void:
 	var file := WARDEN.instantiate()
 	body = _take(file, "Body")
 	head = _take(file, "Head")
 	armour = [_take(file, "Shell"), _take(file, "Band")]
-	pads = [_take(file, "PadLeft"), _take(file, "PadRight")]
-	for side: float in [-1.0, 1.0]:
-		pads_at.append(Transform3D(Basis.from_euler(Vector3(0, 0, -side * 0.5)), Vector3(side * 0.435, 0.6, 0)))
-	# One half over the other down his back, and neither quite straight. Side by side they look like a bottom.
-	pads_bare = [
-		Transform3D(Basis.from_euler(Vector3(-1.0, 0, 0)) * Basis(Vector3.UP, PI / 2 + 0.16), Vector3(-0.02, 0.57, -0.15)),
-		Transform3D(Basis.from_euler(Vector3(-1.35, 0, 0)) * Basis(Vector3.UP, PI / 2 - 0.14), Vector3(0.03, 0.35, -0.1)),
-	]
-	slump = 0.36
-	bare_weight = 0.7
 	file.free()
 	neck = 0.66
 	eye_color = Color("ff8a3c")
