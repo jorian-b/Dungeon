@@ -225,6 +225,35 @@ func test_a_heavy_piece_tips_as_it_goes_and_then_stands_dead_still(t) -> void:
 	guard.free()
 
 
+func test_what_a_piece_wears_decides_how_it_goes_and_then_it_is_still(t) -> void:
+	for kind: Gait.Kind in [Gait.Kind.SWAY, Gait.Kind.LEAP, Gait.Kind.SQUASH]:
+		var name: String = Gait.Kind.keys()[kind]
+		var gait := Gait.new(kind)
+		var at := Transform3D.IDENTITY
+		t.check(gait.advance(1.0 / 60, at) == Transform3D.IDENTITY, "%s: nothing happens while it stands" % name)
+		var most := 0.0
+		var lowest := 0.0
+		var sides: Array[float] = []
+		for step in 2:
+			var aside := 0.0
+			for i in 60:
+				if i < 7:
+					at.origin.z += 1.0 / 7
+				var pose := gait.advance(1.0 / 60, at)
+				most = maxf(most, (pose.basis.y - Vector3.UP).length() + pose.origin.y)
+				lowest = minf(lowest, pose.origin.y)
+				if absf(pose.basis.y.x) > absf(aside):
+					aside = pose.basis.y.x
+			sides.append(aside)
+			t.check(gait.advance(1.0 / 60, at) == Transform3D.IDENTITY, "%s: still again within a second" % name)
+		t.check(most > 0.08, "%s: you see it go" % name)
+		t.check(lowest > -0.001, "%s: never into the floor" % name)
+		if kind == Gait.Kind.SWAY:
+			t.check(sides[0] * sides[1] < 0.0, "a coat swings to the other side with every step")
+		at.origin.x += 3.0
+		t.check(gait.advance(1.0 / 60, at) == Transform3D.IDENTITY, "%s: being put elsewhere is no step" % name)
+
+
 func test_a_rocking_foot_never_goes_into_the_floor(t) -> void:
 	for lean: Vector2 in [Vector2(0.25, 0), Vector2(0, -0.25), Vector2(-0.15, 0.2)]:
 		var on_edge := Heft.on_edge(lean)

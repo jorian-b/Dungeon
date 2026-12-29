@@ -1,7 +1,7 @@
 class_name Heft
 extends RefCounted
-## Makes the guard move like a heavy chess piece. He tips onto the edge of his foot as he goes, comes down flat, rocks
-## back once and stands still. What he carries jolts a moment later. Only for the eye.
+## Makes the guard and the Warden move like heavy chess pieces. They tip onto the edge of their foot as they go, come
+## down flat, rock back once and stand still. What they carry jolts a moment later. Only for the eye.
 
 ## How wide the foot is that he rocks on.
 const FOOT := 0.3
@@ -25,9 +25,17 @@ var jolt := 0.0
 
 ## How far he leans: to his left and ahead, in radians.
 var _lean := Vector2.ZERO
+var _foot := FOOT
+var _tip := TIP
 var _speed := Vector2.ZERO
 var _jolt_speed := 0.0
 var _before := Vector3.INF
+
+
+## `weight` is 1 for the guard. The heavier, the wider his foot and the less he tips.
+func _init(weight := 1.0) -> void:
+	_foot = FOOT * weight
+	_tip = TIP / weight
 
 
 ## `at` is where he stands in the room. Returns how he leans there.
@@ -38,7 +46,7 @@ func advance(delta: float, at: Transform3D) -> Transform3D:
 	moved.y = 0.0
 	if moved.length() < JUMP and delta > 0.0:
 		var way := at.basis.orthonormalized().inverse() * moved / delta / FULL_SPEED
-		target = Vector2(way.x, way.z).limit_length(1.0) * TIP
+		target = Vector2(way.x, way.z).limit_length(1.0) * _tip
 	# Small steps, or a slow frame would make the spring explode.
 	var steps := clampi(ceili(delta / STEP), 1, 24)
 	var step := minf(delta / steps, STEP)
@@ -51,7 +59,12 @@ func advance(delta: float, at: Transform3D) -> Transform3D:
 			_jolt_speed += _speed.length() * JOLT
 		_jolt_speed += (-jolt * JOLT_STIFF - _jolt_speed * JOLT_DAMP) * step
 		jolt += _jolt_speed * step
-	return on_edge(_lean)
+	return on_edge(_lean, _foot)
+
+
+## How far his middle comes up when he leans this far over that edge.
+func lifted(lean: float) -> float:
+	return _foot * sin(absf(lean))
 
 
 ## Leans back onto the edge of his foot and drops again, as when he turns on the spot.
@@ -60,9 +73,9 @@ func rock() -> void:
 
 
 ## Leaning that way over the edge of the foot, so that nothing of him goes into the floor.
-static func on_edge(lean: Vector2) -> Transform3D:
+static func on_edge(lean: Vector2, foot := FOOT) -> Transform3D:
 	if lean.length() < 0.0005:
 		return Transform3D.IDENTITY
 	var way := Vector3(lean.x, 0, lean.y).normalized()
 	var turned := Basis(Vector3.UP.cross(way), lean.length())
-	return Transform3D(turned, way * FOOT - turned * (way * FOOT))
+	return Transform3D(turned, way * foot - turned * (way * foot))

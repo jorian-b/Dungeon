@@ -37,40 +37,7 @@ def make_body():
 
 def make_head():
     part = Part("Head")
-    # The skull: round on top, drawn in below the cheekbones.
-    SIDES, ROWS = 20, 9
-    loops = []
-    for r in range(ROWS + 1):
-        up = math.cos(math.pi * (0.32 + 0.68 * r / ROWS))
-        out = math.sqrt(max(0.0, 1 - up * up))
-        loop = []
-        for i in range(SIDES if r < ROWS else 1):
-            angle = math.tau * i / SIDES
-            side, front = math.sin(angle), math.cos(angle)
-            narrow = 1 - 0.2 * smooth(-0.35, -0.9, up) * max(0.0, front)
-            loop.append(part.add((side * out * 0.236 * narrow, 0.21 + up * 0.205, front * out * 0.222),
-                color(BONE, -0.3 * smooth(-0.1, -0.9, up) - 0.22 * smooth(0.12, 0.45, up))))
-        loops.append(loop)
-    part.skin(loops)
-    # The jaw, a little narrower at the chin.
-    loops = []
-    for y, wide, deep, light in ((0.115, 0.118, 0.1, -0.12), (0.06, 0.122, 0.104, -0.04), (0.005, 0.108, 0.094, -0.12), (-0.018, 0.085, 0.074, -0.32)):
-        loop = []
-        for i in range(16):
-            s, c = math.sin(math.tau * i / 16), math.cos(math.tau * i / 16)
-            square = lambda v: math.copysign(abs(v) ** 0.55, v)
-            loop.append(part.add((square(s) * wide, y, 0.09 + square(c) * deep), color(BONE, light)))
-        loops.append(loop)
-    loops.append([part.add((0, -0.022, 0.09), color(BONE, -0.35))])
-    part.skin(loops)
-    dark = lambda up: color(SOCKET)
-    # Three gaps between the teeth.
-    for x in (-0.05, 0.0, 0.05):
-        part.ball((x, 0.032, 0.19), (0.007, 0.03, 0.008), dark, 6, 4)
-    for side in (-1, 1):
-        part.ball((side * 0.09, 0.2, 0.188), (0.064, 0.07, 0.04), dark, 14, 7)
-    part.ball((0, 0.115, 0.203), (0.021, 0.028, 0.014), dark, 8, 5)
-
+    part.skull()
     # The cap: snug on the skull, with a rolled rim just above the eyes.
     part.lathe([(0.275, 0.24, -0.5), (0.272, 0.262, -0.15), (0.288, 0.279, 0.12), (0.31, 0.281, 0.3), (0.326, 0.268, 0.26), (0.325, 0.252, -0.1),
         (0.36, 0.243, 0.0), (0.4, 0.215, 0.02), (0.435, 0.165, 0.05), (0.457, 0.095, 0.07), (0.464, 0.0, 0.08)], ARMOR, 26, squash=0.95)
