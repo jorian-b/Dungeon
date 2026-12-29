@@ -53,7 +53,9 @@ var _meshes: Array[MeshInstance3D] = []
 var _idle := Node3D.new()
 var _body := Node3D.new()
 var _head := Node3D.new()
-var _dangle: MeshInstance3D
+var _dangle: Node3D
+## Moves the parts that bend, or null.
+var _flow: Flow
 var _weapon: MeshInstance3D
 ## The body, which a ghost swaps for another.
 var _robe: MeshInstance3D
@@ -244,7 +246,10 @@ func idle(delta: float) -> void:
 		var rattling := _cock_in < 0.0 and _cock_in > -RATTLE_TIME
 		_idle.position.x = 0.008 * sin(_time * 55.0) if rattling else 0.0
 		_head.position.y = _art.neck + (0.008 * absf(sin(_time * 40.0)) if rattling else 0.0)
-	if _dangle != null:
+	if _flow != null:
+		_head.position.y = _art.neck + 0.008 * sin(_time * 2.3 - 0.9)
+		_flow.advance(delta, _time, (global_transform if is_inside_tree() else transform) * _idle.transform * _body.transform, _floating / FLOAT)
+	elif _dangle != null:
 		_dangle.rotation = Vector3(_art.dangle_lean + 0.22 * sin(_time * 2.1), 0, 0.14 * sin(_time * 1.6 + 1.0)) * sway
 		_swing = move_toward(_swing, 0.0, delta * 0.9)
 		_dangle.rotation.x += 0.9 * _swing * sin(_time * 16.0)
@@ -484,6 +489,8 @@ func _show_crosses() -> void:
 	_crosses.show()
 	_mark.text = ""
 	_show_stars(0)
+	if _flow != null:
+		_flow.settle()
 
 
 ## With its shape, the parts of a see-through piece hide each other. Without, it is only colour.
@@ -515,7 +522,8 @@ func _init(art: CharacterArt) -> void:
 		_armour.append(_meshes.back())
 	if art.dangle != null:
 		_add_mesh(_head if art.dangle_on_head else _body, art.dangle)
-		_dangle = _meshes.back()
+		# One that bends goes where its bones go.
+		_dangle = _meshes.back().get_parent() if art.rigs.has(art.dangle) else _meshes.back()
 		_dangle.position = art.dangle_at
 		if art.armour_on_dangle:
 			for part in _armour:
@@ -553,6 +561,8 @@ func _init(art: CharacterArt) -> void:
 	head.rotation.x = HEAD_TILT
 	_body.add_child(head)
 	_add_mesh(head, art.head)
+	if not art.rigs.is_empty():
+		_flow = Flow.new(_robe.get_parent(), _meshes.back().get_parent(), _dangle)
 	head.add_child(_eyes)
 	head.add_child(_crosses)
 	_crosses.hide()
@@ -602,6 +612,13 @@ func _add_mesh(parent: Node3D, mesh: ArrayMesh) -> void:
 	var instance := MeshInstance3D.new()
 	instance.mesh = mesh
 	instance.material_override = MeshKit.piece_material()
+	if _art.rigs.has(mesh):
+		var rig := _art.rigs[mesh]
+		var skeleton := rig.make_skeleton()
+		parent.add_child(skeleton)
+		parent = skeleton
+		instance.skin = rig.skin
+		instance.skeleton = ^".."
 	parent.add_child(instance)
 	_meshes.append(instance)
 

@@ -151,6 +151,59 @@ func test_the_rogue_is_a_ghost_in_stealth(t) -> void:
 	hero.free()
 
 
+## Where a bone is now, in its model. Added up here: without a screen the skeleton itself keeps telling where it rests.
+func bone_at(skeleton: Skeleton3D, bone: int) -> Vector3:
+	var at := Transform3D.IDENTITY
+	while bone >= 0:
+		at = skeleton.get_bone_pose(bone) * at
+		bone = skeleton.get_bone_parent(bone)
+	return at.origin
+
+
+## How far the last bone of a tail of the scarf is behind the hero, who faces +z.
+func tail_behind(hero: PieceView) -> float:
+	var scarf := hero._dangle as Skeleton3D
+	return -bone_at(scarf, scarf.find_bone("left_2")).z
+
+
+func test_the_cloth_of_the_rogue_stays_behind_and_comes_to_rest(t) -> void:
+	var hero := PieceView.make_hero()
+	for i in 60:
+		hero.idle(1.0 / 60)
+	var resting := tail_behind(hero)
+	for i in 12:
+		hero.position.z += 0.08
+		hero.idle(1.0 / 60)
+	t.check(tail_behind(hero) > resting + 0.02, "the scarf streams out behind it")
+	for i in 240:
+		hero.idle(1.0 / 60)
+	t.check(hero._flow._tails.pull.length() < 0.01, "and hangs again when it stands still")
+	hero.position.z += 3.0
+	hero.idle(1.0 / 60)
+	t.check(hero._flow._tails.pull.length() < 0.01, "being put somewhere else is no wind")
+	# One very slow frame must not make it fly apart.
+	hero.position.z += 0.7
+	hero.idle(0.5)
+	t.check(hero._flow._tails.pull.length() < 1.5, "nor does a slow frame shake it loose")
+	hero.free()
+
+
+func test_the_hem_never_goes_into_the_floor(t) -> void:
+	var hero := PieceView.make_hero()
+	var robe := hero._robe.get_parent() as Skeleton3D
+	var lowest := INF
+	var highest := 0.0
+	for i in 120:
+		hero.position += Vector3(0.1 * sin(i * 0.3), 0, 0.1 * cos(i * 0.2))
+		hero.idle(1.0 / 30)
+		for bone in range(1, robe.get_bone_count()):
+			var lifted := bone_at(robe, bone).y - robe.get_bone_global_rest(bone).origin.y
+			lowest = minf(lowest, lifted)
+			highest = maxf(highest, lifted)
+	t.check(highest > 0.005 and lowest > -0.001, "it only ever lifts: %.3f to %.3f" % [lowest, highest])
+	hero.free()
+
+
 func test_a_horn_is_one_smooth_shape(t) -> void:
 	var kit := MeshKit.new()
 	kit.tube(PackedVector3Array([Vector3.ZERO, Vector3(0, 0.2, 0), Vector3(0, 0.4, 0)]),

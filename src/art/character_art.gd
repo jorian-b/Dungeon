@@ -15,6 +15,7 @@ const BLUE := Color("4a7fc4")
 const RED := Color("c94a45")
 const GLOW := Color("ffc63d")
 const HERO := -1
+const ROGUE := preload("res://src/art/rogue.glb")
 const GUARD_HAND := Vector3(0.27, 0.36, 0.1)
 
 static var _made: Dictionary[int, CharacterArt] = {}
@@ -55,6 +56,8 @@ var sway := 1.0
 var blinks := true
 ## Skeletons cock their skull now and then, with a rattle.
 var rattles := false
+## The bones of the parts that bend.
+var rigs: Dictionary[Mesh, Rig] = {}
 
 
 static func hero() -> CharacterArt:
@@ -81,57 +84,35 @@ static func _get_or_make(kind: int) -> CharacterArt:
 	return _made[kind]
 
 
+## Modelled in Blender, by tools/make_rogue.py. The robe, the hood and the scarf bend: see `Flow`.
 func _make_rogue() -> void:
-	const GHOST_TATTERS := 8
-	var kit := MeshKit.new()
-	kit.ball(Vector3(0.3, 0.09, 0.28), GREEN.darkened(0.35), Vector3(0, 0.09, 0))
-	kit.cone(0.3, 0.14, 0.44, GREEN, Vector3(0, 0.31, 0), Vector3.ZERO, 0.4)
-	kit.ball(Vector3(0.2, 0.075, 0.19), GOLD, Vector3(0, 0.52, 0))
-	body = kit.build()
-
-	# In stealth it is a ghost: no feet, a tattered hem, and thinning out towards the floor.
-	kit = MeshKit.new()
-	# The robe stops well above the floor, and long uneven tatters hang from it.
-	kit.cone(0.29, 0.14, 0.34, GREEN, Vector3(0, 0.36, 0), Vector3.ZERO, 0.4)
-	for i in GHOST_TATTERS:
-		var around := Vector3(0.21, 0, 0).rotated(Vector3.UP, TAU * i / GHOST_TATTERS)
-		var long: float = [0.34, 0.2, 0.42, 0.26][i % 4]
-		kit.cone(0.0, 0.1, long, GREEN.darkened(0.1), around + Vector3(0, 0.2 - long / 2, 0), Vector3.ZERO, 0.0)
-	kit.fade_out(-0.12, 0.34)
-	kit.ball(Vector3(0.2, 0.075, 0.19), GOLD, Vector3(0, 0.52, 0))
-	ghost = kit.build()
-
+	var file := ROGUE.instantiate()
+	body = _take(file, "Robe")
+	# In stealth it is a ghost: no feet, long uneven tatters for a hem, and thinning out towards the floor.
+	ghost = _take(file, "Ghost")
+	head = _take(file, "Hood")
+	# Wound twice round the neck, with two tails down its back.
+	dangle = _take(file, "Scarf")
+	neck = 0.52
+	dangle_at = Vector3(0, neck, 0)
 	# The dagger in a reverse grip: the blade comes out under the fist, along the arm. It is a
 	# part of its own, drawn around the fist, so the hand can raise it and stab.
-	kit = MeshKit.new()
-	kit.ball(Vector3.ONE * 0.075, GREEN)
-	kit.cone(0.03, 0.03, 0.2, WOOD)
-	kit.ball(Vector3.ONE * 0.04, GOLD, Vector3(0, 0.11, 0))
-	kit.box(Vector3(0.05, 0.035, 0.14), 0.015, GOLD, Vector3(0, -0.095, 0))
-	kit.cone(0.0, 0.052, 0.3, STEEL, Vector3(0, -0.26, 0), Vector3.ZERO, 0.0)
-	weapon = kit.build()
+	weapon = _take(file, "Dagger")
 	weapon_at = Vector3(0.2, 0.4, 0.27)
 	# The fist in front of the body, the blade lying along the arm with its point out to the side.
 	weapon_turn = Vector3(0, 0, 1.4)
-
-	# The tail of the scarf hangs from the back of the neck.
-	kit = MeshKit.new()
-	kit.box(Vector3(0.12, 0.3, 0.05), 0.02, GOLD, Vector3(-0.03, -0.13, -0.05), Vector3(0.35, 0, -0.25))
-	dangle = kit.build()
-	dangle_at = Vector3(-0.1, 0.53, -0.18)
-	dangle_lean = 0.24
-
-	kit = MeshKit.new()
-	var hood := GREEN.lightened(0.12)
-	kit.ball(Vector3(0.28, 0.27, 0.27), hood, Vector3(0, 0.2, 0))
-	kit.cone(0.2, 0.09, 0.2, hood, Vector3(0, 0.37, -0.14), Vector3(-0.9, 0, 0), 0.0)
-	kit.cone(0.09, 0.02, 0.18, hood, Vector3(0, 0.42, -0.31), Vector3(-1.7, 0, 0), 0.0)
-	kit.ball(Vector3(0.2, 0.18, 0.1), Color("1d1830"), Vector3(0, 0.18, 0.2), Vector3.ZERO, 0.0)
-	head = kit.build()
-	neck = 0.52
+	file.free()
 	eye_color = Color("fff0c8")
-	eye = Vector3(0.08, 0.19, 0.29)
+	eye = Vector3(0.08, 0.2, 0.285)
 	eye_size = Vector3(0.036, 0.055, 0.02)
+
+
+## One part out of a model file, with its bones if it has any.
+func _take(file: Node, part: String) -> ArrayMesh:
+	var node: MeshInstance3D = file.find_child(part)
+	if node.skin != null:
+		rigs[node.mesh] = Rig.of(node.get_node(node.skeleton), node.skin)
+	return node.mesh
 
 
 func _make_guard() -> void:
