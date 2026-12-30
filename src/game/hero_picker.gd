@@ -30,8 +30,10 @@ const STONE_LAYER := 2
 const BENCH_AT := Vector3(0.22, 0.02, 0)
 const SPARKS := 8
 
-const SQUARES := 6
+## The characters, those still to come and the builder.
+const SQUARES := 4
 const GOLD := Color("ffc63d")
+const DIVIDER := Color(1, 0.945, 0.81, 0.35)
 ## How far the rogue in the picture is turned, at rest and for a stab: straight at you.
 const REST_TURN := 0.35
 const STAB_TURN := 0.0
@@ -77,6 +79,8 @@ func _ready() -> void:
 		var square := Button.new()
 		square.custom_minimum_size = Vector2(190, 190)
 		square.focus_mode = Control.FOCUS_NONE
+		if i == SQUARES - 1:
+			_add_divider()
 		%HeroSquares.add_child(square)
 		if i == SQUARES - 1:
 			build_square = square
@@ -107,6 +111,18 @@ func _ready() -> void:
 	_make_testing()
 	visibility_changed.connect(_rest)
 	_rest()
+
+
+## The builder is something else than a character. The same line as in the menu of a room.
+func _add_divider() -> void:
+	var line := StyleBoxLine.new()
+	line.color = DIVIDER
+	line.thickness = 4
+	var divider := HSeparator.new()
+	divider.custom_minimum_size.y = 24
+	divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	divider.add_theme_stylebox_override("separator", line)
+	%HeroSquares.add_child(divider)
 
 
 ## Two buttons at the bottom, to open every room or to start all over. Not in the released game.

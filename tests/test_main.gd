@@ -1282,6 +1282,7 @@ func test_hammer_square(t) -> void:
 	t.check(game.heroes.squares.size() == Heroes.playable().size() and not game.heroes.build_square.disabled,
 		"the last square is no character")
 	t.check(game.heroes.build_square.icon is ViewportTexture and game.heroes.build_square.text == "", "but a hammer")
+	t.check(game.heroes.build_square.get_parent().get_child(-2) is HSeparator, "under a line")
 	tap(t, center_of(game.heroes.build_square))
 	await t.process_frame
 	t.check(game.heroes.play_button.text == "Build" and game.get_node("%HeroName").text == "Builder", "it builds")
