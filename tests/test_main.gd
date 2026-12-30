@@ -1496,12 +1496,15 @@ func test_the_goals_you_miss_stand_under_the_title(t) -> void:
 	mouse(t, FROM, true)
 	t.check(not game.tip.visible, "until you go on")
 	game._pressing = false
-	Progress.add_stars("rogue", 9, goals[0][0])
+	Progress.add_stars("rogue", 9, Stars.FINISH)
+	game.load_room(9)
+	t.check(names.call() == ["%s turns" % BestTurns.tell(game.session.start()), goals[0][1], goals[1][1]], "once you got out, the fewest turns too: %s" % [names.call()])
+	Progress.add_stars("rogue", 9, Stars.SHORTEST | goals[0][0])
 	game.retry()
-	t.check(names.call() == [goals[1][1]], "one that you have is gone")
+	t.check(names.call() == [goals[1][1]], "what you have is gone")
 	Progress.add_stars("rogue", 9, goals[1][0])
 	game.retry()
-	t.check(not game.goals_row.visible, "and with both there is no line")
+	t.check(not game.goals_row.visible, "and with all of them there is no line")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
 	game.free()
 

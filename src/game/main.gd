@@ -363,7 +363,7 @@ func _show_menu_stars() -> void:
 func _make_goals_row() -> void:
 	goals_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	goals_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	goals_row.add_theme_constant_override("separation", 36)
+	goals_row.add_theme_constant_override("separation", 24)
 	turn_counter.add_sibling(goals_row)
 	turn_counter.get_parent().move_child(goals_row, turn_counter.get_index())
 	# A higher title does not stretch the buttons next to it.
@@ -378,8 +378,11 @@ func _show_goals() -> void:
 		old.queue_free()
 	if _has_stars():
 		var got: int = Progress.stars(_hero_id).get(_room_number, 0)
-		for star in Stars.of(_room_number):
-			if star[0] in [Stars.FINISH, Stars.SHORTEST] or got & star[0]:
+		for star in Stars.of(_room_number, _fewest_turns):
+			if star[0] == Stars.FINISH or got & star[0]:
+				continue
+			# In how few turns it can be done is for whoever got out before, as in the menu.
+			if star[0] == Stars.SHORTEST and (got == 0 or _fewest_turns == Stars.UNKNOWN):
 				continue
 			var goal := Buttons.unseen()
 			goal.text = star[1]
