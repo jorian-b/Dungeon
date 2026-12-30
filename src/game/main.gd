@@ -37,6 +37,9 @@ var _under_ribbon := Control.new()
 ## The hint of this room, in the menu and on the screen you get when you are caught.
 var hint_button := Button.new()
 var fallen_hint := Button.new()
+## In the menu: turns the sound on and off.
+var sound_button := Button.new()
+var sounds := Sounds.new()
 ## Whether you did something since the last failed try, so that going back to the start is another one.
 var _trying := false
 var licences := Licences.new()
@@ -174,6 +177,7 @@ func _ready() -> void:
 	%CloseMenu.get_parent().add_child(_under_ribbon)
 	%CloseMenu.get_parent().move_child(_under_ribbon, 0)
 	menu.visibility_changed.connect(_show_menu_stars)
+	_make_sound_button()
 	_make_hint_buttons()
 	_make_result()
 	builder.theme = menu.theme
@@ -350,6 +354,22 @@ func _show_menu_stars() -> void:
 		var got: int = Progress.stars(_hero_id).get(_room_number, 0)
 		# In how few turns it can be done is for whoever got out before.
 		menu_stars.fill(Stars.of(_room_number, _fewest_turns if got > 0 else Stars.UNKNOWN), got)
+
+
+func _make_sound_button() -> void:
+	add_child(sounds)
+	result_stars.falling.connect(sounds.skull)
+	Buttons.plain(sound_button, "", retry_button.custom_minimum_size)
+	retry_button.add_sibling(sound_button)
+	sound_button.pressed.connect(func() -> void:
+		Progress.set_sound(not sounds.on)
+		_update_sound())
+	_update_sound()
+
+
+func _update_sound() -> void:
+	sounds.on = Progress.sound()
+	sound_button.text = "Sound: on" if sounds.on else "Sound: off"
 
 
 func _make_hint_buttons() -> void:

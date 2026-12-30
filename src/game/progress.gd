@@ -86,6 +86,17 @@ static func wipe(hero_id: String) -> void:
 	file.save(path)
 
 
+## Whether the player wants to hear the game. Wiping the progress leaves this alone.
+static func sound() -> bool:
+	return _load().get_value("settings", "sound", true)
+
+
+static func set_sound(value: bool) -> void:
+	var file := _load()
+	file.set_value("settings", "sound", value)
+	file.save(path)
+
+
 ## For whoever tests the game: every room is open.
 static func all_open() -> bool:
 	var file := _load()

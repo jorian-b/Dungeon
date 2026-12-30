@@ -37,6 +37,7 @@ The tools, each run with `& $godot --headless --path . -s tools/<name>.gd`:
 | `make_skull_rooms.gd` | Looks for side rooms with two goals that each take another plan than getting out. Its arguments are at the top of the file. |
 | `find_hard_rooms.gd` | Looks for rooms that are hard to get out of, with a goal that needs another idea, and judges one room with `judge=`. The skill `generate-room` uses it. Its arguments are at the top of the file. |
 | `play_room.gd` | Plays a room that `make_rooms.gd` found: add its file after `--`. Not headless. |
+| `make_sounds.py` | Makes the sounds in `src/audio/`, partly from the recordings in `tools/recordings/`. Run it with Python, which needs numpy, and ffmpeg; then import. How loud each is stands in `src/game/sounds.gd`. |
 | `make_stone_patches.gd` | Makes `src/art/stone_patches.png`, the lighter and darker patches on the walls. |
 | `make_rogue.py`, `make_guard.py`, `make_patrol.py`, `make_hunter.py`, `make_bull.py`, `make_ringer.py`, `make_warden.py` | Model the rogue and the enemies, and each writes its own `src/art/<name>.glb`. What they share is in `blender_kit.py`. They run in Blender, not Godot: the command is at the top of each file. Run `--import` and `make_piece_pictures.gd` after it. |
 | `make_piece_pictures.gd` | Makes the pictures in `src/art/pieces/` that the builder shows. Run it after changing how a piece looks. Not headless. |
