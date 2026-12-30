@@ -3,10 +3,14 @@ extends ColorRect
 ## Who made what this game is built with: a button for each, which opens the whole text of its licence.
 ## All of it may only be passed on together with those texts. The engine knows its own.
 
-const FONT := "res://src/art/fonts/OFL.txt"
 const GODOT := "Godot"
 const ENGINE := "Godot Engine"
 const CINZEL := "Cinzel, the font"
+const ALEGREYA := "Alegreya, the font"
+## The licence that came with each font.
+const FONTS: Dictionary[String, String] = {
+	CINZEL: "res://src/art/fonts/OFL.txt", ALEGREYA: "res://src/art/fonts/OFL-Alegreya.txt",
+}
 const ANDROID := "Kotlin and AndroidX"
 const GOLD := Color(1, 0.776, 0.24, 1)
 
@@ -42,7 +46,7 @@ func _init() -> void:
 	short.alignment = BoxContainer.ALIGNMENT_CENTER
 	rows.add_child(short)
 	short.add_theme_constant_override("separation", 30)
-	for part: String in [GODOT, CINZEL, ANDROID]:
+	for part: String in [GODOT, CINZEL, ALEGREYA, ANDROID]:
 		var button := Button.new()
 		Buttons.plain(button, part, Vector2(760, 130))
 		button.theme_type_variation = &"QuietButton"
@@ -86,8 +90,8 @@ func read(part: String) -> void:
 		GODOT:
 			_add(ENGINE, _flowing(Engine.get_license_text()))
 			_collect_libraries()
-		CINZEL:
-			_add("", _flowing(FileAccess.get_file_as_string(FONT)))
+		CINZEL, ALEGREYA:
+			_add("", _flowing(FileAccess.get_file_as_string(FONTS[part])))
 		ANDROID:
 			_add("", "Kotlin, by JetBrains and contributors\nAndroidX, by The Android Open Source Project")
 			_add("Apache License 2.0", _flowing(Engine.get_license_info()["Apache-2.0"]))
@@ -149,6 +153,7 @@ static func _add_label(to: Container, text: String, font_size: int, tint: Color)
 	var label := Label.new()
 	label.text = text
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.theme_type_variation = &"Prose"
 	label.add_theme_font_size_override("font_size", font_size)
 	label.add_theme_color_override("font_color", tint)
 	# The font of the game has only capitals, which makes for poor reading.
