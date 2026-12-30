@@ -323,6 +323,7 @@ func _make_tip() -> void:
 	panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	_tip_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_tip_text.autowrap_mode = TextServer.AUTOWRAP_WORD
+	_tip_text.theme_type_variation = &"Prose"
 	_tip_text.custom_minimum_size.x = 780
 	_tip_text.add_theme_font_size_override("font_size", 44)
 	panel.add_child(_tip_text)
