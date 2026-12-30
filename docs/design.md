@@ -114,6 +114,8 @@ The reference is **Snakebird**: small hand-made rooms where you plan every move,
 | Fireball (later) | Press its button, then tap a tile |
 | Undo, restart | Buttons at the bottom |
 
+A move starts as soon as the swipe is clear, before you lift the finger, and one touch makes one move. A swipe that is still slanted, or that begins at the edge of the screen, where it may be the back gesture of the phone, waits until you lift. So does an ability. (Proposed)
+
 Input is never blocked by an animation (decided): a swipe during a move is remembered and played right after it, and only the last one counts. The current move then finishes faster, so the two flow together. Undo and restart work at once.
 
 The phone is held upright. Rooms are 5 tiles wide and 7 high to start with (decided), so tiles stay easy to read.

@@ -925,6 +925,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventMouseMotion:
 		# A mouse hovers. A finger does too, for as long as it is down.
 		_hover(event.position)
+		if _pressing:
+			_swipe(event.position)
 	elif event is InputEventKey and event.pressed and not event.echo and not menu.visible \
 			and not floor_map.visible and not licences.visible and not _building():
 		if learned.visible:
@@ -952,6 +954,17 @@ func _unhandled_input(event: InputEvent) -> void:
 ## True while a room is being made, not while it is tried out.
 func _building() -> bool:
 	return builder.visible and not builder.is_testing()
+
+
+## A move starts as soon as the swipe is clear, and lifting the finger then does nothing more. An ability waits until you
+## lift it: until then you see what it would do.
+func _swipe(at: Vector2) -> void:
+	if _aiming != HeroAction.Kind.MOVE:
+		return
+	var direction := SwipeInput.sure(_press_start, at, get_viewport().get_visible_rect())
+	if direction != Vector2i.ZERO:
+		_pressing = false
+		act(direction)
 
 
 func _release(at: Vector2) -> void:
