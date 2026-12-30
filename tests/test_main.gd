@@ -1482,13 +1482,14 @@ func test_every_part_of_a_skull_feels_a_tap(t) -> void:
 	game.free()
 
 
-func test_the_goals_you_miss_stand_under_the_turns(t) -> void:
+func test_the_goals_you_miss_stand_under_the_title(t) -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
 	# One with two goals.
 	var game := await open_room(t, 9)
 	var goals := Stars.of(9).slice(2)
 	var names := func() -> Array: return game.goals_row.get_children().map(func(goal: Button) -> String: return goal.text)
 	t.check(goals.size() == 2 and names.call() == goals.map(func(star: Array) -> String: return star[1]), "both at first: %s" % [names.call()])
+	t.check(game.goals_row.get_index() < game.turn_counter.get_index(), "above the turns")
 	tap(t, center_of(game.goals_row.get_child(1)))
 	await t.process_frame
 	t.check(game.tip.is_visible_in_tree() and game._tip_text.text == goals[1][2] and game.session.turns() == 0, "a tap tells how to get it")

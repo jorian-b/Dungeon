@@ -37,7 +37,7 @@ var _under_ribbon := Control.new()
 ## The hint of this room, in the menu and on the screen you get when you are caught.
 var hint_button := Button.new()
 var fallen_hint := Button.new()
-## Under the turns: the goals of this room that you still miss.
+## Between the title and the turns: the goals of this room that you still miss.
 var goals_row := HBoxContainer.new()
 ## In the menu: turns the sound on and off.
 var sound_button := Button.new()
@@ -365,6 +365,7 @@ func _make_goals_row() -> void:
 	goals_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	goals_row.add_theme_constant_override("separation", 36)
 	turn_counter.add_sibling(goals_row)
+	turn_counter.get_parent().move_child(goals_row, turn_counter.get_index())
 	# A higher title does not stretch the buttons next to it.
 	for button: Button in [undo_button, settings_button]:
 		button.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
