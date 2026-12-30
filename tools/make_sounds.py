@@ -2,7 +2,7 @@
 python tools/make_sounds.py
 Needs numpy and ffmpeg. Not part of the game.
 
-A golden skull that drops onto the ribbon after a room: a knock of bone, a low thump, dust, and a dull note. There is
+A golden skull that drops onto the ribbon after a room: a heavy thud, a dull knock, dust, and a low note. There is
 one for each skull a room can have, and each is fuller than the one before."""
 
 import os
@@ -58,12 +58,13 @@ def struck(pitch, parts, seconds, attack=0.0015):
     return sound * np.minimum(1, t / attack) * np.minimum(1, (seconds - t) / 0.01)
 
 
-def drum(pitch, ring=0.3, attack=0.007):
-    """Low and soft. The higher parts let the small speaker of a phone suggest what it can't play."""
+def thud(pitch, ring):
+    """Something heavy that comes down: it starts higher and sinks at once. It is pushed until it growls a little,
+    for the small speaker of a phone can't play the low tone itself, only what lies above it."""
     t = np.arange(int((ring + 0.05) * RATE)) / RATE
-    turn = TAU * pitch * (t + 0.012 * (1 - np.exp(-t / 0.03)))
-    sound = np.sin(turn) + 0.4 * np.sin(2 * turn) * np.exp(-t * 6 / ring) + 0.2 * np.sin(3 * turn) * np.exp(-t * 12 / ring)
-    return sound * np.exp(-6.9 * t / ring) * np.sin(np.minimum(1, t / attack) * np.pi / 2) ** 2
+    turn = TAU * pitch * (t + 1.6 * 0.022 * (1 - np.exp(-t / 0.022)))
+    sound = np.sin(turn) * np.exp(-6.9 * t / ring) * np.minimum(1, t / 0.002)
+    return np.tanh(sound * 3.2 + 0.9 * sound ** 2)
 
 
 def dust(seconds, low, high):
@@ -79,16 +80,16 @@ def key(number):
 
 
 def skull(number):
-    """The first is only a knock. The notes climb, and the last one lands on a whole chord."""
+    """The weight is in the thud. The notes under it climb, and the last skull lands on a whole chord."""
     full = number / 3
-    notes = [(50,), (50, 57), (50, 57, 65), (50, 57, 62, 66)][number]
-    knock = struck(390 * (1 - 0.05 * number), ((1, 1, 0.09), (1.72, 0.6, 0.06), (2.81, 0.4, 0.04), (4.6, 0.25, 0.02)), 0.12, 0.0008)
-    parts = [(knock, 1, 0), (dust(0.012, 1200, 6000), 0.35, 0), (drum(88 - 6 * number, 0.2 + 0.1 * full, 0.002), 0.6, 0),
-        (dust(0.22 + 0.1 * full, 300, 2600), 0.14 + 0.06 * full, 0.008)]
+    notes = [(38,), (38, 45), (38, 45, 53), (38, 45, 50, 54)][number]
+    knock = struck(185 - 8 * number, ((1, 1, 0.12), (1.72, 0.8, 0.09), (2.81, 0.35, 0.05)), 0.15, 0.001)
+    parts = [(thud(84 - 5 * number, 0.32 + 0.16 * full), 1, 0), (knock, 0.8, 0), (dust(0.03, 150, 1100), 0.4, 0),
+        (dust(0.3 + 0.15 * full, 120, 900), 0.22 + 0.08 * full, 0.01)]
     for note in notes:
-        ring = struck(key(note), ((1, 1, 0.5 + 0.5 * full), (2, 0.6, 0.4), (3.01, 0.35, 0.25), (5.4, 0.08, 0.08)), 0.6 + 0.5 * full, 0.003)
-        parts.append((ring, (0.2 + 0.12 * full) / len(notes) ** 0.5, 0))
-    return room(mix(*parts), 0.14 + 0.08 * full, 0.5 + 0.4 * full)
+        ring = struck(key(note), ((1, 1, 0.6 + 0.5 * full), (2, 0.6, 0.45), (3.01, 0.3, 0.25)), 0.7 + 0.5 * full, 0.004)
+        parts.append((ring, (0.2 + 0.14 * full) / len(notes) ** 0.5, 0))
+    return band(room(mix(*parts), 0.16 + 0.08 * full, 0.5 + 0.4 * full), 35, 2600)
 
 
 def save(sound, name, loud):
@@ -107,4 +108,4 @@ def save(sound, name, loud):
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     for i in range(4):
-        save(skull(i), "skull_%d" % (i + 1), -13 + i)
+        save(skull(i), "skull_%d" % (i + 1), -10 + i)
