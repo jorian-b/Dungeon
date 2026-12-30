@@ -75,6 +75,8 @@ var _next: HeroAction
 var _shown := 0
 ## Teaches what is new in this room. Null in a room that has nothing new.
 var _tutorial: Tutorial
+## What back does on the start screen. The tests put something else here.
+var leave_game := func() -> void: get_tree().quit()
 ## The button of each ability.
 var _buttons: Dictionary[HeroAction.Kind, AbilityButton] = {}
 
@@ -863,6 +865,51 @@ func _tap_outside(event: InputEvent, then: Callable) -> void:
 		_press_start = event.position
 	elif not event.canceled and SwipeInput.classify(_press_start, event.position) == Vector2i.ZERO:
 		then.call()
+
+
+## The back button of a phone, or its back gesture.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST and is_node_ready():
+		_stay_lively()
+		back()
+
+
+## The same on a computer.
+func _unhandled_key_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+		get_viewport().set_input_as_handled()
+		back()
+
+
+## Closes what lies on top, one thing at a time, as its own button or a tap next to it does. In a room with nothing over
+## it, it opens the menu. It leaves the game only from the start screen.
+func back() -> void:
+	if learned.visible:
+		learned.hide()
+	elif licences.visible:
+		licences.close_button.pressed.emit()
+	elif heroes.visible:
+		leave_game.call()
+	elif floor_map.visible:
+		# After a room there is no room to go back to.
+		var out := floor_map.close_button if floor_map.close_button.visible else floor_map.quit_button
+		out.pressed.emit()
+	elif builder.visible and not builder.is_testing():
+		builder.back()
+	elif result.visible:
+		_go_on = true
+	elif fallen.visible:
+		undo()
+	elif menu.visible:
+		menu.hide()
+	elif builder.is_testing():
+		_leave_test()
+	elif view.is_introducing():
+		view.skip_intro()
+	elif _aiming != HeroAction.Kind.MOVE:
+		_set_aim(HeroAction.Kind.MOVE)
+	elif not settings_button.disabled:
+		menu.show()
 
 
 func _unhandled_input(event: InputEvent) -> void:
