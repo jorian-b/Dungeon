@@ -1774,6 +1774,7 @@ func test_the_licences(t) -> void:
 	var needed := {
 		Licences.GODOT: ["Godot Engine contributors", "Permission is hereby granted, free of charge, to any person obtaining a copy of this software", "FreeType", "License: Zlib"],
 		Licences.CINZEL: ["Copyright 2020 The Cinzel Project Authors", "SIL OPEN FONT LICENSE"],
+		Licences.ALEGREYA: ["Copyright 2011 The Alegreya Project Authors", "SIL OPEN FONT LICENSE"],
 		Licences.ANDROID: ["JetBrains", "Apache License"],
 	}
 	for part: String in licences.buttons:
@@ -1791,7 +1792,9 @@ func test_the_licences(t) -> void:
 		t.check(licences.visible and licences.short.visible, "and back to the list")
 	var preset := ConfigFile.new()
 	preset.load("res://export_presets.cfg")
-	t.check(Licences.FONT.trim_prefix("res://") in preset.get_value("preset.0", "include_filter"), "that of the font is also in the game on a phone")
+	for font: String in Licences.FONTS:
+		var file := Licences.FONTS[font].trim_prefix("res://")
+		t.check(file in (preset.get_value("preset.0", "include_filter") as String).split(","), "that of %s is also in the game on a phone" % font)
 	press_key(t, KEY_SPACE)
 	t.check(game.session == null, "no key starts a room behind them")
 	tap(t, center_of(licences.close_button))

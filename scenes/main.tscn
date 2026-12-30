@@ -1,4 +1,4 @@
-[gd_scene load_steps=21 format=3]
+[gd_scene load_steps=23 format=3]
 
 [ext_resource type="Script" path="res://src/game/main.gd" id="1"]
 [ext_resource type="Script" path="res://src/game/room_view.gd" id="2"]
@@ -13,6 +13,7 @@
 [ext_resource type="Script" path="res://src/game/ability_button.gd" id="11"]
 [ext_resource type="Texture2D" path="res://src/art/icons/noise.svg" id="12"]
 [ext_resource type="FontFile" path="res://src/art/fonts/Cinzel-wght.ttf" id="13"]
+[ext_resource type="FontFile" path="res://src/art/fonts/Alegreya-wght.ttf" id="14"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
@@ -110,6 +111,15 @@ corner_detail = 1
 base_font = ExtResource("13")
 variation_opentype = {
 2003265652: 800
+}
+
+[sub_resource type="FontVariation" id="prose"]
+base_font = ExtResource("14")
+variation_opentype = {
+2003265652: 700
+}
+opentype_features = {
+1819178349: 1
 }
 
 [sub_resource type="StyleBoxFlat" id="inline"]
@@ -264,6 +274,8 @@ Button/colors/font_pressed_color = Color(0.953, 0.914, 0.816, 1)
 Button/colors/font_focus_color = Color(0.953, 0.914, 0.816, 1)
 PanelContainer/styles/panel = SubResource("panel")
 Label/colors/font_color = Color(0.953, 0.914, 0.816, 1)
+Prose/base_type = &"Label"
+Prose/fonts/font = SubResource("prose")
 Button/styles/normal = SubResource("normal")
 Button/styles/hover = SubResource("hover")
 Button/styles/pressed = SubResource("pressed")
@@ -649,7 +661,8 @@ theme_override_font_sizes/font_size = 68
 [node name="HeroText" type="Label" parent="UI/Heroes/HeroScreen/Rows/Columns/Info"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 38
+theme_type_variation = &"Prose"
+theme_override_font_sizes/font_size = 42
 autowrap_mode = 3
 
 [node name="StealthHeading" type="Label" parent="UI/Heroes/HeroScreen/Rows/Columns/Info"]
@@ -662,7 +675,8 @@ text = "Stealth"
 [node name="StealthText" type="Label" parent="UI/Heroes/HeroScreen/Rows/Columns/Info"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 38
+theme_type_variation = &"Prose"
+theme_override_font_sizes/font_size = 42
 text = "You are hidden while no enemy sees or chases you. Abilities only work while you are hidden."
 autowrap_mode = 3
 
@@ -736,7 +750,8 @@ horizontal_alignment = 1
 unique_name_in_owner = true
 custom_minimum_size = Vector2(760, 0)
 layout_mode = 2
-theme_override_font_sizes/font_size = 46
+theme_type_variation = &"Prose"
+theme_override_font_sizes/font_size = 50
 horizontal_alignment = 1
 autowrap_mode = 3
 
