@@ -37,6 +37,8 @@ var _under_ribbon := Control.new()
 ## The hint of this room, in the menu and on the screen you get when you are caught.
 var hint_button := Button.new()
 var fallen_hint := Button.new()
+## Between the title and the turns: the goals of this room that you still miss.
+var goals_row := HBoxContainer.new()
 ## In the menu: turns the sound on and off.
 var sound_button := Button.new()
 var sounds := Sounds.new()
@@ -179,6 +181,7 @@ func _ready() -> void:
 	%CloseMenu.get_parent().add_child(_under_ribbon)
 	%CloseMenu.get_parent().move_child(_under_ribbon, 0)
 	menu.visibility_changed.connect(_show_menu_stars)
+	_make_goals_row()
 	_make_sound_button()
 	_make_hint_buttons()
 	_make_result()
@@ -332,7 +335,7 @@ func _make_tip() -> void:
 ## How to get a skull, for a few seconds.
 func _show_tip(how: String) -> void:
 	# Over the screen whose skull was tapped.
-	var over: Control = result if result.visible else menu
+	var over: Control = result if result.visible else menu if menu.visible else _screen
 	if tip.get_parent() != over:
 		tip.reparent(over, false)
 	_tip_text.text = how
@@ -356,6 +359,46 @@ func _show_menu_stars() -> void:
 		var got: int = Progress.stars(_hero_id).get(_room_number, 0)
 		# In how few turns it can be done is for whoever got out before.
 		menu_stars.fill(Stars.of(_room_number, _fewest_turns if got > 0 else Stars.UNKNOWN), got)
+
+
+func _make_goals_row() -> void:
+	goals_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	goals_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	goals_row.add_theme_constant_override("separation", 36)
+	turn_counter.add_sibling(goals_row)
+	turn_counter.get_parent().move_child(goals_row, turn_counter.get_index())
+	# A higher title does not stretch the buttons next to it.
+	for button: Button in [undo_button, settings_button]:
+		button.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+
+
+## A small skull and a name for each goal that you still miss here. A tap tells how to get it.
+func _show_goals() -> void:
+	for old in goals_row.get_children():
+		goals_row.remove_child(old)
+		old.queue_free()
+	if _has_stars():
+		var got: int = Progress.stars(_hero_id).get(_room_number, 0)
+		var missing := Stars.of(_room_number, _fewest_turns).filter(func(star: Array) -> bool:
+			return star[0] != Stars.FINISH and not got & star[0])
+		# In how few turns it can be done is for whoever got out before, as in the menu. Next to two goals it is too much.
+		if got == 0 or _fewest_turns == Stars.UNKNOWN or missing.size() > 2:
+			missing = missing.filter(func(star: Array) -> bool: return star[0] != Stars.SHORTEST)
+		for star: Array in missing:
+			var goal := Buttons.unseen()
+			goal.text = star[1]
+			Buttons.picture(goal, StarBanner.PICTURE, 40)
+			goal.expand_icon = false
+			goal.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
+			goal.custom_minimum_size.y = 64
+			goal.add_theme_font_size_override("font_size", 38)
+			for look: String in ["normal", "hover", "pressed", "hover_pressed"]:
+				var color := turn_counter.get_theme_color("font_color")
+				goal.add_theme_color_override("font_color" if look == "normal" else "font_%s_color" % look, color)
+				goal.add_theme_color_override("icon_%s_color" % look, color)
+			goal.pressed.connect(_show_tip.bind(star[2]))
+			goals_row.add_child(goal)
+	goals_row.visible = goals_row.get_child_count() > 0
 
 
 func _make_sound_button() -> void:
@@ -522,6 +565,7 @@ func play_built(room: RoomState, title: String) -> void:
 	_title.visible = true
 	%BossIcon.visible = false
 	%Floor.text = "Your room"
+	%TitleLine.vertical = true
 	_begin(room)
 
 
@@ -570,7 +614,9 @@ func load_room(number: int) -> void:
 	_title.text = "Room %d" % Floors.number_on_floor(number)
 	_title.visible = not Floors.is_boss(number)
 	%BossIcon.visible = Floors.is_boss(number)
-	%Floor.text = "Floor %d" % Floors.of(number)
+	# A boss has its skulls for a title, under the floor.
+	%Floor.text = ("Floor %d" if Floors.is_boss(number) else "F%d ·") % Floors.of(number)
+	%TitleLine.vertical = false
 	_begin(room)
 	var next := Floors.onward(number, Progress.stars(_hero_id))
 	if next != 0:
@@ -837,6 +883,7 @@ func _refresh(undone := false) -> void:
 		_buttons[kind].settle()
 	_update_abilities()
 	_count_turns()
+	_show_goals()
 	%BossIcon.show_hits(_boss_hits())
 
 
@@ -916,6 +963,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	# On a phone, Godot also sends touches as mouse events, so this covers both.
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
+			tip.hide()
 			_pressing = true
 			_press_start = event.position
 			_hover(event.position)
