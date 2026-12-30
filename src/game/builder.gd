@@ -685,6 +685,27 @@ func _touch(at: Vector2, first: bool) -> void:
 	tap(tile)
 
 
+## Back closes what lies over the room you build. With nothing over it, it opens the settings.
+func back() -> void:
+	var typing := get_viewport().gui_get_focus_owner()
+	if typing is LineEdit:
+		# Keeps the name.
+		typing.release_focus()
+	elif picker.visible:
+		picker.hide()
+	elif start_options.visible:
+		start_options.hide()
+	elif settings.visible:
+		settings.hide()
+	elif list.visible and _floors_shown:
+		_floors_shown = false
+		_fill_list()
+	elif list.visible:
+		list.hide()
+	else:
+		settings.show()
+
+
 func _test() -> void:
 	show_edit_only(true)
 	_leave_view()
