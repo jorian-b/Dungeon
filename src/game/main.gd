@@ -100,7 +100,7 @@ var _buttons: Dictionary[HeroAction.Kind, AbilityButton] = {}
 @onready var _abilities: Control = %Abilities
 @onready var _title: Label = %Title
 @onready var _message: Label = %Message
-## For whoever makes the game: the turns used, and the fewest this character needs here.
+## The turns used so far.
 @onready var turn_counter: Label = %TurnCounter
 @onready var cues: TutorialCues = %Cues
 ## Tells what an ability does.
@@ -190,7 +190,6 @@ func _ready() -> void:
 	builder.test_asked.connect(play_built)
 	builder.edit_button.pressed.connect(_leave_test)
 	edit_option.pressed.connect(_leave_test)
-	turn_counter.visible = OS.is_debug_build()
 	_make_fps_counter()
 	# Every screen lies wholly over the ones before it, also over a ribbon, which has two layers of its own.
 	var screens := menu.get_parent().get_children()
