@@ -358,7 +358,7 @@ func _show_menu_stars() -> void:
 
 func _make_sound_button() -> void:
 	add_child(sounds)
-	result_stars.landed.connect(sounds.skull)
+	result_stars.falling.connect(sounds.skull)
 	Buttons.plain(sound_button, "", retry_button.custom_minimum_size)
 	retry_button.add_sibling(sound_button)
 	sound_button.pressed.connect(func() -> void:

@@ -4,9 +4,10 @@ extends Node
 ## tools/make_sounds.py makes the sounds. Nothing in the game can only be heard.
 
 const FOLDER := "res://src/audio/skull_%d.ogg"
-## One for every skull a room can have, each fuller than the one before.
+## One for every skull a room can have, each deeper than the one before. They begin with the air of the fall, and hit
+## after StarBanner.FALL.
 const SKULLS := 4
-const LOUD := -6.0
+const LOUD := 0.0
 
 var on := true
 ## Each has its own, so that it rings on while the next one lands.
